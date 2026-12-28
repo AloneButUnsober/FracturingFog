@@ -17,6 +17,7 @@ using FracturingFog.Rendering;
 using FracturingFog.UI.Avalonia.Services;
 using FracturingFog.UI.Avalonia.ViewModels;
 using FracturingFog.UI.Avalonia.Views;
+using FracturingFog.UI.Avalonia.Views.ControlCenterSections;
 using FracturingFog.ViewState;
 
 namespace FracturingFog.Tools.FormRegression;
@@ -67,6 +68,22 @@ internal sealed class FormShots(string folder, (string Path, string Label)[] hid
             Panel("params-" + t, () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), 900, 800);
         foreach (FractalType t in new[] { FractalType.Mandelbrot, FractalType.Mandelbulb, FractalType.JulibrotPair, FractalType.UserSystemBasins })
             Panel($"params-{t}-narrow", () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), Narrow, 800);
+
+        // Both sides of each width at which a panel changes its layout (#2460).
+        void Border(string name, Func<Control> view, Func<object?> vm, params double[] widths)
+        {
+            foreach (double at in widths)
+                foreach (double w in new[] { at - 1, at }) Panel($"{name}-{w:0}", view, vm, w);
+        }
+        Border("home", () => Themed(new HomeSectionView()), () => cc, 560, 600, 820, 914, 980);
+        Border("command", () => Themed(new CommandSectionView()), () => cc, 980);
+        Border("rail", () => new ControlCenterView(), () => { cc.SelectedSection = ControlCenterSection.Home; return cc; }, 720);
+        Border("mathplane", () => Themed(new MathPlanePanel()), () => shell.MathPlane, 560);
+        Border("mathplane3d", () => Themed(new MathPlane3DPanel()), () => shell.MathPlane3D, 560);
+        Border("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()), 560, 780, 933);
+        Border("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()), 560, 780, 933);
+        foreach (double w in new[] { 320.0, 420, 640 })
+            Panel($"params-IndrasPearls-{w:0}", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.IndrasPearls, new FractalParameters()), w, 800);
 
         // All of it: in the Params form most sections are below the fold.
         Panel("usersystem-sections", () => new UserSystemSectionsView(), () => new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()), 440, 1800);
@@ -123,6 +140,8 @@ internal sealed class FormShots(string folder, (string Path, string Label)[] hid
         Shoot("palettebuilder", () => new global::PaletteBuilder.Views.MainWindow());
         Shoot("palettebuilder-inspector", () => new global::PaletteBuilder.Views.InspectorWindow());
     }
+
+    private static Control Themed(Control c) { FracturingFog.UI.Avalonia.Themes.RedesignTheme.Apply(c); return c; }
 
     /// <summary>Loads what the forms share, in a fixed order. Otherwise a form would look different
     /// depending on which ones were drawn before it: the theme list and the example equations are

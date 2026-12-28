@@ -24,5 +24,6 @@
     <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
     <ProjectReference Include="..\UI.Avalonia\FracturingFog.UI.Avalonia.csproj" />
     <ProjectReference Include="..\Engine\FracturingFog.Engine.csproj" />
+    <ProjectReference Include="..\Hosting\FracturingFog.Hosting.csproj" />
   </ItemGroup>
 </Project>

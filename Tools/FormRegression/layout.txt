@@ -1083,7 +1083,7 @@ AccessText "?" | 959,22 8x17
 ScrollViewer#ContentScroll | 230,62 770x698
 TransitioningContentControl#SectionHost "Command" | 230,62 770x2772
 CommandSectionView | 254,80 722x2736
-Grid#Root "Command" | 254,80 722x2736
+Grid#CommandGrid "Command" | 254,80 722x2736
 StackPanel#HeaderPart "Command" | 254,80 722x70
 TextBlock "Command" | 254,86 80x20
 HelpButton "?" [2] | 344,80 26x30
@@ -1118,7 +1118,6 @@ TextBlock "All" | 845,597 17x17
 RadioButton "Set only (1)" | 874,593 99x25
 TextBlock "Set only (1)" | 886,597 75x17
 ScrollViewer#FlagScroll | 254,627 722x2154
-ItemsControl#WideList | 254,627 722x2154
 ItemsControl#CompactList | 254,627 722x2154
 Button "▾" | 254,631 722x27
 TextBlock "▾" | 263,636 9x17
@@ -1477,7 +1476,7 @@ AccessText "?" | 499,22 8x17
 ScrollViewer#ContentScroll | 52,62 488x698
 TransitioningContentControl#SectionHost "Command" | 52,62 488x2884
 CommandSectionView | 76,80 440x2848
-Grid#Root "Command" | 76,80 440x2848
+Grid#CommandGrid "Command" | 76,80 440x2848
 StackPanel#HeaderPart "Command" | 76,80 440x144
 TextBlock "Command" | 76,85 80x20
 HelpButton "?" [2] | 166,80 26x30
@@ -1512,7 +1511,6 @@ TextBlock "All" | 385,697 17x17
 RadioButton "Set only (1)" | 414,693 99x25
 TextBlock "Set only (1)" | 426,697 75x17
 ScrollViewer#FlagScroll | 76,727 440x2154
-ItemsControl#WideList | 76,727 440x2154
 ItemsControl#CompactList | 76,727 440x2154
 Button "▾" | 76,731 440x27
 TextBlock "▾" | 85,736 9x17
@@ -1552,15 +1550,15 @@ TextBox "N" | 265,1027 230x32
 TextBlock "Override the iteration count. Without it.." | 505,1036 0x14
 ContentControl "--kfr" | 76,1062 440x38
 TextBlock "--kfr" | 87,1073 170x15
-TextBox "IN.kfr" | 265,1065 230x32
-Button "…" | 495,1071 9x19
-AccessText "…" | 500,1072 0x17
+TextBox "IN.kfr" | 265,1065 217x32
+Button "…" | 482,1071 22x19
+AccessText "…" | 487,1072 12x17
 TextBlock "Take the formula, centre, zoom, turn and.." | 514,1074 0x14
 ContentControl "--frag-import" | 76,1100 440x38
 TextBlock "--frag-import" | 87,1111 170x15
-TextBox "IN.frag" | 265,1103 230x32
-Button "…" [2] | 495,1109 9x19
-AccessText "…" [2] | 500,1110 0x17
+TextBox "IN.frag" | 265,1103 217x32
+Button "…" [2] | 482,1109 22x19
+AccessText "…" [2] | 487,1110 12x17
 TextBlock "Take the controls and a preset of a Frag.." | 514,1112 0x14
 ContentControl "--frag-preset" | 76,1138 440x38
 TextBlock "--frag-preset" | 87,1149 170x15
@@ -1572,9 +1570,9 @@ TextBox "SPEC" | 265,1179 230x32
 TextBlock "Auto-explore: beam-search from the start.." | 505,1188 0x14
 ContentControl "--explore-regions" | 76,1214 440x38
 TextBlock "--explore-regions" | 87,1225 170x15
-TextBox "OUT.json" | 265,1217 230x32
-Button "…" [3] | 495,1223 9x19
-AccessText "…" [3] | 500,1224 0x17
+TextBox "OUT.json" | 265,1217 217x32
+Button "…" [3] | 482,1223 22x19
+AccessText "…" [3] | 487,1224 12x17
 TextBlock "With --explore: also write the finalist .." | 514,1226 0x14
 ContentControl "--theme" | 76,1252 440x38
 TextBlock "--theme" | 87,1263 170x15
@@ -1590,9 +1588,9 @@ TextBlock "Output" | 102,1337 40x17
 TextBlock "1 set" | 150,1339 25x14
 ContentControl "--out" | 76,1359 440x38
 TextBlock "--out" | 87,1370 170x15
-TextBox | 259,1362 230x32
-Button "…" [4] | 482,1368 0x19
-AccessText "…" [4] | 487,1369 0x17
+TextBox | 265,1362 195x32
+Button "…" [4] | 460,1368 22x19
+AccessText "…" [4] | 465,1369 12x17
 TextBlock "Output file (image, slideshow, scene) or.." | 492,1371 0x14
 Button "⟲" | 490,1368 22x21
 AccessText "⟲" | 495,1369 12x19
@@ -7590,10 +7588,10 @@ RadioButton "1e-6" | 132,1803 158x25
 TextBlock "1e-6" | 196,1807 30x17
 RadioButton "1e-8" | 290,1803 158x25
 TextBlock "1e-8" | 354,1807 30x17
-RadioButton "1e-10" | 448,1803 158x25
-TextBlock "1e-10" | 508,1807 37x17
-RadioButton "Custom" | 606,1803 158x25
-TextBlock "Custom" | 659,1807 52x17
+RadioButton "1e-10" | 447,1803 158x25
+TextBlock "1e-10" | 507,1807 37x17
+RadioButton "Custom" | 604,1803 158x25
+TextBlock "Custom" | 657,1807 52x17
 NumericUpDown [6] | 771,1802 104x28
 TextBlock "Max step" | 25,1841 104x17
 NumericUpDown [7] | 129,1836 104x28
@@ -7784,10 +7782,10 @@ RadioButton "1e-6" | 132,1767 158x25
 TextBlock "1e-6" | 196,1771 30x17
 RadioButton "1e-8" | 290,1767 158x25
 TextBlock "1e-8" | 354,1771 30x17
-RadioButton "1e-10" | 448,1767 158x25
-TextBlock "1e-10" | 508,1771 37x17
-RadioButton "Custom" | 606,1767 158x25
-TextBlock "Custom" | 659,1771 52x17
+RadioButton "1e-10" | 447,1767 158x25
+TextBlock "1e-10" | 507,1771 37x17
+RadioButton "Custom" | 604,1767 158x25
+TextBlock "Custom" | 657,1771 52x17
 NumericUpDown [6] | 771,1766 104x28
 TextBlock "Max step" | 25,1805 104x17
 NumericUpDown [7] | 129,1800 104x28
@@ -8066,10 +8064,10 @@ StackPanel#FormTabs "System" | 10,50 70x31
 ToggleButton "System" | 10,50 70x31
 AccessText "System" | 20,56 50x17
 ScrollViewer#BodyScroll | 0,82 540x637
-StackPanel#SettingsPage "System:" | 14,92 512x2073
-ContentControl#FormHost "System:" | 14,92 512x2073
-PhysicsBasinsForm | 14,92 512x2073
-StackPanel#SystemPage "System:" | 14,92 512x2073
+StackPanel#SettingsPage "System:" | 14,92 512x2100
+ContentControl#FormHost "System:" | 14,92 512x2100
+PhysicsBasinsForm | 14,92 512x2100
+StackPanel#SystemPage "System:" | 14,92 512x2100
 TextBlock "System:" | 14,102 160x17
 ComboBox | 174,94 352x32
 TextBlock "Unsaved: not a saved system or a built-i.." | 174,128 352x14
@@ -8081,7 +8079,7 @@ Button "✎ Open Physics Lab" | 371,182 155x32
 AccessText "✎ Open Physics Lab" | 380,188 137x19
 TextBlock "System text:" | 14,190 357x17
 TextBox [2] | 14,218 512x210
-UserSystemSectionsView | 14,438 512x1673
+UserSystemSectionsView | 14,438 512x1700
 TextBlock "Params" | 25,447 490x17
 TextBlock "--param UserSysP0…P7" | 25,464 490x13
 ItemsControl | 25,483 490x156
@@ -8198,42 +8196,42 @@ TextBlock "Integrator" | 25,1796 490x17
 TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1813 490x13
 TextBlock "Method" | 25,1836 104x17
 TextBlock "Dormand–Prince 5(4)" | 138,1836 141x17
-TextBlock "Tolerance" | 25,1867 104x17
-SegChoice | 129,1860 276x31
-RadioButton "1e-6" | 132,1863 68x25
-TextBlock "1e-6" | 151,1867 30x17
-RadioButton "1e-8" | 200,1863 68x25
-TextBlock "1e-8" | 219,1867 30x17
-RadioButton "1e-10" | 268,1863 68x25
-TextBlock "1e-10" | 284,1867 37x17
-RadioButton "Custom" | 336,1863 68x25
-TextBlock "Custom" | 348,1867 44x17
-NumericUpDown [6] | 411,1862 104x28
-TextBlock "Max step" | 25,1901 104x17
-NumericUpDown [7] | 129,1896 104x28
-TextBlock "Max time" | 25,1935 104x17
-NumericUpDown [8] | 129,1930 84x28
-TextBlock "First step" | 25,1969 104x17
-NumericUpDown [9] | 129,1964 104x28
-TextBlock "Step cap" | 25,2003 104x17
-NumericUpDown [10] | 129,1998 120x28
-TextBlock "GPU precision" | 25,2039 104x17
-ComboBox [4] | 129,2032 386x32
-TextBlock "Double" | 141,2039 342x17
-TextBlock | 25,2077 104x17
-CheckBox "Adaptive anti-aliasing" | 129,2069 172x32
-AccessText "Adaptive anti-aliasing" | 157,2077 144x17
-TextBlock "Colour: one colour per fate (exit rule o.." | 174,2121 352x40
-CategoryLegendView#CategoryLegend | 14,2165 512x0
-BasinMeasuresView | 14,2165 512x56
-Expander "Basin boundaries" | 14,2173 512x48
-TextBlock "Basin boundaries" | 31,2188 434x17
-LyapunovReadoutView | 14,2221 512x56
-Expander "Chaos at the view centre" | 14,2229 512x48
-TextBlock "Chaos at the view centre" | 31,2244 434x17
-ReliabilityView | 14,2277 512x56
-Expander "Reliability" | 14,2285 512x48
-TextBlock "Reliability" | 31,2300 434x17
+TextBlock "Tolerance" | 25,1880 104x17
+SegChoice | 129,1860 276x58
+RadioButton "1e-6" | 132,1863 90x25
+TextBlock "1e-6" | 162,1867 30x17
+RadioButton "1e-8" | 222,1863 90x25
+TextBlock "1e-8" | 252,1867 30x17
+RadioButton "1e-10" | 312,1863 90x25
+TextBlock "1e-10" | 338,1867 37x17
+RadioButton "Custom" | 132,1890 270x25
+TextBlock "Custom" | 241,1894 52x17
+NumericUpDown [6] | 411,1875 104x28
+TextBlock "Max step" | 25,1928 104x17
+NumericUpDown [7] | 129,1923 104x28
+TextBlock "Max time" | 25,1962 104x17
+NumericUpDown [8] | 129,1957 84x28
+TextBlock "First step" | 25,1996 104x17
+NumericUpDown [9] | 129,1991 104x28
+TextBlock "Step cap" | 25,2030 104x17
+NumericUpDown [10] | 129,2025 120x28
+TextBlock "GPU precision" | 25,2066 104x17
+ComboBox [4] | 129,2059 386x32
+TextBlock "Double" | 141,2066 342x17
+TextBlock | 25,2104 104x17
+CheckBox "Adaptive anti-aliasing" | 129,2096 172x32
+AccessText "Adaptive anti-aliasing" | 157,2104 144x17
+TextBlock "Colour: one colour per fate (exit rule o.." | 174,2148 352x40
+CategoryLegendView#CategoryLegend | 14,2192 512x0
+BasinMeasuresView | 14,2192 512x56
+Expander "Basin boundaries" | 14,2200 512x48
+TextBlock "Basin boundaries" | 31,2215 434x17
+LyapunovReadoutView | 14,2248 512x56
+Expander "Chaos at the view centre" | 14,2256 512x48
+TextBlock "Chaos at the view centre" | 31,2271 434x17
+ReliabilityView | 14,2304 512x56
+Expander "Reliability" | 14,2312 512x48
+TextBlock "Reliability" | 31,2327 434x17
 TextBlock "No changes" | 16,734 63x14
 TextBlock [2] | 89,735 382x13
 Button "Copy" | 471,728 53x27
@@ -8245,6 +8243,3531 @@ Button "?" | 416,763 26x27
 AccessText "?" | 425,768 8x17
 Button "Close" | 448,761 76x31
 AccessText "Close" | 467,768 38x17
+
+== home-559
+HomeSectionView | 0,0 559x760
+Grid#TopRow "Now showing" | 0,0 559x493
+TextBlock "Now showing" | 17,15 525x14
+Grid#NowGrid "Type" | 17,39 525x239
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 17,169 525x109
+TextBlock "Type" | 17,176 60x17
+TextBlock "Mandelbrot" | 87,176 78x17
+TextBlock "·" | 171,176 4x17
+TextBlock "Escape-time" | 181,176 84x17
+Button "Change…" | 453,169 89x31
+AccessText "Change…" | 466,176 63x17
+TextBlock "Region" | 17,215 60x17
+TextBlock "(free view — no region)" | 87,215 356x17
+Button "Change…" [2] | 453,208 89x31
+AccessText "Change…" [2] | 466,215 63x17
+TextBlock "Theme" | 17,254 60x17
+TextBlock "Phong Stone" | 175,254 85x17
+Button "Change…" [3] | 453,247 89x31
+AccessText "Change…" [3] | 466,254 63x17
+TextBlock "zoom" | 17,288 33x15
+TextBlock "1" | 50,288 7x15
+TextBlock "iter" | 73,288 33x15
+TextBlock "256" | 106,288 20x15
+TextBlock "quality" | 142,288 53x15
+TextBlock "Standard" | 195,288 53x15
+Border#WorkspaceCard "Workspace" | 0,330 559x151
+TextBlock "Workspace" | 17,345 525x14
+ComboBox | 17,369 525x32
+Button "Recall" | 17,411 259x31
+AccessText "Recall" | 126,418 40x17
+Button "Save…" | 284,411 258x31
+AccessText "Save…" | 391,418 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 17,452 525x14
+TextBlock "Quick actions" | 0,503 559x14
+UniformGrid#Tiles "✦" | 0,529 559x273
+Button "✦" | 0,529 270x81
+TextBlock "✦" | 13,540 82x22
+TextBlock "Surprise me" | 13,568 82x17
+TextBlock "auto-explore" | 13,585 82x14
+Button "◎" | 280,529 270x81
+TextBlock "◎" | 293,540 116x20
+TextBlock "Zoom to minibrot" | 293,566 116x17
+TextBlock "Find" | 293,583 116x14
+Button "+" | 0,620 270x81
+TextBlock "+" | 13,631 80x20
+TextBlock "Save region" | 13,657 80x17
+TextBlock "this view" | 13,674 80x14
+Button "▢" | 280,620 270x81
+TextBlock "▢" | 293,631 55x20
+TextBlock "Image" | 293,657 55x17
+TextBlock "save a still" | 293,674 55x14
+Button "●" | 0,711 270x81
+TextBlock "●" | 13,722 48x20
+TextBlock "Record" | 13,748 48x17
+TextBlock "F9" | 13,765 48x14
+Button "▶" | 280,711 270x81
+TextBlock "▶" | 293,722 70x20
+TextBlock "Slideshow" | 293,748 70x17
+TextBlock "start / stop" | 293,765 70x14
+TextBlock "Recent places" | 0,814 92x14
+TextBlock "regions you open appear here" | 102,814 156x14
+ItemsControl#Places | 0,840 559x0
+
+== home-560
+HomeSectionView | 0,0 560x760
+Grid#TopRow "Now showing" | 0,0 560x374
+TextBlock "Now showing" | 17,15 526x14
+Grid#NowGrid "Type" | 17,39 526x120
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 223,39 320x120
+TextBlock "Type" | 223,47 60x17
+TextBlock "Mandelbrot" | 293,47 78x17
+TextBlock "·" | 377,47 4x17
+TextBlock "Escape-time" | 387,47 84x17
+Button "Change…" | 454,39 89x31
+AccessText "Change…" | 467,46 63x17
+TextBlock "Region" | 223,87 60x17
+TextBlock "(free view — no region)" | 293,87 151x17
+Button "Change…" [2] | 454,79 89x31
+AccessText "Change…" [2] | 467,86 63x17
+TextBlock "Theme" | 223,127 60x17
+TextBlock "Phong Stone" | 381,127 85x17
+Button "Change…" [3] | 454,119 89x31
+AccessText "Change…" [3] | 467,126 63x17
+TextBlock "zoom" | 17,169 33x15
+TextBlock "1" | 50,169 7x15
+TextBlock "iter" | 73,169 33x15
+TextBlock "256" | 106,169 20x15
+TextBlock "quality" | 142,169 53x15
+TextBlock "Standard" | 195,169 53x15
+Border#WorkspaceCard "Workspace" | 0,211 560x151
+TextBlock "Workspace" | 17,226 526x14
+ComboBox | 17,250 526x32
+Button "Recall" | 17,292 259x31
+AccessText "Recall" | 126,299 40x17
+Button "Save…" | 284,292 259x31
+AccessText "Save…" | 391,299 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 17,333 526x14
+TextBlock "Quick actions" | 0,384 560x14
+UniformGrid#Tiles "✦" | 0,410 560x273
+Button "✦" | 0,410 270x81
+TextBlock "✦" | 13,421 82x22
+TextBlock "Surprise me" | 13,449 82x17
+TextBlock "auto-explore" | 13,466 82x14
+Button "◎" | 280,410 270x81
+TextBlock "◎" | 293,421 116x20
+TextBlock "Zoom to minibrot" | 293,447 116x17
+TextBlock "Find" | 293,464 116x14
+Button "+" | 0,501 270x81
+TextBlock "+" | 13,512 80x20
+TextBlock "Save region" | 13,538 80x17
+TextBlock "this view" | 13,555 80x14
+Button "▢" | 280,501 270x81
+TextBlock "▢" | 293,512 55x20
+TextBlock "Image" | 293,538 55x17
+TextBlock "save a still" | 293,555 55x14
+Button "●" | 0,592 270x81
+TextBlock "●" | 13,603 48x20
+TextBlock "Record" | 13,629 48x17
+TextBlock "F9" | 13,646 48x14
+Button "▶" | 280,592 270x81
+TextBlock "▶" | 293,603 70x20
+TextBlock "Slideshow" | 293,629 70x17
+TextBlock "start / stop" | 293,646 70x14
+TextBlock "Recent places" | 0,695 92x14
+TextBlock "regions you open appear here" | 102,695 156x14
+ItemsControl#Places | 0,721 560x0
+
+== home-599
+HomeSectionView | 0,0 599x760
+Grid#TopRow "Now showing" | 0,0 599x374
+TextBlock "Now showing" | 17,15 565x14
+Grid#NowGrid "Type" | 17,39 565x120
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 223,39 359x120
+TextBlock "Type" | 223,47 60x17
+TextBlock "Mandelbrot" | 293,47 78x17
+TextBlock "·" | 377,47 4x17
+TextBlock "Escape-time" | 387,47 84x17
+Button "Change…" | 493,39 89x31
+AccessText "Change…" | 506,46 63x17
+TextBlock "Region" | 223,87 60x17
+TextBlock "(free view — no region)" | 293,87 190x17
+Button "Change…" [2] | 493,79 89x31
+AccessText "Change…" [2] | 506,86 63x17
+TextBlock "Theme" | 223,127 60x17
+TextBlock "Phong Stone" | 381,127 85x17
+Button "Change…" [3] | 493,119 89x31
+AccessText "Change…" [3] | 506,126 63x17
+TextBlock "zoom" | 17,169 33x15
+TextBlock "1" | 50,169 7x15
+TextBlock "iter" | 73,169 33x15
+TextBlock "256" | 106,169 20x15
+TextBlock "quality" | 142,169 53x15
+TextBlock "Standard" | 195,169 53x15
+Border#WorkspaceCard "Workspace" | 0,211 599x151
+TextBlock "Workspace" | 17,226 565x14
+ComboBox | 17,250 565x32
+Button "Recall" | 17,292 279x31
+AccessText "Recall" | 136,299 40x17
+Button "Save…" | 304,292 278x31
+AccessText "Save…" | 421,299 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 17,333 565x14
+TextBlock "Quick actions" | 0,384 599x14
+UniformGrid#Tiles "✦" | 0,410 599x273
+Button "✦" | 0,410 290x81
+TextBlock "✦" | 13,421 82x22
+TextBlock "Surprise me" | 13,449 82x17
+TextBlock "auto-explore" | 13,466 82x14
+Button "◎" | 300,410 290x81
+TextBlock "◎" | 313,421 116x20
+TextBlock "Zoom to minibrot" | 313,447 116x17
+TextBlock "Find" | 313,464 116x14
+Button "+" | 0,501 290x81
+TextBlock "+" | 13,512 80x20
+TextBlock "Save region" | 13,538 80x17
+TextBlock "this view" | 13,555 80x14
+Button "▢" | 300,501 290x81
+TextBlock "▢" | 313,512 55x20
+TextBlock "Image" | 313,538 55x17
+TextBlock "save a still" | 313,555 55x14
+Button "●" | 0,592 290x81
+TextBlock "●" | 13,603 48x20
+TextBlock "Record" | 13,629 48x17
+TextBlock "F9" | 13,646 48x14
+Button "▶" | 300,592 290x81
+TextBlock "▶" | 313,603 70x20
+TextBlock "Slideshow" | 313,629 70x17
+TextBlock "start / stop" | 313,646 70x14
+TextBlock "Recent places" | 0,695 92x14
+TextBlock "regions you open appear here" | 102,695 156x14
+ItemsControl#Places | 0,721 599x0
+
+== home-600
+HomeSectionView | 0,0 600x760
+Grid#TopRow "Now showing" | 0,0 600x374
+TextBlock "Now showing" | 17,15 566x14
+Grid#NowGrid "Type" | 17,39 566x120
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 223,39 360x120
+TextBlock "Type" | 223,47 60x17
+TextBlock "Mandelbrot" | 293,47 78x17
+TextBlock "·" | 377,47 4x17
+TextBlock "Escape-time" | 387,47 84x17
+Button "Change…" | 494,39 89x31
+AccessText "Change…" | 507,46 63x17
+TextBlock "Region" | 223,87 60x17
+TextBlock "(free view — no region)" | 293,87 191x17
+Button "Change…" [2] | 494,79 89x31
+AccessText "Change…" [2] | 507,86 63x17
+TextBlock "Theme" | 223,127 60x17
+TextBlock "Phong Stone" | 381,127 85x17
+Button "Change…" [3] | 494,119 89x31
+AccessText "Change…" [3] | 507,126 63x17
+TextBlock "zoom" | 17,169 33x15
+TextBlock "1" | 50,169 7x15
+TextBlock "iter" | 73,169 33x15
+TextBlock "256" | 106,169 20x15
+TextBlock "quality" | 142,169 53x15
+TextBlock "Standard" | 195,169 53x15
+Border#WorkspaceCard "Workspace" | 0,211 600x151
+TextBlock "Workspace" | 17,226 566x14
+ComboBox | 17,250 566x32
+Button "Recall" | 17,292 279x31
+AccessText "Recall" | 136,299 40x17
+Button "Save…" | 304,292 279x31
+AccessText "Save…" | 421,299 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 17,333 566x14
+TextBlock "Quick actions" | 0,384 600x14
+UniformGrid#Tiles "✦" | 0,410 600x182
+Button "✦" | 0,410 190x81
+TextBlock "✦" | 13,421 82x22
+TextBlock "Surprise me" | 13,449 82x17
+TextBlock "auto-explore" | 13,466 82x14
+Button "◎" | 200,410 190x81
+TextBlock "◎" | 213,421 116x20
+TextBlock "Zoom to minibrot" | 213,447 116x17
+TextBlock "Find" | 213,464 116x14
+Button "+" | 400,410 190x81
+TextBlock "+" | 413,421 80x20
+TextBlock "Save region" | 413,447 80x17
+TextBlock "this view" | 413,464 80x14
+Button "▢" | 0,501 190x81
+TextBlock "▢" | 13,512 55x20
+TextBlock "Image" | 13,538 55x17
+TextBlock "save a still" | 13,555 55x14
+Button "●" | 200,501 190x81
+TextBlock "●" | 213,512 48x20
+TextBlock "Record" | 213,538 48x17
+TextBlock "F9" | 213,555 48x14
+Button "▶" | 400,501 190x81
+TextBlock "▶" | 413,512 70x20
+TextBlock "Slideshow" | 413,538 70x17
+TextBlock "start / stop" | 413,555 70x14
+TextBlock "Recent places" | 0,604 92x14
+TextBlock "regions you open appear here" | 102,604 156x14
+ItemsControl#Places | 0,630 600x0
+
+== home-819
+HomeSectionView | 0,0 819x760
+Grid#TopRow "Now showing" | 0,0 819x374
+TextBlock "Now showing" | 17,15 785x14
+Grid#NowGrid "Type" | 17,39 785x120
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 223,39 579x120
+TextBlock "Type" | 223,47 60x17
+TextBlock "Mandelbrot" | 293,47 78x17
+TextBlock "·" | 377,47 4x17
+TextBlock "Escape-time" | 387,47 84x17
+Button "Change…" | 713,39 89x31
+AccessText "Change…" | 726,46 63x17
+TextBlock "Region" | 223,87 60x17
+TextBlock "(free view — no region)" | 293,87 410x17
+Button "Change…" [2] | 713,79 89x31
+AccessText "Change…" [2] | 726,86 63x17
+TextBlock "Theme" | 223,127 60x17
+TextBlock "Phong Stone" | 381,127 85x17
+Button "Change…" [3] | 713,119 89x31
+AccessText "Change…" [3] | 726,126 63x17
+TextBlock "zoom" | 17,169 33x15
+TextBlock "1" | 50,169 7x15
+TextBlock "iter" | 73,169 33x15
+TextBlock "256" | 106,169 20x15
+TextBlock "quality" | 142,169 53x15
+TextBlock "Standard" | 195,169 53x15
+Border#WorkspaceCard "Workspace" | 0,211 819x151
+TextBlock "Workspace" | 17,226 785x14
+ComboBox | 17,250 785x32
+Button "Recall" | 17,292 389x31
+AccessText "Recall" | 192,299 40x17
+Button "Save…" | 414,292 388x31
+AccessText "Save…" | 586,299 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 17,333 785x14
+TextBlock "Quick actions" | 0,384 819x14
+UniformGrid#Tiles "✦" | 0,410 819x182
+Button "✦" | 0,410 263x81
+TextBlock "✦" | 13,421 82x22
+TextBlock "Surprise me" | 13,449 82x17
+TextBlock "auto-explore" | 13,466 82x14
+Button "◎" | 273,410 263x81
+TextBlock "◎" | 286,421 116x20
+TextBlock "Zoom to minibrot" | 286,447 116x17
+TextBlock "Find" | 286,464 116x14
+Button "+" | 546,410 263x81
+TextBlock "+" | 559,421 80x20
+TextBlock "Save region" | 559,447 80x17
+TextBlock "this view" | 559,464 80x14
+Button "▢" | 0,501 263x81
+TextBlock "▢" | 13,512 55x20
+TextBlock "Image" | 13,538 55x17
+TextBlock "save a still" | 13,555 55x14
+Button "●" | 273,501 263x81
+TextBlock "●" | 286,512 48x20
+TextBlock "Record" | 286,538 48x17
+TextBlock "F9" | 286,555 48x14
+Button "▶" | 546,501 263x81
+TextBlock "▶" | 559,512 70x20
+TextBlock "Slideshow" | 559,538 70x17
+TextBlock "start / stop" | 559,555 70x14
+TextBlock "Recent places" | 0,604 92x14
+TextBlock "regions you open appear here" | 102,604 156x14
+ItemsControl#Places | 0,630 819x0
+
+== home-820
+HomeSectionView | 0,0 820x760
+Grid#TopRow "Now showing" | 0,0 820x330
+TextBlock "Now showing" | 17,15 432x14
+Grid#NowGrid "Type" | 17,39 432x239
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 17,169 432x109
+TextBlock "Type" | 17,176 60x17
+TextBlock "Mandelbrot" | 87,176 78x17
+TextBlock "·" | 171,176 4x17
+TextBlock "Escape-time" | 181,176 84x17
+Button "Change…" | 360,169 89x31
+AccessText "Change…" | 373,176 63x17
+TextBlock "Region" | 17,215 60x17
+TextBlock "(free view — no region)" | 87,215 263x17
+Button "Change…" [2] | 360,208 89x31
+AccessText "Change…" [2] | 373,215 63x17
+TextBlock "Theme" | 17,254 60x17
+TextBlock "Phong Stone" | 175,254 85x17
+Button "Change…" [3] | 360,247 89x31
+AccessText "Change…" [3] | 373,254 63x17
+TextBlock "zoom" | 17,288 33x15
+TextBlock "1" | 50,288 7x15
+TextBlock "iter" | 73,288 33x15
+TextBlock "256" | 106,288 20x15
+TextBlock "quality" | 142,288 53x15
+TextBlock "Standard" | 195,288 53x15
+Border#WorkspaceCard "Workspace" | 480,0 340x318
+TextBlock "Workspace" | 497,15 306x14
+ComboBox | 497,39 306x32
+Button "Recall" | 497,81 149x31
+AccessText "Recall" | 552,88 40x17
+Button "Save…" | 654,81 149x31
+AccessText "Save…" | 707,88 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 497,122 306x27
+TextBlock "Quick actions" | 0,340 820x14
+UniformGrid#Tiles "✦" | 0,366 820x182
+Button "✦" | 0,366 263x81
+TextBlock "✦" | 13,377 82x22
+TextBlock "Surprise me" | 13,405 82x17
+TextBlock "auto-explore" | 13,422 82x14
+Button "◎" | 273,366 263x81
+TextBlock "◎" | 286,377 116x20
+TextBlock "Zoom to minibrot" | 286,403 116x17
+TextBlock "Find" | 286,420 116x14
+Button "+" | 546,366 263x81
+TextBlock "+" | 559,377 80x20
+TextBlock "Save region" | 559,403 80x17
+TextBlock "this view" | 559,420 80x14
+Button "▢" | 0,457 263x81
+TextBlock "▢" | 13,468 55x20
+TextBlock "Image" | 13,494 55x17
+TextBlock "save a still" | 13,511 55x14
+Button "●" | 273,457 263x81
+TextBlock "●" | 286,468 48x20
+TextBlock "Record" | 286,494 48x17
+TextBlock "F9" | 286,511 48x14
+Button "▶" | 546,457 263x81
+TextBlock "▶" | 559,468 70x20
+TextBlock "Slideshow" | 559,494 70x17
+TextBlock "start / stop" | 559,511 70x14
+TextBlock "Recent places" | 0,560 92x14
+TextBlock "regions you open appear here" | 102,560 156x14
+ItemsControl#Places | 0,586 820x0
+
+== home-913
+HomeSectionView | 0,0 913x760
+Grid#TopRow "Now showing" | 0,0 913x330
+TextBlock "Now showing" | 17,15 525x14
+Grid#NowGrid "Type" | 17,39 525x239
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 17,169 525x109
+TextBlock "Type" | 17,176 60x17
+TextBlock "Mandelbrot" | 87,176 78x17
+TextBlock "·" | 171,176 4x17
+TextBlock "Escape-time" | 181,176 84x17
+Button "Change…" | 453,169 89x31
+AccessText "Change…" | 466,176 63x17
+TextBlock "Region" | 17,215 60x17
+TextBlock "(free view — no region)" | 87,215 356x17
+Button "Change…" [2] | 453,208 89x31
+AccessText "Change…" [2] | 466,215 63x17
+TextBlock "Theme" | 17,254 60x17
+TextBlock "Phong Stone" | 175,254 85x17
+Button "Change…" [3] | 453,247 89x31
+AccessText "Change…" [3] | 466,254 63x17
+TextBlock "zoom" | 17,288 33x15
+TextBlock "1" | 50,288 7x15
+TextBlock "iter" | 73,288 33x15
+TextBlock "256" | 106,288 20x15
+TextBlock "quality" | 142,288 53x15
+TextBlock "Standard" | 195,288 53x15
+Border#WorkspaceCard "Workspace" | 573,0 340x318
+TextBlock "Workspace" | 590,15 306x14
+ComboBox | 590,39 306x32
+Button "Recall" | 590,81 149x31
+AccessText "Recall" | 645,88 40x17
+Button "Save…" | 747,81 149x31
+AccessText "Save…" | 800,88 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 590,122 306x27
+TextBlock "Quick actions" | 0,340 913x14
+UniformGrid#Tiles "✦" | 0,366 913x182
+Button "✦" | 0,366 294x81
+TextBlock "✦" | 13,377 82x22
+TextBlock "Surprise me" | 13,405 82x17
+TextBlock "auto-explore" | 13,422 82x14
+Button "◎" | 304,366 294x81
+TextBlock "◎" | 317,377 116x20
+TextBlock "Zoom to minibrot" | 317,403 116x17
+TextBlock "Find" | 317,420 116x14
+Button "+" | 608,366 294x81
+TextBlock "+" | 621,377 80x20
+TextBlock "Save region" | 621,403 80x17
+TextBlock "this view" | 621,420 80x14
+Button "▢" | 0,457 294x81
+TextBlock "▢" | 13,468 55x20
+TextBlock "Image" | 13,494 55x17
+TextBlock "save a still" | 13,511 55x14
+Button "●" | 304,457 294x81
+TextBlock "●" | 317,468 48x20
+TextBlock "Record" | 317,494 48x17
+TextBlock "F9" | 317,511 48x14
+Button "▶" | 608,457 294x81
+TextBlock "▶" | 621,468 70x20
+TextBlock "Slideshow" | 621,494 70x17
+TextBlock "start / stop" | 621,511 70x14
+TextBlock "Recent places" | 0,560 92x14
+TextBlock "regions you open appear here" | 102,560 156x14
+ItemsControl#Places | 0,586 913x0
+
+== home-914
+HomeSectionView | 0,0 914x760
+Grid#TopRow "Now showing" | 0,0 914x211
+TextBlock "Now showing" | 17,15 526x14
+Grid#NowGrid "Type" | 17,39 526x120
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 223,39 320x120
+TextBlock "Type" | 223,47 60x17
+TextBlock "Mandelbrot" | 293,47 78x17
+TextBlock "·" | 377,47 4x17
+TextBlock "Escape-time" | 387,47 84x17
+Button "Change…" | 454,39 89x31
+AccessText "Change…" | 467,46 63x17
+TextBlock "Region" | 223,87 60x17
+TextBlock "(free view — no region)" | 293,87 151x17
+Button "Change…" [2] | 454,79 89x31
+AccessText "Change…" [2] | 467,86 63x17
+TextBlock "Theme" | 223,127 60x17
+TextBlock "Phong Stone" | 381,127 85x17
+Button "Change…" [3] | 454,119 89x31
+AccessText "Change…" [3] | 467,126 63x17
+TextBlock "zoom" | 17,169 33x15
+TextBlock "1" | 50,169 7x15
+TextBlock "iter" | 73,169 33x15
+TextBlock "256" | 106,169 20x15
+TextBlock "quality" | 142,169 53x15
+TextBlock "Standard" | 195,169 53x15
+Border#WorkspaceCard "Workspace" | 574,0 340x199
+TextBlock "Workspace" | 591,15 306x14
+ComboBox | 591,39 306x32
+Button "Recall" | 591,81 149x31
+AccessText "Recall" | 646,88 40x17
+Button "Save…" | 748,81 149x31
+AccessText "Save…" | 801,88 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 591,122 306x27
+TextBlock "Quick actions" | 0,221 914x14
+UniformGrid#Tiles "✦" | 0,247 914x182
+Button "✦" | 0,247 295x81
+TextBlock "✦" | 13,258 82x22
+TextBlock "Surprise me" | 13,286 82x17
+TextBlock "auto-explore" | 13,303 82x14
+Button "◎" | 305,247 295x81
+TextBlock "◎" | 318,258 116x20
+TextBlock "Zoom to minibrot" | 318,284 116x17
+TextBlock "Find" | 318,301 116x14
+Button "+" | 610,247 295x81
+TextBlock "+" | 623,258 80x20
+TextBlock "Save region" | 623,284 80x17
+TextBlock "this view" | 623,301 80x14
+Button "▢" | 0,338 295x81
+TextBlock "▢" | 13,349 55x20
+TextBlock "Image" | 13,375 55x17
+TextBlock "save a still" | 13,392 55x14
+Button "●" | 305,338 295x81
+TextBlock "●" | 318,349 48x20
+TextBlock "Record" | 318,375 48x17
+TextBlock "F9" | 318,392 48x14
+Button "▶" | 610,338 295x81
+TextBlock "▶" | 623,349 70x20
+TextBlock "Slideshow" | 623,375 70x17
+TextBlock "start / stop" | 623,392 70x14
+TextBlock "Recent places" | 0,441 92x14
+TextBlock "regions you open appear here" | 102,441 156x14
+ItemsControl#Places | 0,467 914x0
+
+== home-979
+HomeSectionView | 0,0 979x760
+Grid#TopRow "Now showing" | 0,0 979x211
+TextBlock "Now showing" | 17,15 591x14
+Grid#NowGrid "Type" | 17,39 591x120
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 223,39 385x120
+TextBlock "Type" | 223,47 60x17
+TextBlock "Mandelbrot" | 293,47 78x17
+TextBlock "·" | 377,47 4x17
+TextBlock "Escape-time" | 387,47 84x17
+Button "Change…" | 519,39 89x31
+AccessText "Change…" | 532,46 63x17
+TextBlock "Region" | 223,87 60x17
+TextBlock "(free view — no region)" | 293,87 216x17
+Button "Change…" [2] | 519,79 89x31
+AccessText "Change…" [2] | 532,86 63x17
+TextBlock "Theme" | 223,127 60x17
+TextBlock "Phong Stone" | 381,127 85x17
+Button "Change…" [3] | 519,119 89x31
+AccessText "Change…" [3] | 532,126 63x17
+TextBlock "zoom" | 17,169 33x15
+TextBlock "1" | 50,169 7x15
+TextBlock "iter" | 73,169 33x15
+TextBlock "256" | 106,169 20x15
+TextBlock "quality" | 142,169 53x15
+TextBlock "Standard" | 195,169 53x15
+Border#WorkspaceCard "Workspace" | 639,0 340x199
+TextBlock "Workspace" | 656,15 306x14
+ComboBox | 656,39 306x32
+Button "Recall" | 656,81 149x31
+AccessText "Recall" | 711,88 40x17
+Button "Save…" | 813,81 149x31
+AccessText "Save…" | 866,88 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 656,122 306x27
+TextBlock "Quick actions" | 0,221 979x14
+UniformGrid#Tiles "✦" | 0,247 979x182
+Button "✦" | 0,247 316x81
+TextBlock "✦" | 13,258 82x22
+TextBlock "Surprise me" | 13,286 82x17
+TextBlock "auto-explore" | 13,303 82x14
+Button "◎" | 326,247 316x81
+TextBlock "◎" | 339,258 116x20
+TextBlock "Zoom to minibrot" | 339,284 116x17
+TextBlock "Find" | 339,301 116x14
+Button "+" | 652,247 316x81
+TextBlock "+" | 665,258 80x20
+TextBlock "Save region" | 665,284 80x17
+TextBlock "this view" | 665,301 80x14
+Button "▢" | 0,338 316x81
+TextBlock "▢" | 13,349 55x20
+TextBlock "Image" | 13,375 55x17
+TextBlock "save a still" | 13,392 55x14
+Button "●" | 326,338 316x81
+TextBlock "●" | 339,349 48x20
+TextBlock "Record" | 339,375 48x17
+TextBlock "F9" | 339,392 48x14
+Button "▶" | 652,338 316x81
+TextBlock "▶" | 665,349 70x20
+TextBlock "Slideshow" | 665,375 70x17
+TextBlock "start / stop" | 665,392 70x14
+TextBlock "Recent places" | 0,441 92x14
+TextBlock "regions you open appear here" | 102,441 156x14
+ItemsControl#Places | 0,467 979x0
+
+== home-980
+HomeSectionView | 0,0 980x760
+Grid#TopRow "Now showing" | 0,0 980x211
+TextBlock "Now showing" | 17,15 592x14
+Grid#NowGrid "Type" | 17,39 592x120
+Border#ViewPicture | 17,39 192x120
+Grid#NowRows "Type" | 223,39 386x120
+TextBlock "Type" | 223,47 60x17
+TextBlock "Mandelbrot" | 293,47 78x17
+TextBlock "·" | 377,47 4x17
+TextBlock "Escape-time" | 387,47 84x17
+Button "Change…" | 520,39 89x31
+AccessText "Change…" | 533,46 63x17
+TextBlock "Region" | 223,87 60x17
+TextBlock "(free view — no region)" | 293,87 217x17
+Button "Change…" [2] | 520,79 89x31
+AccessText "Change…" [2] | 533,86 63x17
+TextBlock "Theme" | 223,127 60x17
+TextBlock "Phong Stone" | 381,127 85x17
+Button "Change…" [3] | 520,119 89x31
+AccessText "Change…" [3] | 533,126 63x17
+TextBlock "zoom" | 17,169 33x15
+TextBlock "1" | 50,169 7x15
+TextBlock "iter" | 73,169 33x15
+TextBlock "256" | 106,169 20x15
+TextBlock "quality" | 142,169 53x15
+TextBlock "Standard" | 195,169 53x15
+Border#WorkspaceCard "Workspace" | 640,0 340x199
+TextBlock "Workspace" | 657,15 306x14
+ComboBox | 657,39 306x32
+Button "Recall" | 657,81 149x31
+AccessText "Recall" | 712,88 40x17
+Button "Save…" | 814,81 149x31
+AccessText "Save…" | 867,88 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 657,122 306x27
+TextBlock "Quick actions" | 0,221 980x14
+UniformGrid#Tiles "✦" | 0,247 980x91
+Button "✦" | 0,247 153x81
+TextBlock "✦" | 13,258 82x22
+TextBlock "Surprise me" | 13,286 82x17
+TextBlock "auto-explore" | 13,303 82x14
+Button "◎" | 163,247 153x81
+TextBlock "◎" | 176,258 116x20
+TextBlock "Zoom to minibrot" | 176,284 116x17
+TextBlock "Find" | 176,301 116x14
+Button "+" | 326,247 153x81
+TextBlock "+" | 339,258 80x20
+TextBlock "Save region" | 339,284 80x17
+TextBlock "this view" | 339,301 80x14
+Button "▢" | 489,247 153x81
+TextBlock "▢" | 502,258 55x20
+TextBlock "Image" | 502,284 55x17
+TextBlock "save a still" | 502,301 55x14
+Button "●" | 652,247 153x81
+TextBlock "●" | 665,258 48x20
+TextBlock "Record" | 665,284 48x17
+TextBlock "F9" | 665,301 48x14
+Button "▶" | 815,247 153x81
+TextBlock "▶" | 828,258 70x20
+TextBlock "Slideshow" | 828,284 70x17
+TextBlock "start / stop" | 828,301 70x14
+TextBlock "Recent places" | 0,350 92x14
+TextBlock "regions you open appear here" | 102,350 156x14
+ItemsControl#Places | 0,376 980x0
+
+== command-979
+CommandSectionView | 0,0 979x760
+Grid#CommandGrid "Command" | 0,0 979x760
+StackPanel#HeaderPart "Command" | 0,0 979x71
+TextBlock "Command" | 0,6 80x20
+HelpButton "?" | 90,1 26x30
+AccessText "?" | 99,7 8x17
+ItemsControl | 129,3 495x26
+RadioButton "Image" | 129,3 65x25
+TextBlock "Image" | 141,7 41x17
+RadioButton "Video" | 194,3 62x25
+TextBlock "Video" | 206,7 38x17
+RadioButton "Slideshow" | 256,3 92x25
+TextBlock "Slideshow" | 268,7 68x17
+RadioButton "Scene" | 348,3 66x25
+TextBlock "Scene" | 360,7 42x17
+RadioButton "Regrade EXR" | 414,3 110x25
+TextBlock "Regrade EXR" | 426,7 86x17
+RadioButton "Relight EXR" | 524,3 100x25
+TextBlock "Relight EXR" | 536,7 76x17
+CheckBox "Remote render" | 637,0 127x32
+AccessText "Remote render" | 665,8 99x17
+Button "Seed from live view" | 774,0 156x31
+AccessText "Seed from live view" | 787,7 130x17
+Button "Reset" | 0,39 64x31
+AccessText "Reset" | 13,46 38x17
+Button#FullSizeButton "⧉ Full size" | 74,38 97x33
+AccessText "⧉ Full size" | 87,45 71x19
+DockPanel#FlagsPart "⌕ Find a flag… (name, alias, help and ch.." | 0,463 979x2229
+TextBox#SearchBox "⌕ Find a flag… (name, alias, help and ch.." | 0,463 979x32
+TextBlock "Typing a value includes the flag; ⟲ remo.." | 0,501 833x31
+Border#CompactFilter "All" | 833,501 146x31
+RadioButton "All" | 836,504 41x25
+TextBlock "All" | 848,508 17x17
+RadioButton "Set only (1)" | 877,504 99x25
+TextBlock "Set only (1)" | 889,508 75x17
+ScrollViewer#FlagScroll | 0,538 979x2154
+ItemsControl#CompactList | 0,538 979x2154
+Button "▾" | 0,542 979x27
+TextBlock "▾" | 9,547 9x17
+TextBlock "Fractal + view source (a --region, or al.." | 26,547 327x17
+TextBlock | 361,549 0x14
+ContentControl "--region" | 0,569 979x38
+TextBlock "--region" | 11,580 170x15
+ComboBox | 189,572 230x32
+TextBlock "Load a saved built-in or user region by .." | 429,581 538x14
+ContentControl "--equation" | 0,607 979x38
+TextBlock "--equation" | 11,618 170x15
+ComboBox [2] | 189,610 230x32
+TextBlock "UserEquation / Sandbox / UserBulb: load .." | 429,619 538x14
+ContentControl "--equation-source" | 0,645 979x38
+TextBlock "--equation-source" | 11,656 170x15
+TextBox "TEXT" | 189,648 230x32
+TextBlock "UserEquation / Sandbox / UserBulb: the e.." | 429,657 538x14
+ContentControl "--fractal" | 0,683 979x38
+TextBlock "--fractal" | 11,694 170x15
+ComboBox [3] | 189,686 230x32
+TextBlock "Fractal type." | 429,695 538x14
+ContentControl "--x" | 0,721 979x38
+TextBlock "--x" | 11,732 170x15
+TextBox "F" | 189,724 230x32
+TextBlock "Centre real coordinate (with --y and --z.." | 429,733 538x14
+ContentControl "--y" | 0,759 979x38
+TextBlock "--y" | 11,770 170x15
+TextBox "F" [2] | 189,762 230x32
+TextBlock "Centre imaginary coordinate (a number, H.." | 429,771 538x14
+ContentControl "--zoom" | 0,797 979x38
+TextBlock "--zoom" | 11,808 170x15
+TextBox "F" [3] | 189,800 230x32
+TextBlock "Zoom. Past 1e100 the view renders in the.." | 429,809 538x14
+ContentControl "--iter" | 0,835 979x38
+TextBlock "--iter" | 11,846 170x15
+TextBox "N" | 189,838 230x32
+TextBlock "Override the iteration count. Without it.." | 429,847 538x14
+ContentControl "--kfr" | 0,873 979x38
+TextBlock "--kfr" | 11,884 170x15
+TextBox "IN.kfr" | 189,876 230x32
+Button "…" | 419,882 22x19
+AccessText "…" | 424,883 12x17
+TextBlock "Take the formula, centre, zoom, turn and.." | 451,885 516x14
+ContentControl "--frag-import" | 0,911 979x38
+TextBlock "--frag-import" | 11,922 170x15
+TextBox "IN.frag" | 189,914 230x32
+Button "…" [2] | 419,920 22x19
+AccessText "…" [2] | 424,921 12x17
+TextBlock "Take the controls and a preset of a Frag.." | 451,923 516x14
+ContentControl "--frag-preset" | 0,949 979x38
+TextBlock "--frag-preset" | 11,960 170x15
+TextBox "NAME" | 189,952 230x32
+TextBlock "With --frag-import: the script's preset .." | 429,961 538x14
+ContentControl "--explore" | 0,987 979x38
+TextBlock "--explore" | 11,998 170x15
+TextBox "SPEC" | 189,990 230x32
+TextBlock "Auto-explore: beam-search from the start.." | 429,999 538x14
+ContentControl "--explore-regions" | 0,1025 979x38
+TextBlock "--explore-regions" | 11,1036 170x15
+TextBox "OUT.json" | 189,1028 230x32
+Button "…" [3] | 419,1034 22x19
+AccessText "…" [3] | 424,1035 12x17
+TextBlock "With --explore: also write the finalist .." | 451,1037 516x14
+ContentControl "--theme" | 0,1063 979x38
+TextBlock "--theme" | 11,1074 170x15
+ComboBox [4] | 189,1066 230x32
+TextBlock "Colour theme name: a built-in, or a save.." | 429,1075 538x14
+ContentControl "--quality" | 0,1101 979x38
+TextBlock "--quality" | 11,1112 170x15
+ComboBox [5] | 189,1104 230x32
+TextBlock "Quality preset." | 429,1113 538x14
+Button "▾" [2] | 0,1143 979x27
+TextBlock "▾" [2] | 9,1148 9x17
+TextBlock "Output" | 26,1148 40x17
+TextBlock "1 set" | 74,1150 25x14
+ContentControl "--out" | 0,1170 979x38
+TextBlock "--out" | 11,1181 170x15
+TextBox | 189,1173 230x32
+Button "…" [4] | 419,1179 22x19
+AccessText "…" [4] | 424,1180 12x17
+TextBlock "Output file (image, slideshow, scene) or.." | 451,1182 494x14
+Button "⟲" | 953,1179 22x21
+AccessText "⟲" | 958,1180 12x19
+ContentControl "--name" | 0,1208 979x38
+TextBlock "--name" | 11,1219 170x15
+TextBox "NAME" [2] | 189,1211 230x32
+TextBlock "Base filename (default derived from regi.." | 429,1220 538x14
+ContentControl "--width" | 0,1246 979x38
+TextBlock "--width" | 11,1257 170x15
+TextBox "default 1920" | 189,1249 230x32
+TextBlock "Output width in pixels." | 429,1258 538x14
+ContentControl "--height" | 0,1284 979x38
+TextBlock "--height" | 11,1295 170x15
+TextBox "default 1080" | 189,1287 230x32
+TextBlock "Output height in pixels." | 429,1296 538x14
+ContentControl "--no-watermark" | 0,1322 979x38
+TextBlock "--no-watermark" | 11,1333 170x15
+CheckBox "on" | 189,1325 41x32
+AccessText "on" | 217,1334 13x14
+TextBlock "Turn the region/theme + program watermar.." | 429,1334 538x14
+ContentControl "--watermark-name" | 0,1360 979x38
+TextBlock "--watermark-name" | 11,1371 170x15
+ComboBox [6] | 189,1363 230x32
+TextBlock "A saved custom watermark (Watermark Edit.." | 429,1372 538x14
+ContentControl "--fit" | 0,1398 979x38
+TextBlock "--fit" | 11,1409 170x15
+ComboBox [7] | 189,1401 230x32
+TextBlock "When the image's shape differs from the .." | 429,1410 538x14
+ContentControl "--fit-frame" | 0,1436 979x38
+TextBlock "--fit-frame" | 11,1447 170x15
+TextBox "W,H" | 189,1439 230x32
+TextBlock "The on-screen size in pixels the view (-.." | 429,1448 538x14
+ContentControl "--rotate" | 0,1474 979x38
+TextBlock "--rotate" | 11,1485 170x15
+CheckBox "on" [2] | 189,1477 41x32
+AccessText "on" [2] | 217,1486 13x14
+TextBlock "Turn the picture 90 degrees clockwise: r.." | 429,1486 538x14
+ContentControl "--view-turn" | 0,1512 979x38
+TextBlock "--view-turn" | 11,1523 170x15
+TextBox "DEG" | 189,1515 230x32
+TextBlock "Turn the picture clockwise by this many .." | 429,1524 538x14
+ContentControl "--dpi" | 0,1550 979x38
+TextBlock "--dpi" | 11,1561 170x15
+TextBox "N" [2] | 189,1553 230x32
+TextBlock "Pixels per inch stamped into the image s.." | 429,1562 538x14
+ContentControl "--gpu" | 0,1588 979x38
+TextBlock "--gpu" | 11,1599 170x15
+ComboBox [8] | 189,1591 230x32
+TextBlock "Where the fractal is computed. auto = th.." | 429,1600 538x14
+ContentControl "--gpu-deep" | 0,1626 979x38
+TextBlock "--gpu-deep" | 11,1637 170x15
+ComboBox [9] | 189,1629 230x32
+TextBlock "GPU deep zoom (perturbation, past zoom 1.." | 429,1638 538x14
+ContentControl "--deep-route-calibration" | 0,1664 979x38
+TextBlock "--deep-route-calibration" | 11,1675 170x15
+ComboBox [10] | 189,1667 230x32
+TextBlock "The per-device deep-zoom route calibrati.." | 429,1676 538x14
+ContentControl "--aa-samples" | 0,1702 979x38
+TextBlock "--aa-samples" | 11,1713 170x15
+ComboBox [11] | 189,1705 230x32
+TextBlock "Supersamples per pixel in place of the q.." | 429,1714 538x14
+ContentControl "--no-taa" | 0,1740 979x38
+TextBlock "--no-taa" | 11,1751 170x15
+CheckBox "on" [3] | 189,1743 41x32
+AccessText "on" [3] | 217,1752 13x14
+TextBlock "Skip the quality preset's temporal anti-.." | 429,1752 538x14
+ContentControl "--math-overlay" | 0,1778 979x38
+TextBlock "--math-overlay" | 11,1789 170x15
+TextBox "RE,IM[,STEPS]" | 189,1781 230x32
+TextBlock "Math overlay on a 2D still: the axes and.." | 429,1790 538x14
+ContentControl "--math-overlay-3d" | 0,1816 979x38
+TextBlock "--math-overlay-3d" | 11,1827 170x15
+TextBox "X,Y,Z[,STEPS]" | 189,1819 230x32
+TextBlock "Math overlay on a 3D still: the axes, th.." | 429,1828 538x14
+ContentControl "--math-plane-3d-mesh" | 0,1854 979x38
+TextBlock "--math-plane-3d-mesh" | 11,1865 170x15
+TextBox "PATH" | 189,1857 230x32
+TextBlock "Math Plane 3D: also write the scene's vi.." | 429,1866 538x14
+ContentControl "--basin-stats" | 0,1892 979x38
+TextBlock "--basin-stats" | 11,1903 170x15
+TextBox "PATH" [2] | 189,1895 230x32
+TextBlock "Types with outcomes (Newton roots, gates.." | 429,1904 538x14
+ContentControl "--trust-overlay" | 0,1930 979x38
+TextBlock "--trust-overlay" | 11,1941 170x15
+ComboBox [12] | 189,1933 230x32
+TextBlock "Mark the pixels the render cannot vouch .." | 429,1942 538x14
+ContentControl "--trust-doubts" | 0,1968 979x38
+TextBlock "--trust-doubts" | 11,1979 170x15
+TextBox "default all" | 189,1971 230x32
+TextBlock "Which doubts --trust-overlay and --trust.." | 429,1980 538x14
+ContentControl "--trust-drift" | 0,2006 979x38
+TextBlock "--trust-drift" | 11,2017 170x15
+TextBox "default 0" | 189,2009 230x32
+TextBlock "Relative drift of the conserved quantity.." | 429,2018 538x14
+ContentControl "--trust-color" | 0,2044 979x38
+TextBlock "--trust-color" | 11,2055 170x15
+TextBox "default FFCC00" | 189,2047 230x32
+TextBlock "Colour of the hatch and marker styles." | 429,2056 538x14
+ContentControl "--trust-mask" | 0,2082 979x38
+TextBlock "--trust-mask" | 11,2093 170x15
+TextBox "PATH" [3] | 189,2085 230x32
+TextBlock "Also write the doubtful pixels as a .png.." | 429,2094 538x14
+ContentControl "--run-report" | 0,2120 979x38
+TextBlock "--run-report" | 11,2131 170x15
+TextBox "default beside the picture for trajector.." | 189,2123 230x32
+TextBlock "A .json file on how the picture was made.." | 429,2132 538x14
+ContentControl "--convergence-check" | 0,2158 979x38
+TextBlock "--convergence-check" | 11,2169 170x15
+TextBox "full/N" | 189,2161 230x32
+TextBlock "Types that integrate trajectories: trace.." | 429,2170 538x14
+Button "▸" | 0,2200 979x27
+TextBlock "▸" | 9,2205 9x17
+TextBlock "Post-FX (parity with the interactive sli.." | 26,2205 244x17
+TextBlock [2] | 278,2207 0x14
+Button "▸" [2] | 0,2231 979x27
+TextBlock "▸" [2] | 9,2236 9x17
+TextBlock "OpenEXR" | 26,2236 54x17
+TextBlock [3] | 88,2238 0x14
+Button "▸" [3] | 0,2262 979x27
+TextBlock "▸" [3] | 9,2267 9x17
+TextBlock "Fractal QR code (image mode; the image d.." | 26,2267 424x17
+TextBlock [4] | 458,2269 0x14
+Button "▸" [4] | 0,2293 979x27
+TextBlock "▸" [4] | 9,2298 9x17
+TextBlock "Fractal-specific parameters" | 26,2298 157x17
+TextBlock [5] | 191,2300 0x14
+Button "▸" [5] | 0,2324 979x27
+TextBlock "▸" [5] | 9,2329 9x17
+TextBlock "Domain warp (any fractal)" | 26,2329 147x17
+TextBlock [6] | 181,2331 0x14
+Button "▸" [6] | 0,2355 979x27
+TextBlock "▸" [6] | 9,2360 9x17
+TextBlock "2D relief (heightfield shading; any reli.." | 26,2360 337x17
+TextBlock [7] | 371,2362 0x14
+Button "▸" [7] | 0,2386 979x27
+TextBlock "▸" [7] | 9,2391 9x17
+TextBlock "Relief raymarch camera" | 26,2391 134x17
+TextBlock [8] | 168,2393 0x14
+Button "▸" [8] | 0,2417 979x27
+TextBlock "▸" [8] | 9,2422 9x17
+TextBlock "Froxel volumetrics (relief raymarch)" | 26,2422 200x17
+TextBlock [9] | 234,2424 0x14
+Button "▸" [9] | 0,2448 979x27
+TextBlock "▸" [9] | 9,2453 9x17
+TextBlock "Refractive glass (relief raymarch)" | 26,2453 187x17
+TextBlock [10] | 221,2455 0x14
+Button "▸" [10] | 0,2479 979x27
+TextBlock "▸" [10] | 9,2484 9x17
+TextBlock "Denoise (A-Trous: relief raymarch; OIDN:.." | 26,2484 297x17
+TextBlock [11] | 331,2486 0x14
+Button "▸" [11] | 0,2510 979x27
+TextBlock "▸" [11] | 9,2515 9x17
+TextBlock "Relight in post (relief raymarch, or --r.." | 26,2515 278x17
+TextBlock [12] | 312,2517 0x14
+Button "▸" [12] | 0,2541 979x27
+TextBlock "▸" [12] | 9,2546 9x17
+TextBlock "Volumetric lighting (3D fractals + relie.." | 26,2546 279x17
+TextBlock [13] | 313,2548 0x14
+Button "▸" [13] | 0,2572 979x27
+TextBlock "▸" [13] | 9,2577 9x17
+TextBlock "Relief isolate masking" | 26,2577 123x17
+TextBlock [14] | 157,2579 0x14
+Button "▸" [14] | 0,2603 979x27
+TextBlock "▸" [14] | 9,2608 9x17
+TextBlock "Lights (N = 1, 2 or 3; directional field.." | 26,2608 320x17
+TextBlock [15] | 354,2610 0x14
+Button "▸" [15] | 0,2634 979x27
+TextBlock "▸" [15] | 9,2639 9x17
+TextBlock "Stereo: side-by-side pairs and autostere.." | 26,2639 445x17
+TextBlock [16] | 479,2641 0x14
+Button "▸" [16] | 0,2665 979x27
+TextBlock "▸" [16] | 9,2670 9x17
+TextBlock "Miscellaneous" | 26,2670 81x17
+TextBlock [17] | 115,2672 0x14
+Border#CommandPart "Run" | 0,81 979x370
+TextBlock "Run" | 0,427 27x17
+TextBlock [18] | 35,428 787x14
+Button "Cancel" | 830,420 72x31
+AccessText "Cancel" | 843,427 46x17
+Button "▶ Run" | 910,420 69x31
+AccessText "▶ Run" | 923,427 43x17
+ScrollViewer | 0,81 979x329
+TextBlock "Command" [2] | 0,88 762x17
+ItemsControl [2] | 765,84 211x25
+RadioButton "PowerShell" | 765,84 98x25
+TextBlock "PowerShell" | 777,88 74x17
+RadioButton "Cmd" | 863,84 56x25
+TextBlock "Cmd" | 875,88 32x17
+RadioButton "Bash" | 919,84 57x25
+TextBlock "Bash" | 931,88 33x17
+ItemsControl [3] | 9,129 961x54
+Button "FracturingFog" | 9,130 92x17
+TextBlock "FracturingFog" | 12,131 86x15
+Button "--batch" | 105,130 53x17
+TextBlock "--batch" | 108,131 47x15
+Button "--out" | 162,130 138x17
+TextBlock "--out" [2] | 165,131 33x15
+TextBlock ""<OUTPUT.png>"" | 204,131 93x15
+TextBlock "Click a flag to jump to its row. Parse p.." | 0,200 979x14
+Button "Copy" | 0,222 64x31
+AccessText "Copy" | 15,229 35x17
+Button "Save script…" | 70,222 111x31
+AccessText "Save script…" | 83,229 85x17
+Button "Parse pasted" | 187,222 114x31
+AccessText "Parse pasted" | 200,229 88x17
+CheckBox "Full exe path" | 307,222 94x32
+AccessText "Full exe path" | 335,231 66x14
+TextBlock "CHECKS" | 0,266 979x14
+ItemsControl [4] | 0,288 979x66
+TextBlock "⚠" | 9,294 15x17
+TextBlock "Must specify --region NAME, --kfr FILE, .." | 30,294 853x17
+Button "Show --region" | 889,294 81x16
+AccessText "Show --region" | 892,295 75x14
+TextBlock "⚠" [2] | 9,327 15x17
+TextBlock "Set an output path before running." | 30,327 879x17
+Button "Choose…" | 915,327 55x16
+AccessText "Choose…" | 918,328 49x14
+Expander "Benchmarks and tests" | 0,362 979x48
+TextBlock "Benchmarks and tests" | 17,377 901x17
+StackPanel#FooterPart "Not available headless yet: user-code eq.." | 0,2702 979x25
+TextBlock "Not available headless yet: user-code eq.." | 0,2702 979x25
+
+== command-980
+CommandSectionView | 0,0 980x760
+Grid#CommandGrid "Command" | 0,0 980x760
+StackPanel#HeaderPart "Command" | 0,0 980x69
+TextBlock "Command" | 0,6 80x20
+HelpButton "?" | 90,1 26x30
+AccessText "?" | 99,7 8x17
+ItemsControl | 129,3 495x26
+RadioButton "Image" | 129,3 65x25
+TextBlock "Image" | 141,7 41x17
+RadioButton "Video" | 194,3 62x25
+TextBlock "Video" | 206,7 38x17
+RadioButton "Slideshow" | 256,3 92x25
+TextBlock "Slideshow" | 268,7 68x17
+RadioButton "Scene" | 348,3 66x25
+TextBlock "Scene" | 360,7 42x17
+RadioButton "Regrade EXR" | 414,3 110x25
+TextBlock "Regrade EXR" | 426,7 86x17
+RadioButton "Relight EXR" | 524,3 100x25
+TextBlock "Relight EXR" | 536,7 76x17
+CheckBox "Remote render" | 637,0 127x32
+AccessText "Remote render" | 665,8 99x17
+Button "Seed from live view" | 774,0 156x31
+AccessText "Seed from live view" | 787,7 130x17
+Button "Reset" | 0,38 64x31
+AccessText "Reset" | 13,45 38x17
+Border#GroupsPart "Groups" | 0,79 220x646
+TextBlock "Groups" | 0,79 159x17
+TextBlock "for Image" | 159,81 50x14
+RadioButton "All" | 3,105 41x25
+TextBlock "All" | 15,109 17x17
+RadioButton "Set only (1)" | 44,105 99x25
+TextBlock "Set only (1)" | 56,109 75x17
+TextBlock "Groups that don't apply to this mode are.." | 0,688 209x37
+ScrollViewer | 0,141 209x539
+ItemsControl [2] | 0,141 209x539
+Button "Fractal + view source (a --region, or al.." | 0,141 209x25
+TextBlock "Fractal + view source (a --region, or al.." | 9,146 179x15
+Button "Output" | 0,166 209x25
+TextBlock "Output" | 9,171 161x15
+TextBlock "1" | 188,171 5x15
+Button "Post-FX (parity with the interactive sli.." | 0,191 209x25
+TextBlock "Post-FX (parity with the interactive sli.." | 9,196 179x15
+Button "OpenEXR" | 0,216 209x25
+TextBlock "OpenEXR" | 9,221 179x15
+Button "Fractal QR code (image mode; the image d.." | 0,241 209x25
+TextBlock "Fractal QR code (image mode; the image d.." | 9,246 179x15
+Button "Fractal-specific parameters" | 0,266 209x25
+TextBlock "Fractal-specific parameters" | 9,271 179x15
+Button "Domain warp (any fractal)" | 0,291 209x25
+TextBlock "Domain warp (any fractal)" | 9,296 179x15
+Button "2D relief (heightfield shading; any reli.." | 0,316 209x25
+TextBlock "2D relief (heightfield shading; any reli.." | 9,321 179x15
+Button "Relief raymarch camera" | 0,341 209x25
+TextBlock "Relief raymarch camera" | 9,346 179x15
+Button "Froxel volumetrics (relief raymarch)" | 0,366 209x25
+TextBlock "Froxel volumetrics (relief raymarch)" | 9,371 179x15
+Button "Refractive glass (relief raymarch)" | 0,391 209x25
+TextBlock "Refractive glass (relief raymarch)" | 9,396 179x15
+Button "Denoise (A-Trous: relief raymarch; OIDN:.." | 0,416 209x25
+TextBlock "Denoise (A-Trous: relief raymarch; OIDN:.." | 9,421 179x15
+Button "Relight in post (relief raymarch, or --r.." | 0,441 209x25
+TextBlock "Relight in post (relief raymarch, or --r.." | 9,446 179x15
+Button "Volumetric lighting (3D fractals + relie.." | 0,466 209x25
+TextBlock "Volumetric lighting (3D fractals + relie.." | 9,471 179x15
+Button "Relief isolate masking" | 0,491 209x25
+TextBlock "Relief isolate masking" | 9,496 179x15
+Button "Lights (N = 1, 2 or 3; directional field.." | 0,516 209x25
+TextBlock "Lights (N = 1, 2 or 3; directional field.." | 9,521 179x15
+Button "Stereo: side-by-side pairs and autostere.." | 0,541 209x25
+TextBlock "Stereo: side-by-side pairs and autostere.." | 9,546 179x15
+Button "Miscellaneous" | 0,566 209x25
+TextBlock "Miscellaneous" | 9,571 179x15
+DockPanel#FlagsPart "⌕ Find a flag… (name, alias, help and ch.." | 232,79 316x646
+TextBox#SearchBox "⌕ Find a flag… (name, alias, help and ch.." | 232,79 316x32
+TextBlock "Typing a value includes the flag; ⟲ remo.." | 232,117 316x28
+ScrollViewer#FlagScroll | 232,151 316x574
+ItemsControl#WideList | 232,151 316x8260
+TextBlock "Fractal + view source (a --region, or al.." [2] | 232,163 316x14
+ContentControl "--region" | 232,181 316x38
+TextBlock "--region" | 243,192 170x15
+ComboBox | 421,184 115x32
+TextBlock "Load a saved built-in or user region by .." | 546,193 0x14
+ContentControl "--equation" | 232,219 316x38
+TextBlock "--equation" | 243,230 170x15
+ComboBox [2] | 421,222 115x32
+TextBlock "UserEquation / Sandbox / UserBulb: load .." | 546,231 0x14
+ContentControl "--equation-source" | 232,257 316x38
+TextBlock "--equation-source" | 243,268 170x15
+TextBox "TEXT" | 421,260 115x32
+TextBlock "UserEquation / Sandbox / UserBulb: the e.." | 546,269 0x14
+ContentControl "--fractal" | 232,295 316x38
+TextBlock "--fractal" | 243,306 170x15
+ComboBox [3] | 421,298 115x32
+TextBlock "Fractal type." | 546,307 0x14
+ContentControl "--x" | 232,333 316x38
+TextBlock "--x" | 243,344 170x15
+TextBox "F" | 421,336 115x32
+TextBlock "Centre real coordinate (with --y and --z.." | 546,345 0x14
+ContentControl "--y" | 232,371 316x38
+TextBlock "--y" | 243,382 170x15
+TextBox "F" [2] | 421,374 115x32
+TextBlock "Centre imaginary coordinate (a number, H.." | 546,383 0x14
+ContentControl "--zoom" | 232,409 316x38
+TextBlock "--zoom" | 243,420 170x15
+TextBox "F" [3] | 421,412 115x32
+TextBlock "Zoom. Past 1e100 the view renders in the.." | 546,421 0x14
+ContentControl "--iter" | 232,447 316x38
+TextBlock "--iter" | 243,458 170x15
+TextBox "N" | 421,450 115x32
+TextBlock "Override the iteration count. Without it.." | 546,459 0x14
+ContentControl "--kfr" | 232,485 316x38
+TextBlock "--kfr" | 243,496 170x15
+TextBox "IN.kfr" | 421,488 93x32
+Button "…" | 514,494 22x19
+AccessText "…" | 519,495 12x17
+TextBlock "Take the formula, centre, zoom, turn and.." | 546,497 0x14
+ContentControl "--frag-import" | 232,523 316x38
+TextBlock "--frag-import" | 243,534 170x15
+TextBox "IN.frag" | 421,526 93x32
+Button "…" [2] | 514,532 22x19
+AccessText "…" [2] | 519,533 12x17
+TextBlock "Take the controls and a preset of a Frag.." | 546,535 0x14
+ContentControl "--frag-preset" | 232,561 316x38
+TextBlock "--frag-preset" | 243,572 170x15
+TextBox "NAME" | 421,564 115x32
+TextBlock "With --frag-import: the script's preset .." | 546,573 0x14
+ContentControl "--explore" | 232,599 316x38
+TextBlock "--explore" | 243,610 170x15
+TextBox "SPEC" | 421,602 115x32
+TextBlock "Auto-explore: beam-search from the start.." | 546,611 0x14
+ContentControl "--explore-regions" | 232,637 316x38
+TextBlock "--explore-regions" | 243,648 170x15
+TextBox "OUT.json" | 421,640 93x32
+Button "…" [3] | 514,646 22x19
+AccessText "…" [3] | 519,647 12x17
+TextBlock "With --explore: also write the finalist .." | 546,649 0x14
+ContentControl "--theme" | 232,675 316x38
+TextBlock "--theme" | 243,686 170x15
+ComboBox [4] | 421,678 115x32
+TextBlock "Colour theme name: a built-in, or a save.." | 546,687 0x14
+ContentControl "--quality" | 232,713 316x38
+TextBlock "--quality" | 243,724 170x15
+ComboBox [5] | 421,716 115x32
+TextBlock "Quality preset." | 546,725 0x14
+TextBlock "Output" [2] | 232,763 316x14
+ContentControl "--out" | 232,781 316x38
+TextBlock "--out" | 243,792 170x15
+TextBox | 421,784 71x32
+Button "…" [4] | 492,790 22x19
+AccessText "…" [4] | 497,791 12x17
+TextBlock "Output file (image, slideshow, scene) or.." | 524,793 0x14
+Button "⟲" | 522,790 22x21
+AccessText "⟲" | 527,791 12x19
+ContentControl "--name" | 232,819 316x38
+TextBlock "--name" | 243,830 170x15
+TextBox "NAME" [2] | 421,822 115x32
+TextBlock "Base filename (default derived from regi.." | 546,831 0x14
+ContentControl "--width" | 232,857 316x38
+TextBlock "--width" | 243,868 170x15
+TextBox "default 1920" | 421,860 115x32
+TextBlock "Output width in pixels." | 546,869 0x14
+ContentControl "--height" | 232,895 316x38
+TextBlock "--height" | 243,906 170x15
+TextBox "default 1080" | 421,898 115x32
+TextBlock "Output height in pixels." | 546,907 0x14
+ContentControl "--no-watermark" | 232,933 316x38
+TextBlock "--no-watermark" | 243,944 170x15
+CheckBox "on" | 421,936 41x32
+AccessText "on" | 449,945 13x14
+TextBlock "Turn the region/theme + program watermar.." | 546,945 0x14
+ContentControl "--watermark-name" | 232,971 316x38
+TextBlock "--watermark-name" | 243,982 170x15
+ComboBox [6] | 421,974 115x32
+TextBlock "A saved custom watermark (Watermark Edit.." | 546,983 0x14
+ContentControl "--fit" | 232,1009 316x38
+TextBlock "--fit" | 243,1020 170x15
+ComboBox [7] | 421,1012 115x32
+TextBlock "When the image's shape differs from the .." | 546,1021 0x14
+ContentControl "--fit-frame" | 232,1047 316x38
+TextBlock "--fit-frame" | 243,1058 170x15
+TextBox "W,H" | 421,1050 115x32
+TextBlock "The on-screen size in pixels the view (-.." | 546,1059 0x14
+ContentControl "--rotate" | 232,1085 316x38
+TextBlock "--rotate" | 243,1096 170x15
+CheckBox "on" [2] | 421,1088 41x32
+AccessText "on" [2] | 449,1097 13x14
+TextBlock "Turn the picture 90 degrees clockwise: r.." | 546,1097 0x14
+ContentControl "--view-turn" | 232,1123 316x38
+TextBlock "--view-turn" | 243,1134 170x15
+TextBox "DEG" | 421,1126 115x32
+TextBlock "Turn the picture clockwise by this many .." | 546,1135 0x14
+ContentControl "--dpi" | 232,1161 316x38
+TextBlock "--dpi" | 243,1172 170x15
+TextBox "N" [2] | 421,1164 115x32
+TextBlock "Pixels per inch stamped into the image s.." | 546,1173 0x14
+ContentControl "--gpu" | 232,1199 316x38
+TextBlock "--gpu" | 243,1210 170x15
+ComboBox [8] | 421,1202 115x32
+TextBlock "Where the fractal is computed. auto = th.." | 546,1211 0x14
+ContentControl "--gpu-deep" | 232,1237 316x38
+TextBlock "--gpu-deep" | 243,1248 170x15
+ComboBox [9] | 421,1240 115x32
+TextBlock "GPU deep zoom (perturbation, past zoom 1.." | 546,1249 0x14
+ContentControl "--deep-route-calibration" | 232,1275 316x38
+TextBlock "--deep-route-calibration" | 243,1286 170x15
+ComboBox [10] | 421,1278 115x32
+TextBlock "The per-device deep-zoom route calibrati.." | 546,1287 0x14
+ContentControl "--aa-samples" | 232,1313 316x38
+TextBlock "--aa-samples" | 243,1324 170x15
+ComboBox [11] | 421,1316 115x32
+TextBlock "Supersamples per pixel in place of the q.." | 546,1325 0x14
+ContentControl "--no-taa" | 232,1351 316x38
+TextBlock "--no-taa" | 243,1362 170x15
+CheckBox "on" [3] | 421,1354 41x32
+AccessText "on" [3] | 449,1363 13x14
+TextBlock "Skip the quality preset's temporal anti-.." | 546,1363 0x14
+ContentControl "--math-overlay" | 232,1389 316x38
+TextBlock "--math-overlay" | 243,1400 170x15
+TextBox "RE,IM[,STEPS]" | 421,1392 115x32
+TextBlock "Math overlay on a 2D still: the axes and.." | 546,1401 0x14
+ContentControl "--math-overlay-3d" | 232,1427 316x38
+TextBlock "--math-overlay-3d" | 243,1438 170x15
+TextBox "X,Y,Z[,STEPS]" | 421,1430 115x32
+TextBlock "Math overlay on a 3D still: the axes, th.." | 546,1439 0x14
+ContentControl "--math-plane-3d-mesh" | 232,1465 316x38
+TextBlock "--math-plane-3d-mesh" | 243,1476 170x15
+TextBox "PATH" | 421,1468 115x32
+TextBlock "Math Plane 3D: also write the scene's vi.." | 546,1477 0x14
+ContentControl "--basin-stats" | 232,1503 316x38
+TextBlock "--basin-stats" | 243,1514 170x15
+TextBox "PATH" [2] | 421,1506 115x32
+TextBlock "Types with outcomes (Newton roots, gates.." | 546,1515 0x14
+ContentControl "--trust-overlay" | 232,1541 316x38
+TextBlock "--trust-overlay" | 243,1552 170x15
+ComboBox [12] | 421,1544 115x32
+TextBlock "Mark the pixels the render cannot vouch .." | 546,1553 0x14
+ContentControl "--trust-doubts" | 232,1579 316x38
+TextBlock "--trust-doubts" | 243,1590 170x15
+TextBox "default all" | 421,1582 115x32
+TextBlock "Which doubts --trust-overlay and --trust.." | 546,1591 0x14
+ContentControl "--trust-drift" | 232,1617 316x38
+TextBlock "--trust-drift" | 243,1628 170x15
+TextBox "default 0" | 421,1620 115x32
+TextBlock "Relative drift of the conserved quantity.." | 546,1629 0x14
+ContentControl "--trust-color" | 232,1655 316x38
+TextBlock "--trust-color" | 243,1666 170x15
+TextBox "default FFCC00" | 421,1658 115x32
+TextBlock "Colour of the hatch and marker styles." | 546,1667 0x14
+ContentControl "--trust-mask" | 232,1693 316x38
+TextBlock "--trust-mask" | 243,1704 170x15
+TextBox "PATH" [3] | 421,1696 115x32
+TextBlock "Also write the doubtful pixels as a .png.." | 546,1705 0x14
+ContentControl "--run-report" | 232,1731 316x38
+TextBlock "--run-report" | 243,1742 170x15
+TextBox "default beside the picture for trajector.." | 421,1734 115x32
+TextBlock "A .json file on how the picture was made.." | 546,1743 0x14
+ContentControl "--convergence-check" | 232,1769 316x38
+TextBlock "--convergence-check" | 243,1780 170x15
+TextBox "full/N" | 421,1772 115x32
+TextBlock "Types that integrate trajectories: trace.." | 546,1781 0x14
+TextBlock "Post-FX (parity with the interactive sli.." [2] | 232,1819 316x14
+ContentControl "--brightness" | 232,1837 316x38
+TextBlock "--brightness" | 243,1848 170x15
+TextBox "default 0" [2] | 421,1840 115x32
+TextBlock "Brightness (0 = none)." | 546,1849 0x14
+ContentControl "--contrast" | 232,1875 316x38
+TextBlock "--contrast" | 243,1886 170x15
+TextBox "default 0" [3] | 421,1878 115x32
+TextBlock "Contrast (0 = none)." | 546,1887 0x14
+ContentControl "--gamma" | 232,1913 316x38
+TextBlock "--gamma" | 243,1924 170x15
+TextBox "default 0" [4] | 421,1916 115x32
+TextBlock "Image gamma, as the live Gamma slider: 2.." | 546,1925 0x14
+ContentControl "--adaptive" | 232,1951 316x38
+TextBlock "--adaptive" | 243,1962 170x15
+TextBox "default 0" [5] | 421,1954 115x32
+TextBlock "Adaptive histogram-equalization strength.." | 546,1963 0x14
+ContentControl "--interior-alpha" | 232,1989 316x38
+TextBlock "--interior-alpha" | 243,2000 170x15
+TextBox "default 255" | 421,1992 115x32
+TextBlock "Interior (in-set) opacity; below 255 the.." | 546,2001 0x14
+ContentControl "--flatten" | 232,2027 316x38
+TextBlock "--flatten" | 243,2038 170x15
+TextBox "default none" | 421,2030 91x32
+TextBlock "Flatten see-through pixels over this col.." | 546,2039 0x14
+ContentControl "--view-transform" | 232,2065 316x38
+TextBlock "--view-transform" | 243,2076 170x15
+ComboBox [13] | 421,2068 115x32
+TextBlock "Output view transform / tonemap." | 546,2077 0x14
+ContentControl "--exposure" | 232,2103 316x38
+TextBlock "--exposure" | 243,2114 170x15
+TextBox "default 0" [6] | 421,2106 115x32
+TextBlock "Exposure in stops before the view transf.." | 546,2115 0x14
+TextBlock "OpenEXR" [2] | 232,2153 316x14
+ContentControl "--aov-exr" | 232,2171 316x38
+TextBlock "--aov-exr" | 243,2182 170x15
+CheckBox "on" [4] | 421,2174 41x32
+AccessText "on" [4] | 449,2183 13x14
+TextBlock "Write a multi-layer AOV OpenEXR (beauty,.." | 546,2183 0x14
+ContentControl "--exr-zip" | 232,2209 316x38
+TextBlock "--exr-zip" | 243,2220 170x15
+CheckBox "on" [5] | 421,2212 41x32
+AccessText "on" [5] | 449,2221 13x14
+TextBlock "ZIP-compress .exr output (smaller, lossl.." | 546,2221 0x14
+TextBlock "Fractal QR code (image mode; the image d.." [2] | 232,2259 316x14
+ContentControl "--qr-payload" | 232,2277 316x38
+TextBlock "--qr-payload" | 243,2288 170x15
+TextBox "TEXT" [2] | 421,2280 115x32
+TextBlock "Composite a scannable QR code of this te.." | 546,2289 0x14
+ContentControl "--qr-ecc" | 232,2315 316x38
+TextBlock "--qr-ecc" | 243,2326 170x15
+ComboBox [14] | 421,2318 115x32
+TextBlock "QR error-correction level (share of dama.." | 546,2327 0x14
+ContentControl "--qr-style" | 232,2353 316x38
+TextBlock "--qr-style" | 243,2364 170x15
+ComboBox [15] | 421,2356 115x32
+TextBlock "dots = only module centres forced; steer.." | 546,2365 0x14
+ContentControl "--qr-module-px" | 232,2391 316x38
+TextBlock "--qr-module-px" | 243,2402 170x15
+TextBox "default 0" [7] | 421,2394 115x32
+TextBlock "Pixels per QR module (0 = largest that f.." | 546,2403 0x14
+ContentControl "--qr-dot" | 232,2429 316x38
+TextBlock "--qr-dot" | 243,2440 170x15
+TextBox "default 0.4" | 421,2432 115x32
+TextBlock "Forced centre square as a fraction of th.." | 546,2441 0x14
+ContentControl "--qr-invert" | 232,2467 316x38
+TextBlock "--qr-invert" | 243,2478 170x15
+CheckBox "on" [6] | 421,2470 41x32
+AccessText "on" [6] | 449,2479 13x14
+TextBlock "Light modules on a dark field (not every.." | 546,2479 0x14
+ContentControl "--qr-no-verify" | 232,2505 316x38
+TextBlock "--qr-no-verify" | 243,2516 170x15
+CheckBox "on" [7] | 421,2508 41x32
+AccessText "on" [7] | 449,2517 13x14
+TextBlock "Skip decoding the saved file to check it.." | 546,2517 0x14
+ContentControl "--qr-mask" | 232,2543 316x38
+TextBlock "--qr-mask" | 243,2554 170x15
+TextBox "N" [3] | 421,2546 115x32
+TextBlock "Preferred QR mask pattern (tried first; .." | 546,2555 0x14
+ContentControl "--qr-shape" | 232,2581 316x38
+TextBlock "--qr-shape" | 243,2592 170x15
+CheckBox "on" [8] | 421,2584 41x32
+AccessText "on" [8] | 449,2593 13x14
+TextBlock "Shape the code toward the image (QArt): .." | 546,2593 0x14
+ContentControl "--qr-version" | 232,2619 316x38
+TextBlock "--qr-version" | 243,2630 170x15
+TextBox "default 1" | 421,2622 115x32
+TextBlock "Smallest QR version (1..40). Above what .." | 546,2631 0x14
+ContentControl "--qr-bevel-height" | 232,2657 316x38
+TextBlock "--qr-bevel-height" | 243,2668 170x15
+TextBox "default 0.35" | 421,2660 115x32
+TextBlock "Bevel block height as a fraction of the .." | 546,2669 0x14
+ContentControl "--qr-bevel-width" | 232,2695 316x38
+TextBlock "--qr-bevel-width" | 243,2706 170x15
+TextBox "default 0.2" | 421,2698 115x32
+TextBlock "Width of the bevel's sloped edge as a fr.." | 546,2707 0x14
+ContentControl "--qr-bevel-light" | 232,2733 316x38
+TextBlock "--qr-bevel-light" | 243,2744 170x15
+TextBox "theme/AZ,EL" | 421,2736 115x32
+TextBlock "Bevel light: theme = the active 3D theme.." | 546,2745 0x14
+ContentControl "--qr-bevel-specular" | 232,2771 316x38
+TextBlock "--qr-bevel-specular" | 243,2782 170x15
+TextBox "default 0.5" | 421,2774 115x32
+TextBlock "Bevel specular highlight strength." | 546,2783 0x14
+ContentControl "--qr-bevel-shadow" | 232,2809 316x38
+TextBlock "--qr-bevel-shadow" | 243,2820 170x15
+TextBox "default 0.4" [2] | 421,2812 115x32
+TextBlock "Darkness of the shadow the blocks cast o.." | 546,2821 0x14
+ContentControl "--qr-relief" | 232,2847 316x38
+TextBlock "--qr-relief" | 243,2858 170x15
+CheckBox "on" [9] | 421,2850 41x32
+AccessText "on" [9] | 449,2859 13x14
+TextBlock "Build the QR code into the Relief 3D ray.." | 546,2859 0x14
+ContentControl "--qr-relief-height" | 232,2885 316x38
+TextBlock "--qr-relief-height" | 243,2896 170x15
+TextBox "default 0.5" [2] | 421,2888 115x32
+TextBlock "Extruded block height in modules." | 546,2897 0x14
+ContentControl "--qr-relief-terrain" | 232,2923 316x38
+TextBlock "--qr-relief-terrain" | 243,2934 170x15
+TextBox "default 0.15" | 421,2926 115x32
+TextBlock "Share of the fractal's own relief kept u.." | 546,2935 0x14
+ContentControl "--qr-relief-min-elevation" | 232,2961 316x38
+TextBlock "--qr-relief-min-elevation" | 243,2972 170x15
+TextBox "default 60" | 421,2964 115x32
+TextBlock "Lowest camera elevation (degrees) while .." | 546,2973 0x14
+ContentControl "--qr-mesh" | 232,2999 316x38
+TextBlock "--qr-mesh" | 243,3010 170x15
+TextBox "PATH" [4] | 421,3002 115x32
+TextBlock "Also write the QR as a 3D-printable tile.." | 546,3011 0x14
+ContentControl "--qr-mesh-size" | 232,3037 316x38
+TextBlock "--qr-mesh-size" | 243,3048 170x15
+TextBox "default 60" [2] | 421,3040 115x32
+TextBlock "QR tile side in mm (code + quiet zone)." | 546,3049 0x14
+ContentControl "--qr-mesh-base" | 232,3075 316x38
+TextBlock "--qr-mesh-base" | 243,3086 170x15
+TextBox "default 2" | 421,3078 115x32
+TextBlock "QR tile base plate thickness in mm." | 546,3087 0x14
+ContentControl "--qr-mesh-height" | 232,3113 316x38
+TextBlock "--qr-mesh-height" | 243,3124 170x15
+TextBox "default 1" [2] | 421,3116 115x32
+TextBlock "How far dark modules stand above the bas.." | 546,3125 0x14
+ContentControl "--qr-mesh-terrain" | 232,3151 316x38
+TextBlock "--qr-mesh-terrain" | 243,3162 170x15
+TextBox "default 0" [8] | 421,3154 115x32
+TextBlock "Terrain from the fractal's brightness un.." | 546,3163 0x14
+ContentControl "--qr-search" | 232,3189 316x38
+TextBlock "--qr-search" | 243,3200 170x15
+TextBox "SPEC" [2] | 421,3192 115x32
+TextBlock "Search around the view (centre + zoom) a.." | 546,3201 0x14
+TextBlock "Fractal-specific parameters" [2] | 232,3239 316x14
+ContentControl "--param" | 232,3257 316x54
+TextBlock "--param" | 243,3276 170x15
+TextBox "JuliaCRe=-0.8 (one per line)" | 421,3260 115x48
+TextBlock "Set any per-family setting by its saved-.." | 546,3277 0x14
+TextBlock "Domain warp (any fractal)" [2] | 232,3323 316x14
+ContentControl "--domain-warp" | 232,3341 316x38
+TextBlock "--domain-warp" | 243,3352 170x15
+CheckBox "on" [10] | 421,3344 41x32
+AccessText "on" [10] | 449,3353 13x14
+TextBlock "Enable the domain-warp post-fx distortio.." | 546,3353 0x14
+ContentControl "--domain-warp-strength" | 232,3379 316x38
+TextBlock "--domain-warp-strength" | 243,3390 170x15
+TextBox "default 0" [9] | 421,3382 115x32
+TextBlock "Domain-warp strength." | 546,3391 0x14
+ContentControl "--domain-warp-frequency" | 232,3417 316x38
+TextBlock "--domain-warp-frequency" | 243,3428 170x15
+TextBox "default 1" [3] | 421,3420 115x32
+TextBlock "Domain-warp frequency." | 546,3429 0x14
+TextBlock "2D relief (heightfield shading; any reli.." [2] | 232,3467 316x14
+ContentControl "--relief" | 232,3485 316x38
+TextBlock "--relief" | 243,3496 170x15
+CheckBox "on" [11] | 421,3488 41x32
+AccessText "on" [11] | 449,3497 13x14
+TextBlock "Enable the 2D heightfield relief post-pa.." | 546,3497 0x14
+ContentControl "--relief-raymarch" | 232,3523 316x38
+TextBlock "--relief-raymarch" | 243,3534 170x15
+CheckBox "on" [12] | 421,3526 41x32
+AccessText "on" [12] | 449,3535 13x14
+TextBlock "Use the oblique raymarch path instead of.." | 546,3535 0x14
+ContentControl "--relief-height" | 232,3561 316x38
+TextBlock "--relief-height" | 243,3572 170x15
+TextBox "default 1" [4] | 421,3564 115x32
+TextBlock "Height exaggeration." | 546,3573 0x14
+ContentControl "--relief-detail-gain" | 232,3599 316x38
+TextBlock "--relief-detail-gain" | 243,3610 170x15
+TextBox "default 1" [5] | 421,3602 115x32
+TextBlock "Raise filament structure vs the slab (1 .." | 546,3611 0x14
+ContentControl "--relief-detail-radius" | 232,3637 316x38
+TextBlock "--relief-detail-radius" | 243,3648 170x15
+TextBox "default 0" [10] | 421,3640 115x32
+TextBlock "Feature size in px for --relief-detail-g.." | 546,3649 0x14
+ContentControl "--relief-height-source" | 232,3675 316x38
+TextBlock "--relief-height-source" | 243,3686 170x15
+ComboBox [16] | 421,3678 115x32
+TextBlock "What the relief height is built from: sm.." | 546,3687 0x14
+ContentControl "--relief-height-blend" | 232,3713 316x38
+TextBlock "--relief-height-blend" | 243,3724 170x15
+TextBox "default 0.5" [3] | 421,3716 115x32
+TextBlock "Blend source: 0 = all smooth, 1 = all tr.." | 546,3725 0x14
+ContentControl "--relief-distance-falloff" | 232,3751 316x38
+TextBlock "--relief-distance-falloff" | 243,3762 170x15
+TextBox "default 0.02" | 421,3754 115x32
+TextBlock "Distance / primeterrace source: how far .." | 546,3763 0x14
+ContentControl "--relief-terrace-ramp" | 232,3789 316x38
+TextBlock "--relief-terrace-ramp" | 243,3800 170x15
+TextBox "default 1" [6] | 421,3792 115x32
+TextBlock "Primeterrace source: ramp that tilts eac.." | 546,3801 0x14
+ContentControl "--relief-physical-field" | 232,3827 316x38
+TextBlock "--relief-physical-field" | 243,3838 170x15
+ComboBox [17] | 421,3830 115x32
+TextBlock "Physical source: potential = the (effect.." | 546,3839 0x14
+ContentControl "--relief-physical-range" | 232,3865 316x38
+TextBlock "--relief-physical-range" | 243,3876 170x15
+TextBox "MIN,MAX" | 421,3868 115x32
+TextBlock "Physical source: the field values drawn .." | 546,3877 0x14
+ContentControl "--relief-physical-invert" | 232,3903 316x38
+TextBlock "--relief-physical-invert" | 243,3914 170x15
+CheckBox "on" [13] | 421,3906 41x32
+AccessText "on" [13] | 449,3915 13x14
+TextBlock "Physical source: turn the terrain upside.." | 546,3915 0x14
+ContentControl "--relief-height-curve" | 232,3941 316x38
+TextBlock "--relief-height-curve" | 243,3952 170x15
+ComboBox [18] | 421,3944 115x32
+TextBlock "Tone curve on the relief height: log tam.." | 546,3953 0x14
+ContentControl "--relief-height-gamma" | 232,3979 316x38
+TextBlock "--relief-height-gamma" | 243,3990 170x15
+TextBox "default 1" [7] | 421,3982 115x32
+TextBlock "Top-end height contrast, h^gamma (1 = of.." | 546,3991 0x14
+ContentControl "--relief-strength" | 232,4017 316x38
+TextBlock "--relief-strength" | 243,4028 170x15
+TextBox "default 1" [8] | 421,4020 115x32
+TextBlock "Blend of relief vs flat colour." | 546,4029 0x14
+ContentControl "--relief-light-azimuth" | 232,4055 316x38
+TextBlock "--relief-light-azimuth" | 243,4066 170x15
+TextBox "default 135" | 421,4058 115x32
+TextBlock "Light azimuth in degrees." | 546,4067 0x14
+ContentControl "--relief-light-elevation" | 232,4093 316x38
+TextBlock "--relief-light-elevation" | 243,4104 170x15
+TextBox "default 30" | 421,4096 115x32
+TextBlock "Light elevation in degrees." | 546,4105 0x14
+ContentControl "--relief-shadow" | 232,4131 316x38
+TextBlock "--relief-shadow" | 243,4142 170x15
+TextBox "default 0.6" | 421,4134 115x32
+TextBlock "Shadow strength." | 546,4143 0x14
+ContentControl "--relief-absolute" | 232,4169 316x38
+TextBlock "--relief-absolute" | 243,4180 170x15
+CheckBox "on" [14] | 421,4172 41x32
+AccessText "on" [14] | 449,4181 13x14
+TextBlock "Emboss absolute-height mode (emboss path.." | 546,4181 0x14
+ContentControl "--relief-height-mode" | 232,4207 316x38
+TextBlock "--relief-height-mode" | 243,4218 170x15
+ComboBox [19] | 421,4210 115x32
+TextBlock "How height is normalised: peak = tallest.." | 546,4219 0x14
+ContentControl "--relief-height-ref" | 232,4245 316x38
+TextBlock "--relief-height-ref" | 243,4256 170x15
+TextBox "F" [4] | 421,4248 115x32
+TextBlock "Fixed mode: the height (tone-curve units.." | 546,4257 0x14
+ContentControl "--relief-height-baseline" | 232,4283 316x38
+TextBlock "--relief-height-baseline" | 243,4294 170x15
+TextBox "F" [5] | 421,4286 115x32
+TextBlock "Fixed mode: the ground level (tone-curve.." | 546,4295 0x14
+TextBlock "Relief raymarch camera" [2] | 232,4333 316x14
+ContentControl "--relief-camera-azimuth" | 232,4351 316x38
+TextBlock "--relief-camera-azimuth" | 243,4362 170x15
+TextBox "default 0" [11] | 421,4354 115x32
+TextBlock "Camera azimuth in degrees." | 546,4363 0x14
+ContentControl "--relief-camera-elevation" | 232,4389 316x38
+TextBlock "--relief-camera-elevation" | 243,4400 170x15
+TextBox "default 45" | 421,4392 115x32
+TextBlock "Camera elevation in degrees." | 546,4401 0x14
+ContentControl "--relief-camera-fov" | 232,4427 316x38
+TextBlock "--relief-camera-fov" | 243,4438 170x15
+TextBox "default 50" | 421,4430 115x32
+TextBlock "Camera field of view in degrees." | 546,4439 0x14
+ContentControl "--relief-camera-zoom" | 232,4465 316x38
+TextBlock "--relief-camera-zoom" | 243,4476 170x15
+TextBox "default 1" [9] | 421,4468 115x32
+TextBlock "Camera zoom (frame fill; the panel goes .." | 546,4477 0x14
+ContentControl "--relief-camera-target" | 232,4503 316x38
+TextBlock "--relief-camera-target" | 243,4514 170x15
+TextBox "X,Y,Z" | 421,4506 115x32
+TextBlock "The point the camera orbits and looks at.." | 546,4515 0x14
+ContentControl "--relief-camera-roll" | 232,4541 316x38
+TextBlock "--relief-camera-roll" | 243,4552 170x15
+TextBox "default 0" [12] | 421,4544 115x32
+TextBlock "Camera roll about the view direction, de.." | 546,4553 0x14
+ContentControl "--relief-camera-ortho" | 232,4579 316x38
+TextBlock "--relief-camera-ortho" | 243,4590 170x15
+CheckBox "on" [15] | 421,4582 41x32
+AccessText "on" [15] | 449,4591 13x14
+TextBlock "Orthographic camera (vs perspective)." | 546,4591 0x14
+ContentControl "--relief-far-detail" | 232,4617 316x38
+TextBlock "--relief-far-detail" | 243,4628 170x15
+TextBox "default 1" [10] | 421,4620 115x32
+TextBlock "Distant-filament detail; lower = more (s.." | 546,4629 0x14
+ContentControl "--relief-true-height" | 232,4655 316x38
+TextBlock "--relief-true-height" | 243,4666 170x15
+CheckBox "on" [16] | 421,4658 41x32
+AccessText "on" [16] | 449,4667 13x14
+TextBlock "Trace the relief's real surface (experim.." | 546,4667 0x14
+ContentControl "--relief-terrain-smoothing" | 232,4693 316x38
+TextBlock "--relief-terrain-smoothing" | 243,4704 170x15
+TextBox "default 0.02" [2] | 421,4696 115x32
+TextBlock "Real height: smooth the terrain over thi.." | 546,4705 0x14
+ContentControl "--relief-no-canonical-field" | 232,4731 316x38
+TextBlock "--relief-no-canonical-field" | 243,4742 170x15
+CheckBox "on" [17] | 421,4734 41x32
+AccessText "on" [17] | 449,4743 13x14
+TextBlock "Real height: shape the terrain at the ou.." | 546,4743 0x14
+ContentControl "--relief-cpu" | 232,4769 316x38
+TextBlock "--relief-cpu" | 243,4780 170x15
+CheckBox "on" [18] | 421,4772 41x32
+AccessText "on" [18] | 449,4781 13x14
+TextBlock "Trace the relief on the CPU even when th.." | 546,4781 0x14
+ContentControl "--relief-detail-anchor" | 232,4807 316x38
+TextBlock "--relief-detail-anchor" | 243,4818 170x15
+ComboBox [20] | 421,4810 115x32
+TextBlock "Where the hit tolerance is measured from.." | 546,4819 0x14
+ContentControl "--camera-exposure" | 232,4845 316x38
+TextBlock "--camera-exposure" | 243,4856 170x15
+TextBox "default 0" [13] | 421,4848 115x32
+TextBlock "In-camera exposure in stops (separate fr.." | 546,4857 0x14
+ContentControl "--dof-aperture" | 232,4883 316x38
+TextBlock "--dof-aperture" | 243,4894 170x15
+TextBox "default 0" [14] | 421,4886 115x32
+TextBlock "Depth-of-field lens radius (0 = pinhole;.." | 546,4895 0x14
+ContentControl "--dof-focus" | 232,4921 316x38
+TextBlock "--dof-focus" | 243,4932 170x15
+TextBox "default 0" [15] | 421,4924 115x32
+TextBlock "Depth-of-field focus distance in world u.." | 546,4933 0x14
+TextBlock "Froxel volumetrics (relief raymarch)" [2] | 232,4971 316x14
+ContentControl "--relief-froxel" | 232,4989 316x38
+TextBlock "--relief-froxel" | 243,5000 170x15
+CheckBox "on" [19] | 421,4992 41x32
+AccessText "on" [19] | 449,5001 13x14
+TextBlock "Froxel (frustum-voxel) volumetrics for t.." | 546,5001 0x14
+ContentControl "--relief-froxel-quality" | 232,5027 316x38
+TextBlock "--relief-froxel-quality" | 243,5038 170x15
+ComboBox [21] | 421,5030 115x32
+TextBlock "Froxel resolution." | 546,5039 0x14
+TextBlock "Refractive glass (relief raymarch)" [2] | 232,5077 316x14
+ContentControl "--glass" | 232,5095 316x38
+TextBlock "--glass" | 243,5106 170x15
+CheckBox "on" [20] | 421,5098 41x32
+AccessText "on" [20] | 449,5107 13x14
+TextBlock "Refractive glass at a sensible default (.." | 546,5107 0x14
+ContentControl "--transmission" | 232,5133 316x38
+TextBlock "--transmission" | 243,5144 170x15
+TextBox "default 0" [16] | 421,5136 115x32
+TextBlock "Transmission (0 = opaque)." | 546,5145 0x14
+ContentControl "--ior" | 232,5171 316x38
+TextBlock "--ior" | 243,5182 170x15
+TextBox "default 1.5" | 421,5174 115x32
+TextBlock "Index of refraction." | 546,5183 0x14
+ContentControl "--absorption-dist" | 232,5209 316x38
+TextBlock "--absorption-dist" | 243,5220 170x15
+TextBox "default 1" [11] | 421,5212 115x32
+TextBlock "Beer-Lambert reference distance for the .." | 546,5221 0x14
+ContentControl "--absorption-color" | 232,5247 316x38
+TextBlock "--absorption-color" | 243,5258 170x15
+TextBox "default #FFFFFF" | 421,5250 91x32
+TextBlock "Glass tint." | 546,5259 0x14
+ContentControl "--glass-internal-march" | 232,5285 316x38
+TextBlock "--glass-internal-march" | 243,5296 170x15
+CheckBox "on" [21] | 421,5288 41x32
+AccessText "on" [21] | 449,5297 13x14
+TextBlock "Full two-surface march (real thickness +.." | 546,5297 0x14
+ContentControl "--glass-internal-bounces" | 232,5323 316x38
+TextBlock "--glass-internal-bounces" | 243,5334 170x15
+TextBox "default 1" [12] | 421,5326 115x32
+TextBlock "Internal-reflection bounce budget." | 546,5335 0x14
+TextBlock "Denoise (A-Trous: relief raymarch; OIDN:.." [2] | 232,5373 316x14
+ContentControl "--denoise" | 232,5391 316x38
+TextBlock "--denoise" | 243,5402 170x15
+TextBox "default 0" [17] | 421,5394 115x32
+TextBlock "Guided A-Trous denoise passes (0 = off)." | 546,5403 0x14
+ContentControl "--oidn" | 232,5429 316x38
+TextBlock "--oidn" | 243,5440 170x15
+CheckBox "on" [22] | 421,5432 41x32
+AccessText "on" [22] | 449,5441 13x14
+TextBlock "Denoise the finished 3D or relief-raymar.." | 546,5441 0x14
+ContentControl "--oidn-quality" | 232,5467 316x38
+TextBlock "--oidn-quality" | 243,5478 170x15
+ComboBox [22] | 421,5470 115x32
+TextBlock "OIDN speed against quality. Fast takes a.." | 546,5479 0x14
+ContentControl "--denoise-color-sigma" | 232,5505 316x38
+TextBlock "--denoise-color-sigma" | 243,5516 170x15
+TextBox "default 0.1" | 421,5508 115x32
+TextBlock "Colour edge-stopping sigma." | 546,5517 0x14
+ContentControl "--denoise-normal-sigma" | 232,5543 316x38
+TextBlock "--denoise-normal-sigma" | 243,5554 170x15
+TextBox "default 0.3" | 421,5546 115x32
+TextBlock "Normal edge-stopping sigma." | 546,5555 0x14
+ContentControl "--denoise-depth-sigma" | 232,5581 316x38
+TextBlock "--denoise-depth-sigma" | 243,5592 170x15
+TextBox "default 0.2" [2] | 421,5584 115x32
+TextBlock "Depth edge-stopping sigma." | 546,5593 0x14
+ContentControl "--denoise-adaptive-ss" | 232,5619 316x38
+TextBlock "--denoise-adaptive-ss" | 243,5630 170x15
+CheckBox "on" [23] | 421,5622 41x32
+AccessText "on" [23] | 449,5631 13x14
+TextBlock "Drop anti-alias supersampling while deno.." | 546,5631 0x14
+ContentControl "--denoise-simd" | 232,5657 316x38
+TextBlock "--denoise-simd" | 243,5668 170x15
+CheckBox "on" [24] | 421,5660 41x32
+AccessText "on" [24] | 449,5669 13x14
+TextBlock "Faster SIMD denoise path (float32; not b.." | 546,5669 0x14
+TextBlock "Relight in post (relief raymarch, or --r.." [2] | 232,5707 316x14
+ContentControl "--relight" | 232,5725 316x38
+TextBlock "--relight" | 243,5736 170x15
+CheckBox "on" [25] | 421,5728 41x32
+AccessText "on" [25] | 449,5737 13x14
+TextBlock "Relight in post from the captured lighti.." | 546,5737 0x14
+ContentControl "--relight-diffuse" | 232,5763 316x38
+TextBlock "--relight-diffuse" | 243,5774 170x15
+TextBox "default 1" [13] | 421,5766 115x32
+TextBlock "Diffuse gain." | 546,5775 0x14
+ContentControl "--relight-specular" | 232,5801 316x38
+TextBlock "--relight-specular" | 243,5812 170x15
+TextBox "default 1" [14] | 421,5804 115x32
+TextBlock "Specular gain." | 546,5813 0x14
+ContentControl "--relight-ao" | 232,5839 316x38
+TextBlock "--relight-ao" | 243,5850 170x15
+TextBox "default 1" [15] | 421,5842 115x32
+TextBlock "AO strength." | 546,5851 0x14
+ContentControl "--relight-ambient" | 232,5877 316x38
+TextBlock "--relight-ambient" | 243,5888 170x15
+TextBox "default 0" [18] | 421,5880 115x32
+TextBlock "Flat ambient term." | 546,5889 0x14
+TextBlock "Volumetric lighting (3D fractals + relie.." [2] | 232,5927 316x14
+ContentControl "--lighting-preset" | 232,5945 316x38
+TextBlock "--lighting-preset" | 243,5956 170x15
+ComboBox [23] | 421,5948 115x32
+TextBlock "Apply a saved Lighting & FX preset (ligh.." | 546,5957 0x14
+ContentControl "--fog-density" | 232,5983 316x38
+TextBlock "--fog-density" | 243,5994 170x15
+TextBox "default 0" [19] | 421,5986 115x32
+TextBlock "Beer-Lambert fog density (0 = off)." | 546,5995 0x14
+ContentControl "--fog-height-falloff" | 232,6021 316x38
+TextBlock "--fog-height-falloff" | 243,6032 170x15
+TextBox "default 0" [20] | 421,6024 115x32
+TextBlock "Ground-hugging falloff (0 = uniform fog).." | 546,6033 0x14
+ContentControl "--volume-steps" | 232,6059 316x38
+TextBlock "--volume-steps" | 243,6070 170x15
+TextBox "default 0" [21] | 421,6062 115x32
+TextBlock "In-scatter step count (0 = exponential f.." | 546,6071 0x14
+ContentControl "--volume-anisotropy" | 232,6097 316x38
+TextBlock "--volume-anisotropy" | 243,6108 170x15
+TextBox "default 0" [22] | 421,6100 115x32
+TextBlock "Henyey-Greenstein phase g (0 isotropic; .." | 546,6109 0x14
+ContentControl "--fog-color" | 232,6135 316x38
+TextBlock "--fog-color" | 243,6146 170x15
+TextBox "default #FFFFFF" [2] | 421,6138 91x32
+TextBlock "Fog medium tint." | 546,6147 0x14
+ContentControl "--fog-background" | 232,6173 316x38
+TextBlock "--fog-background" | 243,6184 170x15
+CheckBox "on" [26] | 421,6176 41x32
+AccessText "on" [26] | 449,6185 13x14
+TextBlock "Fog the background too (3D): empty space.." | 546,6185 0x14
+ContentControl "--fog-background-distance" | 232,6211 316x38
+TextBlock "--fog-background-distance" | 243,6222 170x15
+TextBox "default 12" | 421,6214 115x32
+TextBlock "Depth the background is fogged over, wor.." | 546,6223 0x14
+ContentControl "--froxel-3d" | 232,6249 316x38
+TextBlock "--froxel-3d" | 243,6260 170x15
+CheckBox "on" [27] | 421,6252 41x32
+AccessText "on" [27] | 449,6261 13x14
+TextBlock "Froxel volumetrics on the 3D fractals: t.." | 546,6261 0x14
+ContentControl "--froxel-3d-quality" | 232,6287 316x38
+TextBlock "--froxel-3d-quality" | 243,6298 170x15
+ComboBox [24] | 421,6290 115x32
+TextBlock "3D froxel resolution." | 546,6299 0x14
+ContentControl "--froxel-3d-shadow-steps" | 232,6325 316x38
+TextBlock "--froxel-3d-shadow-steps" | 243,6336 170x15
+TextBox "default 0" [23] | 421,6328 115x32
+TextBlock "Shadow the 3D froxel fog by the fractal .." | 546,6337 0x14
+ContentControl "--volume-palette-strength" | 232,6363 316x38
+TextBlock "--volume-palette-strength" | 243,6374 170x15
+TextBox "default 0" [24] | 421,6366 115x32
+TextBlock "Cross-fade the fog toward the 3D theme g.." | 546,6375 0x14
+ContentControl "--fog-light-mask" | 232,6401 316x38
+TextBlock "--fog-light-mask" | 243,6412 170x15
+TextBox "default 7" | 421,6404 115x32
+TextBlock "Which lights colour the fog (bit n = lig.." | 546,6413 0x14
+TextBlock "Relief isolate masking" [2] | 232,6451 316x14
+ContentControl "--relief-isolate" | 232,6469 316x38
+TextBlock "--relief-isolate" | 243,6480 170x15
+CheckBox "on" [28] | 421,6472 41x32
+AccessText "on" [28] | 449,6481 13x14
+TextBlock "Isolate high-relief features (drop flat .." | 546,6481 0x14
+ContentControl "--relief-isolate-no-detail" | 232,6507 316x38
+TextBlock "--relief-isolate-no-detail" | 243,6518 170x15
+CheckBox "on" [29] | 421,6510 41x32
+AccessText "on" [29] | 449,6519 13x14
+TextBlock "Turn OFF the default detail-based isolat.." | 546,6519 0x14
+ContentControl "--relief-isolate-threshold" | 232,6545 316x38
+TextBlock "--relief-isolate-threshold" | 243,6556 170x15
+TextBox "default 0.6" [2] | 421,6548 115x32
+TextBlock "Detail threshold." | 546,6557 0x14
+ContentControl "--relief-isolate-by-color" | 232,6583 316x38
+TextBlock "--relief-isolate-by-color" | 243,6594 170x15
+CheckBox "on" [30] | 421,6586 41x32
+AccessText "on" [30] | 449,6595 13x14
+TextBlock "Also isolate by dropping the listed colo.." | 546,6595 0x14
+ContentControl "--relief-isolate-colors" | 232,6621 316x38
+TextBlock "--relief-isolate-colors" | 243,6632 170x15
+TextBox "CSV" | 421,6624 115x32
+TextBlock "Colours to drop, comma-separated hex." | 546,6633 0x14
+ContentControl "--relief-isolate-tolerance" | 232,6659 316x38
+TextBlock "--relief-isolate-tolerance" | 243,6670 170x15
+TextBox "default 0.12" | 421,6662 115x32
+TextBlock "Colour match tolerance." | 546,6671 0x14
+TextBlock "Lights (N = 1, 2 or 3; directional field.." [2] | 232,6709 316x14
+ContentControl "Light 1 — key (on by default)" | 232,6727 316x60
+TextBlock "Light 1 — key (on by default)" | 243,6736 301x14
+TextBlock "--light1-type" | 243,6760 170x15
+ComboBox [25] | 421,6752 115x32
+TextBlock "Light type. point/spot add distance fall.." | 546,6761 0x14
+ContentControl "--light1-intensity" | 232,6787 316x38
+TextBlock "--light1-intensity" | 243,6798 170x15
+TextBox "default 1" [16] | 421,6790 115x32
+TextBlock "Brightness (0 = off; light 1 defaults to.." | 546,6799 0x14
+ContentControl "--light1-dir" | 232,6825 316x38
+TextBlock "--light1-dir" | 243,6836 170x15
+TextBox "theta,phi" | 421,6828 115x32
+TextBlock "Aim in radians (directional aim / spot c.." | 546,6837 0x14
+ContentControl "--light1-pos" | 232,6863 316x38
+TextBlock "--light1-pos" | 243,6874 170x15
+TextBox "x,y,z" | 421,6866 115x32
+TextBlock "World position (point / spot)." | 546,6875 0x14
+ContentControl "--light1-range" | 232,6901 316x38
+TextBlock "--light1-range" | 243,6912 170x15
+TextBox "default 0" [25] | 421,6904 115x32
+TextBlock "Soft cutoff distance (0 = pure inverse-s.." | 546,6913 0x14
+ContentControl "--light1-cone" | 232,6939 316x38
+TextBlock "--light1-cone" | 243,6950 170x15
+TextBox "inner,outer" | 421,6942 115x32
+TextBlock "Spot cone half-angles in degrees, each w.." | 546,6951 0x14
+ContentControl "--light1-color" | 232,6977 316x38
+TextBlock "--light1-color" | 243,6988 170x15
+TextBox "default #FFFFFF" [3] | 421,6980 91x32
+TextBlock "Light colour." | 546,6989 0x14
+ContentControl "--light1-area" | 232,7015 316x38
+TextBlock "--light1-area" | 243,7026 170x15
+TextBox "default 0" [26] | 421,7018 115x32
+TextBlock "Area light: emitter angular radius in de.." | 546,7027 0x14
+ContentControl "Light 2 — fill (off by default)" | 232,7053 316x60
+TextBlock "Light 2 — fill (off by default)" | 243,7062 301x14
+TextBlock "--light2-type" | 243,7086 170x15
+ComboBox [26] | 421,7078 115x32
+TextBlock "Light type. point/spot add distance fall.." [2] | 546,7087 0x14
+ContentControl "--light2-intensity" | 232,7113 316x38
+TextBlock "--light2-intensity" | 243,7124 170x15
+TextBox "default 0" [27] | 421,7116 115x32
+TextBlock "Brightness (0 = off; light 1 defaults to.." [2] | 546,7125 0x14
+ContentControl "--light2-dir" | 232,7151 316x38
+TextBlock "--light2-dir" | 243,7162 170x15
+TextBox "theta,phi" [2] | 421,7154 115x32
+TextBlock "Aim in radians (directional aim / spot c.." [2] | 546,7163 0x14
+ContentControl "--light2-pos" | 232,7189 316x38
+TextBlock "--light2-pos" | 243,7200 170x15
+TextBox "x,y,z" [2] | 421,7192 115x32
+TextBlock "World position (point / spot)." [2] | 546,7201 0x14
+ContentControl "--light2-range" | 232,7227 316x38
+TextBlock "--light2-range" | 243,7238 170x15
+TextBox "default 0" [28] | 421,7230 115x32
+TextBlock "Soft cutoff distance (0 = pure inverse-s.." [2] | 546,7239 0x14
+ContentControl "--light2-cone" | 232,7265 316x38
+TextBlock "--light2-cone" | 243,7276 170x15
+TextBox "inner,outer" [2] | 421,7268 115x32
+TextBlock "Spot cone half-angles in degrees, each w.." [2] | 546,7277 0x14
+ContentControl "--light2-color" | 232,7303 316x38
+TextBlock "--light2-color" | 243,7314 170x15
+TextBox "default #B0C8FF" | 421,7306 91x32
+TextBlock "Light colour." [2] | 546,7315 0x14
+ContentControl "--light2-area" | 232,7341 316x38
+TextBlock "--light2-area" | 243,7352 170x15
+TextBox "default 0" [29] | 421,7344 115x32
+TextBlock "Area light: emitter angular radius in de.." [2] | 546,7353 0x14
+ContentControl "Light 3 — rim (off by default)" | 232,7379 316x60
+TextBlock "Light 3 — rim (off by default)" | 243,7388 301x14
+TextBlock "--light3-type" | 243,7412 170x15
+ComboBox [27] | 421,7404 115x32
+TextBlock "Light type. point/spot add distance fall.." [3] | 546,7413 0x14
+ContentControl "--light3-intensity" | 232,7439 316x38
+TextBlock "--light3-intensity" | 243,7450 170x15
+TextBox "default 0" [30] | 421,7442 115x32
+TextBlock "Brightness (0 = off; light 1 defaults to.." [3] | 546,7451 0x14
+ContentControl "--light3-dir" | 232,7477 316x38
+TextBlock "--light3-dir" | 243,7488 170x15
+TextBox "theta,phi" [3] | 421,7480 115x32
+TextBlock "Aim in radians (directional aim / spot c.." [3] | 546,7489 0x14
+ContentControl "--light3-pos" | 232,7515 316x38
+TextBlock "--light3-pos" | 243,7526 170x15
+TextBox "x,y,z" [3] | 421,7518 115x32
+TextBlock "World position (point / spot)." [3] | 546,7527 0x14
+ContentControl "--light3-range" | 232,7553 316x38
+TextBlock "--light3-range" | 243,7564 170x15
+TextBox "default 0" [31] | 421,7556 115x32
+TextBlock "Soft cutoff distance (0 = pure inverse-s.." [3] | 546,7565 0x14
+ContentControl "--light3-cone" | 232,7591 316x38
+TextBlock "--light3-cone" | 243,7602 170x15
+TextBox "inner,outer" [3] | 421,7594 115x32
+TextBlock "Spot cone half-angles in degrees, each w.." [3] | 546,7603 0x14
+ContentControl "--light3-color" | 232,7629 316x38
+TextBlock "--light3-color" | 243,7640 170x15
+TextBox "default #FFC890" | 421,7632 91x32
+TextBlock "Light colour." [3] | 546,7641 0x14
+ContentControl "--light3-area" | 232,7667 316x38
+TextBlock "--light3-area" | 243,7678 170x15
+TextBox "default 0" [32] | 421,7670 115x32
+TextBlock "Area light: emitter angular radius in de.." [3] | 546,7679 0x14
+TextBlock "Stereo: side-by-side pairs and autostere.." [2] | 232,7717 316x14
+ContentControl "--stereo" | 232,7735 316x38
+TextBlock "--stereo" | 243,7746 170x15
+ComboBox [28] | 421,7738 115x32
+TextBlock "Stereo output. fake = one render + depth.." | 546,7747 0x14
+ContentControl "--stereo-eye-sep" | 232,7773 316x38
+TextBlock "--stereo-eye-sep" | 243,7784 170x15
+TextBox "default 0.06" | 421,7776 115x32
+TextBlock "Side-by-side eye separation (world units.." | 546,7785 0x14
+ContentControl "--stereo-convergence" | 232,7811 316x38
+TextBlock "--stereo-convergence" | 243,7822 170x15
+TextBox "default 0" [33] | 421,7814 115x32
+TextBlock "Zero-parallax shift (fraction of eye wid.." | 546,7823 0x14
+ContentControl "--stereo-max-disparity" | 232,7849 316x38
+TextBlock "--stereo-max-disparity" | 243,7860 170x15
+TextBox "default 0.03" | 421,7852 115x32
+TextBlock "Depth-parallax comfort cap (fraction of .." | 546,7861 0x14
+ContentControl "--stereo-fov" | 232,7887 316x38
+TextBlock "--stereo-fov" | 243,7898 170x15
+TextBox "default 60" [3] | 421,7890 115x32
+TextBlock "Field of view the depth-parallax warp as.." | 546,7899 0x14
+ContentControl "--stereo-layout" | 232,7925 316x38
+TextBlock "--stereo-layout" | 243,7936 170x15
+ComboBox [29] | 421,7928 115x32
+TextBlock "full = each eye full width (2W x H); hal.." | 546,7937 0x14
+ContentControl "--stereo-swap-eyes" | 232,7963 316x38
+TextBlock "--stereo-swap-eyes" | 243,7974 170x15
+CheckBox "on" [31] | 421,7966 41x32
+AccessText "on" [31] | 449,7975 13x14
+TextBlock "Cross-view layout (right eye on the left.." | 546,7975 0x14
+ContentControl "--autostereo-pattern" | 232,8001 316x38
+TextBlock "--autostereo-pattern" | 243,8012 170x15
+ComboBox [30] | 421,8004 115x32
+TextBlock "dots = black/white random dots; theme = .." | 546,8013 0x14
+ContentControl "--autostereo-eye-sep" | 232,8039 316x38
+TextBlock "--autostereo-eye-sep" | 243,8050 170x15
+TextBox "default 0.125" | 421,8042 115x32
+TextBlock "Autostereogram eye separation (fraction .." | 546,8051 0x14
+ContentControl "--autostereo-depth" | 232,8077 316x38
+TextBlock "--autostereo-depth" | 243,8088 170x15
+TextBox "default 0.33" | 421,8080 115x32
+TextBlock "Autostereogram depth amount (more = deep.." | 546,8089 0x14
+ContentControl "--autostereo-smoothing" | 232,8115 316x38
+TextBlock "--autostereo-smoothing" | 243,8126 170x15
+TextBox "default 3" | 421,8118 115x32
+TextBlock "Depth smoothing radius (pixels; 0 = off).." | 546,8127 0x14
+ContentControl "--autostereo-levels" | 232,8153 316x38
+TextBlock "--autostereo-levels" | 243,8164 170x15
+TextBox "default 6" | 421,8156 115x32
+TextBlock "Depth levels (0 = continuous)." | 546,8165 0x14
+ContentControl "--autostereo-cross-eyed" | 232,8191 316x38
+TextBlock "--autostereo-cross-eyed" | 243,8202 170x15
+CheckBox "on" [32] | 421,8194 41x32
+AccessText "on" [32] | 449,8203 13x14
+TextBlock "Encode for cross-eyed viewing (default: .." | 546,8203 0x14
+ContentControl "--autostereo-no-guide-dots" | 232,8229 316x38
+TextBlock "--autostereo-no-guide-dots" | 243,8240 170x15
+CheckBox "on" [33] | 421,8232 41x32
+AccessText "on" [33] | 449,8241 13x14
+TextBlock "Leave out the two convergence guide dots.." | 546,8241 0x14
+ContentControl "--autostereo-seed" | 232,8267 316x38
+TextBlock "--autostereo-seed" | 243,8278 170x15
+TextBox "default 1" [17] | 421,8270 115x32
+TextBlock "Random-dot seed (same seed + view = same.." | 546,8279 0x14
+TextBlock "Miscellaneous" [2] | 232,8317 316x14
+ContentControl "--env-recipe" | 232,8335 316x38
+TextBlock "--env-recipe" | 243,8346 170x15
+ComboBox [31] | 421,8338 115x32
+TextBlock "Apply a named environment recipe (a set .." | 546,8347 0x14
+ContentControl "--verbose" | 232,8373 316x38
+TextBlock "--verbose" | 243,8384 170x15
+CheckBox "on" [34] | 421,8376 41x32
+AccessText "on" [34] | 449,8385 13x14
+TextBlock "Print extra diagnostics, including where.." | 546,8385 0x14
+Border#CommandPart "Run" | 560,79 420x646
+TextBlock "Run" | 573,701 27x17
+TextBlock | 608,702 215x14
+Button "Cancel" | 831,694 72x31
+AccessText "Cancel" | 844,701 46x17
+Button "▶ Run" | 911,694 69x31
+AccessText "▶ Run" | 924,701 43x17
+ScrollViewer [2] | 573,79 407x605
+TextBlock "Command" [2] | 573,86 190x17
+ItemsControl [3] | 766,82 211x25
+RadioButton "PowerShell" | 766,82 98x25
+TextBlock "PowerShell" | 778,86 74x17
+RadioButton "Cmd" | 864,82 56x25
+TextBlock "Cmd" | 876,86 32x17
+RadioButton "Bash" | 920,82 57x25
+TextBlock "Bash" | 932,86 33x17
+ItemsControl [4] | 582,127 389x54
+Button "FracturingFog" | 582,128 92x17
+TextBlock "FracturingFog" | 585,129 86x15
+Button "--batch" | 678,128 53x17
+TextBlock "--batch" | 681,129 47x15
+Button "--out" | 735,128 138x17
+TextBlock "--out" [2] | 738,129 33x15
+TextBlock ""<OUTPUT.png>"" | 777,129 93x15
+TextBlock "Click a flag to jump to its row. Parse p.." | 573,198 407x27
+Button "Copy" | 573,233 64x31
+AccessText "Copy" | 588,240 35x17
+Button "Save script…" | 643,233 111x31
+AccessText "Save script…" | 656,240 85x17
+Button "Parse pasted" | 760,233 114x31
+AccessText "Parse pasted" | 773,240 88x17
+CheckBox "Full exe path" | 880,233 94x32
+AccessText "Full exe path" | 908,242 66x14
+TextBlock "CHECKS" | 573,277 407x14
+ItemsControl [5] | 573,299 407x89
+TextBlock "⚠" | 582,305 15x40
+TextBlock "Must specify --region NAME, --kfr FILE, .." | 603,305 281x40
+Button "Show --region" | 890,305 81x16
+AccessText "Show --region" | 893,306 75x14
+TextBlock "⚠" [2] | 582,361 15x17
+TextBlock "Set an output path before running." | 603,361 307x17
+Button "Choose…" | 916,361 55x16
+AccessText "Choose…" | 919,362 49x14
+Expander "Benchmarks and tests" | 573,396 407x48
+TextBlock "Benchmarks and tests" | 590,411 329x17
+StackPanel#FooterPart "Not available headless yet: user-code eq.." | 0,735 980x25
+TextBlock "Not available headless yet: user-code eq.." | 0,735 980x25
+
+== rail-719
+ControlCenterView | 0,0 719x760
+SplitView#Split "START" | 0,0 719x760
+ListBox | 0,0 51x760
+ListBoxItem "START" | 8,1 35x63
+TextBlock "START" | 18,13 25x13
+TextBlock "⌂" | 18,38 26x17
+TextBlock "Home" | 44,39 0x16
+ListBoxItem "EXPLORE" | 8,66 35x63
+TextBlock "EXPLORE" | 18,78 25x13
+TextBlock "⌖" | 18,103 26x19
+TextBlock "Navigate" | 44,104 0x16
+ListBoxItem "✧" | 8,131 35x34
+TextBlock "✧" | 18,139 26x19
+TextBlock "Discover" | 44,140 0x16
+ListBoxItem "ƒ" | 8,167 35x34
+TextBlock "ƒ" | 18,175 26x17
+TextBlock "This fractal" | 44,176 0x16
+TextBlock "Mandelbrot" | 44,177 60x14
+ListBoxItem "MAKE IT LOOK" | 8,203 35x63
+TextBlock "MAKE IT LOOK" | 18,215 25x13
+TextBlock "◐" | 18,240 26x17
+TextBlock "Look" | 44,241 0x16
+ListBoxItem "OUTPUT" | 8,268 35x63
+TextBlock "OUTPUT" | 18,280 25x13
+TextBlock "◉" | 18,305 26x17
+TextBlock "Capture" | 44,306 0x16
+ListBoxItem "▣" | 8,333 35x34
+TextBlock "▣" | 18,341 26x17
+TextBlock "Make" | 44,342 0x16
+ListBoxItem "⌨" | 8,369 35x34
+TextBlock "⌨" | 18,377 26x19
+TextBlock "Automate" | 44,378 0x16
+ListBoxItem "ORGANISE" | 8,405 35x63
+TextBlock "ORGANISE" | 18,417 25x13
+TextBlock "▤" | 18,442 26x17
+TextBlock "Library" | 44,443 0x16
+ListBoxItem "▦" | 8,470 35x34
+TextBlock "▦" | 18,478 26x17
+TextBlock "Windows" | 44,479 0x16
+ListBoxItem "SYSTEM" | 8,506 35x63
+TextBlock "SYSTEM" | 18,518 25x13
+TextBlock "⚙" | 18,543 26x19
+TextBlock "Advanced" | 44,544 0x16
+ListBoxItem "≡" | 8,571 35x34
+TextBlock "≡" | 18,579 26x19
+TextBlock "Environment" | 44,580 0x16
+TextBlock "Home" [2] | 76,18 57x25
+TextBlock "what you are looking at, and the things .." | 145,22 356x16
+Button#DetachButton "⧉ Detach section" | 513,14 144x33
+AccessText "⧉ Detach section" | 526,21 118x19
+HelpButton "?" | 669,16 26x30
+AccessText "?" | 678,22 8x17
+ScrollViewer#ContentScroll | 52,62 667x698
+TransitioningContentControl#SectionHost "NOW SHOWING" | 52,62 667x698
+HomeSectionView | 76,80 619x662
+Grid#TopRow "NOW SHOWING" | 76,80 619x374
+TextBlock "NOW SHOWING" | 93,95 585x14
+Grid#NowGrid "Type" | 93,119 585x120
+Border#ViewPicture | 93,119 192x120
+Grid#NowRows "Type" | 299,119 379x120
+TextBlock "Type" | 299,127 60x17
+TextBlock "Mandelbrot" [2] | 369,127 78x17
+TextBlock "·" | 453,127 4x17
+TextBlock "Escape-time" | 463,127 84x17
+Button "Change…" | 589,119 89x31
+AccessText "Change…" | 602,126 63x17
+TextBlock "Region" | 299,167 60x17
+TextBlock "(free view — no region)" | 369,167 210x17
+Button "Change…" [2] | 589,159 89x31
+AccessText "Change…" [2] | 602,166 63x17
+TextBlock "Theme" | 299,207 60x17
+TextBlock "Phong Stone" | 457,207 85x17
+Button "Change…" [3] | 589,199 89x31
+AccessText "Change…" [3] | 602,206 63x17
+TextBlock "zoom" | 93,249 33x15
+TextBlock "1" | 126,249 7x15
+TextBlock "iter" | 149,249 33x15
+TextBlock "256" | 182,249 20x15
+TextBlock "quality" | 218,249 53x15
+TextBlock "Standard" | 271,249 53x15
+Button "⧉" | 675,82 18x15
+AccessText "⧉" | 678,82 12x15
+Border#WorkspaceCard "WORKSPACE" | 76,291 619x151
+TextBlock "WORKSPACE" | 93,306 585x14
+ComboBox | 93,330 585x32
+Button "Recall" | 93,372 289x31
+AccessText "Recall" | 218,379 40x17
+Button "Save…" | 390,372 288x31
+AccessText "Save…" | 512,379 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 93,413 585x14
+Button "⧉" [2] | 675,293 18x15
+AccessText "⧉" [2] | 678,293 12x15
+TextBlock "QUICK ACTIONS" | 76,464 619x14
+UniformGrid#Tiles "✦" | 76,490 619x182
+Button "✦" | 76,490 196x81
+TextBlock "✦" | 89,501 82x22
+TextBlock "Surprise me" | 89,529 82x17
+TextBlock "auto-explore" | 89,546 82x14
+Button "◎" | 282,490 196x81
+TextBlock "◎" | 295,501 116x20
+TextBlock "Zoom to minibrot" | 295,527 116x17
+TextBlock "Find" | 295,544 116x14
+Button "+" | 488,490 196x81
+TextBlock "+" | 501,501 80x20
+TextBlock "Save region" | 501,527 80x17
+TextBlock "this view" | 501,544 80x14
+Button "▢" | 76,581 196x81
+TextBlock "▢" | 89,592 55x20
+TextBlock "Image" | 89,618 55x17
+TextBlock "save a still" | 89,635 55x14
+Button "●" | 282,581 196x81
+TextBlock "●" | 295,592 48x20
+TextBlock "Record" | 295,618 48x17
+TextBlock "F9" | 295,635 48x14
+Button "▶" | 488,581 196x81
+TextBlock "▶" | 501,592 70x20
+TextBlock "Slideshow" | 501,618 70x17
+TextBlock "start / stop" | 501,635 70x14
+TextBlock "RECENT PLACES" | 76,684 107x14
+TextBlock "regions you open appear here" | 193,684 156x14
+ItemsControl#Places | 76,710 619x0
+
+== rail-720
+ControlCenterView | 0,0 720x760
+SplitView#Split "Control Center" | 0,0 720x760
+TextBlock#RailTitle "Control Center" | 18,16 197x19
+StackPanel#SearchBlock "⌕ Search settings & tools" | 12,45 205x32
+TextBox#NavSearchBox "⌕ Search settings & tools" | 12,45 205x32
+TextBlock#RailHint "M opens the Control Center" | 18,732 199x14
+ListBox | 0,85 229x639
+ListBoxItem "START" | 8,86 213x63
+TextBlock "START" | 18,98 203x13
+TextBlock "⌂" | 18,123 26x17
+TextBlock "Home" | 44,124 167x16
+ListBoxItem "EXPLORE" | 8,151 213x63
+TextBlock "EXPLORE" | 18,163 203x13
+TextBlock "⌖" | 18,188 26x19
+TextBlock "Navigate" | 44,189 167x16
+ListBoxItem "✧" | 8,216 213x34
+TextBlock "✧" | 18,224 26x19
+TextBlock "Discover" | 44,225 167x16
+ListBoxItem "ƒ" | 8,252 213x34
+TextBlock "ƒ" | 18,260 26x17
+TextBlock "This fractal" | 44,261 107x16
+TextBlock "Mandelbrot" | 151,262 60x14
+ListBoxItem "MAKE IT LOOK" | 8,288 213x63
+TextBlock "MAKE IT LOOK" | 18,300 203x13
+TextBlock "◐" | 18,325 26x17
+TextBlock "Look" | 44,326 167x16
+ListBoxItem "OUTPUT" | 8,353 213x63
+TextBlock "OUTPUT" | 18,365 203x13
+TextBlock "◉" | 18,390 26x17
+TextBlock "Capture" | 44,391 167x16
+ListBoxItem "▣" | 8,418 213x34
+TextBlock "▣" | 18,426 26x17
+TextBlock "Make" | 44,427 167x16
+ListBoxItem "⌨" | 8,454 213x34
+TextBlock "⌨" | 18,462 26x19
+TextBlock "Automate" | 44,463 167x16
+ListBoxItem "ORGANISE" | 8,490 213x63
+TextBlock "ORGANISE" | 18,502 203x13
+TextBlock "▤" | 18,527 26x17
+TextBlock "Library" | 44,528 167x16
+ListBoxItem "▦" | 8,555 213x34
+TextBlock "▦" | 18,563 26x17
+TextBlock "Windows" | 44,564 167x16
+ListBoxItem "SYSTEM" | 8,591 213x63
+TextBlock "SYSTEM" | 18,603 203x13
+TextBlock "⚙" | 18,628 26x19
+TextBlock "Advanced" | 44,629 167x16
+ListBoxItem "≡" | 8,656 213x34
+TextBlock "≡" | 18,664 26x19
+TextBlock "Environment" | 44,665 167x16
+TextBlock "Home" [2] | 254,18 57x25
+TextBlock "what you are looking at, and the things .." | 323,22 179x16
+Button#DetachButton "⧉ Detach section" | 514,14 144x33
+AccessText "⧉ Detach section" | 527,21 118x19
+HelpButton "?" | 670,16 26x30
+AccessText "?" | 679,22 8x17
+ScrollViewer#ContentScroll | 230,62 490x698
+TransitioningContentControl#SectionHost "NOW SHOWING" | 230,62 490x889
+HomeSectionView | 254,80 442x853
+Grid#TopRow "NOW SHOWING" | 254,80 442x506
+TextBlock "NOW SHOWING" | 271,95 408x14
+Grid#NowGrid "Type" | 271,119 408x239
+Border#ViewPicture | 271,119 192x120
+Grid#NowRows "Type" | 271,249 408x109
+TextBlock "Type" | 271,256 60x17
+TextBlock "Mandelbrot" [2] | 341,256 78x17
+TextBlock "·" | 425,256 4x17
+TextBlock "Escape-time" | 435,256 84x17
+Button "Change…" | 590,249 89x31
+AccessText "Change…" | 603,256 63x17
+TextBlock "Region" | 271,295 60x17
+TextBlock "(free view — no region)" | 341,295 239x17
+Button "Change…" [2] | 590,288 89x31
+AccessText "Change…" [2] | 603,295 63x17
+TextBlock "Theme" | 271,334 60x17
+TextBlock "Phong Stone" | 429,334 85x17
+Button "Change…" [3] | 590,327 89x31
+AccessText "Change…" [3] | 603,334 63x17
+TextBlock "zoom" | 271,368 33x15
+TextBlock "1" | 304,368 7x15
+TextBlock "iter" | 327,368 33x15
+TextBlock "256" | 360,368 20x15
+TextBlock "quality" | 396,368 53x15
+TextBlock "Standard" | 449,368 53x15
+Button "⧉" | 676,82 18x15
+AccessText "⧉" | 679,82 12x15
+Border#WorkspaceCard "WORKSPACE" | 254,410 442x164
+TextBlock "WORKSPACE" | 271,425 408x14
+ComboBox | 271,449 408x32
+Button "Recall" | 271,491 200x31
+AccessText "Recall" | 351,498 40x17
+Button "Save…" | 479,491 200x31
+AccessText "Save…" | 557,498 44x17
+TextBlock "Import, export and delete layouts in Lib.." | 271,532 408x27
+Button "⧉" [2] | 676,412 18x15
+AccessText "⧉" [2] | 679,412 12x15
+TextBlock "QUICK ACTIONS" | 254,596 442x14
+UniformGrid#Tiles "✦" | 254,622 442x273
+Button "✦" | 254,622 211x81
+TextBlock "✦" | 267,633 82x22
+TextBlock "Surprise me" | 267,661 82x17
+TextBlock "auto-explore" | 267,678 82x14
+Button "◎" | 475,622 211x81
+TextBlock "◎" | 488,633 116x20
+TextBlock "Zoom to minibrot" | 488,659 116x17
+TextBlock "Find" | 488,676 116x14
+Button "+" | 254,713 211x81
+TextBlock "+" | 267,724 80x20
+TextBlock "Save region" | 267,750 80x17
+TextBlock "this view" | 267,767 80x14
+Button "▢" | 475,713 211x81
+TextBlock "▢" | 488,724 55x20
+TextBlock "Image" | 488,750 55x17
+TextBlock "save a still" | 488,767 55x14
+Button "●" | 254,804 211x81
+TextBlock "●" | 267,815 48x20
+TextBlock "Record" | 267,841 48x17
+TextBlock "F9" | 267,858 48x14
+Button "▶" | 475,804 211x81
+TextBlock "▶" | 488,815 70x20
+TextBlock "Slideshow" | 488,841 70x17
+TextBlock "start / stop" | 488,858 70x14
+TextBlock "RECENT PLACES" | 254,907 107x14
+TextBlock "regions you open appear here" | 371,907 156x14
+ItemsControl#Places | 254,933 442x0
+
+== mathplane-559
+MathPlanePanel | 0,0 559x760
+TextBlock "Math Plane" | 17,15 525x14
+TextBlock "An interactive Cartesian plane: plot poi.." | 17,35 525x51
+Button "Switch to Math Plane" | 17,92 167x31
+AccessText "Switch to Math Plane" | 30,99 141x17
+MathPlaneScriptStrip#PanelScript | 0,150 559x0
+
+== mathplane-560
+MathPlanePanel | 0,0 560x760
+TextBlock "Math Plane" | 17,15 526x14
+TextBlock "An interactive Cartesian plane: plot poi.." | 17,35 526x51
+Button "Switch to Math Plane" | 17,92 167x31
+AccessText "Switch to Math Plane" | 30,99 141x17
+MathPlaneScriptStrip#PanelScript | 0,150 560x0
+
+== mathplane3d-559
+MathPlane3DPanel | 0,0 559x760
+TextBlock "Math Plane 3D" | 17,15 525x14
+TextBlock "Space with a z axis: points, vectors, cu.." | 17,35 525x34
+Button "Switch to Math Plane 3D" | 17,75 190x31
+AccessText "Switch to Math Plane 3D" | 30,82 164x17
+MathPlaneScriptStrip#PanelScript | 0,133 559x0
+
+== mathplane3d-560
+MathPlane3DPanel | 0,0 560x760
+TextBlock "Math Plane 3D" | 17,15 526x14
+TextBlock "Space with a z axis: points, vectors, cu.." | 17,35 526x34
+Button "Switch to Math Plane 3D" | 17,75 190x31
+AccessText "Switch to Math Plane 3D" | 30,82 164x17
+MathPlaneScriptStrip#PanelScript | 0,133 560x0
+
+== lighting-559
+LightingFxDialog | 0,0 559x760
+ContentControl#InspectorHost "‹" | 0,0 559x760
+InspectorView | 0,0 559x760
+ContentControl | 0,0 559x0
+Button "‹" | 10,10 24x27
+AccessText "‹" | 19,15 6x17
+ComboBox | 40,8 400x32
+TextBlock "Lights 1 / 15" | 52,15 356x17
+Button "›" | 446,10 24x27
+AccessText "›" | 455,15 6x17
+ToggleButton "⌕" | 482,10 29x29
+AccessText "⌕" | 491,15 11x19
+Button "⋯" | 517,10 32x29
+AccessText "⋯" | 526,15 14x19
+ContentControl "FX preset" | 10,682 539x70
+TextBlock "FX preset" | 10,690 64x17
+ComboBox [2] | 82,682 220x32
+Button "Recall" | 310,683 66x31
+AccessText "Recall" | 323,690 40x17
+Button "Save…" | 384,683 70x31
+AccessText "Save…" | 397,690 44x17
+Button "⋯" [2] | 462,682 40x33
+AccessText "⋯" [2] | 475,689 14x19
+Button "A / B compare" | 10,721 120x31
+AccessText "A / B compare" | 23,728 94x17
+ContentControl "Light 1" | 0,49 559x624
+ScrollViewer | 0,49 559x624
+ToggleButton "Light 1" | 12,59 151x33
+TextBlock "Light 1" | 42,67 44x17
+TextBlock "Directional" | 94,69 56x14
+ToggleButton "Light 2" | 171,59 153x33
+TextBlock "Light 2" | 201,67 46x17
+TextBlock "Directional" [2] | 255,69 56x14
+ToggleButton "Light 3" | 332,59 153x33
+TextBlock "Light 3" | 362,67 46x17
+TextBlock "Directional" [3] | 416,69 56x14
+ContentControl "Azimuth θ" | 12,102 537x343
+TextBlock "Azimuth θ" | 149,132 98x15
+UnclampedSlider | 253,114 189x50
+NumericUpDown | 452,125 84x28
+TextBlock "Elevation φ" | 149,186 98x15
+UnclampedSlider [2] | 253,168 189x50
+NumericUpDown [2] | 452,179 84x28
+TextBlock "Intensity" | 149,240 98x15
+UnclampedSlider [3] | 253,222 189x50
+NumericUpDown [3] | 472,233 64x28
+TextBlock "Colour" | 149,284 98x15
+Button | 253,279 32x26
+TextBox | 293,276 243x32
+TextBlock "Type" | 149,320 98x15
+RadioButton "Directional" | 256,315 95x25
+TextBlock "Directional" [4] | 268,319 71x17
+RadioButton "Point" | 353,315 58x25
+TextBlock "Point" | 365,319 34x17
+RadioButton "Spot" | 413,315 55x25
+TextBlock "Spot" | 425,319 31x17
+TextBlock "Area softness" | 149,365 98x15
+UnclampedSlider [4] | 253,347 189x50
+NumericUpDown [4] | 452,358 84x28
+TextBlock "Colours the fog" | 149,409 98x15
+CheckBox | 253,401 28x32
+TextBlock "Animate" | 27,471 55x17
+Button "▶ Orbit lights" | 94,464 116x31
+AccessText "▶ Orbit lights" | 107,471 90x17
+TextBlock "speed" | 220,472 36x15
+NumericUpDown [5] | 262,466 84x28
+Button "▶ Caustics" | 371,464 100x31
+AccessText "▶ Caustics" | 384,471 74x17
+TextBlock "speed" [2] | 481,472 36x15
+NumericUpDown [6] | 27,495 84x28
+TextBlock "Ambient" | 12,561 98x15
+UnclampedSlider [5] | 116,543 331x50
+NumericUpDown [7] | 477,554 64x28
+
+== lighting-560
+LightingFxDialog | 0,0 560x760
+ContentControl#InspectorHost "FX preset" | 0,0 560x760
+InspectorView | 0,0 560x760
+ContentControl | 0,0 560x0
+ContentControl "FX preset" | 16,10 501x70
+TextBlock "FX preset" | 16,18 64x17
+ComboBox | 88,10 220x32
+Button "Recall" | 316,11 66x31
+AccessText "Recall" | 329,18 40x17
+Button "Save…" | 390,11 70x31
+AccessText "Save…" | 403,18 44x17
+Button "⋯" | 468,10 40x33
+AccessText "⋯" | 481,17 14x19
+Button "A / B compare" | 16,49 120x31
+AccessText "A / B compare" | 29,56 94x17
+TextBlock "⌕" | 16,94 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 33,88 280x32
+TextBox "Find a setting… (Ctrl+F)" | 33,88 280x32
+TextBlock "0 settings changed from default" | 16,729 375x15
+Button "Defaults" | 391,721 81x31
+AccessText "Defaults" | 404,728 55x17
+Button "Close" | 480,721 64x31
+AccessText "Close" | 493,728 38x17
+ScrollViewer | 0,131 232x581
+TextBlock "LIGHT" | 18,143 206x14
+TextBlock "Lights" | 18,170 42x17
+TextBlock "Shadows & AO" | 18,203 98x17
+TextBlock "SURFACE" | 18,241 206x14
+TextBlock "Material" | 18,268 54x17
+TextBlock "Triplanar" | 18,301 58x17
+TextBlock "ATMOSPHERE" | 18,339 206x14
+TextBlock "Sky & Environment" | 18,366 124x17
+TextBlock "Fog & Volumetrics" | 18,399 119x17
+TextBlock "CAMERA" | 18,437 206x14
+TextBlock "Tone map & exposure" | 18,464 143x17
+TextBlock "Lens" | 18,497 32x17
+TextBlock "Depth of field" | 18,530 91x17
+TextBlock "EFFECTS" | 18,568 206x14
+TextBlock "Reflections" | 18,595 74x17
+TextBlock "Edges" | 18,628 42x17
+TextBlock "Stereo" | 18,661 44x17
+TextBlock "Coprime moiré" | 18,694 97x17
+TextBlock "OUTPUT" | 18,732 206x14
+TextBlock "Denoise (Intel OIDN)" | 18,761 135x17
+ToggleSwitch | 174,753 52x32
+TextBlock "Debug HUD" | 18,795 79x17
+ContentControl "Lights" | 233,131 327x581
+ScrollViewer [2] | 233,131 327x581
+TextBlock "Lights" [2] | 255,157 54x22
+TextBlock "3 lights, one card each" | 319,162 129x15
+Button "↺ Reset section" | 504,153 114x23
+AccessText "↺ Reset section" | 515,157 92x15
+HelpButton "?" | 468,149 26x30
+AccessText "?" | 477,155 8x17
+ToggleButton "Light 1" | 255,191 151x33
+TextBlock "Light 1" | 285,199 44x17
+TextBlock "Directional" | 337,201 56x14
+ToggleButton "Light 2" | 255,232 153x33
+TextBlock "Light 2" | 285,240 46x17
+TextBlock "Directional" [2] | 339,242 56x14
+ToggleButton "Light 3" | 255,273 153x33
+TextBlock "Light 3" | 285,281 46x17
+TextBlock "Directional" [3] | 339,283 56x14
+ContentControl "Drag to aim · centre = overhead · rim = .." | 255,316 283x680
+TextBlock "Drag to aim · centre = overhead · rim = .." | 292,531 210x27
+TextBlock "Azimuth θ" | 274,592 160x16
+UnclampedSlider | 444,575 0x50
+NumericUpDown | 444,586 84x28
+Button "↺" | 528,591 22x17
+AccessText "↺" | 532,591 14x17
+TextBlock "Elevation φ" | 274,650 160x16
+UnclampedSlider [2] | 444,633 0x50
+NumericUpDown [2] | 444,644 84x28
+Button "↺" [2] | 528,649 22x17
+AccessText "↺" [2] | 532,649 14x17
+TextBlock "Intensity" | 274,708 160x16
+UnclampedSlider [3] | 444,691 0x50
+NumericUpDown [3] | 464,702 64x28
+Button "↺" [3] | 528,707 22x17
+AccessText "↺" [3] | 532,707 14x17
+TextBlock "Colour" | 274,757 160x16
+Button | 444,752 32x26
+TextBox | 452,749 64x32
+Button "↺" [4] | 467,757 22x17
+AccessText "↺" [4] | 471,757 14x17
+TextBlock "Type" | 274,825 160x16
+RadioButton "Directional" | 447,794 17x25
+TextBlock "Directional" [4] | 459,798 0x17
+RadioButton "Point" | 447,821 17x25
+TextBlock "Point" | 459,825 0x17
+RadioButton "Spot" | 447,848 17x25
+TextBlock "Spot" | 459,852 0x17
+Button "↺" [5] | 467,824 22x17
+AccessText "↺" [5] | 471,824 14x17
+TextBlock "Area softness" | 274,901 160x16
+UnclampedSlider [4] | 444,884 0x50
+NumericUpDown [4] | 444,895 84x28
+Button "↺" [6] | 528,900 22x17
+AccessText "↺" [6] | 532,900 14x17
+TextBlock "Colours the fog" | 274,950 160x16
+CheckBox | 444,942 23x32
+Button "↺" [7] | 467,950 22x17
+AccessText "↺" [7] | 471,950 14x17
+TextBlock "Animate" | 270,1026 55x17
+Button "▶ Orbit lights" | 337,1019 116x31
+AccessText "▶ Orbit lights" | 350,1026 90x17
+TextBlock "speed" | 463,1027 36x15
+NumericUpDown [5] | 270,1051 84x28
+Button "▶ Caustics" | 379,1050 100x31
+AccessText "▶ Caustics" | 392,1057 74x17
+TextBlock "speed" [2] | 280,1087 36x15
+NumericUpDown [6] | 322,1081 84x28
+TextBlock "Ambient" | 251,1152 160x16
+UnclampedSlider [5] | 421,1135 0x50
+NumericUpDown [7] | 441,1146 64x28
+Button "↺" [8] | 505,1151 22x17
+AccessText "↺" [8] | 509,1151 14x17
+
+== lighting-779
+LightingFxDialog | 0,0 779x760
+ContentControl#InspectorHost "FX preset" | 0,0 779x760
+InspectorView | 0,0 779x760
+ContentControl | 0,0 779x0
+ContentControl "FX preset" | 16,10 629x33
+TextBlock "FX preset" | 16,18 64x17
+ComboBox | 88,10 220x32
+Button "Recall" | 316,11 66x31
+AccessText "Recall" | 329,18 40x17
+Button "Save…" | 390,11 70x31
+AccessText "Save…" | 403,18 44x17
+Button "⋯" | 468,10 40x33
+AccessText "⋯" | 481,17 14x19
+Button "A / B compare" | 525,11 120x31
+AccessText "A / B compare" | 538,18 94x17
+TextBlock "⌕" | 16,57 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBox "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBlock "0 settings changed from default" | 16,729 594x15
+Button "Defaults" | 610,721 81x31
+AccessText "Defaults" | 623,728 55x17
+Button "Close" | 699,721 64x31
+AccessText "Close" | 712,728 38x17
+ScrollViewer | 0,94 232x618
+TextBlock "LIGHT" | 18,106 206x14
+TextBlock "Lights" | 18,133 42x17
+TextBlock "Shadows & AO" | 18,166 98x17
+TextBlock "SURFACE" | 18,204 206x14
+TextBlock "Material" | 18,231 54x17
+TextBlock "Triplanar" | 18,264 58x17
+TextBlock "ATMOSPHERE" | 18,302 206x14
+TextBlock "Sky & Environment" | 18,329 124x17
+TextBlock "Fog & Volumetrics" | 18,362 119x17
+TextBlock "CAMERA" | 18,400 206x14
+TextBlock "Tone map & exposure" | 18,427 143x17
+TextBlock "Lens" | 18,460 32x17
+TextBlock "Depth of field" | 18,493 91x17
+TextBlock "EFFECTS" | 18,531 206x14
+TextBlock "Reflections" | 18,558 74x17
+TextBlock "Edges" | 18,591 42x17
+TextBlock "Stereo" | 18,624 44x17
+TextBlock "Coprime moiré" | 18,657 97x17
+TextBlock "OUTPUT" | 18,695 206x14
+TextBlock "Denoise (Intel OIDN)" | 18,724 135x17
+ToggleSwitch | 174,716 52x32
+TextBlock "Debug HUD" | 18,758 79x17
+ContentControl "Lights" | 233,94 546x618
+ScrollViewer [2] | 233,94 546x618
+TextBlock "Lights" [2] | 255,120 54x22
+TextBlock "3 lights, one card each" | 319,125 129x15
+Button "↺ Reset section" | 643,116 114x23
+AccessText "↺ Reset section" | 654,120 92x15
+HelpButton "?" | 607,112 26x30
+AccessText "?" | 616,118 8x17
+ToggleButton "Light 1" | 255,154 151x33
+TextBlock "Light 1" | 285,162 44x17
+TextBlock "Directional" | 337,164 56x14
+ToggleButton "Light 2" | 414,154 153x33
+TextBlock "Light 2" | 444,162 46x17
+TextBlock "Directional" [2] | 498,164 56x14
+ToggleButton "Light 3" | 575,154 153x33
+TextBlock "Light 3" | 605,162 46x17
+TextBlock "Directional" [3] | 659,164 56x14
+ContentControl "Drag to aim · centre = overhead · rim = .." | 255,197 502x625
+TextBlock "Drag to aim · centre = overhead · rim = .." | 401,412 210x27
+TextBlock "Azimuth θ" | 274,473 160x16
+UnclampedSlider | 444,456 148x50
+NumericUpDown | 602,467 84x28
+Button "↺" | 686,472 22x17
+AccessText "↺" | 690,472 14x17
+TextBlock "Elevation φ" | 274,531 160x16
+UnclampedSlider [2] | 444,514 148x50
+NumericUpDown [2] | 602,525 84x28
+Button "↺" [2] | 686,530 22x17
+AccessText "↺" [2] | 690,530 14x17
+TextBlock "Intensity" | 274,589 160x16
+UnclampedSlider [3] | 444,572 148x50
+NumericUpDown [3] | 622,583 64x28
+Button "↺" [3] | 686,588 22x17
+AccessText "↺" [3] | 690,588 14x17
+TextBlock "Colour" | 274,638 160x16
+Button | 444,633 32x26
+TextBox | 484,630 202x32
+Button "↺" [4] | 686,638 22x17
+AccessText "↺" [4] | 690,638 14x17
+TextBlock "Type" | 274,678 160x16
+RadioButton "Directional" | 447,673 95x25
+TextBlock "Directional" [4] | 459,677 71x17
+RadioButton "Point" | 544,673 58x25
+TextBlock "Point" | 556,677 34x17
+RadioButton "Spot" | 604,673 55x25
+TextBlock "Spot" | 616,677 31x17
+Button "↺" [5] | 686,678 22x17
+AccessText "↺" [5] | 690,678 14x17
+TextBlock "Area softness" | 274,727 160x16
+UnclampedSlider [4] | 444,710 148x50
+NumericUpDown [4] | 602,721 84x28
+Button "↺" [6] | 686,726 22x17
+AccessText "↺" [6] | 690,726 14x17
+TextBlock "Colours the fog" | 274,776 160x16
+CheckBox | 444,768 28x32
+Button "↺" [7] | 686,776 22x17
+AccessText "↺" [7] | 690,776 14x17
+TextBlock "Animate" | 270,852 55x17
+Button "▶ Orbit lights" | 337,845 116x31
+AccessText "▶ Orbit lights" | 350,852 90x17
+TextBlock "speed" | 463,853 36x15
+NumericUpDown [5] | 505,847 84x28
+Button "▶ Caustics" | 614,845 100x31
+AccessText "▶ Caustics" | 627,852 74x17
+TextBlock "speed" [2] | 280,883 36x15
+NumericUpDown [6] | 322,876 84x28
+TextBlock "Ambient" | 251,947 160x16
+UnclampedSlider [5] | 421,930 194x50
+NumericUpDown [7] | 645,941 64x28
+Button "↺" [8] | 709,946 22x17
+AccessText "↺" [8] | 713,946 14x17
+
+== lighting-780
+LightingFxDialog | 0,0 780x760
+ContentControl#InspectorHost "FX preset" | 0,0 780x760
+InspectorView | 0,0 780x760
+ContentControl | 0,0 780x0
+ContentControl "FX preset" | 16,10 629x33
+TextBlock "FX preset" | 16,18 64x17
+ComboBox | 88,10 220x32
+Button "Recall" | 316,11 66x31
+AccessText "Recall" | 329,18 40x17
+Button "Save…" | 390,11 70x31
+AccessText "Save…" | 403,18 44x17
+Button "⋯" | 468,10 40x33
+AccessText "⋯" | 481,17 14x19
+Button "A / B compare" | 525,11 120x31
+AccessText "A / B compare" | 538,18 94x17
+TextBlock "⌕" | 16,57 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBox "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBlock "0 settings changed from default" | 16,729 595x15
+Button "Defaults" | 611,721 81x31
+AccessText "Defaults" | 624,728 55x17
+Button "Close" | 700,721 64x31
+AccessText "Close" | 713,728 38x17
+ScrollViewer | 0,94 232x618
+TextBlock "LIGHT" | 18,106 206x14
+TextBlock "Lights" | 18,133 42x17
+TextBlock "Shadows & AO" | 18,166 98x17
+TextBlock "SURFACE" | 18,204 206x14
+TextBlock "Material" | 18,231 54x17
+TextBlock "Triplanar" | 18,264 58x17
+TextBlock "ATMOSPHERE" | 18,302 206x14
+TextBlock "Sky & Environment" | 18,329 124x17
+TextBlock "Fog & Volumetrics" | 18,362 119x17
+TextBlock "CAMERA" | 18,400 206x14
+TextBlock "Tone map & exposure" | 18,427 143x17
+TextBlock "Lens" | 18,460 32x17
+TextBlock "Depth of field" | 18,493 91x17
+TextBlock "EFFECTS" | 18,531 206x14
+TextBlock "Reflections" | 18,558 74x17
+TextBlock "Edges" | 18,591 42x17
+TextBlock "Stereo" | 18,624 44x17
+TextBlock "Coprime moiré" | 18,657 97x17
+TextBlock "OUTPUT" | 18,695 206x14
+TextBlock "Denoise (Intel OIDN)" | 18,724 135x17
+ToggleSwitch | 174,716 52x32
+TextBlock "Debug HUD" | 18,758 79x17
+ContentControl "Lights" | 233,94 547x618
+ScrollViewer [2] | 233,94 547x618
+TextBlock "Lights" [2] | 255,120 54x22
+TextBlock "3 lights, one card each" | 319,125 129x15
+Button "↺ Reset section" | 644,116 114x23
+AccessText "↺ Reset section" | 655,120 92x15
+HelpButton "?" | 608,112 26x30
+AccessText "?" | 617,118 8x17
+ToggleButton "Light 1" | 255,154 151x33
+TextBlock "Light 1" | 285,162 44x17
+TextBlock "Directional" | 337,164 56x14
+ToggleButton "Light 2" | 414,154 153x33
+TextBlock "Light 2" | 444,162 46x17
+TextBlock "Directional" [2] | 498,164 56x14
+ToggleButton "Light 3" | 575,154 153x33
+TextBlock "Light 3" | 605,162 46x17
+TextBlock "Directional" [3] | 659,164 56x14
+ContentControl "Drag to aim · centre = overhead · rim = .." | 255,197 503x625
+TextBlock "Drag to aim · centre = overhead · rim = .." | 402,412 210x27
+TextBlock "Azimuth θ" | 274,473 160x16
+UnclampedSlider | 444,456 149x50
+NumericUpDown | 603,467 84x28
+Button "↺" | 687,472 22x17
+AccessText "↺" | 691,472 14x17
+TextBlock "Elevation φ" | 274,531 160x16
+UnclampedSlider [2] | 444,514 149x50
+NumericUpDown [2] | 603,525 84x28
+Button "↺" [2] | 687,530 22x17
+AccessText "↺" [2] | 691,530 14x17
+TextBlock "Intensity" | 274,589 160x16
+UnclampedSlider [3] | 444,572 149x50
+NumericUpDown [3] | 623,583 64x28
+Button "↺" [3] | 687,588 22x17
+AccessText "↺" [3] | 691,588 14x17
+TextBlock "Colour" | 274,638 160x16
+Button | 444,633 32x26
+TextBox | 484,630 203x32
+Button "↺" [4] | 687,638 22x17
+AccessText "↺" [4] | 691,638 14x17
+TextBlock "Type" | 274,678 160x16
+RadioButton "Directional" | 447,673 95x25
+TextBlock "Directional" [4] | 459,677 71x17
+RadioButton "Point" | 544,673 58x25
+TextBlock "Point" | 556,677 34x17
+RadioButton "Spot" | 604,673 55x25
+TextBlock "Spot" | 616,677 31x17
+Button "↺" [5] | 687,678 22x17
+AccessText "↺" [5] | 691,678 14x17
+TextBlock "Area softness" | 274,727 160x16
+UnclampedSlider [4] | 444,710 149x50
+NumericUpDown [4] | 603,721 84x28
+Button "↺" [6] | 687,726 22x17
+AccessText "↺" [6] | 691,726 14x17
+TextBlock "Colours the fog" | 274,776 160x16
+CheckBox | 444,768 28x32
+Button "↺" [7] | 687,776 22x17
+AccessText "↺" [7] | 691,776 14x17
+TextBlock "Animate" | 270,852 55x17
+Button "▶ Orbit lights" | 337,845 116x31
+AccessText "▶ Orbit lights" | 350,852 90x17
+TextBlock "speed" | 463,853 36x15
+NumericUpDown [5] | 505,847 84x28
+Button "▶ Caustics" | 614,845 100x31
+AccessText "▶ Caustics" | 627,852 74x17
+TextBlock "speed" [2] | 280,883 36x15
+NumericUpDown [6] | 322,876 84x28
+TextBlock "Ambient" | 251,947 160x16
+UnclampedSlider [5] | 421,930 195x50
+NumericUpDown [7] | 646,941 64x28
+Button "↺" [8] | 710,946 22x17
+AccessText "↺" [8] | 714,946 14x17
+
+== lighting-932
+LightingFxDialog | 0,0 932x760
+ContentControl#InspectorHost "FX preset" | 0,0 932x760
+InspectorView | 0,0 932x760
+ContentControl | 0,0 932x0
+ContentControl "FX preset" | 16,10 629x33
+TextBlock "FX preset" | 16,18 64x17
+ComboBox | 88,10 220x32
+Button "Recall" | 316,11 66x31
+AccessText "Recall" | 329,18 40x17
+Button "Save…" | 390,11 70x31
+AccessText "Save…" | 403,18 44x17
+Button "⋯" | 468,10 40x33
+AccessText "⋯" | 481,17 14x19
+Button "A / B compare" | 525,11 120x31
+AccessText "A / B compare" | 538,18 94x17
+TextBlock "⌕" | 16,57 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBox "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBlock "0 settings changed from default" | 16,729 747x15
+Button "Defaults" | 763,721 81x31
+AccessText "Defaults" | 776,728 55x17
+Button "Close" | 852,721 64x31
+AccessText "Close" | 865,728 38x17
+ScrollViewer | 0,94 232x618
+TextBlock "LIGHT" | 18,106 206x14
+TextBlock "Lights" | 18,133 42x17
+TextBlock "Shadows & AO" | 18,166 98x17
+TextBlock "SURFACE" | 18,204 206x14
+TextBlock "Material" | 18,231 54x17
+TextBlock "Triplanar" | 18,264 58x17
+TextBlock "ATMOSPHERE" | 18,302 206x14
+TextBlock "Sky & Environment" | 18,329 124x17
+TextBlock "Fog & Volumetrics" | 18,362 119x17
+TextBlock "CAMERA" | 18,400 206x14
+TextBlock "Tone map & exposure" | 18,427 143x17
+TextBlock "Lens" | 18,460 32x17
+TextBlock "Depth of field" | 18,493 91x17
+TextBlock "EFFECTS" | 18,531 206x14
+TextBlock "Reflections" | 18,558 74x17
+TextBlock "Edges" | 18,591 42x17
+TextBlock "Stereo" | 18,624 44x17
+TextBlock "Coprime moiré" | 18,657 97x17
+TextBlock "OUTPUT" | 18,695 206x14
+TextBlock "Denoise (Intel OIDN)" | 18,724 135x17
+ToggleSwitch | 174,716 52x32
+TextBlock "Debug HUD" | 18,758 79x17
+ContentControl "Lights" | 233,94 699x618
+ScrollViewer [2] | 233,94 699x618
+TextBlock "Lights" [2] | 255,120 54x22
+TextBlock "3 lights, one card each" | 319,125 129x15
+Button "↺ Reset section" | 796,116 114x23
+AccessText "↺ Reset section" | 807,120 92x15
+HelpButton "?" | 760,112 26x30
+AccessText "?" | 769,118 8x17
+ToggleButton "Light 1" | 255,154 151x33
+TextBlock "Light 1" | 285,162 44x17
+TextBlock "Directional" | 337,164 56x14
+ToggleButton "Light 2" | 414,154 153x33
+TextBlock "Light 2" | 444,162 46x17
+TextBlock "Directional" [2] | 498,164 56x14
+ToggleButton "Light 3" | 575,154 153x33
+TextBlock "Light 3" | 605,162 46x17
+TextBlock "Directional" [3] | 659,164 56x14
+ContentControl "Drag to aim · centre = overhead · rim = .." | 255,197 655x414
+TextBlock "Drag to aim · centre = overhead · rim = .." | 274,412 210x27
+TextBlock "Azimuth θ" | 508,236 160x16
+UnclampedSlider | 678,219 67x50
+NumericUpDown | 755,230 84x28
+Button "↺" | 839,235 22x17
+AccessText "↺" | 843,235 14x17
+TextBlock "Elevation φ" | 508,294 160x16
+UnclampedSlider [2] | 678,277 67x50
+NumericUpDown [2] | 755,288 84x28
+Button "↺" [2] | 839,293 22x17
+AccessText "↺" [2] | 843,293 14x17
+TextBlock "Intensity" | 508,352 160x16
+UnclampedSlider [3] | 678,335 67x50
+NumericUpDown [3] | 775,346 64x28
+Button "↺" [3] | 839,351 22x17
+AccessText "↺" [3] | 843,351 14x17
+TextBlock "Colour" | 508,401 160x16
+Button | 678,396 32x26
+TextBox | 718,393 121x32
+Button "↺" [4] | 839,401 22x17
+AccessText "↺" [4] | 843,401 14x17
+TextBlock "Type" | 508,454 160x16
+RadioButton "Directional" | 681,436 95x25
+TextBlock "Directional" [4] | 693,440 71x17
+RadioButton "Point" | 681,463 58x25
+TextBlock "Point" | 693,467 34x17
+RadioButton "Spot" | 741,463 55x25
+TextBlock "Spot" | 753,467 31x17
+Button "↺" [5] | 839,453 22x17
+AccessText "↺" [5] | 843,453 14x17
+TextBlock "Area softness" | 508,516 160x16
+UnclampedSlider [4] | 678,499 67x50
+NumericUpDown [4] | 755,510 84x28
+Button "↺" [6] | 839,515 22x17
+AccessText "↺" [6] | 843,515 14x17
+TextBlock "Colours the fog" | 508,565 160x16
+CheckBox | 678,557 28x32
+Button "↺" [7] | 839,565 22x17
+AccessText "↺" [7] | 843,565 14x17
+TextBlock "Animate" | 270,641 55x17
+Button "▶ Orbit lights" | 337,634 116x31
+AccessText "▶ Orbit lights" | 350,641 90x17
+TextBlock "speed" | 463,642 36x15
+NumericUpDown [5] | 505,636 84x28
+Button "▶ Caustics" | 614,634 100x31
+AccessText "▶ Caustics" | 627,641 74x17
+TextBlock "speed" [2] | 724,642 36x15
+NumericUpDown [6] | 766,636 84x28
+TextBlock "Ambient" | 251,708 160x16
+UnclampedSlider [5] | 421,691 347x50
+NumericUpDown [7] | 798,702 64x28
+Button "↺" [8] | 862,707 22x17
+AccessText "↺" [8] | 866,707 14x17
+
+== lighting-933
+LightingFxDialog | 0,0 933x760
+ContentControl#InspectorHost "FX preset" | 0,0 933x760
+InspectorView | 0,0 933x760
+ContentControl | 0,0 933x0
+ContentControl "FX preset" | 16,10 629x33
+TextBlock "FX preset" | 16,18 64x17
+ComboBox | 88,10 220x32
+Button "Recall" | 316,11 66x31
+AccessText "Recall" | 329,18 40x17
+Button "Save…" | 390,11 70x31
+AccessText "Save…" | 403,18 44x17
+Button "⋯" | 468,10 40x33
+AccessText "⋯" | 481,17 14x19
+Button "A / B compare" | 525,11 120x31
+AccessText "A / B compare" | 538,18 94x17
+TextBlock "⌕" | 16,57 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBox "Find a setting… (Ctrl+F)" | 33,51 280x32
+TextBlock "0 settings changed from default" | 16,729 748x15
+Button "Defaults" | 764,721 81x31
+AccessText "Defaults" | 777,728 55x17
+Button "Close" | 853,721 64x31
+AccessText "Close" | 866,728 38x17
+ScrollViewer | 0,94 232x618
+TextBlock "LIGHT" | 18,106 206x14
+TextBlock "Lights" | 18,133 42x17
+TextBlock "Shadows & AO" | 18,166 98x17
+TextBlock "SURFACE" | 18,204 206x14
+TextBlock "Material" | 18,231 54x17
+TextBlock "Triplanar" | 18,264 58x17
+TextBlock "ATMOSPHERE" | 18,302 206x14
+TextBlock "Sky & Environment" | 18,329 124x17
+TextBlock "Fog & Volumetrics" | 18,362 119x17
+TextBlock "CAMERA" | 18,400 206x14
+TextBlock "Tone map & exposure" | 18,427 143x17
+TextBlock "Lens" | 18,460 32x17
+TextBlock "Depth of field" | 18,493 91x17
+TextBlock "EFFECTS" | 18,531 206x14
+TextBlock "Reflections" | 18,558 74x17
+TextBlock "Edges" | 18,591 42x17
+TextBlock "Stereo" | 18,624 44x17
+TextBlock "Coprime moiré" | 18,657 97x17
+TextBlock "OUTPUT" | 18,695 206x14
+TextBlock "Denoise (Intel OIDN)" | 18,724 135x17
+ToggleSwitch | 174,716 52x32
+TextBlock "Debug HUD" | 18,758 79x17
+ContentControl "Lights" | 233,94 700x618
+ScrollViewer [2] | 233,94 700x618
+TextBlock "Lights" [2] | 255,120 54x22
+TextBlock "3 lights, one card each" | 319,125 129x15
+Button "↺ Reset section" | 797,116 114x23
+AccessText "↺ Reset section" | 808,120 92x15
+HelpButton "?" | 761,112 26x30
+AccessText "?" | 770,118 8x17
+ToggleButton "Light 1" | 255,154 151x33
+TextBlock "Light 1" | 285,162 44x17
+TextBlock "Directional" | 337,164 56x14
+ToggleButton "Light 2" | 414,154 153x33
+TextBlock "Light 2" | 444,162 46x17
+TextBlock "Directional" [2] | 498,164 56x14
+ToggleButton "Light 3" | 575,154 153x33
+TextBlock "Light 3" | 605,162 46x17
+TextBlock "Directional" [3] | 659,164 56x14
+ContentControl "Drag to aim · centre = overhead · rim = .." | 255,197 656x414
+TextBlock "Drag to aim · centre = overhead · rim = .." | 274,412 210x27
+TextBlock "Azimuth θ" | 508,236 160x16
+UnclampedSlider | 678,219 68x50
+NumericUpDown | 756,230 84x28
+Button "↺" | 840,235 22x17
+AccessText "↺" | 844,235 14x17
+TextBlock "Elevation φ" | 508,294 160x16
+UnclampedSlider [2] | 678,277 68x50
+NumericUpDown [2] | 756,288 84x28
+Button "↺" [2] | 840,293 22x17
+AccessText "↺" [2] | 844,293 14x17
+TextBlock "Intensity" | 508,352 160x16
+UnclampedSlider [3] | 678,335 68x50
+NumericUpDown [3] | 776,346 64x28
+Button "↺" [3] | 840,351 22x17
+AccessText "↺" [3] | 844,351 14x17
+TextBlock "Colour" | 508,401 160x16
+Button | 678,396 32x26
+TextBox | 718,393 122x32
+Button "↺" [4] | 840,401 22x17
+AccessText "↺" [4] | 844,401 14x17
+TextBlock "Type" | 508,454 160x16
+RadioButton "Directional" | 681,436 95x25
+TextBlock "Directional" [4] | 693,440 71x17
+RadioButton "Point" | 778,436 58x25
+TextBlock "Point" | 790,440 34x17
+RadioButton "Spot" | 681,463 55x25
+TextBlock "Spot" | 693,467 31x17
+Button "↺" [5] | 840,453 22x17
+AccessText "↺" [5] | 844,453 14x17
+TextBlock "Area softness" | 508,516 160x16
+UnclampedSlider [4] | 678,499 68x50
+NumericUpDown [4] | 756,510 84x28
+Button "↺" [6] | 840,515 22x17
+AccessText "↺" [6] | 844,515 14x17
+TextBlock "Colours the fog" | 508,565 160x16
+CheckBox | 678,557 28x32
+Button "↺" [7] | 840,565 22x17
+AccessText "↺" [7] | 844,565 14x17
+TextBlock "Animate" | 270,641 55x17
+Button "▶ Orbit lights" | 337,634 116x31
+AccessText "▶ Orbit lights" | 350,641 90x17
+TextBlock "speed" | 463,642 36x15
+NumericUpDown [5] | 505,636 84x28
+Button "▶ Caustics" | 614,634 100x31
+AccessText "▶ Caustics" | 627,641 74x17
+TextBlock "speed" [2] | 724,642 36x15
+NumericUpDown [6] | 766,636 84x28
+TextBlock "Ambient" | 251,708 160x16
+UnclampedSlider [5] | 421,691 348x50
+NumericUpDown [7] | 799,702 64x28
+Button "↺" [8] | 863,707 22x17
+AccessText "↺" [8] | 867,707 14x17
+
+== relief3d-559
+Relief3DDialog | 0,0 559x760
+ContentControl#InspectorHost "‹" | 0,0 559x760
+InspectorView | 0,0 559x760
+ContentControl | 0,0 559x0
+Button "‹" | 10,10 24x27
+AccessText "‹" | 19,15 6x17
+ComboBox | 40,8 356x32
+TextBlock "Relief & light 1 / 13" | 52,15 312x17
+Button "›" | 402,10 24x27
+AccessText "›" | 411,15 6x17
+ToggleSwitch | 432,8 52x32
+ToggleButton "⌕" | 482,10 29x29
+AccessText "⌕" | 491,15 11x19
+Button "⋯" | 517,10 32x29
+AccessText "⋯" | 526,15 14x19
+ContentControl "Open Lighting & FX" | 10,721 539x31
+Button "Open Lighting & FX" | 10,721 153x31
+AccessText "Open Lighting & FX" | 23,728 127x17
+ContentControl "Light direction" | 0,49 559x663
+ScrollViewer | 0,49 559x663
+TextBlock "Light direction" | 12,118 98x15
+TextBlock "Light azimuth" | 12,210 98x15
+UnclampedSlider | 116,192 331x50
+NumericUpDown | 457,203 84x28
+TextBlock "Light elevation" | 12,262 98x15
+UnclampedSlider [2] | 116,244 331x50
+NumericUpDown [2] | 457,255 84x28
+TextBlock "Height scale" | 12,314 98x15
+UnclampedSlider [3] | 116,296 331x50
+NumericUpDown [3] | 477,307 64x28
+TextBlock "Relief strength" | 12,366 98x15
+UnclampedSlider [4] | 116,348 331x50
+NumericUpDown [4] | 477,359 64x28
+TextBlock "Shadow strength" | 12,418 98x15
+UnclampedSlider [5] | 116,400 331x50
+NumericUpDown [5] | 477,411 64x28
+TextBlock "Absolute height (shade whole surface)" | 12,452 98x44
+CheckBox | 116,458 28x32
+
+== relief3d-560
+Relief3DDialog | 0,0 560x760
+ContentControl#InspectorHost "Open Lighting & FX" | 0,0 560x760
+InspectorView | 0,0 560x760
+ContentControl | 0,0 560x0
+ContentControl "Open Lighting & FX" | 16,10 153x31
+Button "Open Lighting & FX" | 16,10 153x31
+AccessText "Open Lighting & FX" | 29,17 127x17
+TextBlock "⌕" | 247,16 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 264,10 280x32
+TextBox "Find a setting… (Ctrl+F)" | 264,10 280x32
+TextBlock "0 settings changed from default" | 16,729 375x15
+Button "Defaults" | 391,721 81x31
+AccessText "Defaults" | 404,728 55x17
+Button "Close" | 480,721 64x31
+AccessText "Close" | 493,728 38x17
+ScrollViewer | 0,53 232x659
+TextBlock "SURFACE" | 18,65 206x14
+TextBlock "Relief & light" | 18,94 85x17
+ToggleSwitch | 174,86 52x32
+TextBlock "HEIGHT" | 18,133 206x14
+TextBlock "Height source" | 18,160 93x17
+TextBlock "Filament detail" | 18,193 97x17
+TextBlock "Height consistency" | 18,226 127x17
+TextBlock "3D VIEW" | 18,264 206x14
+TextBlock "Camera" | 18,293 52x17
+ToggleSwitch [2] | 174,285 52x32
+TextBlock "Quality & detail" | 18,327 100x17
+TextBlock "Denoise & temporal" | 18,360 130x17
+TextBlock "Motion blur & DOF" | 18,393 121x17
+TextBlock "Volumetric fog" | 18,428 96x17
+ToggleSwitch [3] | 174,420 52x32
+TextBlock "OUTPUT" | 18,467 206x14
+TextBlock "Exposure & view" | 18,494 109x17
+TextBlock "Relight (post)" | 18,529 89x17
+ToggleSwitch [4] | 174,521 52x32
+TextBlock "Isolate object" | 18,565 90x17
+ToggleSwitch [5] | 174,557 52x32
+TextBlock "EXPORT" | 18,604 206x14
+TextBlock "Mesh export" | 18,631 84x17
+ContentControl "Relief & light" | 233,53 327x659
+ScrollViewer [2] | 233,53 327x659
+TextBlock "Relief & light" [2] | 255,79 109x22
+Button "↺ Reset section" | 424,75 114x23
+AccessText "↺ Reset section" | 435,79 92x15
+HelpButton "?" | 388,71 26x30
+AccessText "?" | 397,77 8x17
+TextBlock "Light direction" | 251,173 160x16
+TextBlock "Light azimuth" | 251,269 160x16
+UnclampedSlider | 421,252 0x50
+NumericUpDown | 421,263 84x28
+Button "↺" | 505,268 22x17
+AccessText "↺" | 509,268 14x17
+TextBlock "Light elevation" | 251,325 160x16
+UnclampedSlider [2] | 421,308 0x50
+NumericUpDown [2] | 421,319 84x28
+Button "↺" [2] | 505,324 22x17
+AccessText "↺" [2] | 509,324 14x17
+TextBlock "Height scale" | 251,381 160x16
+UnclampedSlider [3] | 421,364 0x50
+NumericUpDown [3] | 441,375 64x28
+Button "↺" [3] | 505,380 22x17
+AccessText "↺" [3] | 509,380 14x17
+TextBlock "Relief strength" | 251,437 160x16
+UnclampedSlider [4] | 421,420 0x50
+NumericUpDown [4] | 441,431 64x28
+Button "↺" [4] | 505,436 22x17
+AccessText "↺" [4] | 509,436 14x17
+TextBlock "Shadow strength" | 251,493 160x16
+UnclampedSlider [5] | 421,476 0x50
+NumericUpDown [5] | 441,487 64x28
+Button "↺" [5] | 505,492 22x17
+AccessText "↺" [5] | 509,492 14x17
+TextBlock "Absolute height (shade whole surface)" | 251,532 160x32
+CheckBox | 421,532 28x32
+Button "↺" [6] | 490,540 22x17
+AccessText "↺" [6] | 494,540 14x17
+
+== relief3d-779
+Relief3DDialog | 0,0 779x760
+ContentControl#InspectorHost "Open Lighting & FX" | 0,0 779x760
+InspectorView | 0,0 779x760
+ContentControl | 0,0 779x0
+ContentControl "Open Lighting & FX" | 16,10 153x31
+Button "Open Lighting & FX" | 16,10 153x31
+AccessText "Open Lighting & FX" | 29,17 127x17
+TextBlock "⌕" | 466,16 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 483,10 280x32
+TextBox "Find a setting… (Ctrl+F)" | 483,10 280x32
+TextBlock "0 settings changed from default" | 16,729 594x15
+Button "Defaults" | 610,721 81x31
+AccessText "Defaults" | 623,728 55x17
+Button "Close" | 699,721 64x31
+AccessText "Close" | 712,728 38x17
+ScrollViewer | 0,53 232x659
+TextBlock "SURFACE" | 18,65 206x14
+TextBlock "Relief & light" | 18,94 85x17
+ToggleSwitch | 174,86 52x32
+TextBlock "HEIGHT" | 18,133 206x14
+TextBlock "Height source" | 18,160 93x17
+TextBlock "Filament detail" | 18,193 97x17
+TextBlock "Height consistency" | 18,226 127x17
+TextBlock "3D VIEW" | 18,264 206x14
+TextBlock "Camera" | 18,293 52x17
+ToggleSwitch [2] | 174,285 52x32
+TextBlock "Quality & detail" | 18,327 100x17
+TextBlock "Denoise & temporal" | 18,360 130x17
+TextBlock "Motion blur & DOF" | 18,393 121x17
+TextBlock "Volumetric fog" | 18,428 96x17
+ToggleSwitch [3] | 174,420 52x32
+TextBlock "OUTPUT" | 18,467 206x14
+TextBlock "Exposure & view" | 18,494 109x17
+TextBlock "Relight (post)" | 18,529 89x17
+ToggleSwitch [4] | 174,521 52x32
+TextBlock "Isolate object" | 18,565 90x17
+ToggleSwitch [5] | 174,557 52x32
+TextBlock "EXPORT" | 18,604 206x14
+TextBlock "Mesh export" | 18,631 84x17
+ContentControl "Relief & light" | 233,53 546x659
+ScrollViewer [2] | 233,53 546x659
+TextBlock "Relief & light" [2] | 255,79 109x22
+Button "↺ Reset section" | 643,75 114x23
+AccessText "↺ Reset section" | 654,79 92x15
+HelpButton "?" | 607,71 26x30
+AccessText "?" | 616,77 8x17
+TextBlock "Light direction" | 251,173 160x16
+TextBlock "Light azimuth" | 251,269 160x16
+UnclampedSlider | 421,252 194x50
+NumericUpDown | 625,263 84x28
+Button "↺" | 709,268 22x17
+AccessText "↺" | 713,268 14x17
+TextBlock "Light elevation" | 251,325 160x16
+UnclampedSlider [2] | 421,308 194x50
+NumericUpDown [2] | 625,319 84x28
+Button "↺" [2] | 709,324 22x17
+AccessText "↺" [2] | 713,324 14x17
+TextBlock "Height scale" | 251,381 160x16
+UnclampedSlider [3] | 421,364 194x50
+NumericUpDown [3] | 645,375 64x28
+Button "↺" [3] | 709,380 22x17
+AccessText "↺" [3] | 713,380 14x17
+TextBlock "Relief strength" | 251,437 160x16
+UnclampedSlider [4] | 421,420 194x50
+NumericUpDown [4] | 645,431 64x28
+Button "↺" [4] | 709,436 22x17
+AccessText "↺" [4] | 713,436 14x17
+TextBlock "Shadow strength" | 251,493 160x16
+UnclampedSlider [5] | 421,476 194x50
+NumericUpDown [5] | 645,487 64x28
+Button "↺" [5] | 709,492 22x17
+AccessText "↺" [5] | 713,492 14x17
+TextBlock "Absolute height (shade whole surface)" | 251,532 160x32
+CheckBox | 421,532 28x32
+Button "↺" [6] | 709,540 22x17
+AccessText "↺" [6] | 713,540 14x17
+
+== relief3d-780
+Relief3DDialog | 0,0 780x760
+ContentControl#InspectorHost "Open Lighting & FX" | 0,0 780x760
+InspectorView | 0,0 780x760
+ContentControl | 0,0 780x0
+ContentControl "Open Lighting & FX" | 16,10 153x31
+Button "Open Lighting & FX" | 16,10 153x31
+AccessText "Open Lighting & FX" | 29,17 127x17
+TextBlock "⌕" | 467,16 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 484,10 280x32
+TextBox "Find a setting… (Ctrl+F)" | 484,10 280x32
+TextBlock "0 settings changed from default" | 16,729 595x15
+Button "Defaults" | 611,721 81x31
+AccessText "Defaults" | 624,728 55x17
+Button "Close" | 700,721 64x31
+AccessText "Close" | 713,728 38x17
+ScrollViewer | 0,53 232x659
+TextBlock "SURFACE" | 18,65 206x14
+TextBlock "Relief & light" | 18,94 85x17
+ToggleSwitch | 174,86 52x32
+TextBlock "HEIGHT" | 18,133 206x14
+TextBlock "Height source" | 18,160 93x17
+TextBlock "Filament detail" | 18,193 97x17
+TextBlock "Height consistency" | 18,226 127x17
+TextBlock "3D VIEW" | 18,264 206x14
+TextBlock "Camera" | 18,293 52x17
+ToggleSwitch [2] | 174,285 52x32
+TextBlock "Quality & detail" | 18,327 100x17
+TextBlock "Denoise & temporal" | 18,360 130x17
+TextBlock "Motion blur & DOF" | 18,393 121x17
+TextBlock "Volumetric fog" | 18,428 96x17
+ToggleSwitch [3] | 174,420 52x32
+TextBlock "OUTPUT" | 18,467 206x14
+TextBlock "Exposure & view" | 18,494 109x17
+TextBlock "Relight (post)" | 18,529 89x17
+ToggleSwitch [4] | 174,521 52x32
+TextBlock "Isolate object" | 18,565 90x17
+ToggleSwitch [5] | 174,557 52x32
+TextBlock "EXPORT" | 18,604 206x14
+TextBlock "Mesh export" | 18,631 84x17
+ContentControl "Relief & light" | 233,53 547x659
+ScrollViewer [2] | 233,53 547x659
+TextBlock "Relief & light" [2] | 255,79 109x22
+Button "↺ Reset section" | 644,75 114x23
+AccessText "↺ Reset section" | 655,79 92x15
+HelpButton "?" | 608,71 26x30
+AccessText "?" | 617,77 8x17
+TextBlock "Light direction" | 251,173 160x16
+TextBlock "Light azimuth" | 251,269 160x16
+UnclampedSlider | 421,252 195x50
+NumericUpDown | 626,263 84x28
+Button "↺" | 710,268 22x17
+AccessText "↺" | 714,268 14x17
+TextBlock "Light elevation" | 251,325 160x16
+UnclampedSlider [2] | 421,308 195x50
+NumericUpDown [2] | 626,319 84x28
+Button "↺" [2] | 710,324 22x17
+AccessText "↺" [2] | 714,324 14x17
+TextBlock "Height scale" | 251,381 160x16
+UnclampedSlider [3] | 421,364 195x50
+NumericUpDown [3] | 646,375 64x28
+Button "↺" [3] | 710,380 22x17
+AccessText "↺" [3] | 714,380 14x17
+TextBlock "Relief strength" | 251,437 160x16
+UnclampedSlider [4] | 421,420 195x50
+NumericUpDown [4] | 646,431 64x28
+Button "↺" [4] | 710,436 22x17
+AccessText "↺" [4] | 714,436 14x17
+TextBlock "Shadow strength" | 251,493 160x16
+UnclampedSlider [5] | 421,476 195x50
+NumericUpDown [5] | 646,487 64x28
+Button "↺" [5] | 710,492 22x17
+AccessText "↺" [5] | 714,492 14x17
+TextBlock "Absolute height (shade whole surface)" | 251,532 160x32
+CheckBox | 421,532 28x32
+Button "↺" [6] | 710,540 22x17
+AccessText "↺" [6] | 714,540 14x17
+
+== relief3d-932
+Relief3DDialog | 0,0 932x760
+ContentControl#InspectorHost "Open Lighting & FX" | 0,0 932x760
+InspectorView | 0,0 932x760
+ContentControl | 0,0 932x0
+ContentControl "Open Lighting & FX" | 16,10 153x31
+Button "Open Lighting & FX" | 16,10 153x31
+AccessText "Open Lighting & FX" | 29,17 127x17
+TextBlock "⌕" | 619,16 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 636,10 280x32
+TextBox "Find a setting… (Ctrl+F)" | 636,10 280x32
+TextBlock "0 settings changed from default" | 16,729 747x15
+Button "Defaults" | 763,721 81x31
+AccessText "Defaults" | 776,728 55x17
+Button "Close" | 852,721 64x31
+AccessText "Close" | 865,728 38x17
+ScrollViewer | 0,53 232x659
+TextBlock "SURFACE" | 18,65 206x14
+TextBlock "Relief & light" | 18,94 85x17
+ToggleSwitch | 174,86 52x32
+TextBlock "HEIGHT" | 18,133 206x14
+TextBlock "Height source" | 18,160 93x17
+TextBlock "Filament detail" | 18,193 97x17
+TextBlock "Height consistency" | 18,226 127x17
+TextBlock "3D VIEW" | 18,264 206x14
+TextBlock "Camera" | 18,293 52x17
+ToggleSwitch [2] | 174,285 52x32
+TextBlock "Quality & detail" | 18,327 100x17
+TextBlock "Denoise & temporal" | 18,360 130x17
+TextBlock "Motion blur & DOF" | 18,393 121x17
+TextBlock "Volumetric fog" | 18,428 96x17
+ToggleSwitch [3] | 174,420 52x32
+TextBlock "OUTPUT" | 18,467 206x14
+TextBlock "Exposure & view" | 18,494 109x17
+TextBlock "Relight (post)" | 18,529 89x17
+ToggleSwitch [4] | 174,521 52x32
+TextBlock "Isolate object" | 18,565 90x17
+ToggleSwitch [5] | 174,557 52x32
+TextBlock "EXPORT" | 18,604 206x14
+TextBlock "Mesh export" | 18,631 84x17
+ContentControl "Relief & light" | 233,53 699x659
+ScrollViewer [2] | 233,53 699x659
+TextBlock "Relief & light" [2] | 255,79 109x22
+Button "↺ Reset section" | 796,75 114x23
+AccessText "↺ Reset section" | 807,79 92x15
+HelpButton "?" | 760,71 26x30
+AccessText "?" | 769,77 8x17
+TextBlock "Light direction" | 251,173 160x16
+TextBlock "Light azimuth" | 251,269 160x16
+UnclampedSlider | 421,252 347x50
+NumericUpDown | 778,263 84x28
+Button "↺" | 862,268 22x17
+AccessText "↺" | 866,268 14x17
+TextBlock "Light elevation" | 251,325 160x16
+UnclampedSlider [2] | 421,308 347x50
+NumericUpDown [2] | 778,319 84x28
+Button "↺" [2] | 862,324 22x17
+AccessText "↺" [2] | 866,324 14x17
+TextBlock "Height scale" | 251,381 160x16
+UnclampedSlider [3] | 421,364 347x50
+NumericUpDown [3] | 798,375 64x28
+Button "↺" [3] | 862,380 22x17
+AccessText "↺" [3] | 866,380 14x17
+TextBlock "Relief strength" | 251,437 160x16
+UnclampedSlider [4] | 421,420 347x50
+NumericUpDown [4] | 798,431 64x28
+Button "↺" [4] | 862,436 22x17
+AccessText "↺" [4] | 866,436 14x17
+TextBlock "Shadow strength" | 251,493 160x16
+UnclampedSlider [5] | 421,476 347x50
+NumericUpDown [5] | 798,487 64x28
+Button "↺" [5] | 862,492 22x17
+AccessText "↺" [5] | 866,492 14x17
+TextBlock "Absolute height (shade whole surface)" | 251,532 160x32
+CheckBox | 421,532 28x32
+Button "↺" [6] | 862,540 22x17
+AccessText "↺" [6] | 866,540 14x17
+
+== relief3d-933
+Relief3DDialog | 0,0 933x760
+ContentControl#InspectorHost "Open Lighting & FX" | 0,0 933x760
+InspectorView | 0,0 933x760
+ContentControl | 0,0 933x0
+ContentControl "Open Lighting & FX" | 16,10 153x31
+Button "Open Lighting & FX" | 16,10 153x31
+AccessText "Open Lighting & FX" | 29,17 127x17
+TextBlock "⌕" | 620,16 11x19
+ContentControl "Find a setting… (Ctrl+F)" | 637,10 280x32
+TextBox "Find a setting… (Ctrl+F)" | 637,10 280x32
+TextBlock "0 settings changed from default" | 16,729 748x15
+Button "Defaults" | 764,721 81x31
+AccessText "Defaults" | 777,728 55x17
+Button "Close" | 853,721 64x31
+AccessText "Close" | 866,728 38x17
+ScrollViewer | 0,53 232x659
+TextBlock "SURFACE" | 18,65 206x14
+TextBlock "Relief & light" | 18,94 85x17
+ToggleSwitch | 174,86 52x32
+TextBlock "HEIGHT" | 18,133 206x14
+TextBlock "Height source" | 18,160 93x17
+TextBlock "Filament detail" | 18,193 97x17
+TextBlock "Height consistency" | 18,226 127x17
+TextBlock "3D VIEW" | 18,264 206x14
+TextBlock "Camera" | 18,293 52x17
+ToggleSwitch [2] | 174,285 52x32
+TextBlock "Quality & detail" | 18,327 100x17
+TextBlock "Denoise & temporal" | 18,360 130x17
+TextBlock "Motion blur & DOF" | 18,393 121x17
+TextBlock "Volumetric fog" | 18,428 96x17
+ToggleSwitch [3] | 174,420 52x32
+TextBlock "OUTPUT" | 18,467 206x14
+TextBlock "Exposure & view" | 18,494 109x17
+TextBlock "Relight (post)" | 18,529 89x17
+ToggleSwitch [4] | 174,521 52x32
+TextBlock "Isolate object" | 18,565 90x17
+ToggleSwitch [5] | 174,557 52x32
+TextBlock "EXPORT" | 18,604 206x14
+TextBlock "Mesh export" | 18,631 84x17
+ContentControl "Relief & light" | 233,53 700x659
+ScrollViewer [2] | 233,53 700x659
+TextBlock "Relief & light" [2] | 255,79 109x22
+Button "↺ Reset section" | 797,75 114x23
+AccessText "↺ Reset section" | 808,79 92x15
+HelpButton "?" | 761,71 26x30
+AccessText "?" | 770,77 8x17
+TextBlock "Light direction" | 251,173 160x16
+TextBlock "Light azimuth" | 251,269 160x16
+UnclampedSlider | 421,252 348x50
+NumericUpDown | 779,263 84x28
+Button "↺" | 863,268 22x17
+AccessText "↺" | 867,268 14x17
+TextBlock "Light elevation" | 251,325 160x16
+UnclampedSlider [2] | 421,308 348x50
+NumericUpDown [2] | 779,319 84x28
+Button "↺" [2] | 863,324 22x17
+AccessText "↺" [2] | 867,324 14x17
+TextBlock "Height scale" | 251,381 160x16
+UnclampedSlider [3] | 421,364 348x50
+NumericUpDown [3] | 799,375 64x28
+Button "↺" [3] | 863,380 22x17
+AccessText "↺" [3] | 867,380 14x17
+TextBlock "Relief strength" | 251,437 160x16
+UnclampedSlider [4] | 421,420 348x50
+NumericUpDown [4] | 799,431 64x28
+Button "↺" [4] | 863,436 22x17
+AccessText "↺" [4] | 867,436 14x17
+TextBlock "Shadow strength" | 251,493 160x16
+UnclampedSlider [5] | 421,476 348x50
+NumericUpDown [5] | 799,487 64x28
+Button "↺" [5] | 863,492 22x17
+AccessText "↺" [5] | 867,492 14x17
+TextBlock "Absolute height (shade whole surface)" | 251,532 160x32
+CheckBox | 421,532 28x32
+Button "↺" [6] | 863,540 22x17
+AccessText "↺" [6] | 867,540 14x17
+
+== params-IndrasPearls-320
+FractalParamsView | 0,0 320x800
+TextBlock "Indra's Pearls (2D Kleinian)" | 30,15 195x19
+TextBlock "Generative" | 233,17 57x14
+Button#PresetButton "Preset ▾" | 167,11 73x27
+AccessText "Preset ▾" | 176,16 55x17
+Button "↺" | 240,11 32x27
+AccessText "↺" | 249,16 14x17
+Button#MoreButton "⋯" | 272,10 32x29
+AccessText "⋯" | 281,15 14x19
+StackPanel#FormTabs "Preset" | 10,50 243x31
+ToggleButton "Preset" | 10,50 63x31
+AccessText "Preset" | 20,56 43x17
+ToggleButton "Shape" | 75,50 62x31
+AccessText "Shape" | 85,56 42x17
+ToggleButton "Growth / seed" | 139,50 114x31
+AccessText "Growth / seed" | 149,56 94x17
+ScrollViewer#BodyScroll | 0,82 320x637
+StackPanel#SettingsPage "Maskit apple (μ = 2i)" | 14,92 292x424
+ContentControl#FormHost "Maskit apple (μ = 2i)" | 14,92 292x424
+GenerativeForm | 14,92 292x424
+StackPanel#PresetPage "Maskit apple (μ = 2i)" | 14,92 292x424
+ListBox | 14,94 292x420
+ListBoxItem "Maskit apple (μ = 2i)" | 14,94 124x120
+TextBlock "Maskit apple (μ = 2i)" | 26,177 100x13
+ListBoxItem "Grandma quasi-Fuchsian" | 138,94 124x120
+TextBlock "Grandma quasi-Fuchsian" | 150,177 100x25
+ListBoxItem "Grandma Cantor set" | 14,214 124x108
+TextBlock "Grandma Cantor set" | 26,297 100x13
+ListBoxItem "Double-cusp group" | 138,214 124x108
+TextBlock "Double-cusp group" | 150,297 100x13
+ListBoxItem "Cusp necklace (MSW fig 9.1)" | 14,322 124x120
+TextBlock "Cusp necklace (MSW fig 9.1)" | 26,405 100x25
+ListBoxItem "Cusp necklace (MSW fig 9.3)" | 138,322 124x120
+TextBlock "Cusp necklace (MSW fig 9.3)" | 150,405 100x25
+ListBoxItem "Cusp necklace (2/5)" | 14,442 124x108
+TextBlock "Cusp necklace (2/5)" | 26,525 100x13
+ListBoxItem "Riley slice" | 138,442 124x108
+TextBlock "Riley slice" | 150,525 100x13
+CategoryLegendView#CategoryLegend | 14,516 292x0
+BasinMeasuresView | 14,516 292x0
+LyapunovReadoutView | 14,516 292x0
+ReliabilityView | 14,516 292x0
+TextBlock "No changes" | 16,734 63x14
+TextBlock | 89,735 162x13
+Button "Copy" | 251,728 53x27
+AccessText "Copy" | 260,733 35x17
+TextBlock#Toast | 188,769 0x14
+Button "?" | 196,763 26x27
+AccessText "?" | 205,768 8x17
+Button "Close" | 228,761 76x31
+AccessText "Close" | 247,768 38x17
+
+== params-IndrasPearls-420
+FractalParamsView | 0,0 420x800
+TextBlock "Indra's Pearls (2D Kleinian)" | 30,15 195x19
+TextBlock "Generative" | 233,17 57x14
+Button#PresetButton "Preset ▾" | 267,11 73x27
+AccessText "Preset ▾" | 276,16 55x17
+Button "↺" | 340,11 32x27
+AccessText "↺" | 349,16 14x17
+Button#MoreButton "⋯" | 372,10 32x29
+AccessText "⋯" | 381,15 14x19
+StackPanel#FormTabs "Preset" | 10,50 243x31
+ToggleButton "Preset" | 10,50 63x31
+AccessText "Preset" | 20,56 43x17
+ToggleButton "Shape" | 75,50 62x31
+AccessText "Shape" | 85,56 42x17
+ToggleButton "Growth / seed" | 139,50 114x31
+AccessText "Growth / seed" | 149,56 94x17
+ScrollViewer#BodyScroll | 0,82 420x637
+StackPanel#SettingsPage "Maskit apple (μ = 2i)" | 14,92 392x352
+ContentControl#FormHost "Maskit apple (μ = 2i)" | 14,92 392x352
+GenerativeForm | 14,92 392x352
+StackPanel#PresetPage "Maskit apple (μ = 2i)" | 14,92 392x352
+ListBox | 14,94 392x348
+ListBoxItem "Maskit apple (μ = 2i)" | 14,94 124x120
+TextBlock "Maskit apple (μ = 2i)" | 26,177 100x13
+ListBoxItem "Grandma quasi-Fuchsian" | 138,94 124x120
+TextBlock "Grandma quasi-Fuchsian" | 150,177 100x25
+ListBoxItem "Grandma Cantor set" | 262,94 124x120
+TextBlock "Grandma Cantor set" | 274,177 100x13
+ListBoxItem "Double-cusp group" | 14,214 124x120
+TextBlock "Double-cusp group" | 26,297 100x13
+ListBoxItem "Cusp necklace (MSW fig 9.1)" | 138,214 124x120
+TextBlock "Cusp necklace (MSW fig 9.1)" | 150,297 100x25
+ListBoxItem "Cusp necklace (MSW fig 9.3)" | 262,214 124x120
+TextBlock "Cusp necklace (MSW fig 9.3)" | 274,297 100x25
+ListBoxItem "Cusp necklace (2/5)" | 14,334 124x108
+TextBlock "Cusp necklace (2/5)" | 26,417 100x13
+ListBoxItem "Riley slice" | 138,334 124x108
+TextBlock "Riley slice" | 150,417 100x13
+CategoryLegendView#CategoryLegend | 14,444 392x0
+BasinMeasuresView | 14,444 392x0
+LyapunovReadoutView | 14,444 392x0
+ReliabilityView | 14,444 392x0
+TextBlock "No changes" | 16,734 63x14
+TextBlock | 89,735 262x13
+Button "Copy" | 351,728 53x27
+AccessText "Copy" | 360,733 35x17
+TextBlock#Toast | 288,769 0x14
+Button "?" | 296,763 26x27
+AccessText "?" | 305,768 8x17
+Button "Close" | 328,761 76x31
+AccessText "Close" | 347,768 38x17
+
+== params-IndrasPearls-640
+FractalParamsView | 0,0 640x800
+TextBlock "Indra's Pearls (2D Kleinian)" | 30,15 195x19
+TextBlock "Generative" | 233,17 57x14
+Button#PresetButton "Preset ▾" | 487,11 73x27
+AccessText "Preset ▾" | 496,16 55x17
+Button "↺" | 560,11 32x27
+AccessText "↺" | 569,16 14x17
+Button#MoreButton "⋯" | 592,10 32x29
+AccessText "⋯" | 601,15 14x19
+StackPanel#FormTabs "Preset" | 10,50 243x31
+ToggleButton "Preset" | 10,50 63x31
+AccessText "Preset" | 20,56 43x17
+ToggleButton "Shape" | 75,50 62x31
+AccessText "Shape" | 85,56 42x17
+ToggleButton "Growth / seed" | 139,50 114x31
+AccessText "Growth / seed" | 149,56 94x17
+ScrollViewer#BodyScroll | 0,82 640x637
+StackPanel#SettingsPage "Maskit apple (μ = 2i)" | 14,92 612x244
+ContentControl#FormHost "Maskit apple (μ = 2i)" | 14,92 612x244
+GenerativeForm | 14,92 612x244
+StackPanel#PresetPage "Maskit apple (μ = 2i)" | 14,92 612x244
+ListBox | 14,94 612x240
+ListBoxItem "Maskit apple (μ = 2i)" | 14,94 124x120
+TextBlock "Maskit apple (μ = 2i)" | 26,177 100x13
+ListBoxItem "Grandma quasi-Fuchsian" | 138,94 124x120
+TextBlock "Grandma quasi-Fuchsian" | 150,177 100x25
+ListBoxItem "Grandma Cantor set" | 262,94 124x120
+TextBlock "Grandma Cantor set" | 274,177 100x13
+ListBoxItem "Double-cusp group" | 386,94 124x120
+TextBlock "Double-cusp group" | 398,177 100x13
+ListBoxItem "Cusp necklace (MSW fig 9.1)" | 14,214 124x120
+TextBlock "Cusp necklace (MSW fig 9.1)" | 26,297 100x25
+ListBoxItem "Cusp necklace (MSW fig 9.3)" | 138,214 124x120
+TextBlock "Cusp necklace (MSW fig 9.3)" | 150,297 100x25
+ListBoxItem "Cusp necklace (2/5)" | 262,214 124x120
+TextBlock "Cusp necklace (2/5)" | 274,297 100x13
+ListBoxItem "Riley slice" | 386,214 124x120
+TextBlock "Riley slice" | 398,297 100x13
+CategoryLegendView#CategoryLegend | 14,336 612x0
+BasinMeasuresView | 14,336 612x0
+LyapunovReadoutView | 14,336 612x0
+ReliabilityView | 14,336 612x0
+TextBlock "No changes" | 16,734 63x14
+TextBlock | 89,735 482x13
+Button "Copy" | 571,728 53x27
+AccessText "Copy" | 580,733 35x17
+TextBlock#Toast | 508,769 0x14
+Button "?" | 516,763 26x27
+AccessText "?" | 525,768 8x17
+Button "Close" | 548,761 76x31
+AccessText "Close" | 567,768 38x17
 
 == usersystem-sections
 UserSystemSectionsView | 0,0 440x1800
@@ -8364,32 +11887,38 @@ TextBlock "Integrator" | 11,1450 418x17
 TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 11,1467 418x25
 TextBlock "Method" | 11,1502 104x17
 TextBlock "Dormand–Prince 5(4)" | 124,1502 141x17
-TextBlock "Tolerance" | 11,1534 104x17
-SegChoice | 115,1526 204x32
-ComboBox [3] | 115,1526 204x32
-TextBlock "1e-8" | 127,1533 160x17
-NumericUpDown [6] | 325,1528 104x28
-TextBlock "Max step" | 11,1568 104x17
-NumericUpDown [7] | 115,1563 104x28
-TextBlock "Max time" | 11,1602 104x17
-NumericUpDown [8] | 115,1597 84x28
-TextBlock "First step" | 11,1636 104x17
-NumericUpDown [9] | 115,1631 104x28
-TextBlock "Step cap" | 11,1670 104x17
-NumericUpDown [10] | 115,1665 120x28
-TextBlock "GPU precision" | 11,1706 104x17
-ComboBox [4] | 115,1699 314x32
-TextBlock "Double" | 127,1706 270x17
-TextBlock | 11,1744 104x17
-CheckBox "Adaptive anti-aliasing" | 115,1736 172x32
-AccessText "Adaptive anti-aliasing" | 143,1744 144x17
+TextBlock "Tolerance" | 11,1546 104x17
+SegChoice | 115,1526 204x58
+RadioButton "1e-6" | 118,1529 99x25
+TextBlock "1e-6" | 152,1533 30x17
+RadioButton "1e-8" | 217,1529 99x25
+TextBlock "1e-8" | 251,1533 30x17
+RadioButton "1e-10" | 118,1556 99x25
+TextBlock "1e-10" | 149,1560 37x17
+RadioButton "Custom" | 217,1556 99x25
+TextBlock "Custom" | 241,1560 52x17
+NumericUpDown [6] | 325,1541 104x28
+TextBlock "Max step" | 11,1594 104x17
+NumericUpDown [7] | 115,1589 104x28
+TextBlock "Max time" | 11,1628 104x17
+NumericUpDown [8] | 115,1623 84x28
+TextBlock "First step" | 11,1662 104x17
+NumericUpDown [9] | 115,1657 104x28
+TextBlock "Step cap" | 11,1696 104x17
+NumericUpDown [10] | 115,1691 120x28
+TextBlock "GPU precision" | 11,1732 104x17
+ComboBox [3] | 115,1725 314x32
+TextBlock "Double" | 127,1732 270x17
+TextBlock | 11,1770 104x17
+CheckBox "Adaptive anti-aliasing" | 115,1762 172x32
+AccessText "Adaptive anti-aliasing" | 143,1770 144x17
 
 == lighting
 LightingFxDialog | 0,0 1000x760
 ContentControl#InspectorHost "FX preset" | 0,0 1000x760
 InspectorView | 0,0 1000x760
 ContentControl | 0,0 1000x0
-ContentControl "FX preset" | 16,10 659x33
+ContentControl "FX preset" | 16,10 629x33
 TextBlock "FX preset" | 16,18 64x17
 ComboBox | 88,10 220x32
 Button "Recall" | 316,11 66x31
@@ -8540,7 +12069,7 @@ TextBlock "Directional" [2] | 255,69 56x14
 ToggleButton "Light 3" | 332,59 153x33
 TextBlock "Light 3" | 362,67 46x17
 TextBlock "Directional" [3] | 416,69 56x14
-ContentControl "Azimuth θ" | 12,102 518x344
+ContentControl "Azimuth θ" | 12,102 518x343
 TextBlock "Azimuth θ" | 149,132 98x15
 UnclampedSlider | 253,114 170x50
 NumericUpDown | 433,125 84x28
@@ -8554,32 +12083,36 @@ TextBlock "Colour" | 149,284 98x15
 Button | 253,279 32x26
 TextBox | 293,276 224x32
 TextBlock "Type" | 149,320 98x15
-ComboBox [3] | 253,312 264x32
-TextBlock "Directional" [4] | 265,319 220x17
-TextBlock "Area softness" | 149,366 98x15
-UnclampedSlider [4] | 253,348 170x50
-NumericUpDown [4] | 433,359 84x28
-TextBlock "Colours the fog" | 149,410 98x15
-CheckBox | 253,402 28x32
-TextBlock "Animate" | 27,472 55x17
-Button "▶ Orbit lights" | 94,465 116x31
-AccessText "▶ Orbit lights" | 107,472 90x17
-TextBlock "speed" | 220,473 36x15
-NumericUpDown [5] | 262,467 84x28
-Button "▶ Caustics" | 371,465 100x31
-AccessText "▶ Caustics" | 384,472 74x17
-TextBlock "speed" [2] | 37,503 36x15
-NumericUpDown [6] | 79,496 84x28
-TextBlock "Ambient" | 12,562 98x15
-UnclampedSlider [5] | 116,544 312x50
-NumericUpDown [7] | 458,555 64x28
+RadioButton "Directional" | 256,315 95x25
+TextBlock "Directional" [4] | 268,319 71x17
+RadioButton "Point" | 353,315 58x25
+TextBlock "Point" | 365,319 34x17
+RadioButton "Spot" | 413,315 55x25
+TextBlock "Spot" | 425,319 31x17
+TextBlock "Area softness" | 149,365 98x15
+UnclampedSlider [4] | 253,347 170x50
+NumericUpDown [4] | 433,358 84x28
+TextBlock "Colours the fog" | 149,409 98x15
+CheckBox | 253,401 28x32
+TextBlock "Animate" | 27,471 55x17
+Button "▶ Orbit lights" | 94,464 116x31
+AccessText "▶ Orbit lights" | 107,471 90x17
+TextBlock "speed" | 220,472 36x15
+NumericUpDown [5] | 262,466 84x28
+Button "▶ Caustics" | 371,464 100x31
+AccessText "▶ Caustics" | 384,471 74x17
+TextBlock "speed" [2] | 37,502 36x15
+NumericUpDown [6] | 79,495 84x28
+TextBlock "Ambient" | 12,561 98x15
+UnclampedSlider [5] | 116,543 312x50
+NumericUpDown [7] | 458,554 64x28
 
 == relief3d
 Relief3DDialog | 0,0 1000x760
 ContentControl#InspectorHost "Open Lighting & FX" | 0,0 1000x760
 InspectorView | 0,0 1000x760
 ContentControl | 0,0 1000x0
-ContentControl "Open Lighting & FX" | 16,10 659x32
+ContentControl "Open Lighting & FX" | 16,10 153x31
 Button "Open Lighting & FX" | 16,10 153x31
 AccessText "Open Lighting & FX" | 29,17 127x17
 TextBlock "⌕" | 687,16 11x19
@@ -9914,22 +13447,22 @@ RadioButton "Linear" | 339,419 86x25
 TextBlock "Linear" | 361,423 41x17
 RadioButton "Cosine" | 425,419 86x25
 TextBlock "Cosine" | 445,423 46x17
-RadioButton "Cubic" | 511,419 86x25
-TextBlock "Cubic" | 535,423 39x17
-RadioButton "Step" | 597,419 86x25
-TextBlock "Step" | 625,423 31x17
+RadioButton "Cubic" | 510,419 86x25
+TextBlock "Cubic" | 534,423 39x17
+RadioButton "Step" | 595,419 86x25
+TextBlock "Step" | 623,423 31x17
 TextBlock "Transfer" | 266,463 70x15
 SegChoice [3] | 336,455 348x31
-RadioButton "Linear" [2] | 339,458 68x25
+RadioButton "Linear" [2] | 339,458 69x25
 TextBlock "Linear" [2] | 353,462 41x17
-RadioButton "Sqrt" | 407,458 68x25
+RadioButton "Sqrt" | 407,458 69x25
 TextBlock "Sqrt" | 427,462 29x17
-RadioButton "Cubic" [2] | 475,458 68x25
-TextBlock "Cubic" [2] | 489,462 39x17
-RadioButton "Log" | 543,458 68x25
-TextBlock "Log" | 565,462 25x17
-RadioButton "Sine" | 611,458 68x25
-TextBlock "Sine" | 631,462 29x17
+RadioButton "Cubic" [2] | 476,458 69x25
+TextBlock "Cubic" [2] | 491,462 39x17
+RadioButton "Log" | 544,458 69x25
+TextBlock "Log" | 566,462 25x17
+RadioButton "Sine" | 613,458 69x25
+TextBlock "Sine" | 633,462 29x17
 TextBlock "Strength" | 266,511 70x15
 Slider | 336,494 270x50
 NumericUpDown | 614,494 70x50
@@ -10024,8 +13557,8 @@ RadioButton "Srgb" | 85,254 147x25
 TextBlock "Srgb" | 143,258 32x17
 RadioButton "OkLab" | 232,254 147x25
 TextBlock "OkLab" | 284,258 43x17
-RadioButton "Hsv" | 379,254 147x25
-TextBlock "Hsv" | 439,258 26x17
+RadioButton "Hsv" | 378,254 147x25
+TextBlock "Hsv" | 438,258 26x17
 TextBlock "Curve" | 12,298 70x15
 SegChoice [2] | 82,290 446x31
 RadioButton "Linear" | 85,293 110x25

@@ -182,7 +182,32 @@ and the User System sections use it. How to convert a form in U9:
 
 The field has a text box of its own, so Avalonia never reads the short text back, and typing is taken over on Enter or on leaving the field, not
 with every key. `UI.Tests` is a new test project for things that need real controls: focus, keys, mouse and templates, off screen.
-Run it beside the big suite: `dotnet test UI.Tests -c Release` (about 10 s).
+Run it beside the big suite: `dotnet test UI.Tests -c Release` (about 45 s with the width tests of #2460).
+
+**U8 result (2026-12-28, #2460).** Home, Command, both Math Plane panels, the section list of the Control Center and the light cards of
+Lighting & FX change their layout by styles under a `ContainerQuery`. `SegChoice`, the choice rows and the top bar of the inspector, and
+the flag rows of the Command panel use `FlexPanel`. How to convert a form in U9:
+
+- `Container.Name="x" Container.Sizing="Width"` on the panel's root. The styles outside a query are the narrow layout; each
+  `<ContainerQuery Name="x" Query="min-width:560">` adds to it. Later ones win.
+- What a style shall set must not be set on the control itself. `Grid.ColumnDefinitions` cannot be styled: use `ctl:Adaptive.Columns` and `Rows`.
+- `min-width` only. A `max-width` takes whole numbers, so 819.5 would match neither side of a border at 820.
+- Name the parts after the panel. A selector also matches the parts of control templates: `Grid#Root` gave every scroll bar three columns.
+- Inside a query a selector names the part alone. `.ffr Grid.x` matches nothing there and gives no error.
+- `FlexPanel` shares out what is missing equally, also to an item that has no width to give. Such an item needs `Flex.Shrink="0"`,
+  or the others stay too wide.
+- A container takes the whole width it is offered, so it cannot be a control that is as wide as its content.
+- Add both sides of the border to `Tools/FormRegression` before the change, and the panel to `UI.Tests/PanelWidthTests.cs`.
+
+A query uses the width the panel is offered, before its content is measured, so a layout cannot switch itself back. The width tests drag
+each panel over each border pixel by pixel, both ways: one change, nothing moves afterwards, same picture from both sides.
+`Server.Tests/S2460PanelWidthGuardTests.cs` lists the 11 files that still watch their size, with the reason: drawings, windows that follow
+another one, the docked render, card counts of virtualised lists, and the inspector, which builds other controls below 560 px.
+The User System sections had no width checks.
+
+Differences to before, all wanted: choice buttons wrap where a combo box stood or a button ran out of its box; the buttons of the top
+bar stay on one line and the search goes below them; the flag fields of the Command panel shrink instead of being cut off at 980 px, and
+its "…" buttons are whole in a narrow panel. Found on the way: #2461 (no room for the sliders of the inspector from 560 to about 700 px).
 
 **U1 checklist:**
 

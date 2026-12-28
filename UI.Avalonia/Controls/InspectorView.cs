@@ -36,6 +36,8 @@ using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Container = Avalonia.Styling.Container;
+using ContainerSizing = Avalonia.Styling.ContainerSizing;
 using Avalonia.VisualTree;
 
 using FracturingFog.Inspector;
@@ -141,26 +143,17 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         searchBox.Children.Add(new TextBlock { Text = "⌕", Foreground = Dim, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
         Grid.SetColumn(_searchSlotFull, 1);
         searchBox.Children.Add(_searchSlotFull);
-        // Header left, search right (board 6/7). When the window
-        // is too narrow for both, the right group drops to a second line instead
-        // of overlapping the form's own buttons.
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { searchBox } };
-        var topGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 12 };
-        if (header != null) topGrid.Children.Add(_headerSlotFull);
-        topGrid.Children.Add(right);
-        void Flow(double width)
+        // Header left, search right (board 6/7). When the window is too narrow for both,
+        // the search drops to a second line instead of overlapping the form's own buttons.
+        var topRow = new FlexPanel
         {
-            double need = (header?.DesiredSize.Width ?? 0) + right.DesiredSize.Width + 40;
-            bool wrap = header != null && width > 0 && width < need;
-            Grid.SetRow(right, wrap ? 1 : 0);
-            Grid.SetColumn(right, wrap ? 0 : 1);
-            Grid.SetColumnSpan(right, wrap ? 2 : 1);
-            right.HorizontalAlignment = wrap ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-            right.Margin = new Thickness(0, wrap ? 8 : 0, 0, 0);
-        }
-        Flow(0);
-        topGrid.SizeChanged += (_, e) => Flow(e.NewSize.Width);
-        var top = new Border { Classes = { "topbar" }, Child = topGrid };
+            Wrap = FlexWrap.Wrap, JustifyContent = FlexJustifyContent.SpaceBetween, AlignItems = FlexAlignItems.Center,
+            ColumnSpacing = 40, RowSpacing = 8,
+        };
+        if (header != null) topRow.Children.Add(_headerSlotFull);
+        else topRow.JustifyContent = FlexJustifyContent.FlexEnd;
+        topRow.Children.Add(searchBox);
+        var top = new Border { Classes = { "topbar" }, Child = topRow };
 
         // ── Footer ──
         var footGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -748,7 +741,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     // One card: dial on the left, its rows stacked on the right.
     private Control Card(InspectorSection s, IReadOnlyList<InspectorRow> rows)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = _compact ? 10 : 24 };
+        var grid = new Grid { ColumnSpacing = _compact ? 10 : 24 };
         var left = new StackPanel { Spacing = 6, Width = _compact ? 116 : 210 };
         var right = new StackPanel { Spacing = 2 };
         foreach (var r in rows)
@@ -770,22 +763,24 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         }
         grid.Children.Add(left);
         grid.Children.Add(right);
-        // Dial beside the rows when there is room (board 6); stacked above them
-        // in a narrow window so the sliders and segmented choices keep their width.
-        void Lay(double w)
-        {
-            // Compact panels keep the small dial beside the rows (board 10).
-            bool stack = !_compact && w > 0 && w < 640;
-            grid.ColumnDefinitions = new ColumnDefinitions(stack ? "*" : "Auto,*");
-            grid.RowDefinitions = new RowDefinitions(stack ? "Auto,Auto" : "Auto");
-            grid.RowSpacing = stack ? 14 : 0;
-            Grid.SetColumn(right, stack ? 0 : 1);
-            Grid.SetRow(right, stack ? 1 : 0);
-            left.HorizontalAlignment = stack ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-        }
-        Lay(0);
+        // Dial beside the rows when there is room (board 6); stacked above them in a narrow
+        // window so the sliders and segmented choices keep their width. Compact panels keep
+        // the small dial beside the rows (board 10).
         var card = new Border { Classes = { "card" }, Child = grid, Padding = new Thickness(_compact ? 10 : 18) };
-        card.SizeChanged += (_, e) => { if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 0.5) Lay(e.NewSize.Width); };
+        if (_compact)
+        {
+            grid.ColumnDefinitions = new ColumnDefinitions("Auto,*");
+            Grid.SetColumn(right, 1);
+        }
+        else
+        {
+            // Beside or above: RedesignStyles, "dialcard" (#2460).
+            Container.SetName(card, "dialcard");
+            Container.SetSizing(card, ContainerSizing.Width);
+            grid.Classes.Add("dialGrid");
+            left.Classes.Add("dialSide");
+            right.Classes.Add("dialRows");
+        }
         return card;
     }
 
@@ -1028,11 +1023,10 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     private Control Choice(InspectorRow r)
     {
         var items = (Read(DataContext, r.Items) as IEnumerable)?.Cast<object?>().ToList();
-        // Compact panels (#2066) keep a segmented bar only when its labels fit.
-        if (items != null && items.Count is >= 2 and <= 4 && items.All(i => (i?.ToString()?.Length ?? 99) <= 14)
-            && (!_compact || items.Sum(i => i?.ToString()?.Length ?? 0) <= 18))
+        // Where they do not fit side by side they go on in a second row (#2460).
+        if (items != null && items.Count is >= 2 and <= 4 && items.All(i => (i?.ToString()?.Length ?? 99) <= 14))
         {
-            var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+            var bar = new FlexPanel { Wrap = FlexWrap.Wrap, ColumnSpacing = 2, RowSpacing = 2 };
             string group = "seg-" + r.Prop + "-" + Guid.NewGuid().ToString("N");
             var buttons = new List<(RadioButton B, object? Item)>();
             bool syncing = false;

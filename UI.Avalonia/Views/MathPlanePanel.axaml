@@ -6,6 +6,7 @@
              xmlns:models="using:FracturingFog.Models"
              x:Class="FracturingFog.UI.Avalonia.Views.MathPlanePanel"
              c:Help.Topic="form.math-plane"
+             Container.Name="mathplane" Container.Sizing="Width"
              x:DataType="vm:MathPlaneSectionViewModel"
              Foreground="#DCDCDC">
 
@@ -58,6 +59,13 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="4" />
         </Style>
+
+        <!-- Narrow (a workspace panel): the tabs become a "< section >" switcher (#2460). -->
+        <Style Selector="Border#TabBar"><Setter Property="IsVisible" Value="False" /></Style>
+        <ContainerQuery Name="mathplane" Query="min-width:560">
+            <Style Selector="Border#TabBar"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="Grid#Switcher"><Setter Property="IsVisible" Value="False" /></Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
@@ -117,7 +125,7 @@
                     <RadioButton x:Name="TabDisplay" Classes="seg" GroupName="MathPlaneTabs" Content="Display" />
                 </StackPanel>
             </Border>
-            <Grid x:Name="Switcher" ColumnDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="Switcher" ColumnDefinitions="Auto,*,Auto">
                 <Button x:Name="PrevTab" Content="‹" Width="34" HorizontalContentAlignment="Center" ToolTip.Tip="Previous section" />
                 <TextBlock x:Name="SwitcherTitle" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
                 <Button x:Name="NextTab" Grid.Column="2" Content="›" Width="34" HorizontalContentAlignment="Center" ToolTip.Tip="Next section" />

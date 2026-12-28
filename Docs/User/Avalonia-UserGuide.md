@@ -414,6 +414,9 @@ Basic / Advanced filter, #2115); and the form's own buttons at the bottom. Widen
 and the full layout (section list, footer) comes back. A saved workspace also remembers which
 section each of these panels was showing and how far it was scrolled, and reopens them there.
 
+Rows of choice buttons (light type, transfer, tolerance…) go on in a second row where a panel is too narrow for
+them, so every choice stays in view (#2460).
+
 ### Render inside editor windows
 
 The **Color Theme Editor** (#2068) uses this for its studio layout: theme library on the left,
