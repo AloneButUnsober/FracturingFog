@@ -18,9 +18,12 @@
 //   • Synchronisation uses one ID3D12Fence per frame slot.
 //
 // Thread safety
-//   UpdateTexture() is safe to call from any thread; it just stores the
-//   buffer and marks a dirty flag.  The actual GPU upload happens at the
-//   beginning of Render() on whatever thread calls it (the UI idle loop).
+//   Every public method may be called from any thread.  UpdateTexture() just
+//   stores the buffer and marks a dirty flag; the actual GPU upload happens at
+//   the beginning of Render() on whatever thread calls it.  Render(), Resize()
+//   and Dispose() take turns (_drawGate): the render host has a lock of its
+//   own, but RendererFactory also calls Resize() and Dispose() straight from
+//   the window's events, on the UI thread, without it (#2438).
 
 using SharpGen.Runtime;
 using System;
@@ -64,7 +67,7 @@ public sealed class DirectX12Renderer : IFractalRenderer
 
     // ── Render targets ────────────────────────────────────────────────────────
     private ID3D12DescriptorHeap _rtvHeap = null!;
-    private ID3D12Resource[] _renderTargets = null!;
+    private ID3D12Resource[] _renderTargets = [];   // empty while there are none (a resize that failed)
     private int _rtvDescSize;
 
     // ── Texture / SRV ─────────────────────────────────────────────────────────
@@ -84,7 +87,12 @@ public sealed class DirectX12Renderer : IFractalRenderer
     // ── State ─────────────────────────────────────────────────────────────────
     private int _width, _height;
     private int _frameIndex;
-    private bool _disposed;
+    private volatile bool _disposed;
+
+    // #2438: one draw, resize or dispose at a time (see "Thread safety" above). Without it a window
+    // edge drag resized the swap chain in the middle of a frame drawn on another thread: that draw
+    // found no back buffer, or an allocator in use, and the app ended.
+    private readonly object _drawGate = new();
 
     // #375: device-removed / TDR guard. On DXGI_ERROR_DEVICE_REMOVED the whole
     // D3D12 device is dead — every subsequent submit / present / resize throws
@@ -194,6 +202,7 @@ public sealed class DirectX12Renderer : IFractalRenderer
     private const SwapChainFlags SwapFlags = SwapChainFlags.FrameLatencyWaitableObject;
     private const uint FrameSlotTimeoutMs = 1000;
     private IntPtr _frameSlot;
+    private bool _slotTaken;   // waited for, and nothing presented since (the draw failed)
 
     private void CreateSwapChain(IntPtr hwnd)
     {
@@ -234,14 +243,30 @@ public sealed class DirectX12Renderer : IFractalRenderer
 
     private void CreateRenderTargetViews()
     {
-        _renderTargets = new ID3D12Resource[FrameCount];
-        var handle = _rtvHeap.GetCPUDescriptorHandleForHeapStart();
-        for (uint i = 0; i < FrameCount; i++)
+        var targets = new ID3D12Resource[FrameCount];
+        try
         {
-            _renderTargets[i] = _swapChain.GetBuffer<ID3D12Resource>(i);
-            _device.CreateRenderTargetView(_renderTargets[i], null, handle);
-            handle.Ptr += (nuint)_rtvDescSize;
+            var handle = _rtvHeap.GetCPUDescriptorHandleForHeapStart();
+            for (uint i = 0; i < FrameCount; i++)
+            {
+                targets[i] = _swapChain.GetBuffer<ID3D12Resource>(i);
+                _device.CreateRenderTargetView(targets[i], null, handle);
+                handle.Ptr += (nuint)_rtvDescSize;
+            }
         }
+        catch
+        {
+            foreach (var rt in targets) rt?.Dispose();
+            throw;
+        }
+        _renderTargets = targets;   // both or none
+    }
+
+    private void ReleaseRenderTargets()
+    {
+        var targets = _renderTargets;
+        _renderTargets = [];
+        foreach (var rt in targets) rt.Dispose();
     }
 
     private void CreateSrvHeap()
@@ -453,17 +478,49 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
 
     public void Render()
     {
-        if (_disposed || _deviceRemoved) return;
-        try
+        lock (_drawGate)
         {
-            RenderCore();
+            if (_disposed || _deviceRemoved) return;
+            try
+            {
+                RenderCore();
+            }
+            catch (SharpGenException ex)
+            {
+                // A lost device fails soft (stop presenting); anything else is a real
+                // bug and still throws.
+                if (!HandleIfDeviceRemoved(ex, "Render")) throw;
+            }
+            finally { AbandonList(); }
         }
-        catch (SharpGenException ex)
-        {
-            // A lost device fails soft (stop presenting); anything else is a real
-            // bug and still throws.
-            if (!HandleIfDeviceRemoved(ex, "Render")) throw;
-        }
+    }
+
+    // ── Command list ──────────────────────────────────────────────────────────
+
+    // #2438: a list left open by a failed draw keeps its allocator in use, and every later draw then
+    // fails in Reset (E_FAIL). So the list is closed whatever happens between Begin and Submit.
+    private bool _listOpen;
+
+    private void BeginList(ID3D12PipelineState? pso)
+    {
+        _allocators[_frameIndex].Reset();
+        _cmdList.Reset(_allocators[_frameIndex], pso);
+        _listOpen = true;
+    }
+
+    private void SubmitList()
+    {
+        _listOpen = false;
+        _cmdList.Close();
+        _cmdQueue.ExecuteCommandList(_cmdList);
+    }
+
+    private void AbandonList()
+    {
+        if (!_listOpen) return;
+        _listOpen = false;
+        try { _cmdList.Close(); }
+        catch (SharpGenException) { /* it reports the error of the draw that failed; the list is closed */ }
     }
 
     private void RenderCore()
@@ -472,17 +529,18 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
         FlushPendingUpload();
         if (_deviceRemoved) return;   // upload latched a lost device
 
-        if (_texture == null) return;
+        if (_texture == null || _renderTargets.Length == 0) return;
 
         // #2438: until the screen has room for a frame. One wait per Present, so not before the
-        // returns above; the limit in time keeps a stuck display from hanging the app.
-        if (_frameSlot != IntPtr.Zero) WaitForSingleObject(_frameSlot, FrameSlotTimeoutMs);
+        // returns above, nor again after a draw that failed; the limit in time keeps a stuck display
+        // from hanging the app.
+        if (_frameSlot != IntPtr.Zero && !_slotTaken) WaitForSingleObject(_frameSlot, FrameSlotTimeoutMs);
+        _slotTaken = true;
 
         _frameIndex = (int)_swapChain.CurrentBackBufferIndex;
         WaitForFrame(_frameIndex);
 
-        _allocators[_frameIndex].Reset();
-        _cmdList.Reset(_allocators[_frameIndex], _pso);
+        BeginList(_pso);
 
         // Transition back buffer: Present → RenderTarget
         _cmdList.ResourceBarrierTransition(
@@ -513,9 +571,9 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
             ResourceStates.RenderTarget,
             ResourceStates.Present);
 
-        _cmdList.Close();
-        _cmdQueue.ExecuteCommandList(_cmdList);
+        SubmitList();
         _swapChain.Present(VSync ? 1u : 0u, PresentFlags.None);
+        _slotTaken = false;
         SignalFrame(_frameIndex);
     }
 
@@ -549,8 +607,7 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
         {
             if (needNew)
             {
-                _texture?.Dispose();
-                _uploadBuf?.Dispose();
+                ReleaseTexture();
 
                 var texDesc = ResourceDescription.Texture2D(
                     TexFormat, (uint)pw, (uint)ph, 1, 1);
@@ -587,15 +644,12 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
             else
             {
                 // The texture is there already: back to CopyDest.
-                int fi = _frameIndex;
-                _allocators[fi].Reset();
-                _cmdList.Reset(_allocators[fi], null);
+                BeginList(null);
                 _cmdList.ResourceBarrierTransition(
                     _texture!,
                     ResourceStates.PixelShaderResource,
                     ResourceStates.CopyDest);
-                _cmdList.Close();
-                _cmdQueue.ExecuteCommandList(_cmdList);
+                SubmitList();
 
                 WaitForFence(Signal());
             }
@@ -622,8 +676,7 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
             _uploadBuf.Unmap(0, null);
 
             // Record CopyTextureRegion command.
-            _allocators[_frameIndex].Reset();
-            _cmdList.Reset(_allocators[_frameIndex], null);
+            BeginList(null);
 
             var foot = new PlacedSubresourceFootPrint
             {
@@ -645,14 +698,17 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
                 _texture!,
                 ResourceStates.CopyDest,
                 ResourceStates.PixelShaderResource);
-            _cmdList.Close();
-
-            _cmdQueue.ExecuteCommandList(_cmdList);
+            SubmitList();
 
             WaitForFence(Signal());   // the copy is done
         }
         catch (SharpGen.Runtime.SharpGenException sharpEX)
         {
+            // #2438: half made, or left as a copy target. Without it nothing is drawn (the screen
+            // keeps its picture) and the next upload makes a new one.
+            AbandonList();
+            ReleaseTexture();
+
             // #375: a lost device during upload latches _deviceRemoved and is
             // swallowed (RenderCore checks the flag and bails); any other GPU
             // error is a genuine bug and still propagates.
@@ -660,35 +716,52 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
         }
     }
 
+    private void ReleaseTexture()
+    {
+        _texture?.Dispose();
+        _texture = null;
+        _uploadBuf?.Dispose();
+        _uploadBuf = null;
+    }
+
     // ── Resize ────────────────────────────────────────────────────────────────
 
     public void Resize(int width, int height)
     {
-        if (_disposed || _deviceRemoved || width < 1 || height < 1) return;
-        if (width == _width && height == _height) return;
-
-        try
+        lock (_drawGate)
         {
-            WaitForAllFrames();
+            if (_disposed || _deviceRemoved || width < 1 || height < 1) return;
+            if (width == _width && height == _height && _renderTargets.Length != 0) return;
 
-            foreach (var rt in _renderTargets) rt.Dispose();
+            try
+            {
+                WaitForAllFrames();
 
-            _swapChain.ResizeBuffers(
-                0, (uint)width, (uint)height,
-                Format.Unknown, SwapFlags).CheckError();
+                ReleaseRenderTargets();
 
-            _width = width;
-            _height = height;
-            _frameIndex = (int)_swapChain.CurrentBackBufferIndex;
+                _swapChain.ResizeBuffers(
+                    0, (uint)width, (uint)height,
+                    Format.Unknown, SwapFlags).CheckError();
 
-            CreateRenderTargetViews();
-        }
-        catch (SharpGenException ex)
-        {
-            // #375: maximise / DPI change on a lost device threw
-            // DXGI_ERROR_DEVICE_REMOVED here unhandled (the captured crash stack).
-            // Fail soft; a real error still throws.
-            if (!HandleIfDeviceRemoved(ex, "Resize")) throw;
+                _width = width;
+                _height = height;
+                _frameIndex = (int)_swapChain.CurrentBackBufferIndex;
+
+                CreateRenderTargetViews();
+            }
+            catch (SharpGenException ex)
+            {
+                // #375: maximise / DPI change on a lost device threw
+                // DXGI_ERROR_DEVICE_REMOVED here unhandled (the captured crash stack).
+                // Fail soft; a real error still throws.
+                if (HandleIfDeviceRemoved(ex, "Resize")) return;
+
+                // #2438: the swap chain keeps its old buffers when it refuses, so draw to those
+                // again. Without targets Render does nothing until a resize works.
+                if (_renderTargets.Length == 0)
+                    try { CreateRenderTargetViews(); } catch (SharpGenException) { /* the first error is thrown */ }
+                throw;
+            }
         }
     }
 
@@ -751,27 +824,28 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
+        lock (_drawGate)
+        {
+            if (_disposed) return;
+            _disposed = true;
 
-        WaitForAllFrames();
-        CloseHandle(_fenceEvent);
+            WaitForAllFrames();
+            CloseHandle(_fenceEvent);
 
-        _fence.Dispose();
-        _pso.Dispose();
-        _rootSig.Dispose();
-        _srvHeap.Dispose();
-        _texture?.Dispose();
-        _uploadBuf?.Dispose();
-        if (_renderTargets != null)
-            foreach (var rt in _renderTargets) rt.Dispose();
-        _rtvHeap.Dispose();
-        if (_allocators != null)
-            foreach (var a in _allocators) a.Dispose();
-        _cmdList.Dispose();
-        if (_frameSlot != IntPtr.Zero) { CloseHandle(_frameSlot); _frameSlot = IntPtr.Zero; }
-        _swapChain.Dispose();
-        _cmdQueue.Dispose();
-        _device.Dispose();
+            _fence.Dispose();
+            _pso.Dispose();
+            _rootSig.Dispose();
+            _srvHeap.Dispose();
+            ReleaseTexture();
+            ReleaseRenderTargets();
+            _rtvHeap.Dispose();
+            if (_allocators != null)
+                foreach (var a in _allocators) a.Dispose();
+            _cmdList.Dispose();
+            if (_frameSlot != IntPtr.Zero) { CloseHandle(_frameSlot); _frameSlot = IntPtr.Zero; }
+            _swapChain.Dispose();
+            _cmdQueue.Dispose();
+            _device.Dispose();
+        }
     }
 }
