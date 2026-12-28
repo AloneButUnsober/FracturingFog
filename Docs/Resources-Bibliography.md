@@ -2648,6 +2648,28 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   removal noted for the upgrade. Product documentation, not an algorithm; the latest stable version (12.2.2,
   2026-12-15) was read from the release trackers on 2026-12-24. Added 2026-12-24.
 
+- <a id="ui-reference-apps"></a>**Window layouts of comparable applications** (read 2026-12-26 for the layout comparison).
+  - Ultra Fractal 6 (Frederik Slijkerman): *Workspace overview* (<https://www.ultrafractal.com/help/workspace/workspace.html>),
+    *What's new in Ultra Fractal 6?* (<https://www.ultrafractal.com/help/whatsnew/newfeatures.html>) and the screenshots page
+    (<https://www.ultrafractal.com/screenshots.html>): floating fractal windows, tool windows docked to a fractal window or floating.
+  - Mandelbulber v2 (Krzysztof Marczak and contributors): repository README with screenshot
+    (<https://github.com/buddhi1980/mandelbulber2>) and the 2.10 release notes, which add storing and restoring dock layouts
+    (<https://krzysztofmarczak.deviantart.com/journal/Mandelbulber-v2-2-10-665118150>).
+  - Chaotica (Glare Technologies): manual pages *World Editor* (<https://chaoticafractals.com/manual/fractal_editing/world_editor>)
+    and *The File Menu* (<https://chaoticafractals.com/manual/user_interface/file_menu>, parameter browser of random worlds).
+  - Fragmentarium (Mikael Hvidtfeldt Christensen / Syntopia): *Usage* (<https://syntopia.github.io/Fragmentarium/usage.html>),
+    sliders bound to script uniforms, `#group` sections.
+  - ParaView (Kitware): Cornell Virtual Workshop, *User Interface Overview* and *Render Views*
+    (<https://cvw.cac.cornell.edu/paraview/user-interface/user-interface>, <https://cvw.cac.cornell.edu/paraview/user-interface/render-views>),
+    and the ParaView 5.8 reference manual, *Properties Panel* (<https://paraview.readthedocs.io/en/v5.8/ReferenceManual/propertiesPanel.html>).
+  - Blender (Blender Foundation): manual, *Tabs & Panels* (<https://docs.blender.org/manual/fi/4.2/interface/window_system/tabs_panels.html>),
+    workspace tabs in the top bar.
+  - DaVinci Resolve (Blackmagic Design): CalArts 2pop, *DaVinci Resolve Interface and Pages* (<https://2pop.calarts.edu/?p=13141>),
+    the seven pages along the bottom.
+  FF use: layout ideas only (no code, artwork or assets) for `Docs/Design/UI-Redesign-2026-11/19-Layouts-Compared.md`,
+  boards 81–88 (workspaces, docking to the render window, linked views, one export queue). Kalles Fraktaler 2+ is described
+  there too; see *Citations awaiting verification*. Added 2026-12-26.
+
 ### Algorithm references implemented in code
 
 - <a id="dormand-prince-1980"></a>**J. R. Dormand, P. J. Prince.** *A family of embedded Runge-Kutta
@@ -3564,6 +3586,11 @@ entry above completed or corrected.
   [10.3934/dcdsb.2005.5.799](https://doi.org/10.3934/dcdsb.2005.5.799). Record checked on Crossref 2026-12-27; the text was not
   read, only search summaries of this group's papers. For the same card: how a repeating orbit goes from stable to complex
   unstable in systems with three degrees of freedom. Added 2026-12-27 (after #2133).
+
+- **Kalles Fraktaler 2+ window layout** — the description in spec 19 / board 81 (one render window, settings in modal
+  dialogs) comes from general knowledge of the program. The only page read was Wikipedia, *Kalles Fraktaler*
+  (<https://en.wikipedia.org/wiki/Kalles_Fraktaler>), which does not describe the dialogs. Check against the program or its manual
+  (see [the entry](#ui-reference-apps)). Added 2026-12-26.
 
 - **Pupukuusikko, *Amazing Octahedron*** — fractalforums.org, topic 5705 (#2228, see
   [the entry](#pupukuusikko-amazing-octahedron)): the page answered 503 on 2026-12-25, so the script itself, its
