@@ -2,7 +2,7 @@
 
 Issue: #2433 (Phase 4 spike), epic #2432. Probe: `Probes/RenderSurface/` ([Probes/README.md](../../Probes/README.md)), a program of its own.
 Sources: [Resources-Bibliography.md](../Resources-Bibliography.md#render-surface), *Render surface inside Avalonia*.
-Machine: i5-13420H, GT 710, 3440x1440 **over remote desktop**, which shows about 32 frames a second. The RTX 5080 run is still to come (§8).
+Machine: i5-13420H, GT 710, 3440x1440 **over remote desktop**, which shows about 32 frames a second. The RTX 5080 run at 200 Hz is in §8; the GT 710 run at the machine is still to come.
 
 **Question.** Today the picture is a native window that covers everything Avalonia draws. Can Avalonia draw the picture itself, so that panels can lie
 over it and other windows can show it, with the same pixels and no loss of speed?
@@ -141,3 +141,49 @@ What the run has to answer:
 **GT 710, sitting at the machine:** the same first command. It says how much of §5 is the card and how much remote desktop.
 
 Results go here, one table for each machine.
+
+### RTX 5080, 2026-12-27
+
+Core Ultra 7 270K Plus, RTX 5080 (driver 610.88), 3440x1440 at 200 Hz and 100 %, HDR off, at the machine, Windows 11, Release build of `4ea00fc5`. A second chip (Intel Graphics) is present.
+One refresh is 5 ms. Both commands ran one after the other on an idle card: **no BAD line in either**. `big`, `size` and `busy` varied or had been
+measured only once, so they were repeated (`-- big` three times more, and three times each with `FF_RSP_BIG=3440x1440` and `3840x2160`; `-- busy size busy size`); a range is the lowest and highest of all runs. Rates just above 200 are frames still queued when the clock stops.
+
+| | native, as shipped | native, queue of 1 | shared | upload |
+|---|---|---|---|---|
+| pixels, also with random transparency | equal | - | equal | equal |
+| panel over the picture / second window | covered / - | - | right / right | right / right |
+| frames ready at once: a second / delay | 200 / 20.5 ms | 200 / 10.5 ms | 200 / 9.6 ms | 200 / 9.4 ms |
+| 10 ms of work each | 91 / 4.7 ms | 91 / 4.6 to 4.9 ms | 67 / 14.0 ms | 67 / 8.7 to 8.8 ms |
+| 50 ms of work each | 19.6 / 4.5 to 4.6 ms | 19.6 / 4.6 to 4.7 ms | 18.2 / 13.8 to 13.9 ms | 18.2 / 8.3 to 8.6 ms |
+| the same, next frame started before this one has landed | - | - | 19.6 / 12.6 ms | 19.6 / 7.6 ms |
+| UI thread blocked for 300 ms: longest wait for a picture | 6 ms | - | **305 ms** | 6 ms |
+| view of 3360x1320: frames a second seen (5 runs) | 199 to 202 | 200 | 186 to 200 | 190 to 199 |
+| view of 3440x1428, the screen's full width (3 runs) | 201 to 202 | 200 | 173 to 197 | **172 to 175** |
+| picture of 1920x1080 in a 1600x900 view: landed a second (3 runs) | 201 | - | 201 | 201 |
+| picture of 3840x2160 in a 1600x900 view: landed a second (3 runs) | 141 to 201 | - | 115 to 201 | 136 to 172 |
+| one frame to the card at 1600x900 / 3360x1320 / 3840x2160 | - | - | 1.2 / 2.4 / 7.6 ms | 1.1 / 3.2 / 4.8 ms |
+| 320 ms job on the card before each frame: longest wait of the UI (3 runs) | 10 to 15 ms | - | **300 to 304 ms**; after waiting for the card 122 to 293 ms | 15 ms |
+
+Also: Direct3D 12 and Vulkan write the shared texture with equal pixels (0.6 and 0.4 ms a frame at 1600x900); textures from the Intel chip are refused with an exception that can be caught;
+a lost device is back after 29 ms; changing over while running took 59 ms to native and 45 ms to Avalonia; a shared frame never released stops the drawing of the UI here too (1 frame in 1.5 s).
+
+**The five questions**
+
+1. **`info`:** yes, Avalonia and FF are both on the RTX 5080. The screen is at 100 %, so the native window's size is right and this run says nothing about #2437.
+2. **`pixels`, `overlay`, `exports`:** no BAD line, no pixel differs.
+3. **`pace`, `slow`:** for frames of 50 ms the upload route adds **about 4 ms**, less than one refresh (shared: 9 ms, nearly two). The shorter queue (#2438) gains **10 ms**, two refreshes, when frames are
+   ready faster than the screen shows them, and nothing otherwise. New here: frames of 10 ms come at 67 a second instead of 91 on both Avalonia routes, because the next one starts only after this one
+   has landed, and landing waits for Avalonia's next turn (15 ms is three refreshes). Starting the next frame earlier gave the full rate back at 50 ms; at 10 ms the probe does not try it.
+4. **`big`, `size`:** nearly, not fully. At 3360x1320 the upload route shows 95 to nearly 100 % of 200 frames a second, at the screen's full width about 86 %; it then misses single refreshes (longest wait 10 ms). It is not
+   the redraw that held back the GT 710: drawing the same picture again runs at 200 a second, and so do frames of a third of the width and height. It is getting the large frame across, 3.2 of the 5 ms.
+   Pictures of 3840x2160 do not reach 200 reliably on any route, native included. **A view of 4K was not measured:** Windows cuts the window to 3840x1428 on this screen. That one was faster on the upload route
+   (192 to 195) than 3440x1428, which is not explained.
+5. **`busy`:** yes, with the shared route, for as long as the job lasts (300 ms). Waiting for the card first, which was enough on the GT 710 (65 ms), is not reliable here. The upload route and the native window do not hold the UI.
+
+**The go stands.** Pixels are equal, and the upload route adds less than one refresh. The third condition, the full rate at the screen's size, is not met to the letter at 200 Hz: about 173 frames a second
+at the screen's full width, where the native window keeps 200. This does not change the decision: it only concerns finished frames of nearly 5 million pixels that come faster than about 170 a second, and the native window stays as the other way.
+For slow frames and long jobs on the card the case against the shared texture is stronger than before (§3, §4).
+
+For U4 (#2439): start the next frame before the last has landed, and do not let `auto` go back to the native window because a fast screen misses single refreshes.
+
+Still open: a real 60 Hz screen (§3 expects about 17 ms there), a real 4K view, and the GT 710 at the machine.
