@@ -35,7 +35,7 @@
             </Grid>
             <TextBlock Text="{Binding SelectedDescription}" Foreground="#9AACA0" FontSize="11" TextWrapping="Wrap" />
             <Grid ColumnDefinitions="*,Auto,Auto">
-                <TextBox Grid.Column="0" Text="{Binding SaveName, Mode=TwoWay}" Watermark="Name for the current bindings" />
+                <TextBox Grid.Column="0" Text="{Binding SaveName, Mode=TwoWay}" PlaceholderText="Name for the current bindings" />
                 <Button Grid.Column="1" Content="Save" Command="{Binding SaveCommand}" Margin="4,0,0,0"
                         ToolTip.Tip="Save the bindings that are on now as your own recipe. Built-in names can't be reused." />
                 <Button Grid.Column="2" Content="Delete" Command="{Binding DeleteCommand}" Margin="4,0,0,0"

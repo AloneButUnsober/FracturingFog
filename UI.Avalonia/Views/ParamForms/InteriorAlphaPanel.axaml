@@ -52,7 +52,7 @@
                            ToolTip.Tip="Used when Background = Image. Stretched to fill the viewport; shows through translucent interior AND colour stops." />
                 <TextBox Grid.Column="1"
                          Text="{Binding Interior2DBgImagePath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                         Watermark="C:\path\to\image.png"
+                         PlaceholderText="C:\path\to\image.png"
                          Margin="0,2" />
             </Grid>
         </StackPanel>

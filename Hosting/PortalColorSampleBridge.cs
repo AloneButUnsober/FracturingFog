@@ -131,10 +131,10 @@ internal sealed class PortalColorSampleBridge : IColorSampleBridge
 
     private static async Task<PickResult> PickColorAsync()
     {
-        string? address = Address.Session
+        string? address = DBusAddress.Session
             ?? throw new InvalidOperationException("No session D-Bus address (DBUS_SESSION_BUS_ADDRESS unset).");
 
-        using var connection = new Connection(address);
+        using var connection = new DBusConnection(address);
         await connection.ConnectAsync().ConfigureAwait(false);
 
         // Predict the Request object path so we can subscribe before calling.
@@ -161,15 +161,15 @@ internal sealed class PortalColorSampleBridge : IColorSampleBridge
         await connection.AddMatchAsync(
             rule,
             static (Message message, object? state) => ReadResponse(message),
-            (Exception? ex, PickResult res, object? readerState, object? handlerState) =>
+            static (Notification<PickResult> n) =>
             {
-                var completion = (TaskCompletionSource<PickResult>)handlerState!;
-                if (ex is not null) completion.TrySetException(ex);
-                else completion.TrySetResult(res);
+                var completion = (TaskCompletionSource<PickResult>)n.State!;
+                if (n.HasValue) completion.TrySetResult(n.Value);
+                else completion.TrySetException(n.Exception ?? new InvalidOperationException("The D-Bus connection ended before the portal answered."));
             },
-            ObserverFlags.None,
-            readerState: null,
-            handlerState: tcs).ConfigureAwait(false);
+            // A lost connection or an unreadable answer ends the pick at once instead of at the timeout.
+            flags: ObserverFlags.EmitOnConnectionFailed | ObserverFlags.EmitOnReaderFailed,
+            state: tcs).ConfigureAwait(false);
 
         // PickColor(s parent_window, a{sv} options) → o request_handle
         string handle = await connection.CallMethodAsync(
@@ -183,7 +183,7 @@ internal sealed class PortalColorSampleBridge : IColorSampleBridge
         return await tcs.Task.WaitAsync(PickTimeout).ConfigureAwait(false);
     }
 
-    private static MessageBuffer CreatePickColorMessage(Connection connection, string token)
+    private static MessageBuffer CreatePickColorMessage(DBusConnection connection, string token)
     {
         using var writer = connection.GetMessageWriter();
         writer.WriteMethodCallHeader(

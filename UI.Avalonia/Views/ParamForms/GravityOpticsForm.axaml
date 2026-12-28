@@ -67,7 +67,7 @@
                                ToolTip.Tip="Coordinate distance between the holes (polygon side for Triangle / Square). Closer holes grow bigger eyebrows." />
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Holes:" VerticalAlignment="Center" IsVisible="{Binding BhIsCustom}" />
                 <TextBox Grid.Row="4" Grid.Column="1" IsVisible="{Binding BhIsCustom}" Margin="0,2"
-                         Text="{Binding BlackHoleCustom, Mode=TwoWay}" Watermark="x,y,z,m; x,y,z,m"
+                         Text="{Binding BlackHoleCustom, Mode=TwoWay}" PlaceholderText="x,y,z,m; x,y,z,m"
                          ToolTip.Tip="Up to four holes as x,y,z,mass separated by semicolons. The camera looks at the origin." />
             </Grid>
 

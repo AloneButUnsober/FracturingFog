@@ -2,7 +2,7 @@
 
   <!--
     #2433 (U-S1): the main render inside the Avalonia tree. A program of its own, because it
-    measures Avalonia 12.2.2 while the app is still on 12.0.5 (U1, #2435). Not in the solution;
+    measured Avalonia 12.2.2 while the app was still on 12.0.5 (until U1, #2435). Not in the solution;
     nothing references it. Delete the project, or move it onto the app's version, with U4.
       dotnet run -c Release (this project) [words]
   -->
@@ -12,7 +12,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- The app is on 12.0.5: -p:AvaloniaVersion=12.0.5 tries the same probe on it. -->
+    <!-- -p:AvaloniaVersion=12.0.5 tries the same probe on the version the app had before #2435. -->
     <AvaloniaVersion Condition="'$(AvaloniaVersion)' == ''">12.2.2</AvaloniaVersion>
     <RootNamespace>FracturingFog.Probes.RenderSurface</RootNamespace>
     <AssemblyName>RenderSurfaceProbe</AssemblyName>
