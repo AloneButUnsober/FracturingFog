@@ -168,7 +168,8 @@ dotnet run -c Release --project Tools/FormRegression -- verify
 - Whether the layout is the same on another machine is not tried yet. Fonts of the system (Consolas, symbols) could move single controls.
 
 The same tool on 12.0.5 confirms the U1 list with 166 forms: the layout differs in 7 of them, and nothing there is a fault. New to the list:
-User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower.
+User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower. The user has
+signed off the before and after pictures (2026-12-28).
 
 **U1 checklist:**
 
