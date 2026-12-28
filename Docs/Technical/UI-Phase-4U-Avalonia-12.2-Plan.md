@@ -171,6 +171,19 @@ The same tool on 12.0.5 confirms the U1 list with 166 forms: the layout differs 
 User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower. The user has
 signed off the before and after pictures (2026-12-28).
 
+**U7 result (2026-12-28, #2436).** `ff:Num.Kind` sets width, spinner, display, keys and tooltip of a number field. Lighting & FX, Relief 3D
+and the User System sections use it. How to convert a form in U9:
+
+- Add `ff:Num.Kind="Short"` (or another class) and take away `Width`, `MinWidth`, `ShowButtonSpinner` and a stretching alignment. A Count
+  field beside a slider also gets `ShowButtonSpinner="False"`. Grid columns that held a fixed width become `Auto`.
+- A unit goes into `ff:Num.Unit="°"`, not into the format string. `ff:Num.Scrub` on the label names the field that dragging it changes.
+- Bind doubles through `Num.Exact`. Avalonia's own conversion to `decimal` keeps 15 digits.
+- Lower the count of the file in `Server.Tests/S2436NumberFieldGuardTests.cs`. Today it lists 640 fields in 42 files.
+
+The field has a text box of its own, so Avalonia never reads the short text back, and typing is taken over on Enter or on leaving the field, not
+with every key. `UI.Tests` is a new test project for things that need real controls: focus, keys, mouse and templates, off screen.
+Run it beside the big suite: `dotnet test UI.Tests -c Release` (about 10 s).
+
 **U1 checklist:**
 
 - AvaloniaEdit has no 12.2 build (12.0.0 is the newest and accepts it). ReactiveUI.Avalonia: 12.0.3 also accepts it,

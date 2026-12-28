@@ -104,6 +104,8 @@ public sealed class UserSystemSectionsView : UserControl
         g.Children.Add(l);
         Grid.SetColumn(value, 1);
         g.Children.Add(value);
+        // Dragging the label changes the number, also one beside a slider or a picker.
+        if ((value as NumericUpDown ?? (value as Panel)?.Children.OfType<NumericUpDown>().FirstOrDefault()) is { } number) Num.SetScrub(l, number);
         if (tip != null) { ToolTip.SetTip(l, tip); ToolTip.SetTip(value, tip); }
         return g;
     }
@@ -121,21 +123,13 @@ public sealed class UserSystemSectionsView : UserControl
         return t;
     }
 
-    // The theme's spinner buttons take ~90 px, so a spinner field needs room for its text beside them
-    // (smoke test on #2269: an 84 px field showed only its buttons). A number next to a slider or a
-    // picker drops the spinner (the shared Inspector's rule); the slider, the wheel and arrow keys step it.
-    private const double SpinnerMinWidth = 170, BareNumberWidth = 76;
-
-    private static NumericUpDown Number(string path, double min, double max, double step, string format, bool spinner = true)
+    // Width, spinner and display come from the number-field rule (#2436).
+    private static NumericUpDown Number(string path, double min, double max, double step, NumKind kind, string? format = null)
     {
-        var n = new NumericUpDown
-        {
-            Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, FormatString = format,
-            ShowButtonSpinner = spinner, MinWidth = spinner ? SpinnerMinWidth : 0,
-            HorizontalAlignment = spinner ? HorizontalAlignment.Left : HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1),
-        };
-        n.Bind(NumericUpDown.ValueProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay });
+        var n = new NumericUpDown { Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, Margin = new Thickness(0, 1) };
+        if (format != null) n.FormatString = format;
+        Num.SetKind(n, kind);
+        n.Bind(NumericUpDown.ValueProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay, Converter = Num.Exact });
         return n;
     }
 
@@ -183,7 +177,7 @@ public sealed class UserSystemSectionsView : UserControl
 
     private Control SlotRow(UserSysSlotRow? r)
     {
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,84,Auto,Auto"), Margin = new Thickness(0, 1) };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,Auto,Auto,Auto"), Margin = new Thickness(0, 1) };
         if (r == null) return g;
         var name = new TextBlock { Text = r.Name, VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.Gainsboro };
         ToolTip.SetTip(name, $"{r.SlotKey} · range {r.Min:G6} … {r.Max:G6} from the param line");
@@ -193,8 +187,10 @@ public sealed class UserSystemSectionsView : UserControl
         var slider = new FracturingFog.UI.Avalonia.Controls.UnclampedSlider { Minimum = r.Min, Maximum = r.Max, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
         slider.Bind(RangeBase.ValueProperty, new AvBinding(nameof(UserSysSlotRow.Value)) { Mode = AvBindingMode.TwoWay });
         Grid.SetColumn(slider, 1); g.Children.Add(slider);
-        var num = new NumericUpDown { Increment = (decimal)r.Increment, FormatString = "0.######", ShowButtonSpinner = false };
-        num.Bind(NumericUpDown.ValueProperty, new AvBinding(nameof(UserSysSlotRow.Value)) { Mode = AvBindingMode.TwoWay });
+        var num = new NumericUpDown { Increment = (decimal)r.Increment };
+        Num.SetKind(num, NumKind.Short);
+        Num.SetScrub(name, num);
+        num.Bind(NumericUpDown.ValueProperty, new AvBinding(nameof(UserSysSlotRow.Value)) { Mode = AvBindingMode.TwoWay, Converter = Num.Exact });
         Grid.SetColumn(num, 2); g.Children.Add(num);
 
         var anim = new Button { Content = "∿", Padding = new Thickness(6, 0), Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent };
@@ -229,7 +225,7 @@ public sealed class UserSystemSectionsView : UserControl
             "The other state variables' launch values: their init lines (0 without one). Edit them in the text."));
         var span = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         span.Children.Add(new TextBlock { Text = "0  …", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
-        var tmax = Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, "0.##########");
+        var tmax = Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short);
         span.Children.Add(tmax);
         span.Children.Add(new TextBlock { Text = "t units", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
         stack.Children.Add(Row("Time span", span, "A launch with no fate by the end of the time span is classified (classify) or has no fate yet. Same as Integrator › Max time."));
@@ -324,14 +320,14 @@ public sealed class UserSystemSectionsView : UserControl
         stack.Children.Add(_colourings);
         var shade = new Slider { Minimum = 0, Maximum = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
         shade.Bind(RangeBase.ValueProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysShadeByTime)) { Mode = AvBindingMode.TwoWay });
-        var shadeNum = Number(nameof(FractalParamsViewModel.UserSysShadeByTime), 0, 1, 0.05, "0.00", spinner: false);
-        var shadeRow = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{BareNumberWidth}") };
+        var shadeNum = Number(nameof(FractalParamsViewModel.UserSysShadeByTime), 0, 1, 0.05, NumKind.Unit, "0.00");
+        var shadeRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         shadeRow.Children.Add(shade);
         Grid.SetColumn(shadeNum, 1); shadeRow.Children.Add(shadeNum);
         var shadeLine = Row("Shade by time", shadeRow, "Fate colouring: how much darker the latest outcomes are (0 = flat fate colours).");
         shadeLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsFate)));
         stack.Children.Add(shadeLine);
-        var scaleLine = Row("Palette scale", Number(nameof(FractalParamsViewModel.UserSysChannelScale), 0.01, 100, 0.1, "0.###"),
+        var scaleLine = Row("Palette scale", Number(nameof(FractalParamsViewModel.UserSysChannelScale), 0.01, 100, 0.1, NumKind.Short),
             "Palette units per unit of the channel (× 24): higher values cycle the active palette faster. FTLE, FLI, MEGNO and exponents: higher values reach the end of the scale sooner.");
         scaleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
         stack.Children.Add(scaleLine);
@@ -350,7 +346,7 @@ public sealed class UserSystemSectionsView : UserControl
         exponentLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLyapunov)));
         stack.Children.Add(exponentLine);
         // #2263 — the Lagrangian descriptor: window, what is summed, p.
-        var windowLine = Row("Window", Number(nameof(FractalParamsViewModel.PhysicsLagrangianWindow), 0.01, 100000, 1, "0.######"),
+        var windowLine = Row("Window", Number(nameof(FractalParamsViewModel.PhysicsLagrangianWindow), 0.01, 100000, 1, NumKind.Short),
             "How far to follow each orbit, in the system's own time (a map: iterations), after the launch and before it. A longer window shows finer creases; it is never longer than the time limit. --param PhysicsLagrangianWindow=10");
         windowLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangian)));
         stack.Children.Add(windowLine);
@@ -360,7 +356,7 @@ public sealed class UserSystemSectionsView : UserControl
         var normLine = Row("Adds up", norm, "Arc length: the length of the orbit in the space of its state variables. p-norm: every variable's speed to the power p, which draws the creases sharper. --param PhysicsLagrangianNorm=PNorm");
         normLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangian)));
         stack.Children.Add(normLine);
-        var powerLine = Row("p", Number(nameof(FractalParamsViewModel.PhysicsLagrangianPower), 0.05, 1, 0.05, "0.##"), "The power of the p-norm (0.05 to 1). Smaller: sharper creases. --param PhysicsLagrangianPower=0.5");
+        var powerLine = Row("p", Number(nameof(FractalParamsViewModel.PhysicsLagrangianPower), 0.05, 1, 0.05, NumKind.Unit), "The power of the p-norm (0.05 to 1). Smaller: sharper creases. --param PhysicsLagrangianPower=0.5");
         powerLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangianPower)));
         stack.Children.Add(powerLine);
         foreach (var line in new[] { windowLine, normLine, powerLine }) FracturingFog.UI.Avalonia.Controls.Help.SetTopic(line, "params.lagrangian");
@@ -446,21 +442,21 @@ public sealed class UserSystemSectionsView : UserControl
         });
         stack.Children.Add(Row("Method", method, "Adaptive Dormand–Prince 5(4) (Dormand & Prince 1980), unless the text has a method line: method verlet step 0.05 (or symplectic4, midpoint) takes equal steps, which keeps the energy of a conservative system within bounds on long runs. The tolerance and the first step are not used then."));
 
-        var tol = new Grid { ColumnDefinitions = new ColumnDefinitions("*,130") };   // fits 0.0000000001
+        var tol = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var seg = new SegChoice { Margin = new Thickness(0, 0, 6, 0) };
         seg.Bind(SegChoice.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysTolerancePresets)));
         seg.Bind(SegChoice.SelectedItemProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysToleranceChoice)) { Mode = AvBindingMode.TwoWay });
         tol.Children.Add(seg);
-        var tolNum = Number(nameof(FractalParamsViewModel.UserSysTolerance), 1e-13, 1e-3, 1e-9, "0.#############", spinner: false);
+        var tolNum = Number(nameof(FractalParamsViewModel.UserSysTolerance), 1e-13, 1e-3, 1e-9, NumKind.Sci);
         Grid.SetColumn(tolNum, 1); tol.Children.Add(tolNum);
         stack.Children.Add(Adaptive(Row("Tolerance", tol, "Relative tolerance per step (absolute = 1e-3 × relative). Pick a preset or type a value.")));
-        stack.Children.Add(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, "0.##########"),
+        stack.Children.Add(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, NumKind.Sci),
             "Largest integrator step (a maxstep line in the text can lower it further). It also caps the step of a method line."));
-        stack.Children.Add(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, "0.##########"),
+        stack.Children.Add(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short),
             "Same as Launch › Time span end."));
-        stack.Children.Add(Adaptive(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, "0.##########"),
+        stack.Children.Add(Adaptive(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, NumKind.Sci),
             "First trial step of each launch.")));
-        stack.Children.Add(Row("Step cap", Number(nameof(FractalParamsViewModel.UserSysStepBudget), 1000, 100000000, 10000, "0"),
+        stack.Children.Add(Row("Step cap", Number(nameof(FractalParamsViewModel.UserSysStepBudget), 1000, 100000000, 10000, NumKind.Big),
             "Most steps per launch; a launch that hits it gets \"no fate yet\"."));
         var gpu = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1) };
         gpu.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.BlackHoleGpuPrecisions)));

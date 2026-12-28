@@ -68,6 +68,8 @@ internal sealed class FormShots(string folder, (string Path, string Label)[] hid
         foreach (FractalType t in new[] { FractalType.Mandelbrot, FractalType.Mandelbulb, FractalType.JulibrotPair, FractalType.UserSystemBasins })
             Panel($"params-{t}-narrow", () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), Narrow, 800);
 
+        // All of it: in the Params form most sections are below the fold.
+        Panel("usersystem-sections", () => new UserSystemSectionsView(), () => new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()), 440, 1800);
         Both("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()));
         Both("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()));
         Both("userequation", () => new UserEquationView(), () => new UserEquationViewModel(new FractalParameters()));

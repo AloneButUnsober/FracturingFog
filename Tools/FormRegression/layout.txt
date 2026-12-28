@@ -7452,10 +7452,10 @@ StackPanel#FormTabs "System" | 10,50 70x31
 ToggleButton "System" | 10,50 70x31
 AccessText "System" | 20,56 50x17
 ScrollViewer#BodyScroll | 0,82 900x637
-StackPanel#SettingsPage "System:" | 14,92 872x2023
-ContentControl#FormHost "System:" | 14,92 872x2023
-PhysicsBasinsForm | 14,92 872x2023
-StackPanel#SystemPage "System:" | 14,92 872x2023
+StackPanel#SettingsPage "System:" | 14,92 872x2000
+ContentControl#FormHost "System:" | 14,92 872x2000
+PhysicsBasinsForm | 14,92 872x2000
+StackPanel#SystemPage "System:" | 14,92 872x2000
 TextBlock "System:" | 14,102 160x17
 ComboBox | 174,94 712x32
 TextBlock "Unsaved: not a saved system or a built-i.." | 174,128 712x14
@@ -7467,27 +7467,27 @@ Button "✎ Open Physics Lab" | 731,182 155x32
 AccessText "✎ Open Physics Lab" | 740,188 137x19
 TextBlock "System text:" | 14,190 717x17
 TextBox [2] | 14,218 872x210
-UserSystemSectionsView | 14,438 872x1636
+UserSystemSectionsView | 14,438 872x1613
 TextBlock "Params" | 25,447 850x17
 TextBlock "--param UserSysP0…P7" | 25,464 850x13
 ItemsControl | 25,483 850x156
 TextBlock "gamma" | 25,500 104x17
 UnclampedSlider | 129,484 605x50
-NumericUpDown | 740,484 84x50
+NumericUpDown | 740,495 84x28
 Button "∿" | 828,498 24x21
 AccessText "∿" | 835,499 10x19
 Button "♪" | 852,500 23x19
 AccessText "♪" | 859,501 9x17
 TextBlock "F" | 25,552 104x17
 UnclampedSlider [2] | 129,536 605x50
-NumericUpDown [2] | 740,536 84x50
+NumericUpDown [2] | 740,547 84x28
 Button "∿" [2] | 828,550 24x21
 AccessText "∿" [2] | 835,551 10x19
 Button "♪" [2] | 852,552 23x19
 AccessText "♪" [2] | 859,553 9x17
 TextBlock "w" | 25,604 104x17
 UnclampedSlider [3] | 129,588 605x50
-NumericUpDown [3] | 740,588 84x50
+NumericUpDown [3] | 740,599 84x28
 Button "∿" [3] | 828,602 24x21
 AccessText "∿" [3] | 835,603 10x19
 Button "♪" [3] | 852,604 23x19
@@ -7505,121 +7505,121 @@ TextBlock "omega" | 141,767 58x17
 TextBlock "the view (pan / zoom the render)" [2] | 239,767 636x17
 TextBlock "Others" | 25,797 104x17
 TextBlock "— (every state variable is a launch axis.." | 129,797 746x17
-TextBlock "Time span" | 25,826 104x17
-TextBlock "0 …" | 129,826 29x17
-NumericUpDown [4] | 164,819 170x32
-TextBlock "t units" | 340,826 41x17
-TextBlock "Section every" | 25,856 104x17
-TextBlock "— (no section every line)" | 129,856 746x17
-TextBlock "Axis ranges are the view: pan / zoom the.." | 25,876 850x14
-TextBlock "Outcomes" | 25,916 850x17
-TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,933 850x13
-ItemsControl [2] | 25,952 850x72
-Button | 25,953 22x22
-TextBlock "exit 0" | 55,955 80x17
-TextBlock "exit if theta > 62.83185307179586" | 135,957 708x13
-TextBlock "— %" | 851,955 24x17
-Button [2] | 25,977 22x22
-TextBlock "exit 1" | 55,979 80x17
-TextBlock "exit if theta < -62.83185307179586" | 135,981 708x13
-TextBlock "— %" [2] | 851,979 24x17
-Button [3] | 25,1001 22x22
-TextBlock "no fate yet" | 55,1003 80x17
-TextBlock "nothing reached by the time or step limi.." | 135,1005 708x13
-TextBlock "— %" [3] | 851,1003 24x17
-Button "Reset colours" | 786,1032 89x20
-AccessText "Reset colours" | 795,1035 71x14
-TextBlock "Rows come from exit if / attractor / cla.." | 25,1028 761x27
-TextBlock "Colouring" | 25,1081 850x17
-TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1098 850x13
-RadioButton "Fate" | 25,1117 58x32
-AccessText "Fate" | 53,1125 30x17
-TextBlock "which exit or attractor the launch reach.." | 181,1126 694x14
-RadioButton "Time to fate" | 25,1151 108x32
-AccessText "Time to fate" | 53,1159 80x17
-TextBlock "how long it took; boundaries take longes.." | 181,1160 694x14
-RadioButton "Steps" | 25,1185 66x32
-AccessText "Steps" | 53,1193 38x17
-TextBlock "integrator steps used: shows where the s.." | 181,1194 694x14
-RadioButton "Energy drift" | 25,1219 106x32
-AccessText "Energy drift" | 53,1227 78x17
-TextBlock "how far the declared energy moved: an in.." | 181,1228 694x14
-RadioButton "Final angle" | 25,1253 99x32
-AccessText "Final angle" | 53,1261 71x17
-TextBlock "where an angle variable points at the en.." | 181,1262 694x14
-RadioButton "FTLE" | 25,1287 62x32
-AccessText "FTLE" | 53,1295 34x17
-TextBlock "how fast nearby launches separate, avera.." | 181,1296 694x14
-RadioButton "FLI" | 25,1321 48x32
-AccessText "FLI" | 53,1329 20x17
-TextBlock "the largest log separation reached (fast.." | 181,1330 694x14
-RadioButton "MEGNO" | 25,1355 81x32
-AccessText "MEGNO" | 53,1363 53x17
-TextBlock "levels off near 2 on regular orbits (pal.." | 181,1364 694x14
-RadioButton "FTLE, launch plane" | 25,1389 153x32
-AccessText "FTLE, launch plane" | 53,1397 125x17
-TextBlock "the fastest separation over every direct.." | 181,1398 694x14
-RadioButton "Lyapunov exponent" | 25,1423 156x32
-AccessText "Lyapunov exponent" | 53,1431 128x17
-TextBlock "one exponent of the spectrum, or their s.." | 181,1432 694x14
-RadioButton "Invariant drift" | 25,1457 117x32
-AccessText "Invariant drift" | 53,1465 89x17
-TextBlock "how far the declared invariants moved, t.." | 181,1466 694x14
-RadioButton "Path length" | 25,1491 104x32
-AccessText "Path length" | 53,1499 76x17
-TextBlock "how much ground the orbit covers before .." | 181,1493 694x27
-RadioButton "Path length, after" | 25,1525 144x32
-AccessText "Path length, after" | 53,1533 116x17
-TextBlock "the forward part alone: creases along th.." | 181,1534 694x14
-RadioButton "Path length, before" | 25,1559 155x32
-AccessText "Path length, before" | 53,1567 127x17
-TextBlock "the backward part alone: creases along t.." | 181,1568 694x14
-TextBlock "Shade by time" | 25,1612 104x17
-Slider | 129,1596 664x50
-NumericUpDown [5] | 799,1597 76x48
-CheckBox "Solid blocks (flat colours)" | 25,1651 196x32
-AccessText "Solid blocks (flat colours)" | 53,1659 168x17
-TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1687 850x27
-TextBlock "Integrator" | 25,1740 850x17
-TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1757 850x13
-TextBlock "Method" | 25,1780 104x17
-TextBlock "Dormand–Prince 5(4)" | 138,1780 141x17
-TextBlock "Tolerance" | 25,1812 104x17
-SegChoice | 129,1804 610x34
-RadioButton "1e-6" | 132,1809 151x25
-TextBlock "1e-6" | 192,1813 30x17
-RadioButton "1e-8" | 283,1809 151x25
-TextBlock "1e-8" | 343,1813 30x17
-RadioButton "1e-10" | 434,1809 151x25
-TextBlock "1e-10" | 491,1813 37x17
-RadioButton "Custom" | 585,1809 151x25
-TextBlock "Custom" | 635,1813 52x17
-NumericUpDown [6] | 745,1805 130x32
-TextBlock "Max step" | 25,1850 104x17
-NumericUpDown [7] | 129,1843 170x32
-TextBlock "Max time" | 25,1888 104x17
-NumericUpDown [8] | 129,1881 170x32
-TextBlock "First step" | 25,1926 104x17
-NumericUpDown [9] | 129,1919 170x32
-TextBlock "Step cap" | 25,1964 104x17
-NumericUpDown [10] | 129,1957 170x32
-TextBlock "GPU precision" | 25,2002 104x17
-ComboBox [4] | 129,1995 746x32
-TextBlock "Double" | 141,2002 702x17
-TextBlock | 25,2040 104x17
-CheckBox "Adaptive anti-aliasing" | 129,2032 172x32
-AccessText "Adaptive anti-aliasing" | 157,2040 144x17
-TextBlock "Colour: one colour per fate (exit rule o.." | 174,2084 712x27
-CategoryLegendView#CategoryLegend | 14,2115 872x0
-BasinMeasuresView | 14,2115 872x56
-Expander "Basin boundaries" | 14,2123 872x48
-TextBlock "Basin boundaries" | 31,2138 794x17
-LyapunovReadoutView | 14,2171 872x56
-Expander "Chaos at the view centre" | 14,2179 872x48
-TextBlock "Chaos at the view centre" | 31,2194 794x17
-ReliabilityView | 14,2227 872x56
-Expander "Reliability" | 14,2235 872x48
-TextBlock "Reliability" | 31,2250 794x17
+TextBlock "Time span" | 25,824 104x17
+TextBlock "0 …" | 129,824 29x17
+NumericUpDown [4] | 164,819 84x28
+TextBlock "t units" | 254,824 41x17
+TextBlock "Section every" | 25,852 104x17
+TextBlock "— (no section every line)" | 129,852 746x17
+TextBlock "Axis ranges are the view: pan / zoom the.." | 25,872 850x14
+TextBlock "Outcomes" | 25,912 850x17
+TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,929 850x13
+ItemsControl [2] | 25,948 850x72
+Button | 25,949 22x22
+TextBlock "exit 0" | 55,951 80x17
+TextBlock "exit if theta > 62.83185307179586" | 135,953 708x13
+TextBlock "— %" | 851,951 24x17
+Button [2] | 25,973 22x22
+TextBlock "exit 1" | 55,975 80x17
+TextBlock "exit if theta < -62.83185307179586" | 135,977 708x13
+TextBlock "— %" [2] | 851,975 24x17
+Button [3] | 25,997 22x22
+TextBlock "no fate yet" | 55,999 80x17
+TextBlock "nothing reached by the time or step limi.." | 135,1001 708x13
+TextBlock "— %" [3] | 851,999 24x17
+Button "Reset colours" | 786,1028 89x20
+AccessText "Reset colours" | 795,1031 71x14
+TextBlock "Rows come from exit if / attractor / cla.." | 25,1024 761x27
+TextBlock "Colouring" | 25,1077 850x17
+TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1094 850x13
+RadioButton "Fate" | 25,1113 58x32
+AccessText "Fate" | 53,1121 30x17
+TextBlock "which exit or attractor the launch reach.." | 181,1122 694x14
+RadioButton "Time to fate" | 25,1147 108x32
+AccessText "Time to fate" | 53,1155 80x17
+TextBlock "how long it took; boundaries take longes.." | 181,1156 694x14
+RadioButton "Steps" | 25,1181 66x32
+AccessText "Steps" | 53,1189 38x17
+TextBlock "integrator steps used: shows where the s.." | 181,1190 694x14
+RadioButton "Energy drift" | 25,1215 106x32
+AccessText "Energy drift" | 53,1223 78x17
+TextBlock "how far the declared energy moved: an in.." | 181,1224 694x14
+RadioButton "Final angle" | 25,1249 99x32
+AccessText "Final angle" | 53,1257 71x17
+TextBlock "where an angle variable points at the en.." | 181,1258 694x14
+RadioButton "FTLE" | 25,1283 62x32
+AccessText "FTLE" | 53,1291 34x17
+TextBlock "how fast nearby launches separate, avera.." | 181,1292 694x14
+RadioButton "FLI" | 25,1317 48x32
+AccessText "FLI" | 53,1325 20x17
+TextBlock "the largest log separation reached (fast.." | 181,1326 694x14
+RadioButton "MEGNO" | 25,1351 81x32
+AccessText "MEGNO" | 53,1359 53x17
+TextBlock "levels off near 2 on regular orbits (pal.." | 181,1360 694x14
+RadioButton "FTLE, launch plane" | 25,1385 153x32
+AccessText "FTLE, launch plane" | 53,1393 125x17
+TextBlock "the fastest separation over every direct.." | 181,1394 694x14
+RadioButton "Lyapunov exponent" | 25,1419 156x32
+AccessText "Lyapunov exponent" | 53,1427 128x17
+TextBlock "one exponent of the spectrum, or their s.." | 181,1428 694x14
+RadioButton "Invariant drift" | 25,1453 117x32
+AccessText "Invariant drift" | 53,1461 89x17
+TextBlock "how far the declared invariants moved, t.." | 181,1462 694x14
+RadioButton "Path length" | 25,1487 104x32
+AccessText "Path length" | 53,1495 76x17
+TextBlock "how much ground the orbit covers before .." | 181,1489 694x27
+RadioButton "Path length, after" | 25,1521 144x32
+AccessText "Path length, after" | 53,1529 116x17
+TextBlock "the forward part alone: creases along th.." | 181,1530 694x14
+RadioButton "Path length, before" | 25,1555 155x32
+AccessText "Path length, before" | 53,1563 127x17
+TextBlock "the backward part alone: creases along t.." | 181,1564 694x14
+TextBlock "Shade by time" | 25,1608 104x17
+Slider | 129,1592 676x50
+NumericUpDown [5] | 811,1603 64x28
+CheckBox "Solid blocks (flat colours)" | 25,1647 196x32
+AccessText "Solid blocks (flat colours)" | 53,1655 168x17
+TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1683 850x27
+TextBlock "Integrator" | 25,1736 850x17
+TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1753 850x13
+TextBlock "Method" | 25,1776 104x17
+TextBlock "Dormand–Prince 5(4)" | 138,1776 141x17
+TextBlock "Tolerance" | 25,1807 104x17
+SegChoice | 129,1800 636x31
+RadioButton "1e-6" | 132,1803 158x25
+TextBlock "1e-6" | 196,1807 30x17
+RadioButton "1e-8" | 290,1803 158x25
+TextBlock "1e-8" | 354,1807 30x17
+RadioButton "1e-10" | 448,1803 158x25
+TextBlock "1e-10" | 508,1807 37x17
+RadioButton "Custom" | 606,1803 158x25
+TextBlock "Custom" | 659,1807 52x17
+NumericUpDown [6] | 771,1802 104x28
+TextBlock "Max step" | 25,1841 104x17
+NumericUpDown [7] | 129,1836 104x28
+TextBlock "Max time" | 25,1875 104x17
+NumericUpDown [8] | 129,1870 84x28
+TextBlock "First step" | 25,1909 104x17
+NumericUpDown [9] | 129,1904 104x28
+TextBlock "Step cap" | 25,1943 104x17
+NumericUpDown [10] | 129,1938 120x28
+TextBlock "GPU precision" | 25,1979 104x17
+ComboBox [4] | 129,1972 746x32
+TextBlock "Double" | 141,1979 702x17
+TextBlock | 25,2017 104x17
+CheckBox "Adaptive anti-aliasing" | 129,2009 172x32
+AccessText "Adaptive anti-aliasing" | 157,2017 144x17
+TextBlock "Colour: one colour per fate (exit rule o.." | 174,2061 712x27
+CategoryLegendView#CategoryLegend | 14,2092 872x0
+BasinMeasuresView | 14,2092 872x56
+Expander "Basin boundaries" | 14,2100 872x48
+TextBlock "Basin boundaries" | 31,2115 794x17
+LyapunovReadoutView | 14,2148 872x56
+Expander "Chaos at the view centre" | 14,2156 872x48
+TextBlock "Chaos at the view centre" | 31,2171 794x17
+ReliabilityView | 14,2204 872x56
+Expander "Reliability" | 14,2212 872x48
+TextBlock "Reliability" | 31,2227 794x17
 TextBlock "No changes" | 16,734 63x14
 TextBlock [2] | 89,735 742x13
 Button "Copy" | 831,728 53x27
@@ -7648,10 +7648,10 @@ AccessText "Launch" | 92,56 49x17
 ToggleButton "View" | 153,50 53x31
 AccessText "View" | 163,56 33x17
 ScrollViewer#BodyScroll | 0,82 900x637
-StackPanel#SettingsPage "System:" | 14,92 872x1926
-ContentControl#FormHost "System:" | 14,92 872x1926
-PhysicsBasinsForm | 14,92 872x1926
-StackPanel#SystemPage "System:" | 14,92 872x1926
+StackPanel#SettingsPage "System:" | 14,92 872x1903
+ContentControl#FormHost "System:" | 14,92 872x1903
+PhysicsBasinsForm | 14,92 872x1903
+StackPanel#SystemPage "System:" | 14,92 872x1903
 TextBlock "System:" | 14,102 160x17
 ComboBox | 174,94 712x32
 TextBlock "Unsaved: not a saved system or a built-i.." | 174,128 712x14
@@ -7663,27 +7663,27 @@ Button "✎ Open Physics Lab" | 731,182 155x32
 AccessText "✎ Open Physics Lab" | 740,188 137x19
 TextBlock "System text:" | 14,190 717x17
 TextBox [2] | 14,218 872x210
-UserSystemSectionsView | 14,438 872x1526
+UserSystemSectionsView | 14,438 872x1503
 TextBlock "Params" | 25,447 850x17
 TextBlock "--param UserSysP0…P7" | 25,464 850x13
 ItemsControl | 25,483 850x156
 TextBlock "gamma" | 25,500 104x17
 UnclampedSlider | 129,484 605x50
-NumericUpDown | 740,484 84x50
+NumericUpDown | 740,495 84x28
 Button "∿" | 828,498 24x21
 AccessText "∿" | 835,499 10x19
 Button "♪" | 852,500 23x19
 AccessText "♪" | 859,501 9x17
 TextBlock "F" | 25,552 104x17
 UnclampedSlider [2] | 129,536 605x50
-NumericUpDown [2] | 740,536 84x50
+NumericUpDown [2] | 740,547 84x28
 Button "∿" [2] | 828,550 24x21
 AccessText "∿" [2] | 835,551 10x19
 Button "♪" [2] | 852,552 23x19
 AccessText "♪" [2] | 859,553 9x17
 TextBlock "w" | 25,604 104x17
 UnclampedSlider [3] | 129,588 605x50
-NumericUpDown [3] | 740,588 84x50
+NumericUpDown [3] | 740,599 84x28
 Button "∿" [3] | 828,602 24x21
 AccessText "∿" [3] | 835,603 10x19
 Button "♪" [3] | 852,604 23x19
@@ -7701,107 +7701,107 @@ TextBlock "omega" | 141,767 58x17
 TextBlock "the view (pan / zoom the render)" [2] | 239,767 636x17
 TextBlock "Others" | 25,797 104x17
 TextBlock "— (every state variable is a launch axis.." | 129,797 746x17
-TextBlock "Time span" | 25,826 104x17
-TextBlock "0 …" | 129,826 29x17
-NumericUpDown [4] | 164,819 170x32
-TextBlock "t units" | 340,826 41x17
-TextBlock "Section every" | 25,856 104x17
-TextBlock "— (no section every line)" | 129,856 746x17
-TextBlock "Axis ranges are the view: pan / zoom the.." | 25,876 850x14
-TextBlock "Outcomes" | 25,916 850x17
-TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,933 850x13
-ItemsControl [2] | 25,952 850x72
-Button | 25,953 22x22
-TextBlock "exit 0" | 55,955 80x17
-TextBlock "exit if theta > 62.83185307179586" | 135,957 708x13
-TextBlock "— %" | 851,955 24x17
-Button [2] | 25,977 22x22
-TextBlock "exit 1" | 55,979 80x17
-TextBlock "exit if theta < -62.83185307179586" | 135,981 708x13
-TextBlock "— %" [2] | 851,979 24x17
-Button [3] | 25,1001 22x22
-TextBlock "no fate yet" | 55,1003 80x17
-TextBlock "nothing reached by the time or step limi.." | 135,1005 708x13
-TextBlock "— %" [3] | 851,1003 24x17
-Button "Reset colours" | 786,1032 89x20
-AccessText "Reset colours" | 795,1035 71x14
-TextBlock "Rows come from exit if / attractor / cla.." | 25,1028 761x27
-TextBlock "Colouring" | 25,1081 850x17
-TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1098 850x13
-RadioButton "Fate" | 25,1117 58x32
-AccessText "Fate" | 53,1125 30x17
-TextBlock "which exit or attractor the launch reach.." | 181,1126 694x14
-RadioButton "Time to fate" | 25,1151 108x32
-AccessText "Time to fate" | 53,1159 80x17
-TextBlock "how long it took; boundaries take longes.." | 181,1160 694x14
-RadioButton "Steps" | 25,1185 66x32
-AccessText "Steps" | 53,1193 38x17
-TextBlock "integrator steps used: shows where the s.." | 181,1194 694x14
-RadioButton "Energy drift" | 25,1219 106x32
-AccessText "Energy drift" | 53,1227 78x17
-TextBlock "how far the declared energy moved: an in.." | 181,1228 694x14
-RadioButton "Final angle" | 25,1253 99x32
-AccessText "Final angle" | 53,1261 71x17
-TextBlock "where an angle variable points at the en.." | 181,1262 694x14
-RadioButton "FTLE" | 25,1287 62x32
-AccessText "FTLE" | 53,1295 34x17
-TextBlock "how fast nearby launches separate, avera.." | 181,1296 694x14
-RadioButton "FLI" | 25,1321 48x32
-AccessText "FLI" | 53,1329 20x17
-TextBlock "the largest log separation reached (fast.." | 181,1330 694x14
-RadioButton "MEGNO" | 25,1355 81x32
-AccessText "MEGNO" | 53,1363 53x17
-TextBlock "levels off near 2 on regular orbits (pal.." | 181,1364 694x14
-RadioButton "FTLE, launch plane" | 25,1389 153x32
-AccessText "FTLE, launch plane" | 53,1397 125x17
-TextBlock "the fastest separation over every direct.." | 181,1398 694x14
-RadioButton "Lyapunov exponent" | 25,1423 156x32
-AccessText "Lyapunov exponent" | 53,1431 128x17
-TextBlock "one exponent of the spectrum, or their s.." | 181,1432 694x14
-RadioButton "Invariant drift" | 25,1457 117x32
-AccessText "Invariant drift" | 53,1465 89x17
-TextBlock "how far the declared invariants moved, t.." | 181,1466 694x14
-RadioButton "Path length" | 25,1491 104x32
-AccessText "Path length" | 53,1499 76x17
-TextBlock "how much ground the orbit covers before .." | 181,1493 694x27
-RadioButton "Path length, after" | 25,1525 144x32
-AccessText "Path length, after" | 53,1533 116x17
-TextBlock "the forward part alone: creases along th.." | 181,1534 694x14
-RadioButton "Path length, before" | 25,1559 155x32
-AccessText "Path length, before" | 53,1567 127x17
-TextBlock "the backward part alone: creases along t.." | 181,1568 694x14
-TextBlock "Shade by time" | 25,1612 104x17
-Slider | 129,1596 664x50
-NumericUpDown [5] | 799,1597 76x48
-TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1651 850x27
-TextBlock "Integrator" | 25,1704 850x17
-TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1721 850x13
-TextBlock "Method" | 25,1744 104x17
-TextBlock "Dormand–Prince 5(4)" | 138,1744 141x17
-TextBlock "Tolerance" | 25,1776 104x17
-SegChoice | 129,1768 610x34
-RadioButton "1e-6" | 132,1773 151x25
-TextBlock "1e-6" | 192,1777 30x17
-RadioButton "1e-8" | 283,1773 151x25
-TextBlock "1e-8" | 343,1777 30x17
-RadioButton "1e-10" | 434,1773 151x25
-TextBlock "1e-10" | 491,1777 37x17
-RadioButton "Custom" | 585,1773 151x25
-TextBlock "Custom" | 635,1777 52x17
-NumericUpDown [6] | 745,1769 130x32
-TextBlock "Max step" | 25,1814 104x17
-NumericUpDown [7] | 129,1807 170x32
-TextBlock "Max time" | 25,1852 104x17
-NumericUpDown [8] | 129,1845 170x32
-TextBlock "First step" | 25,1890 104x17
-NumericUpDown [9] | 129,1883 170x32
-TextBlock "Step cap" | 25,1928 104x17
-NumericUpDown [10] | 129,1921 170x32
-TextBlock "A launch volume: with launch x y z the t.." | 174,1974 712x40
-CategoryLegendView#CategoryLegend | 14,2018 872x0
-BasinMeasuresView | 14,2018 872x0
-LyapunovReadoutView | 14,2018 872x0
-ReliabilityView | 14,2018 872x0
+TextBlock "Time span" | 25,824 104x17
+TextBlock "0 …" | 129,824 29x17
+NumericUpDown [4] | 164,819 84x28
+TextBlock "t units" | 254,824 41x17
+TextBlock "Section every" | 25,852 104x17
+TextBlock "— (no section every line)" | 129,852 746x17
+TextBlock "Axis ranges are the view: pan / zoom the.." | 25,872 850x14
+TextBlock "Outcomes" | 25,912 850x17
+TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,929 850x13
+ItemsControl [2] | 25,948 850x72
+Button | 25,949 22x22
+TextBlock "exit 0" | 55,951 80x17
+TextBlock "exit if theta > 62.83185307179586" | 135,953 708x13
+TextBlock "— %" | 851,951 24x17
+Button [2] | 25,973 22x22
+TextBlock "exit 1" | 55,975 80x17
+TextBlock "exit if theta < -62.83185307179586" | 135,977 708x13
+TextBlock "— %" [2] | 851,975 24x17
+Button [3] | 25,997 22x22
+TextBlock "no fate yet" | 55,999 80x17
+TextBlock "nothing reached by the time or step limi.." | 135,1001 708x13
+TextBlock "— %" [3] | 851,999 24x17
+Button "Reset colours" | 786,1028 89x20
+AccessText "Reset colours" | 795,1031 71x14
+TextBlock "Rows come from exit if / attractor / cla.." | 25,1024 761x27
+TextBlock "Colouring" | 25,1077 850x17
+TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1094 850x13
+RadioButton "Fate" | 25,1113 58x32
+AccessText "Fate" | 53,1121 30x17
+TextBlock "which exit or attractor the launch reach.." | 181,1122 694x14
+RadioButton "Time to fate" | 25,1147 108x32
+AccessText "Time to fate" | 53,1155 80x17
+TextBlock "how long it took; boundaries take longes.." | 181,1156 694x14
+RadioButton "Steps" | 25,1181 66x32
+AccessText "Steps" | 53,1189 38x17
+TextBlock "integrator steps used: shows where the s.." | 181,1190 694x14
+RadioButton "Energy drift" | 25,1215 106x32
+AccessText "Energy drift" | 53,1223 78x17
+TextBlock "how far the declared energy moved: an in.." | 181,1224 694x14
+RadioButton "Final angle" | 25,1249 99x32
+AccessText "Final angle" | 53,1257 71x17
+TextBlock "where an angle variable points at the en.." | 181,1258 694x14
+RadioButton "FTLE" | 25,1283 62x32
+AccessText "FTLE" | 53,1291 34x17
+TextBlock "how fast nearby launches separate, avera.." | 181,1292 694x14
+RadioButton "FLI" | 25,1317 48x32
+AccessText "FLI" | 53,1325 20x17
+TextBlock "the largest log separation reached (fast.." | 181,1326 694x14
+RadioButton "MEGNO" | 25,1351 81x32
+AccessText "MEGNO" | 53,1359 53x17
+TextBlock "levels off near 2 on regular orbits (pal.." | 181,1360 694x14
+RadioButton "FTLE, launch plane" | 25,1385 153x32
+AccessText "FTLE, launch plane" | 53,1393 125x17
+TextBlock "the fastest separation over every direct.." | 181,1394 694x14
+RadioButton "Lyapunov exponent" | 25,1419 156x32
+AccessText "Lyapunov exponent" | 53,1427 128x17
+TextBlock "one exponent of the spectrum, or their s.." | 181,1428 694x14
+RadioButton "Invariant drift" | 25,1453 117x32
+AccessText "Invariant drift" | 53,1461 89x17
+TextBlock "how far the declared invariants moved, t.." | 181,1462 694x14
+RadioButton "Path length" | 25,1487 104x32
+AccessText "Path length" | 53,1495 76x17
+TextBlock "how much ground the orbit covers before .." | 181,1489 694x27
+RadioButton "Path length, after" | 25,1521 144x32
+AccessText "Path length, after" | 53,1529 116x17
+TextBlock "the forward part alone: creases along th.." | 181,1530 694x14
+RadioButton "Path length, before" | 25,1555 155x32
+AccessText "Path length, before" | 53,1563 127x17
+TextBlock "the backward part alone: creases along t.." | 181,1564 694x14
+TextBlock "Shade by time" | 25,1608 104x17
+Slider | 129,1592 676x50
+NumericUpDown [5] | 811,1603 64x28
+TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1647 850x27
+TextBlock "Integrator" | 25,1700 850x17
+TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1717 850x13
+TextBlock "Method" | 25,1740 104x17
+TextBlock "Dormand–Prince 5(4)" | 138,1740 141x17
+TextBlock "Tolerance" | 25,1771 104x17
+SegChoice | 129,1764 636x31
+RadioButton "1e-6" | 132,1767 158x25
+TextBlock "1e-6" | 196,1771 30x17
+RadioButton "1e-8" | 290,1767 158x25
+TextBlock "1e-8" | 354,1771 30x17
+RadioButton "1e-10" | 448,1767 158x25
+TextBlock "1e-10" | 508,1771 37x17
+RadioButton "Custom" | 606,1767 158x25
+TextBlock "Custom" | 659,1771 52x17
+NumericUpDown [6] | 771,1766 104x28
+TextBlock "Max step" | 25,1805 104x17
+NumericUpDown [7] | 129,1800 104x28
+TextBlock "Max time" | 25,1839 104x17
+NumericUpDown [8] | 129,1834 84x28
+TextBlock "First step" | 25,1873 104x17
+NumericUpDown [9] | 129,1868 104x28
+TextBlock "Step cap" | 25,1907 104x17
+NumericUpDown [10] | 129,1902 120x28
+TextBlock "A launch volume: with launch x y z the t.." | 174,1951 712x40
+CategoryLegendView#CategoryLegend | 14,1995 872x0
+BasinMeasuresView | 14,1995 872x0
+LyapunovReadoutView | 14,1995 872x0
+ReliabilityView | 14,1995 872x0
 TextBlock "No changes" | 16,734 63x14
 TextBlock | 89,735 742x13
 Button "Copy" | 831,728 53x27
@@ -8066,10 +8066,10 @@ StackPanel#FormTabs "System" | 10,50 70x31
 ToggleButton "System" | 10,50 70x31
 AccessText "System" | 20,56 50x17
 ScrollViewer#BodyScroll | 0,82 540x637
-StackPanel#SettingsPage "System:" | 14,92 512x2096
-ContentControl#FormHost "System:" | 14,92 512x2096
-PhysicsBasinsForm | 14,92 512x2096
-StackPanel#SystemPage "System:" | 14,92 512x2096
+StackPanel#SettingsPage "System:" | 14,92 512x2073
+ContentControl#FormHost "System:" | 14,92 512x2073
+PhysicsBasinsForm | 14,92 512x2073
+StackPanel#SystemPage "System:" | 14,92 512x2073
 TextBlock "System:" | 14,102 160x17
 ComboBox | 174,94 352x32
 TextBlock "Unsaved: not a saved system or a built-i.." | 174,128 352x14
@@ -8081,27 +8081,27 @@ Button "✎ Open Physics Lab" | 371,182 155x32
 AccessText "✎ Open Physics Lab" | 380,188 137x19
 TextBlock "System text:" | 14,190 357x17
 TextBox [2] | 14,218 512x210
-UserSystemSectionsView | 14,438 512x1696
+UserSystemSectionsView | 14,438 512x1673
 TextBlock "Params" | 25,447 490x17
 TextBlock "--param UserSysP0…P7" | 25,464 490x13
 ItemsControl | 25,483 490x156
 TextBlock "gamma" | 25,500 104x17
 UnclampedSlider | 129,484 245x50
-NumericUpDown | 380,484 84x50
+NumericUpDown | 380,495 84x28
 Button "∿" | 468,498 24x21
 AccessText "∿" | 475,499 10x19
 Button "♪" | 492,500 23x19
 AccessText "♪" | 499,501 9x17
 TextBlock "F" | 25,552 104x17
 UnclampedSlider [2] | 129,536 245x50
-NumericUpDown [2] | 380,536 84x50
+NumericUpDown [2] | 380,547 84x28
 Button "∿" [2] | 468,550 24x21
 AccessText "∿" [2] | 475,551 10x19
 Button "♪" [2] | 492,552 23x19
 AccessText "♪" [2] | 499,553 9x17
 TextBlock "w" | 25,604 104x17
 UnclampedSlider [3] | 129,588 245x50
-NumericUpDown [3] | 380,588 84x50
+NumericUpDown [3] | 380,599 84x28
 Button "∿" [3] | 468,602 24x21
 AccessText "∿" [3] | 475,603 10x19
 Button "♪" [3] | 492,604 23x19
@@ -8119,121 +8119,121 @@ TextBlock "omega" | 141,780 58x17
 TextBlock "the view (pan / zoom the render)" [2] | 239,780 276x17
 TextBlock "Others" | 25,810 104x17
 TextBlock "— (every state variable is a launch axis.." | 129,810 386x17
-TextBlock "Time span" | 25,839 104x17
-TextBlock "0 …" | 129,839 29x17
-NumericUpDown [4] | 164,832 170x32
-TextBlock "t units" | 340,839 41x17
-TextBlock "Section every" | 25,869 104x17
-TextBlock "— (no section every line)" | 129,869 386x17
-TextBlock "Axis ranges are the view: pan / zoom the.." | 25,889 490x27
-TextBlock "Outcomes" | 25,942 490x17
-TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,959 490x13
-ItemsControl [2] | 25,978 490x72
-Button | 25,979 22x22
-TextBlock "exit 0" | 55,981 80x17
-TextBlock "exit if theta > 62.83185307179586" | 135,983 348x13
-TextBlock "— %" | 491,981 24x17
-Button [2] | 25,1003 22x22
-TextBlock "exit 1" | 55,1005 80x17
-TextBlock "exit if theta < -62.83185307179586" | 135,1007 348x13
-TextBlock "— %" [2] | 491,1005 24x17
-Button [3] | 25,1027 22x22
-TextBlock "no fate yet" | 55,1029 80x17
-TextBlock "nothing reached by the time or step limi.." | 135,1031 348x13
-TextBlock "— %" [3] | 491,1029 24x17
-Button "Reset colours" | 426,1064 89x20
-AccessText "Reset colours" | 435,1067 71x14
-TextBlock "Rows come from exit if / attractor / cla.." | 25,1054 401x40
-TextBlock "Colouring" | 25,1120 490x17
-TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1137 490x13
-RadioButton "Fate" | 25,1156 58x32
-AccessText "Fate" | 53,1164 30x17
-TextBlock "which exit or attractor the launch reach.." | 181,1165 334x14
-RadioButton "Time to fate" | 25,1190 108x32
-AccessText "Time to fate" | 53,1198 80x17
-TextBlock "how long it took; boundaries take longes.." | 181,1199 334x14
-RadioButton "Steps" | 25,1224 66x32
-AccessText "Steps" | 53,1232 38x17
-TextBlock "integrator steps used: shows where the s.." | 181,1233 334x14
-RadioButton "Energy drift" | 25,1258 106x32
-AccessText "Energy drift" | 53,1266 78x17
-TextBlock "how far the declared energy moved: an in.." | 181,1260 334x27
-RadioButton "Final angle" | 25,1292 99x32
-AccessText "Final angle" | 53,1300 71x17
-TextBlock "where an angle variable points at the en.." | 181,1294 334x27
-RadioButton "FTLE" | 25,1326 62x32
-AccessText "FTLE" | 53,1334 34x17
-TextBlock "how fast nearby launches separate, avera.." | 181,1328 334x27
-RadioButton "FLI" | 25,1360 48x32
-AccessText "FLI" | 53,1368 20x17
-TextBlock "the largest log separation reached (fast.." | 181,1362 334x27
-RadioButton "MEGNO" | 25,1394 81x32
-AccessText "MEGNO" | 53,1402 53x17
-TextBlock "levels off near 2 on regular orbits (pal.." | 181,1396 334x27
-RadioButton "FTLE, launch plane" | 25,1428 153x32
-AccessText "FTLE, launch plane" | 53,1436 125x17
-TextBlock "the fastest separation over every direct.." | 181,1430 334x27
-RadioButton "Lyapunov exponent" | 25,1462 156x32
-AccessText "Lyapunov exponent" | 53,1470 128x17
-TextBlock "one exponent of the spectrum, or their s.." | 181,1464 334x27
-RadioButton "Invariant drift" | 25,1496 117x32
-AccessText "Invariant drift" | 53,1504 89x17
-TextBlock "how far the declared invariants moved, t.." | 181,1498 334x27
-RadioButton "Path length" | 25,1534 104x32
-AccessText "Path length" | 53,1542 76x17
-TextBlock "how much ground the orbit covers before .." | 181,1530 334x40
-RadioButton "Path length, after" | 25,1572 144x32
-AccessText "Path length, after" | 53,1580 116x17
-TextBlock "the forward part alone: creases along th.." | 181,1574 334x27
-RadioButton "Path length, before" | 25,1606 155x32
-AccessText "Path length, before" | 53,1614 127x17
-TextBlock "the backward part alone: creases along t.." | 181,1608 334x27
-TextBlock "Shade by time" | 25,1659 104x17
-Slider | 129,1643 304x50
-NumericUpDown [5] | 439,1644 76x48
-CheckBox "Solid blocks (flat colours)" | 25,1698 196x32
-AccessText "Solid blocks (flat colours)" | 53,1706 168x17
-TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1734 490x40
-TextBlock "Integrator" | 25,1800 490x17
-TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1817 490x13
-TextBlock "Method" | 25,1840 104x17
-TextBlock "Dormand–Prince 5(4)" | 138,1840 141x17
-TextBlock "Tolerance" | 25,1872 104x17
-SegChoice | 129,1864 250x34
-RadioButton "1e-6" | 132,1869 61x25
-TextBlock "1e-6" | 148,1873 30x17
-RadioButton "1e-8" | 193,1869 61x25
-TextBlock "1e-8" | 209,1873 30x17
-RadioButton "1e-10" | 254,1869 61x25
-TextBlock "1e-10" | 266,1873 37x17
-RadioButton "Custom" | 315,1869 61x25
-TextBlock "Custom" | 327,1873 37x17
-NumericUpDown [6] | 385,1865 130x32
-TextBlock "Max step" | 25,1910 104x17
-NumericUpDown [7] | 129,1903 170x32
-TextBlock "Max time" | 25,1948 104x17
-NumericUpDown [8] | 129,1941 170x32
-TextBlock "First step" | 25,1986 104x17
-NumericUpDown [9] | 129,1979 170x32
-TextBlock "Step cap" | 25,2024 104x17
-NumericUpDown [10] | 129,2017 170x32
-TextBlock "GPU precision" | 25,2062 104x17
-ComboBox [4] | 129,2055 386x32
-TextBlock "Double" | 141,2062 342x17
-TextBlock | 25,2100 104x17
-CheckBox "Adaptive anti-aliasing" | 129,2092 172x32
-AccessText "Adaptive anti-aliasing" | 157,2100 144x17
-TextBlock "Colour: one colour per fate (exit rule o.." | 174,2144 352x40
-CategoryLegendView#CategoryLegend | 14,2188 512x0
-BasinMeasuresView | 14,2188 512x56
-Expander "Basin boundaries" | 14,2196 512x48
-TextBlock "Basin boundaries" | 31,2211 434x17
-LyapunovReadoutView | 14,2244 512x56
-Expander "Chaos at the view centre" | 14,2252 512x48
-TextBlock "Chaos at the view centre" | 31,2267 434x17
-ReliabilityView | 14,2300 512x56
-Expander "Reliability" | 14,2308 512x48
-TextBlock "Reliability" | 31,2323 434x17
+TextBlock "Time span" | 25,837 104x17
+TextBlock "0 …" | 129,837 29x17
+NumericUpDown [4] | 164,832 84x28
+TextBlock "t units" | 254,837 41x17
+TextBlock "Section every" | 25,865 104x17
+TextBlock "— (no section every line)" | 129,865 386x17
+TextBlock "Axis ranges are the view: pan / zoom the.." | 25,885 490x27
+TextBlock "Outcomes" | 25,938 490x17
+TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,955 490x13
+ItemsControl [2] | 25,974 490x72
+Button | 25,975 22x22
+TextBlock "exit 0" | 55,977 80x17
+TextBlock "exit if theta > 62.83185307179586" | 135,979 348x13
+TextBlock "— %" | 491,977 24x17
+Button [2] | 25,999 22x22
+TextBlock "exit 1" | 55,1001 80x17
+TextBlock "exit if theta < -62.83185307179586" | 135,1003 348x13
+TextBlock "— %" [2] | 491,1001 24x17
+Button [3] | 25,1023 22x22
+TextBlock "no fate yet" | 55,1025 80x17
+TextBlock "nothing reached by the time or step limi.." | 135,1027 348x13
+TextBlock "— %" [3] | 491,1025 24x17
+Button "Reset colours" | 426,1060 89x20
+AccessText "Reset colours" | 435,1063 71x14
+TextBlock "Rows come from exit if / attractor / cla.." | 25,1050 401x40
+TextBlock "Colouring" | 25,1116 490x17
+TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1133 490x13
+RadioButton "Fate" | 25,1152 58x32
+AccessText "Fate" | 53,1160 30x17
+TextBlock "which exit or attractor the launch reach.." | 181,1161 334x14
+RadioButton "Time to fate" | 25,1186 108x32
+AccessText "Time to fate" | 53,1194 80x17
+TextBlock "how long it took; boundaries take longes.." | 181,1195 334x14
+RadioButton "Steps" | 25,1220 66x32
+AccessText "Steps" | 53,1228 38x17
+TextBlock "integrator steps used: shows where the s.." | 181,1229 334x14
+RadioButton "Energy drift" | 25,1254 106x32
+AccessText "Energy drift" | 53,1262 78x17
+TextBlock "how far the declared energy moved: an in.." | 181,1256 334x27
+RadioButton "Final angle" | 25,1288 99x32
+AccessText "Final angle" | 53,1296 71x17
+TextBlock "where an angle variable points at the en.." | 181,1290 334x27
+RadioButton "FTLE" | 25,1322 62x32
+AccessText "FTLE" | 53,1330 34x17
+TextBlock "how fast nearby launches separate, avera.." | 181,1324 334x27
+RadioButton "FLI" | 25,1356 48x32
+AccessText "FLI" | 53,1364 20x17
+TextBlock "the largest log separation reached (fast.." | 181,1358 334x27
+RadioButton "MEGNO" | 25,1390 81x32
+AccessText "MEGNO" | 53,1398 53x17
+TextBlock "levels off near 2 on regular orbits (pal.." | 181,1392 334x27
+RadioButton "FTLE, launch plane" | 25,1424 153x32
+AccessText "FTLE, launch plane" | 53,1432 125x17
+TextBlock "the fastest separation over every direct.." | 181,1426 334x27
+RadioButton "Lyapunov exponent" | 25,1458 156x32
+AccessText "Lyapunov exponent" | 53,1466 128x17
+TextBlock "one exponent of the spectrum, or their s.." | 181,1460 334x27
+RadioButton "Invariant drift" | 25,1492 117x32
+AccessText "Invariant drift" | 53,1500 89x17
+TextBlock "how far the declared invariants moved, t.." | 181,1494 334x27
+RadioButton "Path length" | 25,1530 104x32
+AccessText "Path length" | 53,1538 76x17
+TextBlock "how much ground the orbit covers before .." | 181,1526 334x40
+RadioButton "Path length, after" | 25,1568 144x32
+AccessText "Path length, after" | 53,1576 116x17
+TextBlock "the forward part alone: creases along th.." | 181,1570 334x27
+RadioButton "Path length, before" | 25,1602 155x32
+AccessText "Path length, before" | 53,1610 127x17
+TextBlock "the backward part alone: creases along t.." | 181,1604 334x27
+TextBlock "Shade by time" | 25,1655 104x17
+Slider | 129,1639 316x50
+NumericUpDown [5] | 451,1650 64x28
+CheckBox "Solid blocks (flat colours)" | 25,1694 196x32
+AccessText "Solid blocks (flat colours)" | 53,1702 168x17
+TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1730 490x40
+TextBlock "Integrator" | 25,1796 490x17
+TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1813 490x13
+TextBlock "Method" | 25,1836 104x17
+TextBlock "Dormand–Prince 5(4)" | 138,1836 141x17
+TextBlock "Tolerance" | 25,1867 104x17
+SegChoice | 129,1860 276x31
+RadioButton "1e-6" | 132,1863 68x25
+TextBlock "1e-6" | 151,1867 30x17
+RadioButton "1e-8" | 200,1863 68x25
+TextBlock "1e-8" | 219,1867 30x17
+RadioButton "1e-10" | 268,1863 68x25
+TextBlock "1e-10" | 284,1867 37x17
+RadioButton "Custom" | 336,1863 68x25
+TextBlock "Custom" | 348,1867 44x17
+NumericUpDown [6] | 411,1862 104x28
+TextBlock "Max step" | 25,1901 104x17
+NumericUpDown [7] | 129,1896 104x28
+TextBlock "Max time" | 25,1935 104x17
+NumericUpDown [8] | 129,1930 84x28
+TextBlock "First step" | 25,1969 104x17
+NumericUpDown [9] | 129,1964 104x28
+TextBlock "Step cap" | 25,2003 104x17
+NumericUpDown [10] | 129,1998 120x28
+TextBlock "GPU precision" | 25,2039 104x17
+ComboBox [4] | 129,2032 386x32
+TextBlock "Double" | 141,2039 342x17
+TextBlock | 25,2077 104x17
+CheckBox "Adaptive anti-aliasing" | 129,2069 172x32
+AccessText "Adaptive anti-aliasing" | 157,2077 144x17
+TextBlock "Colour: one colour per fate (exit rule o.." | 174,2121 352x40
+CategoryLegendView#CategoryLegend | 14,2165 512x0
+BasinMeasuresView | 14,2165 512x56
+Expander "Basin boundaries" | 14,2173 512x48
+TextBlock "Basin boundaries" | 31,2188 434x17
+LyapunovReadoutView | 14,2221 512x56
+Expander "Chaos at the view centre" | 14,2229 512x48
+TextBlock "Chaos at the view centre" | 31,2244 434x17
+ReliabilityView | 14,2277 512x56
+Expander "Reliability" | 14,2285 512x48
+TextBlock "Reliability" | 31,2300 434x17
 TextBlock "No changes" | 16,734 63x14
 TextBlock [2] | 89,735 382x13
 Button "Copy" | 471,728 53x27
@@ -8245,6 +8245,144 @@ Button "?" | 416,763 26x27
 AccessText "?" | 425,768 8x17
 Button "Close" | 448,761 76x31
 AccessText "Close" | 467,768 38x17
+
+== usersystem-sections
+UserSystemSectionsView | 0,0 440x1800
+TextBlock "Params" | 11,9 418x17
+TextBlock "--param UserSysP0…P7" | 11,26 418x13
+ItemsControl | 11,45 418x156
+TextBlock "gamma" | 11,62 104x17
+UnclampedSlider | 115,46 173x50
+NumericUpDown | 294,57 84x28
+Button "∿" | 382,60 24x21
+AccessText "∿" | 389,61 10x19
+Button "♪" | 406,62 23x19
+AccessText "♪" | 413,63 9x17
+TextBlock "F" | 11,114 104x17
+UnclampedSlider [2] | 115,98 173x50
+NumericUpDown [2] | 294,109 84x28
+Button "∿" [2] | 382,112 24x21
+AccessText "∿" [2] | 389,113 10x19
+Button "♪" [2] | 406,114 23x19
+AccessText "♪" [2] | 413,115 9x17
+TextBlock "w" | 11,166 104x17
+UnclampedSlider [3] | 115,150 173x50
+NumericUpDown [3] | 294,161 84x28
+Button "∿" [3] | 382,164 24x21
+AccessText "∿" [3] | 389,165 10x19
+Button "♪" [3] | 406,166 23x19
+AccessText "♪" [3] | 413,167 9x17
+TextBlock "From the text's param lines · ∿ animate .." | 11,205 418x28
+TextBlock "Launch" | 11,259 418x17
+TextBlock "--param UserSysText (launch / init) · Us.." | 11,276 418x13
+TextBlock "X axis ↔" | 11,304 104x17
+ComboBox | 115,297 102x32
+TextBlock "theta" | 127,304 58x17
+TextBlock "the view (pan / zoom the render)" | 225,296 204x33
+TextBlock "Y axis ↕" | 11,342 104x17
+ComboBox [2] | 115,335 102x32
+TextBlock "omega" | 127,342 58x17
+TextBlock "the view (pan / zoom the render)" [2] | 225,334 204x33
+TextBlock "Others" | 11,380 104x17
+TextBlock "— (every state variable is a launch axis.." | 115,372 314x33
+TextBlock "Time span" | 11,415 104x17
+TextBlock "0 …" | 115,415 29x17
+NumericUpDown [4] | 150,410 84x28
+TextBlock "t units" | 240,415 41x17
+TextBlock "Section every" | 11,443 104x17
+TextBlock "— (no section every line)" | 115,443 314x17
+TextBlock "Axis ranges are the view: pan / zoom the.." | 11,463 418x27
+TextBlock "Outcomes" | 11,516 418x17
+TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 11,533 418x13
+ItemsControl [2] | 11,552 418x72
+Button | 11,553 22x22
+TextBlock "exit 0" | 41,555 80x17
+TextBlock "exit if theta > 62.83185307179586" | 121,557 276x13
+TextBlock "— %" | 405,555 24x17
+Button [2] | 11,577 22x22
+TextBlock "exit 1" | 41,579 80x17
+TextBlock "exit if theta < -62.83185307179586" | 121,581 276x13
+TextBlock "— %" [2] | 405,579 24x17
+Button [3] | 11,601 22x22
+TextBlock "no fate yet" | 41,603 80x17
+TextBlock "nothing reached by the time or step limi.." | 121,605 276x13
+TextBlock "— %" [3] | 405,603 24x17
+Button "Reset colours" | 340,638 89x20
+AccessText "Reset colours" | 349,641 71x14
+TextBlock "Rows come from exit if / attractor / cla.." | 11,628 329x40
+TextBlock "Colouring" | 11,694 418x17
+TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 11,711 418x13
+RadioButton "Fate" | 11,730 58x32
+AccessText "Fate" | 39,738 30x17
+TextBlock "which exit or attractor the launch reach.." | 167,739 262x14
+RadioButton "Time to fate" | 11,764 108x32
+AccessText "Time to fate" | 39,772 80x17
+TextBlock "how long it took; boundaries take longes.." | 167,773 262x14
+RadioButton "Steps" | 11,798 66x32
+AccessText "Steps" | 39,806 38x17
+TextBlock "integrator steps used: shows where the s.." | 167,800 262x27
+RadioButton "Energy drift" | 11,836 106x32
+AccessText "Energy drift" | 39,844 78x17
+TextBlock "how far the declared energy moved: an in.." | 167,832 262x40
+RadioButton "Final angle" | 11,878 99x32
+AccessText "Final angle" | 39,886 71x17
+TextBlock "where an angle variable points at the en.." | 167,874 262x40
+RadioButton "FTLE" | 11,920 62x32
+AccessText "FTLE" | 39,928 34x17
+TextBlock "how fast nearby launches separate, avera.." | 167,916 262x40
+RadioButton "FLI" | 11,962 48x32
+AccessText "FLI" | 39,970 20x17
+TextBlock "the largest log separation reached (fast.." | 167,958 262x40
+RadioButton "MEGNO" | 11,1000 81x32
+AccessText "MEGNO" | 39,1008 53x17
+TextBlock "levels off near 2 on regular orbits (pal.." | 167,1002 262x27
+RadioButton "FTLE, launch plane" | 11,1038 153x32
+AccessText "FTLE, launch plane" | 39,1046 125x17
+TextBlock "the fastest separation over every direct.." | 167,1034 262x40
+RadioButton "Lyapunov exponent" | 11,1080 156x32
+AccessText "Lyapunov exponent" | 39,1088 128x17
+TextBlock "one exponent of the spectrum, or their s.." | 167,1076 262x40
+RadioButton "Invariant drift" | 11,1118 117x32
+AccessText "Invariant drift" | 39,1126 89x17
+TextBlock "how far the declared invariants moved, t.." | 167,1120 262x27
+RadioButton "Path length" | 11,1163 104x32
+AccessText "Path length" | 39,1171 76x17
+TextBlock "how much ground the orbit covers before .." | 167,1152 262x54
+RadioButton "Path length, after" | 11,1208 144x32
+AccessText "Path length, after" | 39,1216 116x17
+TextBlock "the forward part alone: creases along th.." | 167,1210 262x27
+RadioButton "Path length, before" | 11,1242 155x32
+AccessText "Path length, before" | 39,1250 127x17
+TextBlock "the backward part alone: creases along t.." | 167,1244 262x27
+TextBlock "Shade by time" | 11,1295 104x17
+Slider | 115,1279 244x50
+NumericUpDown [5] | 365,1290 64x28
+CheckBox "Solid blocks (flat colours)" | 11,1334 196x32
+AccessText "Solid blocks (flat colours)" | 39,1342 168x17
+TextBlock "Time to fate, Steps, the drifts and Path.." | 11,1370 418x54
+TextBlock "Integrator" | 11,1450 418x17
+TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 11,1467 418x25
+TextBlock "Method" | 11,1502 104x17
+TextBlock "Dormand–Prince 5(4)" | 124,1502 141x17
+TextBlock "Tolerance" | 11,1534 104x17
+SegChoice | 115,1526 204x32
+ComboBox [3] | 115,1526 204x32
+TextBlock "1e-8" | 127,1533 160x17
+NumericUpDown [6] | 325,1528 104x28
+TextBlock "Max step" | 11,1568 104x17
+NumericUpDown [7] | 115,1563 104x28
+TextBlock "Max time" | 11,1602 104x17
+NumericUpDown [8] | 115,1597 84x28
+TextBlock "First step" | 11,1636 104x17
+NumericUpDown [9] | 115,1631 104x28
+TextBlock "Step cap" | 11,1670 104x17
+NumericUpDown [10] | 115,1665 120x28
+TextBlock "GPU precision" | 11,1706 104x17
+ComboBox [4] | 115,1699 314x32
+TextBlock "Double" | 127,1706 270x17
+TextBlock | 11,1744 104x17
+CheckBox "Adaptive anti-aliasing" | 115,1736 172x32
+AccessText "Adaptive anti-aliasing" | 143,1744 144x17
 
 == lighting
 LightingFxDialog | 0,0 1000x760
@@ -8314,17 +8452,17 @@ ContentControl "Drag to aim · centre = overhead · rim = .." | 255,157 723x388
 TextBlock "Drag to aim · centre = overhead · rim = .." | 274,372 210x27
 TextBlock "Azimuth θ" | 508,196 160x16
 UnclampedSlider | 678,179 135x50
-NumericUpDown | 823,188 84x32
+NumericUpDown | 823,190 84x28
 Button "↺" | 907,195 22x17
 AccessText "↺" | 911,195 14x17
 TextBlock "Elevation φ" | 508,254 160x16
 UnclampedSlider [2] | 678,237 135x50
-NumericUpDown [2] | 823,246 84x32
+NumericUpDown [2] | 823,248 84x28
 Button "↺" [2] | 907,253 22x17
 AccessText "↺" [2] | 911,253 14x17
 TextBlock "Intensity" | 508,312 160x16
 UnclampedSlider [3] | 678,295 135x50
-NumericUpDown [3] | 823,304 84x32
+NumericUpDown [3] | 843,306 64x28
 Button "↺" [3] | 907,311 22x17
 AccessText "↺" [3] | 911,311 14x17
 TextBlock "Colour" | 508,361 160x16
@@ -8343,27 +8481,27 @@ Button "↺" [5] | 907,401 22x17
 AccessText "↺" [5] | 911,401 14x17
 TextBlock "Area softness" | 508,450 160x16
 UnclampedSlider [4] | 678,433 135x50
-NumericUpDown [4] | 823,442 84x32
+NumericUpDown [4] | 823,444 84x28
 Button "↺" [6] | 907,449 22x17
 AccessText "↺" [6] | 911,449 14x17
 TextBlock "Colours the fog" | 508,499 160x16
 CheckBox | 678,491 28x32
 Button "↺" [7] | 907,499 22x17
 AccessText "↺" [7] | 911,499 14x17
-TextBlock "Animate" | 270,576 55x17
+TextBlock "Animate" | 270,575 55x17
 Button "▶ Orbit lights" | 337,568 116x31
 AccessText "▶ Orbit lights" | 350,575 90x17
 TextBlock "speed" | 463,576 36x15
-NumericUpDown [5] | 505,568 84x32
+NumericUpDown [5] | 505,570 84x28
 Button "▶ Caustics" | 614,568 100x31
 AccessText "▶ Caustics" | 627,575 74x17
 TextBlock "speed" [2] | 724,576 36x15
-NumericUpDown [6] | 766,568 84x32
-TextBlock "Ambient" | 251,643 160x16
-UnclampedSlider [5] | 421,626 415x50
-NumericUpDown [7] | 846,635 84x32
-Button "↺" [8] | 930,642 22x17
-AccessText "↺" [8] | 934,642 14x17
+NumericUpDown [6] | 766,570 84x28
+TextBlock "Ambient" | 251,642 160x16
+UnclampedSlider [5] | 421,625 415x50
+NumericUpDown [7] | 866,636 64x28
+Button "↺" [8] | 930,641 22x17
+AccessText "↺" [8] | 934,641 14x17
 
 == lighting-narrow
 LightingFxDialog | 0,0 540x760
@@ -8404,14 +8542,14 @@ TextBlock "Light 3" | 362,67 46x17
 TextBlock "Directional" [3] | 416,69 56x14
 ContentControl "Azimuth θ" | 12,102 518x344
 TextBlock "Azimuth θ" | 149,132 98x15
-UnclampedSlider | 253,114 194x50
-NumericUpDown | 455,123 64x32
+UnclampedSlider | 253,114 170x50
+NumericUpDown | 433,125 84x28
 TextBlock "Elevation φ" | 149,186 98x15
-UnclampedSlider [2] | 253,168 194x50
-NumericUpDown [2] | 455,177 64x32
+UnclampedSlider [2] | 253,168 170x50
+NumericUpDown [2] | 433,179 84x28
 TextBlock "Intensity" | 149,240 98x15
-UnclampedSlider [3] | 253,222 194x50
-NumericUpDown [3] | 455,231 64x32
+UnclampedSlider [3] | 253,222 170x50
+NumericUpDown [3] | 453,233 64x28
 TextBlock "Colour" | 149,284 98x15
 Button | 253,279 32x26
 TextBox | 293,276 224x32
@@ -8419,22 +8557,22 @@ TextBlock "Type" | 149,320 98x15
 ComboBox [3] | 253,312 264x32
 TextBlock "Directional" [4] | 265,319 220x17
 TextBlock "Area softness" | 149,366 98x15
-UnclampedSlider [4] | 253,348 194x50
-NumericUpDown [4] | 455,357 64x32
+UnclampedSlider [4] | 253,348 170x50
+NumericUpDown [4] | 433,359 84x28
 TextBlock "Colours the fog" | 149,410 98x15
 CheckBox | 253,402 28x32
-TextBlock "Animate" | 27,473 55x17
+TextBlock "Animate" | 27,472 55x17
 Button "▶ Orbit lights" | 94,465 116x31
 AccessText "▶ Orbit lights" | 107,472 90x17
 TextBlock "speed" | 220,473 36x15
-NumericUpDown [5] | 262,465 64x32
-Button "▶ Caustics" | 351,465 100x31
-AccessText "▶ Caustics" | 364,472 74x17
-TextBlock "speed" [2] | 461,473 36x15
-NumericUpDown [6] | 27,497 64x32
-TextBlock "Ambient" | 12,567 98x15
-UnclampedSlider [5] | 116,549 336x50
-NumericUpDown [7] | 460,558 64x32
+NumericUpDown [5] | 262,467 84x28
+Button "▶ Caustics" | 371,465 100x31
+AccessText "▶ Caustics" | 384,472 74x17
+TextBlock "speed" [2] | 37,503 36x15
+NumericUpDown [6] | 79,496 84x28
+TextBlock "Ambient" | 12,562 98x15
+UnclampedSlider [5] | 116,544 312x50
+NumericUpDown [7] | 458,555 64x28
 
 == relief3d
 Relief3DDialog | 0,0 1000x760
@@ -8486,27 +8624,27 @@ AccessText "?" | 837,77 8x17
 TextBlock "Light direction" | 251,173 160x16
 TextBlock "Light azimuth" | 251,269 160x16
 UnclampedSlider | 421,252 415x50
-NumericUpDown | 846,261 84x32
+NumericUpDown | 846,263 84x28
 Button "↺" | 930,268 22x17
 AccessText "↺" | 934,268 14x17
 TextBlock "Light elevation" | 251,325 160x16
 UnclampedSlider [2] | 421,308 415x50
-NumericUpDown [2] | 846,317 84x32
+NumericUpDown [2] | 846,319 84x28
 Button "↺" [2] | 930,324 22x17
 AccessText "↺" [2] | 934,324 14x17
 TextBlock "Height scale" | 251,381 160x16
 UnclampedSlider [3] | 421,364 415x50
-NumericUpDown [3] | 846,373 84x32
+NumericUpDown [3] | 866,375 64x28
 Button "↺" [3] | 930,380 22x17
 AccessText "↺" [3] | 934,380 14x17
 TextBlock "Relief strength" | 251,437 160x16
 UnclampedSlider [4] | 421,420 415x50
-NumericUpDown [4] | 846,429 84x32
+NumericUpDown [4] | 866,431 64x28
 Button "↺" [4] | 930,436 22x17
 AccessText "↺" [4] | 934,436 14x17
 TextBlock "Shadow strength" | 251,493 160x16
 UnclampedSlider [5] | 421,476 415x50
-NumericUpDown [5] | 846,485 84x32
+NumericUpDown [5] | 866,487 64x28
 Button "↺" [5] | 930,492 22x17
 AccessText "↺" [5] | 934,492 14x17
 TextBlock "Absolute height (shade whole surface)" | 251,532 160x32
@@ -8537,20 +8675,20 @@ ContentControl "Light direction" | 0,49 540x663
 ScrollViewer | 0,49 540x663
 TextBlock "Light direction" | 12,118 98x15
 TextBlock "Light azimuth" | 12,210 98x15
-UnclampedSlider | 116,192 336x50
-NumericUpDown | 460,201 64x32
+UnclampedSlider | 116,192 312x50
+NumericUpDown | 438,203 84x28
 TextBlock "Light elevation" | 12,262 98x15
-UnclampedSlider [2] | 116,244 336x50
-NumericUpDown [2] | 460,253 64x32
+UnclampedSlider [2] | 116,244 312x50
+NumericUpDown [2] | 438,255 84x28
 TextBlock "Height scale" | 12,314 98x15
-UnclampedSlider [3] | 116,296 336x50
-NumericUpDown [3] | 460,305 64x32
+UnclampedSlider [3] | 116,296 312x50
+NumericUpDown [3] | 458,307 64x28
 TextBlock "Relief strength" | 12,366 98x15
-UnclampedSlider [4] | 116,348 336x50
-NumericUpDown [4] | 460,357 64x32
+UnclampedSlider [4] | 116,348 312x50
+NumericUpDown [4] | 458,359 64x28
 TextBlock "Shadow strength" | 12,418 98x15
-UnclampedSlider [5] | 116,400 336x50
-NumericUpDown [5] | 460,409 64x32
+UnclampedSlider [5] | 116,400 312x50
+NumericUpDown [5] | 458,411 64x28
 TextBlock "Absolute height (shade whole surface)" | 12,452 98x44
 CheckBox | 116,458 28x32
 

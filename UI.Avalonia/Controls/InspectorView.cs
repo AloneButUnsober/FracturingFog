@@ -55,7 +55,8 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
 
     // Full layout: 170 label · slider · 84 value · ↺. Compact: 104 · slider · 60, no ↺.
     private double LabelWidth => _compact ? 104 : 170;
-    private double ValueWidth => _compact ? 60 : 84;
+    /// <summary>Column of the numbers beside sliders: the width of a Short field, so the bars of a section end alike (#2436).</summary>
+    private const double ValueWidth = 84;
 
     private static readonly IBrush Yellow = new SolidColorBrush(Color.Parse("#FFCC00"));
     private static readonly IBrush LabelBrush = new SolidColorBrush(Color.Parse("#DCDCDC"));
@@ -819,8 +820,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
                 continue;
             }
             line.Children.Add(new TextBlock { Text = r.Label, Foreground = Dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) });
-            var nud = Number(r, spinner: false);
-            nud.Width = ValueWidth;
+            var nud = Number(r, alone: false);
             line.Children.Add(nud);
             Track(r, new TextBlock(), new Button(), nud);
         }
@@ -870,14 +870,12 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
                 var sl = new UnclampedSlider { Minimum = r.Min ?? 0, Maximum = r.Max ?? 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
                 sl.Bind(RangeBase.ValueProperty, Bound(r));
                 editor = sl;
-                value = Number(r, spinner: false);
+                value = Number(r, alone: false);
                 break;
             }
             case RowKind.Number:
             {
-                var nud = Number(r, spinner: true);
-                nud.HorizontalAlignment = HorizontalAlignment.Left;
-                nud.Width = 160;
+                var nud = Number(r, alone: true);
                 editor = nud;
                 break;
             }
@@ -943,7 +941,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
 
         var grid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,{(value != null ? ValueWidth : 0)},{(_compact ? 0 : 28)}"),
+            ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,Auto,{(_compact ? 0 : 28)}"),
             Margin = _compact ? new Thickness(0, 1, 2, 1) : new Thickness(0, 3, 24, 3), MinHeight = _compact ? 28 : 32,
         };
         if (wide) grid.Tag = "wide";
@@ -952,6 +950,8 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         grid.Children.Add(editor);
         if (value != null)
         {
+            grid.ColumnDefinitions[2].MinWidth = ValueWidth;
+            value.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(value, 2);
             grid.Children.Add(value);
         }
@@ -962,6 +962,7 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
         if (r.EnabledWhen != null) { BindCondition(editor, IsEnabledProperty, r.EnabledWhen); if (value != null) BindCondition(value, IsEnabledProperty, r.EnabledWhen); }
         if (s.SwitchProp != null && r.Prop != s.SwitchProp) BindCondition(grid, IsEnabledProperty, s.SwitchProp);
 
+        if ((value ?? editor as NumericUpDown) is { } number) Num.SetScrub(label, number);
         TagRowHelp(s, r, grid, label, editor, value);
         Track(r, label, reset, value);
         return grid;
@@ -979,18 +980,21 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     private static Binding Bound(InspectorRow r)
         => new(r.Prop!) { Mode = BindingMode.TwoWay, Converter = r.Scale is double sc ? new ScaleConverter(sc) : null };
 
-    private NumericUpDown Number(InspectorRow r, bool spinner)
+    /// <param name="r">The row.</param>
+    /// <param name="alone">No slider beside it: a whole number then has a spinner.</param>
+    private NumericUpDown Number(InspectorRow r, bool alone)
     {
         double lo = r.Min ?? -1e9, hi = r.Max ?? 1e9;
         double step = r.Step ?? (r.Min.HasValue && r.Max.HasValue ? NiceStep((hi - lo) / 100) : 0.1);
-        string fmt = CustomFormat(r.Format ?? FormatFor(step)) + (r.Unit ?? "");
+        string fmt = CustomFormat(r.Format ?? FormatFor(step));
+        int longest = Math.Max(((decimal)lo).ToString(fmt).Length, ((decimal)hi).ToString(fmt).Length) + (r.Unit?.Length ?? 0);
         var nud = new NumericUpDown
         {
             Minimum = (decimal)lo, Maximum = (decimal)hi, Increment = (decimal)step,
-            FormatString = fmt, ShowButtonSpinner = spinner,
-            HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center, Classes = { "val" },
+            FormatString = fmt, Classes = { "val" },
         };
+        Num.SetUnit(nud, r.Unit);
+        Num.SetKind(nud, NumText.KindFor(lo, hi, whole: fmt == "0" && step >= 1, alone, longest));
         nud.Bind(NumericUpDown.ValueProperty, Bound(r));
         if (r.Tip != null) ToolTip.SetTip(nud, r.Tip);
         return nud;
