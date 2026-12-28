@@ -53,6 +53,13 @@ public sealed partial class MandelbrotCalculator
     /// (each a scalar round trip). Diagnostic.</summary>
     public long LastLaTailClimbs => _laTailClimbs;
 
+    private int _laIdleIndexMax;
+
+    /// <summary>#2338 — the furthest reference index a lane without a pixel had reached when
+    /// its row of the last 4-lane frame ended. Always 0: such a lane holds still. Until #2338
+    /// it kept counting, past the end of the pinned orbit. Diagnostic / tests.</summary>
+    public int LastLaIdleIndex => _laIdleIndexMax;
+
     /// <summary>#1628 — the last deep frame went through the 4-lane LA evaluator.</summary>
     public bool LastFrameUsedLaSimd => _lastFrameUsedLaSimd;
 
@@ -64,8 +71,11 @@ public sealed partial class MandelbrotCalculator
 
     private unsafe struct LaQuad
     {
-        public Vector256<double> Dr, Di, Zr, Zi, Drv, Div, DcR;
+        public Vector256<double> Dr, Di, Zr, Zi, Drv, Div, DcR, DcI;
         public Vector128<int> M, N;
+        // #2338 — what M and N go up by per step: 1 in a lane that holds a pixel, 0 in one
+        // that doesn't. With M, δ and δc all 0, a lane without a pixel holds still at Z[0].
+        public Vector128<int> Inc;
         public fixed int Pix[4];
         public int Active;
     }
@@ -105,6 +115,7 @@ public sealed partial class MandelbrotCalculator
             Scale = scale, HalfW = EffectiveImageWidth * 0.5, OffX = SubRectOffsetX, RecycleDx = _refRecycleDx,
             Cyc = new LaCycle[Math.Max(1, xEnd)], Periodicity = DeepPeriodicity,
         };
+        Vector128<int> q0M, q1M;
         fixed (double* pZr = _refZr, pZi = _refZi)
         {
             LaQuad qa = default, qb = default;
@@ -116,8 +127,16 @@ public sealed partial class MandelbrotCalculator
                 if (qa.Active != 0) LaTailStep4(ref qa, ref next, row, pZr, pZi, colorMap);
                 if (qb.Active != 0) LaTailStep4(ref qb, ref next, row, pZr, pZi, colorMap);
             }
+            q0M = qa.M; q1M = qb.M;
         }
 
+        // #2338 — every lane is without a pixel here.
+        for (int k = 0; k < 4; k++)
+        {
+            int idle = Math.Max(q0M.GetElement(k), q1M.GetElement(k));
+            for (int seen = _laIdleIndexMax; idle > seen; seen = _laIdleIndexMax)
+                Interlocked.CompareExchange(ref _laIdleIndexMax, idle, seen);
+        }
         var tot = _laStageSteps;
         if (tot.Length == row.PerStage.Length)
             for (int k = 0; k < row.PerStage.Length; k++) Interlocked.Add(ref tot[k], row.PerStage[k]);
@@ -182,7 +201,8 @@ public sealed partial class MandelbrotCalculator
                 continue;
             q.Pix[k] = x;
             q.Active |= 1 << k;
-            q.DcR = q.DcR.WithElement(k, dcR);
+            q.Inc = q.Inc.WithElement(k, 1);
+            q.DcR = q.DcR.WithElement(k, dcR); q.DcI = q.DcI.WithElement(k, row.DcI);
             q.Dr = q.Dr.WithElement(k, dr); q.Di = q.Di.WithElement(k, di);
             q.Zr = q.Zr.WithElement(k, zr); q.Zi = q.Zi.WithElement(k, zi);
             q.Drv = q.Drv.WithElement(k, drv); q.Div = q.Div.WithElement(k, div);
@@ -190,7 +210,8 @@ public sealed partial class MandelbrotCalculator
             return;
         }
         q.Active &= ~(1 << k);
-        q.DcR = q.DcR.WithElement(k, 0.0);
+        q.Inc = q.Inc.WithElement(k, 0);
+        q.DcR = q.DcR.WithElement(k, 0.0); q.DcI = q.DcI.WithElement(k, 0.0);
         q.Dr = q.Dr.WithElement(k, 0.0); q.Di = q.Di.WithElement(k, 0.0);
         q.Zr = q.Zr.WithElement(k, 0.0); q.Zi = q.Zi.WithElement(k, 0.0);
         q.Drv = q.Drv.WithElement(k, 0.0); q.Div = q.Div.WithElement(k, 0.0);
@@ -203,11 +224,12 @@ public sealed partial class MandelbrotCalculator
         where TMap : IColorMap
     {
         var one = Vector256.Create(1.0);
-        var oneI = Vector128.Create(1);
 
         var dr = q.Dr; var di = q.Di; var drv = q.Drv; var div = q.Div; var m = q.M;
-        // Every lane's m is in [0, refLen): a lane at refLen - 1 rebases below before m
-        // advances; idle lanes carry m = 0.
+        // The loads below are not bounds-checked, so every lane's m must be in [0, refLen).
+        // A lane with a pixel enters at a stage's Next (< refLen) and at refLen - 1 rebases
+        // below before m advances. The rebase test skips lanes without a pixel, so those must
+        // not advance at all: Inc is 0 there (#2338; they used to count on past the orbit).
         Vector256<double> Zr, Zi;
         if (LaGather)
         {
@@ -240,8 +262,9 @@ public sealed partial class MandelbrotCalculator
         var a = Avx.Add(Avx.Add(Zr, Zr), dr);
         var b = Avx.Add(Avx.Add(Zi, Zi), di);
         var nDr = Avx.Add(Avx.Subtract(Avx.Multiply(a, dr), Avx.Multiply(b, di)), q.DcR);
-        var nDi = Avx.Add(Avx.Add(Avx.Multiply(a, di), Avx.Multiply(b, dr)), Vector256.Create(row.DcI));
-        var nN = Sse2.Add(q.N, oneI);
+        var nDi = Avx.Add(Avx.Add(Avx.Multiply(a, di), Avx.Multiply(b, dr)), q.DcI);
+        var nM = Sse2.Add(m, q.Inc);
+        var nN = Sse2.Add(q.N, q.Inc);
 
         // The tail's loop test for the next iteration, n < maxIter.
         int capped = Sse.MoveMask(Sse2.CompareGreaterThan(nN, Vector128.Create(row.MaxIter - 1)).AsSingle()) & q.Active & ~(esc | reb);
@@ -250,7 +273,7 @@ public sealed partial class MandelbrotCalculator
         if ((hold | capped) == 0)
         {
             q.Dr = nDr; q.Di = nDi; q.Drv = nDrv; q.Div = nDiv; q.Zr = zr; q.Zi = zi;
-            q.M = Sse2.Add(m, oneI); q.N = nN;
+            q.M = nM; q.N = nN;
             row.PlainSteps += System.Numerics.BitOperations.PopCount((uint)q.Active);
             return;
         }
@@ -260,7 +283,7 @@ public sealed partial class MandelbrotCalculator
         q.Dr = Avx.BlendVariable(nDr, dr, keep); q.Di = Avx.BlendVariable(nDi, di, keep);
         q.Drv = Avx.BlendVariable(nDrv, drv, keep); q.Div = Avx.BlendVariable(nDiv, div, keep);
         q.Zr = zr; q.Zi = zi;
-        q.M = Sse41.BlendVariable(Sse2.Add(m, oneI), m, keepI);
+        q.M = Sse41.BlendVariable(nM, m, keepI);
         q.N = Sse41.BlendVariable(nN, q.N, keepI);
         row.PlainSteps += System.Numerics.BitOperations.PopCount((uint)(q.Active & ~hold));
 
