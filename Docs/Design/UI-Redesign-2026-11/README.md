@@ -36,7 +36,7 @@ and 18 implementation notes; this folder carries all of them into the repo.
 | — | [Floating toolbox over the main render](14-Floating-Toolbox.md) | (issue to file) |
 | — | [Character UI: ff admin (#72), batch progress and builder, ASCII mode HUD](15-Character-UI.md) | #72 (+ issues to file) |
 | — | [Group 1 editors: Equation Studio, Examples + Morph, Region, Watermark, ColorGen, ASCII FX](16-Group1-Editors.md) | (issues to file) |
-| — | [Avalonia 12.2 re-analysis: features, design-vs-code gaps, reconsidered layouts](17-Avalonia-12.2-Reanalysis.md) | (issues to file) |
+| — | [Avalonia 12.2 re-analysis: features, design-vs-code gaps, reconsidered layouts](17-Avalonia-12.2-Reanalysis.md) | epic #2432, #2433–#2436 |
 | T-PAL | [Palette Builder redesign (Phase 5 track)](18-Palette-Builder.md) | (issues filed when the track comes up) |
 
 Cross-cutting pieces used by several areas are collected in

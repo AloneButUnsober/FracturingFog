@@ -225,6 +225,8 @@
       attributes (CS0579) and demands Markdig (CS0246).
     -->
     <Compile Remove="Tools\**" />
+    <!-- #2433: a probe with a project of its own (Avalonia 12.2.2). -->
+    <Compile Remove="Probes\RenderSurface\**" />
     <!--
       research_notes/ is a local-only (git-ignored) folder. Its prototypes are
       file-based programs whose `#:` directives fail here with CS9298.
@@ -253,6 +255,7 @@
     <None Remove="CalculatorGen\**" />
     <None Remove="ColorGen\**" />
     <None Remove="Tools\**" />
+    <None Remove="Probes\RenderSurface\**" />
     <None Remove="Engine\**" />
     <None Remove="Rendering.D3D\**" />
     <None Remove="FracturingFog.Win\**" />
@@ -271,6 +274,7 @@
     <EmbeddedResource Remove="CalculatorGen\**" />
     <EmbeddedResource Remove="ColorGen\**" />
     <EmbeddedResource Remove="Tools\**" />
+    <EmbeddedResource Remove="Probes\RenderSurface\**" />
     <EmbeddedResource Remove="Engine\**" />
     <EmbeddedResource Remove="Rendering.D3D\**" />
     <EmbeddedResource Remove="FracturingFog.Win\**" />

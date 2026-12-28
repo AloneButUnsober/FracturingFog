@@ -24,6 +24,7 @@ full suite per batch, and §9 updated at the end of every session.
 - **Status:** confirmed by the user on 2026-12-24. The phase runs after Phase 4 and before
   Phase 5, and the placement override is logged in the sequence doc §9.4. The 3O / 3P moves
   in §8.1 are approved. The character UI (#72) stays in T-INF.
+- **Filed 2026-12-27:** epic #2432, U-S1 = #2433, U-S2 = #2434, U1 = #2435, U7 = #2436. #1276 is closed.
 
 ---
 
@@ -88,7 +89,7 @@ Status: ● built as designed or close · ◐ built with recorded gaps · ○ no
 
 ## 3. The epic
 
-**Epic (to file): "UI platform 2 — Avalonia 12.2, render surface, and redesign
+**Epic #2432: "UI platform 2 — Avalonia 12.2, render surface, and redesign
 completion".**
 
 - Body: this plan's batch list, with ticks.
@@ -135,6 +136,8 @@ shell-wide code, so they plan **two** suites.
 
 **U1 checklist:**
 
+- AvaloniaEdit has no 12.2 build (12.0.0 is the newest and accepts it). ReactiveUI.Avalonia: 12.0.3 also accepts it,
+  12.1.9 is the newest of this line; 14.7.1 is an older line for Avalonia 11 (nuget.org, 2026-12-27).
 - Bump packages together in `UI.Avalonia.csproj`, `PaletteBuilder.csproj` and
   `PaletteBuilder.Lib.csproj`.
 - Search for `StreamGeometry` mutations and replace them.
@@ -151,15 +154,18 @@ shell-wide code, so they plan **two** suites.
 
 ### 4U-B — Render surface inside Avalonia (xhigh; 2 suites + HW)
 
-Only after the **U-S1 go** (Phase 4, below).
+**U-S1 is a go (2026-12-27, #2433), with another U4:** [Render-Surface-Spike.md](Render-Surface-Spike.md). Finished frames are uploaded on Avalonia's
+render thread; the shared texture described below is not needed for that. U4 is filed as #2439, which is the text that counts. U5 moved to #1371 (frames that
+stay on the card). In U6 a docked form gets a second view of the same frame instead of a shared texture. The native window stays for large views on old cards.
+#2437 and #2438 come first. The batch does not need 4U-A.
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U4** | `CompositionRenderSurface` (D3D11 first) | xhigh | See the description below |
-| 2 | **U5** | D3D12 and Vulkan export paths | xhigh | D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
+| 1 | **U4** #2439 | `CompositionRenderSurface` (upload on Avalonia's render thread) | xhigh | See the issue; the description below is the old plan |
+| 2 | ~~**U5**~~ | D3D12 and Vulkan export paths: moved to #1371 | xhigh | Proven in the spike. D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
 | 3 | **U6** | Docked studios show the same texture; dock-driven render size; **Hide render window while docked** | xhigh | `RenderMirrorView` becomes a second surface visual (CPU path unchanged) |
 
-**U4 description:**
+**U4 description (before the spike):**
 
 - The renderer writes a keyed-mutex shared texture.
 - `ImportImage` runs after checking that `DeviceLuid` matches the renderer's adapter.

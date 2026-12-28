@@ -2269,6 +2269,25 @@ Crossref, 2026-12-27; what was read is said in each entry. The bench-kit minibro
   Mathematics of Computation 18 (88), 675, 1964). DOI [10.1137/1.9781611977523](https://doi.org/10.1137/1.9781611977523). Not read; named as the origin of
   backward error analysis, for which his Wikipedia article (read 2026-12-27) credits him. FF use: the name and the point of view.
 
+<a id="render-surface"></a>
+
+**Render surface inside Avalonia (#2433)**
+
+Used by `Probes/RenderSurface/`. All read 2026-12-27. The Avalonia pages are under [Avalonia 12.x documentation](#avalonia-12x-docs).
+
+- <a id="avalonia-interop-source"></a>**AvaloniaUI (Avalonia team).** Avalonia source at tag 12.2.2, MIT licence, <https://github.com/AvaloniaUI/Avalonia/tree/12.2.2>:
+  `samples/GpuInterop/` (how a Direct3D 11 texture is shared, imported and handed over by keyed mutex, keys 0 and 1), `CompositionDrawingSurface.cs`,
+  `CompositionInterop.cs`, `GlSkiaExternalObjectsFeature.cs`, `AngleExternalD3D11Texture2D.cs`, `AngleWin32EglDisplay.cs`, `Win32NativeControlHost.cs` (a native window's size is cut to whole pixels). FF use: the calling order of the shared route,
+  and what Avalonia does with a frame (one more copy, submission on the UI thread, a wait without a time limit, adapter 0 unless told otherwise). No code copied.
+- <a id="dxgi-keyed-mutex"></a>**Microsoft.** *IDXGIKeyedMutex::AcquireSync (dxgi.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgikeyedmutex-acquiresync>. A time-out
+  and an abandoned lock are not reported as failures, so both must be tested for.
+- <a id="dxgi-duplication"></a>**Microsoft.** *IDXGIOutputDuplication (dxgi1_2.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nn-dxgi1_2-idxgioutputduplication>,
+  *DXGI_OUTDUPL_FRAME_INFO (dxgi1_2.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_outdupl_frame_info>, and *IDXGIOutput1::DuplicateOutput (dxgi1_2.h)*,
+  <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgioutput1-duplicateoutput>. FF use: the probe reads the desktop and the time of each desktop frame.
+- <a id="d3d12-shared-fence"></a>**Microsoft.** *ID3D12Device::OpenSharedHandle (d3d12.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-opensharedhandle>, and
+  *ID3D11Device5::OpenSharedFence (d3d11_4.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/d3d11_4/nf-d3d11_4-id3d11device5-opensharedfence>. FF use: Direct3D 12 writing a Direct3D 11 texture.
+- <a id="vk-win32-keyed-mutex"></a>**Khronos Group.** *VK_KHR_win32_keyed_mutex(3)*, <https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_win32_keyed_mutex.html>. FF use: Vulkan writing the same texture.
+
 <a id="large-files"></a>
 
 **Large files (#70)**
