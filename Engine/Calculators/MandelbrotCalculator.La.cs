@@ -167,6 +167,7 @@ public sealed partial class MandelbrotCalculator
     private void ResetLaWork()
     {
         _laPixelsTotal = _laStepsTotal = _laPlainTotal = _laBlaTotal = _laAtStepsTotal = _laAtPixelsTotal = _laTailClimbs = 0;
+        _laIdleIndexMax = 0;   // #2338
         _laAt = null;
         _laStageSteps = new long[_laTable?.Stages ?? 0];
     }

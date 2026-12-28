@@ -472,6 +472,15 @@ Setup:
   - `>` for `>=` at the escape radius, which needs |z|² exactly 512².
   - An escaping lane reporting the stored derivative: held lanes store the value from before the update, which is what it reports.
 
+**Lanes without a pixel (#2338, 2026-12-28).** At the end of a row some lanes have no pixel left while others still run.
+- The step raised the reference index `m` in all four lanes, but the test for the end of the reference was masked to the lanes that hold a pixel. A waiting lane therefore counted on, and its load read past the end of the pinned orbit.
+- The values were thrown away, so frames stayed byte-identical. The only symptom was an access violation when that memory was not mapped. That is rare; it ended three full test runs.
+- On the whole period-3 minibrot (reference of 4 values, 24×16) a waiting lane reached index 4,272 at a cap of 3,000 (3,001 values allocated). At a cap of 300,000 the process died every time.
+- Now `m` and `n` go up by a per-lane step that is 0 in a lane without a pixel, and its δc is 0 in both parts. It stays at Z[0] = 0.
+- Pixel stage, old against new in turn, 480×270, best of 24: ×0.96–0.99 on the five kit scenes and ×0.99 on the minibrot; same bytes everywhere.
+- The rebased rows (#1274) restart every lane at the end of the reference, with or without a pixel, so they never had it.
+- Test: `S2338LaIdleLaneTests` (`LastLaIdleIndex` must be 0). It fails on the old code.
+
 **Decision:** the 4-lane path stays, off by default (`FF_LA_SIMD=1`), byte-identical, for S6 to measure on other CPUs (no SMT, AVX-512). S6 turns on the scalar evaluator, the one that pays (§4.2).
 
 ### 4.5 The default (S6, #1629, 2026-11-04)
