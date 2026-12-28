@@ -134,6 +134,9 @@ shell-wide code, so they plan **two** suites.
 | 3 | **U7** | Num.Kind control themes (Unit 64, Short 84, Count 96 + stacked spinner, Big 120, Sci 104, Coord stretch), sci display rules, grouped integers, guard test (no raw `NumericUpDown` width in views) | high | Board 53. Closes the code half of #2270's numeric finding |
 | 4 | **U8** | Container-query infrastructure: `Container.Name` / `Sizing` on panel roots; replace the breakpoints in `DockedRenderLayout` (560), Command (980), Math Plane (560), Julibrot chips (600), InspectorView label / value widths, UserSystemSections. FlexPanel for chip and header rows | high | Board 73. Guard test: no `Bounds.Width <` breakpoint checks left in views (allowlist where geometry needs it) |
 
+**Found by U-S2 (#2434):** the pin on `Tmds.DBus.Protocol` in `Hosting/FracturingFog.Hosting.csproj` must go from 0.92.0 to 0.94.1, and
+`Hosting/PortalColorSampleBridge.cs` needs `DBusConnection` and `DBusAddress`. Then the UI, Hosting and Palette Builder library build on 12.2.2.
+
 **U1 checklist:**
 
 - AvaloniaEdit has no 12.2 build (12.0.0 is the newest and accepts it). ReactiveUI.Avalonia: 12.0.3 also accepts it,
@@ -263,7 +266,7 @@ Closes #2096 (its design part is done; this is its build).
 | 2 | **U29** | Composition-brush animated previews: palette cycle (Region, Theme gallery), hue cycle and ASCII FX previews | medium | Board 74 |
 | 3 | **U30** | Color Theme Editor and User Bulb leftovers: #2118 rest (favourites, Fit, Delete; thumbnails need offscreen renders), Bulb Julia c / Light / Stats viewport toggles; #525 | high | Moved from 3O / 3P |
 | 4 | **U31** | Accessibility: focus traversal order (pickers, toolbox, Quick Switch); cancel focus on invalid field values; `AutomationProperties.Name` on every F1 target and icon button; **Palette Builder WCAG contrast matrix: replace the green / dark-green / olive / red-brown pass brushes in `PaletteBuilder/Views/InspectorWindow.axaml.cs` with symbol + word + ratio, pass blue, fail yellow** (user, 2026-12-25; board 77); guard tests | medium | AutomationProperties is in one file today |
-| 5 | **U-S2 result** | Fluent2: adopt or decline (decision from the spike) | — | If adopted: a follow-up issue to move the Redesign tokens |
+| 5 | **U-S2 result** | **Declined 2026-12-28 (#2434):** FF stays on the Fluent theme | — | [Fluent2-Theme-Spike.md](Fluent2-Theme-Spike.md). No follow-up issue |
 
 ### Character UI (#72) — not in this phase
 

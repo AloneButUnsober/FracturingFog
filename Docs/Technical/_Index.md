@@ -51,6 +51,7 @@ system. The codebase is a single .NET 10 solution.
 | Touching the calculator generator                          | [CalculatorGen Architecture](CalculatorGen-Architecture.md) and [Authoring](CalculatorGen-Authoring.md) |
 | Large and many files: video frames, server downloads, picture size limits | [Large Files Spike](Large-Files-Spike.md) (#70) |
 | The picture drawn by Avalonia itself: pixels, delay, shared textures, large views | [Render Surface Spike](Render-Surface-Spike.md) (#2433) |
+| Avalonia's Fluent2 theme against the Fluent theme, and why FF keeps the old one | [Fluent2 Theme Spike](Fluent2-Theme-Spike.md) (#2434) |
 | Point clouds of 3D fractals: sampling, cloud against mesh, splats | [Point Cloud Spike](Point-Cloud-Spike.md) (#66) |
 | How right the deep reference orbits are, in pixels (DD, QD, OD, BigFloat) | [OD Orbit Accuracy](OD-Orbit-Accuracy.md) (#1271) |
 | Tracking the GPU JIT / perturbation roadmap                | [Performance Development Plan](Performance-DevelopmentPlan.md) |
