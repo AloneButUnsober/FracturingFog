@@ -2651,6 +2651,11 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   removal noted for the upgrade. Product documentation, not an algorithm; the latest stable version (12.2.2,
   2026-12-15) was read from the release trackers on 2026-12-24. Added 2026-12-24.
 
+- <a id="fluent2-theme"></a>**AvaloniaUI (Avalonia team).** `Avalonia.Themes.Fluent2` 12.2.2, MIT licence,
+  <https://www.nuget.org/packages/Avalonia.Themes.Fluent2>, and the Fluent2 file in `Avalonia.Controls.ColorPicker` 12.2.2.
+  FF use: compared with the Fluent theme and declined (`Docs/Technical/Fluent2-Theme-Spike.md`, #2434). The report shows
+  FF's own forms drawn with it. Not a dependency of FF. Added 2026-12-28.
+
 - <a id="ui-reference-apps"></a>**Window layouts of comparable applications** (read 2026-12-26 for the layout comparison).
   - Ultra Fractal 6 (Frederik Slijkerman): *Workspace overview* (<https://www.ultrafractal.com/help/workspace/workspace.html>),
     *What's new in Ultra Fractal 6?* (<https://www.ultrafractal.com/help/whatsnew/newfeatures.html>) and the screenshots page
