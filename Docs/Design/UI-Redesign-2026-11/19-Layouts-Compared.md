@@ -9,6 +9,10 @@ Each layout notes what changes once Phase 4U (Avalonia 12.2) is done.
 
 Status: design proposal. No issues filed; file only when the user says "File issues".
 
+Updated 2026-12-27, after spike U-S1 (#2433) was decided as a **go**: Avalonia can draw the render itself, by uploading each
+finished frame, not through a shared texture ([Render-Surface-Spike.md](../../Technical/Render-Surface-Spike.md)). The text below
+says so; the boards were drawn before it and still name U-S1 and composition GPU interop.
+
 ## Reference apps (board 81)
 
 The boards show schematics, redrawn from each project's public documentation and screenshots
@@ -36,7 +40,8 @@ Findings:
 
 - FF already floats more than the others and is closest to Ultra Fractal 6. The gap is
   **managing** many windows, not adding more.
-- Docking to the render window (UF6) and overlays need 4U spike U-S1.
+- Docking to the render window (UF6) and overlays need Avalonia to draw the render itself. Spike U-S1 showed that it
+  can; the work is U4 (#2439), then U6 (docked views) and U12 (overlays).
 - Workspace switching (Blender, Resolve) can build on `WorkspaceService`. It already captures the
   render window, open windows, monitor and UI scale.
 - Linked split views and property search (ParaView) are what the research audience expects.
@@ -67,9 +72,9 @@ Each board shows the layout, the FF windows it uses, and a *Today vs after Phase
 
 | Board | Workspace | Layout | Today (Avalonia 12.0.5) | After Phase 4U (12.2) |
 |---|---|---|---|---|
-| 84 | Explore | Render fills the window. Panels dock to its right edge and fold to their titles; toolbox on the left (board 14). A 3 × 3 variation grid opens on demand. The mini-map floats | Panels sit **beside** the render: `GpuSurfaceControl` is a native child window, so nothing Avalonia draws can sit over it (airspace). The variation grid and minis must be top-level windows | U-S1 composition GPU interop lets panels, the variation grid and HUDs overlay the render. Container queries reflow the docks |
-| 85 | Research | Layout tabs of 2–4 linked views: render, Math Plane 2D, Math Plane 3D / Physics Lab, plot. Params inspector (filter, advanced), measures tables, command strip with *Copy as --batch*, Sources panel | Linked views are separate windows; the render reaches other windows only as a CPU mirror (`RenderMirrorView`); read-outs are ad hoc grids | F-Q render surface as a split-view cell; F-U TableView for measures with CSV export; FlexPanel tiling |
-| 86 | Studio | Render framed to the output aspect with safe areas; recipe / layer stack; one Look inspector (Theme, Lighting & FX, Relief 3D, post-FX); Colour Theme Editor floats over the render; timeline dock for animation, camera / zoom paths and audio; A \| B compare | Editors can float over the render as their own windows but can't dock inside it; looks are spread across dialogs; timeline lanes live in separate editors | Editors can dock inside the render window as translucent overlays (U-S1); DrawerPage for long sections; composition brushes for gradients |
+| 84 | Explore | Render fills the window. Panels dock to its right edge and fold to their titles; toolbox on the left (board 14). A 3 × 3 variation grid opens on demand. The mini-map floats | Panels sit **beside** the render: `GpuSurfaceControl` is a native child window, so nothing Avalonia draws can sit over it (airspace). The variation grid and minis must be top-level windows | Avalonia draws the render itself (U4, #2439), so panels, the variation grid and HUDs can lie over it (U12). Container queries reflow the docks |
+| 85 | Research | Layout tabs of 2–4 linked views: render, Math Plane 2D, Math Plane 3D / Physics Lab, plot. Params inspector (filter, advanced), measures tables, command strip with *Copy as --batch*, Sources panel | Linked views are separate windows; the render reaches other windows only as a CPU mirror (`RenderMirrorView`); read-outs are ad hoc grids | The render as a split-view cell, each view with its own copy of the frame (F-Q: U4, U6); F-U TableView for measures with CSV export; FlexPanel tiling |
+| 86 | Studio | Render framed to the output aspect with safe areas; recipe / layer stack; one Look inspector (Theme, Lighting & FX, Relief 3D, post-FX); Colour Theme Editor floats over the render; timeline dock for animation, camera / zoom paths and audio; A \| B compare | Editors can float over the render as their own windows but can't dock inside it; looks are spread across dialogs; timeline lanes live in separate editors | Editors can dock inside the render window as translucent overlays (U4, U12); DrawerPage for long sections; composition brushes for gradients |
 | 87 | Deliver | Presets left, preview centre, settings right, fidelity-gap banner, one queue (local + cluster), Command builder | Poster, Video zoom, Slideshow and Scene video are separate windows with their own Render buttons; jobs and cluster windows are separate | TableView queue; render surface preview; container queries fold settings under the preview |
 
 ## Feature by feature (board 88)
@@ -85,7 +90,7 @@ Window behaviour rules:
    - the render window;
    - tool windows, which dock to the render window or float;
    - editors, which are large and may host a render mirror.
-3. **Minimise:** minis hide with main (`MiniWindowTether`). Editors that host the render stay up (U-S1 plan).
+3. **Minimise:** minis hide with main (`MiniWindowTether`). Editors that host the render stay up (U4, U6).
 4. **Multi-monitor:** workspaces store the monitor. Research and Deliver default to two monitors when present.
 5. **Compact versions:** every tool window has a compact width (container queries after 4U).
 6. **Colour:** states use words and shapes; yellow `#FFCC00` only for warnings; never red vs green.
@@ -94,9 +99,12 @@ Window behaviour rules:
 
 - Boards 9–10 (Control Center, workspaces) proposed workspaces as named presets. This spec names
   four built-ins and adds the workspace bar.
-- Boards 70–74 and the Phase 4U plan supply the platform pieces. Without U-S1, everything
-  marked *dock inside the render window* or *overlay* falls back to docking beside the render or
-  to separate top-level windows.
+- Boards 70–74 and the Phase 4U plan supply the platform pieces. U4 does not need Avalonia 12.2, so
+  it can come before the rest of 4U.
+- The native window stays as a second way (planned switch `FF_RENDER_SURFACE`), and `auto` goes back to it for large views on
+  old cards (the GT 710 above about 2.8 million pixels). There, everything marked *dock inside the
+  render window* or *overlay* falls back to docking beside the render or to separate top-level windows,
+  so each layout must work both ways.
 - The Deliver workspace changes no render logic. It regroups existing tools (#64 Command builder,
   poster, video, slideshow, cluster) around one queue.
 
