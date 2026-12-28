@@ -24,7 +24,7 @@ full suite per batch, and §9 updated at the end of every session.
 - **Status:** confirmed by the user on 2026-12-24. The phase runs after Phase 4 and before
   Phase 5, and the placement override is logged in the sequence doc §9.4. The 3O / 3P moves
   in §8.1 are approved. The character UI (#72) stays in T-INF.
-- **Filed 2026-12-27:** epic #2432, U-S1 = #2433, U-S2 = #2434, U1 = #2435, U7 = #2436. #1276 is closed.
+- **Filed 2026-12-27:** epic #2432, U-S1 = #2433, U-S2 = #2434, U1 = #2435, U7 = #2436. #1276 is closed. 2026-12-28: U2 = #2459, U8 = #2460.
 
 ---
 
@@ -130,7 +130,7 @@ shell-wide code, so they plan **two** suites.
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **U1** | Bump Avalonia 12.0.5 → 12.2.2 (UI.Avalonia, PaletteBuilder) with AvaloniaEdit and ReactiveUI.Avalonia builds for 12.2 | high | See the checklist below |
-| 2 | **U2** | VisualRegression baselines after the bump | medium | Only differences explained by the 12.1 default changes are accepted; anything else becomes a bug issue |
+| 2 | **U2** | Baselines for the forms after the bump (#2459): the batch pictures did not change, and nothing in the repository compares forms | medium | Only differences explained by the 12.1 default changes are accepted; anything else becomes a bug issue |
 | 3 | **U7** | Num.Kind control themes (Unit 64, Short 84, Count 96 + stacked spinner, Big 120, Sci 104, Coord stretch), sci display rules, grouped integers, guard test (no raw `NumericUpDown` width in views) | high | Board 53. Closes the code half of #2270's numeric finding |
 | 4 | **U8** | Container-query infrastructure: `Container.Name` / `Sizing` on panel roots; replace the breakpoints in `DockedRenderLayout` (560), Command (980), Math Plane (560), Julibrot chips (600), InspectorView label / value widths, UserSystemSections. FlexPanel for chip and header rows | high | Board 73. Guard test: no `Bounds.Width <` breakpoint checks left in views (allowlist where geometry needs it) |
 
@@ -152,6 +152,23 @@ shell-wide code, so they plan **two** suites.
 - **GT 710:** every window, terminal, split, mini and toy mode, resizing and maximising on Direct3D 11 and on OpenGL. This card falls back from
   Direct3D 12 to 11 and from Vulkan to OpenGL.
 - **RTX 5080:** the user's smoke test is green (2026-12-28).
+
+**U2 result (2026-12-28, #2459).** `Tools/FormRegression` draws 166 forms and sections off screen, 32 of them in a narrow window,
+and compares them with a baseline. About a minute:
+
+```powershell
+dotnet run -c Release --project Tools/FormRegression -- verify
+```
+
+- `layout.txt` in the repository holds the place and size of every control, one line each. `verify` fails when one changes and names the form
+  and the control. After a wanted change run `record` and commit the file; its diff shows the reviewer what moved.
+- Pictures stay on the machine that made them (`out/form-regression/baseline`), because text is drawn a little differently elsewhere. With
+  them, `verify` also compares pixels and writes before, after and difference pictures. So run `record` on the branch point first, then `verify`.
+- `--only TEXT` draws only forms with TEXT in their name. `list` also names the views that no form shows (main window, splash, help drawer and a few more).
+- Whether the layout is the same on another machine is not tried yet. Fonts of the system (Consolas, symbols) could move single controls.
+
+The same tool on 12.0.5 confirms the U1 list with 166 forms: the layout differs in 7 of them, and nothing there is a fault. New to the list:
+User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower.
 
 **U1 checklist:**
 

@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using FracturingFog.Hosting;
+using FracturingFog.Input;
+using FracturingFog.Interefaces;
+using FracturingFog.Models;
+using FracturingFog.Rendering;
+using FracturingFog.UI.Avalonia.Services;
+using FracturingFog.UI.Avalonia.ViewModels;
+using FracturingFog.UI.Avalonia.Views;
+using FracturingFog.ViewState;
+
+namespace FracturingFog.Tools.FormRegression;
+
+/// <summary>Opens each form in a window that is never shown on a screen, saves a picture and notes
+/// where its controls are. Paths in <paramref name="hide"/> are replaced in the forms before that,
+/// because they differ from machine to machine and change how text wraps.</summary>
+internal sealed class FormShots(string folder, (string Path, string Label)[] hide, string? only)
+{
+    public Dictionary<string, List<ControlBox>> Forms { get; } = [];
+    public List<string> Failures { get; } = [];
+    private readonly HashSet<Type> _seen = [];
+
+    private sealed class NullRenderer : IFractalRenderer
+    {
+        public void UpdateTexture(uint[] b, int w, int h) { }
+        public void Render() { }
+        public void Resize(int w, int h) { }
+        public string RendererDescription => "none";
+        public bool VSync { get; set; }
+        public void Dispose() { }
+    }
+
+    /// <summary>Width of the `-narrow` forms: under every border where a panel changes its layout.</summary>
+    private const double Narrow = 540;
+
+    public void DrawAll()
+    {
+        var vs = new FractalViewState { FractalType = FractalType.Mandelbrot, CenterX = -0.5, Zoom = 1 };
+        FracturingFog.UI.Avalonia.ViewModels.Animation.AnimationBusHost.Initialize(() => { });
+        using var host = new FractalRenderHost(new NullRenderer(), vs, 64, 36, ColorPalette.BuiltIns[0]);
+        var themes = new HostColorThemeService(host);
+        var help = new HostHelpContentProvider();
+        var shell = new ShellViewModel(host, new FractalInputController(vs), themes, help);
+        var cc = shell.EnsureControlCenter();
+
+        WarmUp(shell);
+
+        void Both(string name, Func<Control> view, Func<object?> vm, double w = 1000, double h = 760)
+        {
+            Panel(name, view, vm, w, h);
+            Panel(name + "-narrow", view, vm, Narrow, h);
+        }
+
+        foreach (ControlCenterSection s in Enum.GetValues<ControlCenterSection>().Select(ControlCenterViewModel.Canonical).Distinct())
+            Both("cc-" + s, () => new ControlCenterView(), () => { cc.SelectedSection = s; return cc; });
+        foreach (FractalType t in Enum.GetValues<FractalType>().Distinct())
+            Panel("params-" + t, () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), 900, 800);
+        foreach (FractalType t in new[] { FractalType.Mandelbrot, FractalType.Mandelbulb, FractalType.JulibrotPair, FractalType.UserSystemBasins })
+            Panel($"params-{t}-narrow", () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), Narrow, 800);
+
+        Both("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()));
+        Both("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()));
+        Both("userequation", () => new UserEquationView(), () => new UserEquationViewModel(new FractalParameters()));
+        Both("userbulb", () => new UserBulbView(), () => new UserBulbViewModel(new FractalParameters()));
+        Both("sandbox", () => new SandboxView(), () => new SandboxViewModel(new FractalParameters()));
+        Both("physicslab", () => new PhysicsLabView(), () => new PhysicsLabViewModel(new FractalParameters()));
+        Both("mathstudio", () => new MathStudioView(), () => shell.MathPlane);
+        Both("mathstudio3d", () => new MathStudio3DView(), () => shell.MathPlane3D);
+        Both("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null));
+        Both("scene", () => new SceneEditorView(), () => new SceneEditorViewModel(themes));
+        Panel("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
+        Panel("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
+        Panel("cookbook", () => new CookbookView(), () => new CookbookViewModel());
+        Panel("help", () => new HelpCentreView(), () => new HelpCentreViewModel(help));
+        Panel("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
+        Panel("outputprofile", () => new OutputProfileEditorView(), () => new OutputProfileEditorViewModel());
+        Panel("ffclient", () => new FFClientView(), () => new FFClientViewModel());
+        Panel("serveradmin", () => new ServerAdminView(), () => new ServerAdminViewModel());
+        Panel("cluster", () => new ClusterDashboardView(), () => new ClusterDashboardViewModel());
+        Panel("jobs", () => new JobListView(), () => new JobListViewModel());
+        Panel("master", () => new MasterConfigView(), () => new MasterConfigViewModel());
+        Panel("toolbar", () => new ToolbarView(), () => shell, 1500, 120);
+        Panel("toolbar-narrow", () => new ToolbarView(), () => shell, 700, 120);
+        Panel("statusbar", () => new StatusBarView(), () => shell, 1200, 60);
+        Panel("bigbuttons", () => new BigButtonsView(), () => new BigButtonsViewModel(shell));
+        var assets = FracturingFog.Assets.AssetSourceRegistry.All();
+        Panel("library", () => new LibraryView(), () => new LibraryViewModel(new AssetManagerViewModel(assets), assets));
+        Both("poster", () => new PosterView(), () => new PosterViewModel(new PosterFormServices { AvailableBytes = () => 16L << 30 }));
+        Both("animation", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()));
+        Both("slideshow", () => new SlideshowSettingsView(), () => new SlideshowSettingsViewModel(
+            new SlideshowConfigFile { Configs = { new SlideshowConfig { Name = "Default" } } }, audioReactive: false));
+        Both("audio", () => new AudioSettingsView(), () => new AudioSettingsViewModel(new global::FracturingFog.Audio.AudioSettings(), null));
+        var home = new VideoZoomPoint(-0.5, 0, 0, 0, 0, 0, 0, 0, 1, "Mandelbrot");
+        Both("videozoom", () => new VideoZoomView(), () => new VideoZoomViewModel(home, home, [new VideoZoomRegion("Somewhere", home with { Zoom = 1000 }, 500, null)], 5e27));
+        Panel("regioneditor", () => new RegionEditorView(), () => new RegionEditorViewModel(themes, new RegionEditModel { OriginalName = "A region", Name = "A region" }));
+        Panel("appsettings", () => new AppSettingsView(), () => new AppSettingsViewModel(null));
+        Panel("jobdetail", () => new JobDetailView(), () => new JobDetailViewModel("job-1"));
+        Panel("workerdetail", () => new WorkerDetailView(), () => new WorkerDetailViewModel("worker-1"));
+        Panel("scene-render", () => new SceneRenderVideoView(), () => new SceneEditorViewModel(themes));
+        Panel("typepicker", () => new PickerFlyoutView(), () => shell.Main.TypePicker, 900, 640);
+        Panel("themepicker", () => new ThemePickerView(), () => shell.ThemeGallery, 900, 640);
+        Shoot("camerapath", () => new CameraPathEditorWindow { DataContext = new CameraPathEditorViewModel(new CameraPathEditorContext()) });
+        Shoot("zoompath", () => new ZoomPathEditorWindow { DataContext = new ZoomPathEditorViewModel(new ZoomPathEditorContext()) });
+        Shoot("minimap", () => new MiniMapWindow { DataContext = shell.MiniMap });
+        Shoot("minidepth", () => new MiniDepthWindow());
+        Shoot("postfx", () => new PostFxHudWindow { DataContext = shell.FloatingMenu });
+        Shoot("statuspanel", () => new StatusPanelWindow { DataContext = shell });
+        Shoot("toolbarpanel", () => new ToolbarWindow { DataContext = shell });
+        Shoot("rayinset", () => new BilliardRayInsetWindow());
+        Shoot("asciifx", () => new AsciiFxPanelWindow { DataContext = shell.FxPanel });
+        Shoot("palettebuilder", () => new global::PaletteBuilder.Views.MainWindow());
+        Shoot("palettebuilder-inspector", () => new global::PaletteBuilder.Views.InspectorWindow());
+    }
+
+    /// <summary>Loads what the forms share, in a fixed order. Otherwise a form would look different
+    /// depending on which ones were drawn before it: the theme list and the example equations are
+    /// loaded on first use, and the font that stands in for a symbol depends on the symbols before.</summary>
+    private static void WarmUp(ShellViewModel shell)
+    {
+        shell.ThemeGallery.Open();
+        _ = shell.Main.TypePicker;
+        _ = new UserBulbViewModel(new FractalParameters());
+        var symbols = new System.Text.StringBuilder();
+        foreach (var (from, to) in new[] { (0x2190, 0x21FF), (0x2300, 0x23FF), (0x2460, 0x27BF), (0x2900, 0x297F), (0x2B00, 0x2BFF), (0x1F300, 0x1F6FF) })
+            for (int c = from; c <= to; c++) symbols.Append(char.ConvertFromUtf32(c));
+        var panel = new StackPanel();
+        // A family in use is asked for symbols before the rest of the system.
+        foreach (string family in new[] { "Consolas", "Cascadia Mono", "Cascadia Code", "Courier New", "Segoe UI", "Segoe UI Symbol", "Segoe UI Emoji" })
+            foreach (var weight in new[] { FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold })
+                panel.Children.Add(new TextBlock { Text = "Text", FontFamily = new FontFamily(family), FontWeight = weight });
+        foreach (var weight in new[] { FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold })
+            panel.Children.Add(new TextBlock { Text = symbols.ToString(), FontWeight = weight, TextWrapping = TextWrapping.Wrap });
+        var w = new Window { Content = panel, Width = 800, Height = 600 };
+        w.Show();
+        Pump(3);
+        w.Close();
+        Pump(1);
+    }
+
+    /// <summary>Views of the app that no form above contains, so gaps are known.</summary>
+    public IEnumerable<string> ViewsNotDrawn() =>
+        typeof(ControlCenterView).Assembly.GetTypes()
+            .Where(t => t.Namespace?.StartsWith("FracturingFog.UI.Avalonia.Views", StringComparison.Ordinal) == true
+                     && !t.IsAbstract && (t.IsSubclassOf(typeof(UserControl)) || t.IsSubclassOf(typeof(Window))) && !_seen.Contains(t))
+            .Select(t => t.Name).Order();
+
+    private void Panel(string name, Func<Control> view, Func<object?> vm, double w = 1000, double h = 760) =>
+        Shoot(name, () => new PanelHostWindow(view(), new PanelHostOptions(name, Width: w, Height: h, SizeToContentHeight: false,
+            CanResize: true, Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16)))) { DataContext = vm() });
+
+    private static void Pump(int n)
+    {
+        for (int i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+    }
+
+    private void Shoot(string name, Func<Window> make)
+    {
+        if (only != null && !name.Contains(only, StringComparison.OrdinalIgnoreCase)) return;
+        Window? w = null;
+        try
+        {
+            w = make();
+            w.Show();
+            Pump(6);
+            // The Control Center's side bar slides shut on a narrow window and the arrow of a folding
+            // section turns: both take real time, so wait for the end.
+            if (w.GetVisualDescendants().Any(v => v is Expander or SplitView { IsPaneOpen: false })) { Thread.Sleep(400); Pump(3); }
+            if (HidePaths(w)) Pump(3);
+            w.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+            Forms[name] = Measure(w);
+            foreach (var v in w.GetVisualDescendants()) _seen.Add(v.GetType());
+            _seen.Add(w.GetType());
+        }
+        catch (Exception e)
+        {
+            e = e.InnerException ?? e;
+            Failures.Add($"{name}: {e.GetType().Name} {e.Message.Split('\n')[0]}");
+        }
+        finally { w?.Close(); Pump(1); }
+    }
+
+    private string Clean(string s)
+    {
+        foreach (var (path, label) in hide) s = s.Replace(path, label, StringComparison.OrdinalIgnoreCase);
+        return s;
+    }
+
+    private bool HidePaths(Window w)
+    {
+        bool any = false;
+        foreach (var v in w.GetVisualDescendants().ToList())
+        {
+            if (v is TextBlock { Text: { } t } tb && Clean(t) is var c && c != t) { tb.SetCurrentValue(TextBlock.TextProperty, c); any = true; }
+            if (v is TextBox { Text: { } u } box && Clean(u) is var d && d != u) { box.SetCurrentValue(TextBox.TextProperty, d); any = true; }
+        }
+        return any;
+    }
+
+    /// <summary>Every visible control the views themselves made. Parts of a control's template are left
+    /// out: they follow from it. Plain panels count only when they have a name.</summary>
+    private static List<ControlBox> Measure(Window w)
+    {
+        var list = new List<ControlBox>();
+        var count = new Dictionary<string, int>();
+        foreach (var c in w.GetVisualDescendants().OfType<Control>())
+        {
+            if (c.TemplatedParent != null || !c.IsEffectivelyVisible) continue;
+            if (c is not (TemplatedControl or TextBlock) && string.IsNullOrEmpty(c.Name)) continue;
+            var at = c.TranslatePoint(default, w) ?? default;
+            string text = c is TextBlock own ? own.Text ?? ""
+                : c is UserControl or ScrollViewer or ItemsControl ? ""
+                : c.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(x => x.IsEffectivelyVisible && !string.IsNullOrEmpty(x.Text))?.Text ?? "";
+            text = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Replace('|', '/');
+            if (text.Length > 40) text = text[..40] + "..";
+            string key = c.GetType().Name + (string.IsNullOrEmpty(c.Name) ? "" : "#" + c.Name) + (text.Length > 0 ? $" \"{text}\"" : "");
+            int n = count[key] = count.GetValueOrDefault(key) + 1;
+            if (n > 1) key += $" [{n}]";
+            list.Add(new ControlBox(key, at.X, at.Y, c.Bounds.Width, c.Bounds.Height));
+        }
+        return list;
+    }
+}

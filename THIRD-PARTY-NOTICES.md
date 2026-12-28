@@ -21,6 +21,7 @@ Fog.
 |---------|---------|------------|
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Controls.ColorPicker | MIT | UI.Avalonia, PaletteBuilder |
 | Avalonia.AvaloniaEdit | MIT | UI.Avalonia |
+| Avalonia.Headless, Avalonia.Skia | MIT | Tools/FormRegression |
 | Tmds.DBus.Protocol | MIT | Hosting (Linux colour picker) |
 | ReactiveUI.Avalonia | MIT | UI.Avalonia, PaletteBuilder |
 | SkiaSharp | MIT | Engine, Rendering.Skia, FracturingFog.Win, PaletteBuilder.Lib |
