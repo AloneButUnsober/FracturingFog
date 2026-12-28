@@ -542,7 +542,7 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 
 | Card | Promoted on | Issues |
 |---|---|---|
-| Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time) | 2026-12-25 | Spike #2378 (Phase 4) |
+| Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time) | 2026-12-25 | Spike #2378 (Phase 4), done 2026-12-28: go ([report](Potts-Magnet-Spike.md)); slices #2453, #2452 |
 | Self-similar engraving (line art on the fractal's own grid) | 2026-12-25 | Spike #2381 (Phase 4) |
 
 ### Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time)

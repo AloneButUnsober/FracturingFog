@@ -153,7 +153,8 @@ count. This is the natural interior treatment the capability map already adverti
   `convergedTo`/`convergenceCount` would let themes distinguish the two attractors explicitly.
 
 **Sources:** Pickover *Computers, Pattern, Chaos and Beauty* 1990; the Magnet maps derive from the
-renormalization of the Ising model partition function (Yang–Lee). See §7.
+renormalization of the Ising model partition function (Yang–Lee). See §7. More exactly (2026-12-28): of the
+q-state Potts model with q = c, of which Ising is q = 2; see §2.15 and Derrida, De Seze & Itzykson 1983.
 
 **Status:** implementing this session (colouring enhancement, not a new type). Tracking issue: **#852**.
 
@@ -897,6 +898,20 @@ Report: [EOW-Branes-Spike.md](EOW-Branes-Spike.md) (issue #2191). Slice: #2419.
 - **Tension** moves the branes and decides which geometry wins. It does not change the limit set.
 
 **Honesty.** Theoretical construct (AdS/BCFT); no observational data. Where the picture is richest, the geometry it belongs to is not the winning one.
+
+### 2.15 Magnet 1 as a Potts magnet — **spike #2378 done: go**
+
+Report: [Potts-Magnet-Spike.md](Potts-Magnet-Spike.md) (issue #2378). Slices: #2453 (presets and help), #2452 (free energy as a colour channel).
+
+- **Fractal:** Magnet 1 is the exact renormalisation map of the q-state Potts magnet on the diamond hierarchical lattice (Derrida, De Seze & Itzykson 1983;
+  Peitgen & Richter 1985), with c = q and z = exp(J/T). Magnet 2 is the same magnet with three bonds in a row instead of two (derived and checked here).
+- **q plane:** the shipped Magnet 1 has all ten crossings of Chang, Roeder & Shrock 2020 (Table 2), 32/27 and 0 at the right pixel; the crossing at 1.6388969 to zoom 1e90.
+- **Temperature plane:** a User Equation today. At q = 3 the magnet orders at y = 4 with slope 16/9, at the right pixel to zoom 1e12.
+- **Free energy:** a weighted sum along the orbit, a = 1/4 (Magnet 2: 1/6). Not smooth colouring (rank correlation 0.46 and −0.71 at q = 3), but a calm picture.
+  The existing orbit hook carries it; the Magnet types do not call that hook yet.
+- **Quantum time** (Bhattacharjee 2024): one corner at 2π/3 for q = 3 is all the curve shows. Keep the unit circle on the plane, drop the curve.
+
+**Honesty.** An exactly solved model on a hierarchical lattice, not a real crystal.
 
 ---
 
@@ -1654,3 +1669,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-27** — §2.13 added: spike #2190 done, go ([Early-Universe-Spike.md](Early-Universe-Spike.md)); slice #2416. Sources under *Early universe* in the bibliography; the values the issue marked as recalled were read from the papers.
 - **2026-12-27** — §2.14 added: spike #2191 done, go ([EOW-Branes-Spike.md](EOW-Branes-Spike.md)); slice #2419, bug #2418. The issue's note that no paper links limit set, dimension and holography is corrected: Dong, Maguire, Maloney & Maxfield 2018 do, for closed surfaces.
 - **2026-12-27** — §2.5: Billiard Rays prior-art pass (#1527). The S7 note is corrected: crossings between different trajectories, and their angles, have been studied. Nothing found on the bounce difference at a crossing or on the escaped class.
+- **2026-12-28** — §2.15 added: spike #2378 done, go ([Potts-Magnet-Spike.md](Potts-Magnet-Spike.md)); slices #2453 and #2452, bug #2451. §2.2 now names the Potts model as the origin of the Magnet maps.
