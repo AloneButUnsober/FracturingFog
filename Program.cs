@@ -121,6 +121,9 @@ static class Program
         if (args.Length > 0 && args[0] == "--pottsprobe")
             return PottsMagnetProbe.Run(args);   // #2378
 
+        if (args.Length > 0 && args[0] == "--engravingprobe")
+            return EngravingProbe.Run(args);   // #2381
+
         if (args.Length > 0 && args[0] == "--odorbitprobe")
             return OdOrbitProbe.Run(args);   // #1271
 

@@ -48,6 +48,7 @@ system. The codebase is a single .NET 10 solution.
 | Early universe: which starts inflate, preheating charts, models against data, primordial field | [Early Universe Spike](Early-Universe-Spike.md) (#2190) |
 | End-of-the-world branes: reflections in several boundary circles, dimension of a limit set | [EOW Branes Spike](EOW-Branes-Spike.md) (#2191) |
 | Magnet 1 and 2 as a Potts magnet: temperature plane, free energy, quantum time | [Potts Magnet Spike](Potts-Magnet-Spike.md) (#2378) |
+| Engraving: line art on the field lines of the set, even spacing, exact ink | [Engraving Spike](Engraving-Spike.md) (#2381) |
 | Lavaurs sets and parabolic implosion for z^d + c | [Parabolic Beyond Quadratic Spike](Parabolic-Beyond-Quadratic-Spike.md) (#2183), then [Parabolic Implosion Design Plan](Parabolic-Implosion-DesignPlan.md) |
 | Touching the calculator generator                          | [CalculatorGen Architecture](CalculatorGen-Architecture.md) and [Authoring](CalculatorGen-Authoring.md) |
 | Large and many files: video frames, server downloads, picture size limits | [Large Files Spike](Large-Files-Spike.md) (#70) |
