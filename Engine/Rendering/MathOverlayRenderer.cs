@@ -27,7 +27,7 @@ namespace FracturingFog.Rendering
         /// (w x h BGRA, the view at centre / zoom). <paramref name="pinned"/> draws the
         /// point as a filled marker (hover: a ring).</summary>
         public static void Draw(uint[] bgra, int w, int h, double centerX, double centerY, double zoom,
-                                FractalType type, Complex juliaC, MathOverlaySpec spec, bool pinned)
+                                FractalType type, Complex juliaC, MathOverlaySpec spec, bool pinned, double displayScale = 1.0)
         {
             if (bgra == null || w <= 1 || h <= 1 || bgra.Length < w * h || !(zoom > 0)) return;
             if (type == FractalType.MathPlane) return;   // the Math Plane draws its own orbit
@@ -38,16 +38,24 @@ namespace FracturingFog.Rendering
                 using var bmp = new SKBitmap();
                 bmp.InstallPixels(info, handle.AddrOfPinnedObject(), info.RowBytes);
                 using var canvas = new SKCanvas(bmp);
-                Draw(canvas, w, h, centerX, centerY, zoom, type, juliaC, spec, pinned);
+                Draw(canvas, w, h, centerX, centerY, zoom, type, juliaC, spec, pinned, displayScale);
                 canvas.Flush();
             }
             finally { handle.Free(); }
         }
 
-        private static void Draw(SKCanvas canvas, int w, int h, double centerX, double centerY, double zoom,
-                                 FractalType type, Complex juliaC, MathOverlaySpec spec, bool pinned)
+        /// <summary>Size of text and lines: grows with the picture from 720 rows on. #2437: rows and
+        /// sizes count in user interface units on a screen that is not set to 100 %.</summary>
+        public static float UiScale(int w, int h, double displayScale)
         {
-            float ui = (float)Math.Clamp(Math.Min(w, h) / 720.0, 1.0, 4.0);
+            double k = displayScale > 0 ? displayScale : 1;
+            return (float)(Math.Clamp(Math.Min(w, h) / k / 720.0, 1.0, 4.0) * k);
+        }
+
+        private static void Draw(SKCanvas canvas, int w, int h, double centerX, double centerY, double zoom,
+                                 FractalType type, Complex juliaC, MathOverlaySpec spec, bool pinned, double displayScale)
+        {
+            float ui = UiScale(w, h, displayScale);
             double s = MathOverlay.Scale(w, h, zoom);
             SKPoint P(double re, double im)
             {

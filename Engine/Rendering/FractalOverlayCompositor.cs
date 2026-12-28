@@ -72,6 +72,27 @@ namespace FracturingFog.Rendering
         // ~1px, which the layout tolerates.
         private static float LineHeight(SKFont f) => f.Metrics.Descent - f.Metrics.Ascent;
 
+        /// <summary>#2437: screen pixels in one unit of the user interface (1.5 on a screen set to
+        /// 150 %). The picture has the window's real pixels, so text and lines drawn over it at a
+        /// fixed size are drawn this much larger, to look as large as at 100 %.</summary>
+        public double DisplayScale { get; set; } = 1.0;
+
+        /// <summary>Draw in user interface units: the canvas is scaled so that
+        /// <paramref name="draw"/>'s width and height cover the whole buffer.</summary>
+        private void DrawScaled(uint[] bgra, int width, int height, Action<SKCanvas, int, int> draw)
+            => DrawOnto(bgra, width, height, canvas => Scaled(canvas, width, height, draw));
+
+        private void Scaled(SKCanvas canvas, int width, int height, Action<SKCanvas, int, int> draw)
+        {
+            double k = DisplayScale;
+            if (!(k > 0) || Math.Abs(k - 1) < 0.001) { draw(canvas, width, height); return; }
+            int w = Math.Max(2, (int)Math.Round(width / k)), h = Math.Max(2, (int)Math.Round(height / k));
+            canvas.Save();
+            canvas.Scale((float)width / w, (float)height / h);
+            draw(canvas, w, h);
+            canvas.Restore();
+        }
+
         private static SKColor ToSk(Color c) => new SKColor(c.R, c.G, c.B, c.A);
 
         /// <summary>
@@ -111,19 +132,22 @@ namespace FracturingFog.Rendering
 
             DrawOnto(bgra, width, height, canvas =>
             {
-                if (showGrid && state != null)
-                    DrawGrid(canvas, width, height, state, ink, halo, gridLabels ?? GridLabelSettings.Default);
+                Scaled(canvas, width, height, (c, w, h) =>
+                {
+                    if (showGrid && state != null)
+                        DrawGrid(c, w, h, state, ink, halo, gridLabels ?? GridLabelSettings.Default);
 
-                if (showWatermark)
-                    DrawWatermark(canvas, width, height,
-                        regionName, themeName, programName, programVersion,
-                        activeWatermark, ink, halo, watermarkFields);
+                    if (showWatermark)
+                        DrawWatermark(c, w, h,
+                            regionName, themeName, programName, programVersion,
+                            activeWatermark, ink, halo, watermarkFields);
+                });
 
                 if (selectionRect is { } r && r.W > 0 && r.H > 0)
-                    DrawSelectionRect(canvas, width, height, r.X, r.Y, r.W, r.H, ink, halo);
+                    DrawSelectionRect(canvas, width, height, r.X, r.Y, r.W, r.H, ink, halo, LineScale);
 
                 if (showGuide)
-                    DrawExportGuide(canvas, width, height, exportGuideAspect, darkBg);
+                    Scaled(canvas, width, height, (c, w, h) => DrawExportGuide(c, w, h, exportGuideAspect, darkBg));
             });
         }
 
@@ -138,10 +162,10 @@ namespace FracturingFog.Rendering
             if (bgra == null || bgra.Length < width * height || width <= 1 || height <= 1) return;
             if (heat.Cols < 1 || heat.Rows < 1 || heat.Values.Length < heat.Cols * heat.Rows) return;
             byte alpha = (byte)Math.Clamp((int)Math.Round(heat.Opacity * 255), 0, 255);
-            float cw = (float)width / heat.Cols, ch = (float)height / heat.Rows;
-            bool labels = cw >= FracturingFog.Abstractions.Explore.ExploreHeatmap.MinLabelCellPx;
-            DrawOnto(bgra, width, height, canvas =>
+            DrawScaled(bgra, width, height, (canvas, w, h) =>
             {
+                float cw = (float)w / heat.Cols, ch = (float)h / heat.Rows;
+                bool labels = cw >= FracturingFog.Abstractions.Explore.ExploreHeatmap.MinLabelCellPx;
                 using var fill = new SKPaint { IsAntialias = false, Style = SKPaintStyle.Fill };
                 using var line = new SKPaint { IsAntialias = false, Style = SKPaintStyle.Stroke, StrokeWidth = 1,
                                                Color = new SKColor(0, 0, 0, 90) };
@@ -334,10 +358,12 @@ namespace FracturingFog.Rendering
             }
         }
 
+        private float LineScale => DisplayScale > 0 ? (float)DisplayScale : 1f;
+
         // ── Selection rectangle (right-drag zoom rubber band) ────────────
 
         private static void DrawSelectionRect(SKCanvas canvas, int w, int h,
-            int rx, int ry, int rw, int rh, Color ink, Color halo)
+            int rx, int ry, int rw, int rh, Color ink, Color halo, float lineScale)
         {
             // Clamp to surface so a partly off-screen drag still draws.
             int x0 = Math.Clamp(rx, 0, w - 1);
@@ -352,8 +378,8 @@ namespace FracturingFog.Rendering
 
             // Halo (outset) then ink — keeps the outline legible against
             // both bright and dark fractal regions.
-            using var haloPen = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 3.0f, IsAntialias = true, Color = ToSk(halo) };
-            using var inkPen  = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f, IsAntialias = true, Color = ToSk(Color.FromArgb(230, ink)) };
+            using var haloPen = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 3.0f * lineScale, IsAntialias = true, Color = ToSk(halo) };
+            using var inkPen  = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f * lineScale, IsAntialias = true, Color = ToSk(Color.FromArgb(230, ink)) };
             canvas.DrawRect(rect, haloPen);
             canvas.DrawRect(rect, inkPen);
 
@@ -418,7 +444,7 @@ namespace FracturingFog.Rendering
             if (bgra == null || bgra.Length < width * height) return;
             if (width <= 1 || height <= 1) return;
 
-            DrawOnto(bgra, width, height, canvas =>
+            DrawScaled(bgra, width, height, (canvas, _, _) =>
             {
                 // 12 lines. Sized for monospace at 9pt → roughly 14 px per
                 // line including the header at 10pt bold.

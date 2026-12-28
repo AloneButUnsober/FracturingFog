@@ -85,7 +85,7 @@ The RTX 5080 redraws the same view at its full 200 a second (§8), so this limit
 
 ## 6. Two faults of today's path
 
-- **#2437, screens not set to 100 %.** `GpuSurfaceControl` reports its size in Avalonia's units, not in screen pixels. At 150 % a window of 1600x900 pixels makes FF calculate 1066x600, and Windows stretches the picture. Measured with the shipped control: 1280x720 at 125 %, 1066x600 at 150 %, 914x514 at 175 %, 800x450 at 200 %.
+- **#2437, screens not set to 100 %.** `GpuSurfaceControl` reports its size in Avalonia's units, not in screen pixels. At 150 % a window of 1600x900 pixels makes FF calculate 1066x600, and Windows stretches the picture. Measured with the shipped control: 1280x720 at 125 %, 1066x600 at 150 %, 914x514 at 175 %, 800x450 at 200 %. **Fixed 2026-12-27:** the control now reads the native window's own size, and `info` is ok at 100, 125, 150, 175 and 200 % (pretended with `FF_RSP_DPI`).
 - **#2438, two refreshes of delay for nothing.** The swap chain has no limit on waiting frames, so Windows keeps up to three. One line cut the delay from 126 to 64 ms at the same frame rate (§3).
 
 Also, at some scales the native window itself comes out one pixel short, because Avalonia cuts its size to a whole number (899 rows instead of 900 at 175 %). A frame of the intended size is then stretched over nearly every row. The Avalonia routes do not have this.

@@ -121,6 +121,14 @@ If `--server` has already been launched once on this machine, the status bar sho
 
 Both the toolbar and status bar can be hidden via the Floating Menu (`Status` checkbox). Span mode hides them automatically.
 
+### Picture size on a scaled screen (#2437)
+
+The render has as many pixels as the window has on the screen, also when Windows shows everything larger
+(Settings → System → Display → Scale: 125 %, 150 %, …). The picture is therefore as sharp as at 100 %. A
+window that looks the same size has more pixels there, 2.25 times as many at 150 %, so a heavy fractal takes
+longer. A smaller window makes it faster. The grid's labels, the watermark and the status block keep their
+size on the screen.
+
 ### The toolbar
 
 - **Layout** — **Reset**, **Menu**, **Find** and **Rec** sit together at the left. **Rec** shows a dot over
