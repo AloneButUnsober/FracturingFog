@@ -154,15 +154,18 @@ shell-wide code, so they plan **two** suites.
 
 ### 4U-B — Render surface inside Avalonia (xhigh; 2 suites + HW)
 
-Only after the **U-S1 go** (Phase 4, below).
+**U-S1 is a go (2026-12-27, #2433), with another U4:** [Render-Surface-Spike.md](Render-Surface-Spike.md). Finished frames are uploaded on Avalonia's
+render thread; the shared texture described below is not needed for that. U4 is filed as #2439, which is the text that counts. U5 moved to #1371 (frames that
+stay on the card). In U6 a docked form gets a second view of the same frame instead of a shared texture. The native window stays for large views on old cards.
+#2437 and #2438 come first. The batch does not need 4U-A.
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U4** | `CompositionRenderSurface` (D3D11 first) | xhigh | See the description below |
-| 2 | **U5** | D3D12 and Vulkan export paths | xhigh | D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
+| 1 | **U4** #2439 | `CompositionRenderSurface` (upload on Avalonia's render thread) | xhigh | See the issue; the description below is the old plan |
+| 2 | ~~**U5**~~ | D3D12 and Vulkan export paths: moved to #1371 | xhigh | Proven in the spike. D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
 | 3 | **U6** | Docked studios show the same texture; dock-driven render size; **Hide render window while docked** | xhigh | `RenderMirrorView` becomes a second surface visual (CPU path unchanged) |
 
-**U4 description:**
+**U4 description (before the spike):**
 
 - The renderer writes a keyed-mutex shared texture.
 - `ImportImage` runs after checking that `DeviceLuid` matches the renderer's adapter.
