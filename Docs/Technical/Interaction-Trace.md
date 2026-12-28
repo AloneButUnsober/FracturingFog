@@ -471,14 +471,16 @@ The same 4 s Mandelbrot pan in the app:
 
 | Window | Queue | Landed a second | Gap between frames p50 / p95 | Full frames / previews | Jobs cancelled |
 |---|---|---|---|---|---|
-| 1280x719 | 3 | 30.7 | 31.8 / 44.4 ms | 115 / 9 | 1 |
-| 1280x719 | 1 | 31.3 | 31.3 / 31.9 ms | 123 / 4 | 0 |
-| 3284x1180 | 3 | 26.7 | 21.4 / 86.4 ms | 32 / 77 | 27 |
-| 3284x1180 | 1 | 30.9 | 31.3 / 32.8 ms | 5 / 122 | 21 |
+| 1280x719 | 3 | 31.1-31.7 | 31 / 33-34 ms | 118-120 / 6 | 1-2 |
+| 1280x719 | 1 | 31.0-31.2 | 31 / 32 ms | 120 / 4 | 0 |
+| 3284x1180 | 3 | 22.8-24.5 | 22-23 / 89-92 ms | 0-2 / 91-96 | 33-38 |
+| 3284x1180 | 1 | 29.1-29.5 | 31-41 / 50-51 ms | 28-58 / 59-89 | 3-25 |
 
-The motion is steadier with one, most of all in the large view. There a drag shows previews nearly all
-the time: a preview's Present now waits for the screen, and the full frame after it no longer fits
-before the next move. One run each.
+Three runs each, in turn, on `c7066f98` (the window resized by the render host only). The motion is
+steadier with one, most of all in the large view, which also shows more full frames and cancels fewer
+jobs. A single run on the first version of the change had shown fewer full frames with one (5 against
+32); three runs do not bear that out. The old queue was measured with `FF_FRAME_QUEUE=3`, not with the
+build before the change. Not measured: the app on the RTX 5080, and the GT 710 at the machine.
 
 ## Live reading: #2328 (2026-12-22, RTX 5080 locally, GT 710 over RDP)
 
