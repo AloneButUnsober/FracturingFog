@@ -2269,6 +2269,22 @@ Crossref, 2026-12-27; what was read is said in each entry. The bench-kit minibro
   Mathematics of Computation 18 (88), 675, 1964). DOI [10.1137/1.9781611977523](https://doi.org/10.1137/1.9781611977523). Not read; named as the origin of
   backward error analysis, for which his Wikipedia article (read 2026-12-27) credits him. FF use: the name and the point of view.
 
+<a id="large-files"></a>
+
+**Large files (#70)**
+
+Used by [Large-Files-Spike.md](Technical/Large-Files-Spike.md) and `Probes/LargeFilesProbe.cs`. All read 2026-12-27.
+
+- <a id="ffmpeg-formats"></a>**FFmpeg project.** *FFmpeg Formats Documentation*, <https://ffmpeg.org/ffmpeg-formats.html>. The `rawvideo` input (size, pixel format, frame
+  rate) and the `image2` input, whose files must be numbered without a gap. Read through a summary. FF use: the command line of the pipe prototype, and why a lost frame ends the
+  video; both checked by running ffmpeg.
+- <a id="webp-faq"></a>**Google.** *WebP: Frequently Asked Questions*, <https://developers.google.com/speed/webp/faq>. Largest WebP image 16383 x 16383 (14 bits a side).
+- <a id="libjpeg-turbo-limit"></a>**libjpeg-turbo.** `src/jmorecfg.h`, <https://github.com/libjpeg-turbo/libjpeg-turbo>. `JPEG_MAX_DIMENSION` is 65500. FF use: the size limit; no code copied.
+- <a id="skia-raster-limit"></a>**Skia.** `src/image/SkSurface_Raster.cpp`, <https://github.com/google/skia>. A raster surface with a given row length holds at most 2^31 - 1 bytes.
+  FF use: the probable reason for the watermark limit; the limit itself is measured. No code copied.
+- <a id="dotnet-string-limit"></a>**Microsoft.** *String Class (System)*, <https://learn.microsoft.com/en-us/dotnet/api/system.string>. A string holds at most about 1 billion characters.
+  FF use: why a base64 text of a file over about 805 MB fails.
+
 <a id="point-clouds"></a>
 
 **Point clouds of surfaces (#66)**
