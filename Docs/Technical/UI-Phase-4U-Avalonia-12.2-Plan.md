@@ -137,6 +137,22 @@ shell-wide code, so they plan **two** suites.
 **Found by U-S2 (#2434):** the pin on `Tmds.DBus.Protocol` in `Hosting/FracturingFog.Hosting.csproj` must go from 0.92.0 to 0.94.1, and
 `Hosting/PortalColorSampleBridge.cs` needs `DBusConnection` and `DBusAddress`. Then the UI, Hosting and Palette Builder library build on 12.2.2.
 
+**U1 result (2026-12-28, #2435).** The app and the Palette Builder are on 12.2.2; ReactiveUI.Avalonia stays on 12.0.3 and AvaloniaEdit on 12.0.0.
+
+- **Pictures that FF renders:** the visual regression passes 46 of 46 before and after.
+- **Forms:** 76 forms and sections were drawn off screen on both versions and compared pixel by pixel. No form fails to open. What changed, for U2:
+  - Colour pickers are now on the left of their cell and no wider than their minimum width; before they were centred. The colour theme editor
+    set a minimum of 44, which left a sliver of colour, so it is 64 now, the width shown before.
+  - The arrows of open branches in the help tree are drawn whole, and branches are indented a little more.
+  - Letters move by less than a pixel in places.
+- **Code editors:** typing, completion, undo, redo, search, bracket jump, error underline and scrolling give the same text and the same pixels
+  in all four languages. The editors have no folding.
+- **`StreamGeometry`:** the 21 places that build one open it once, so there was nothing to replace.
+- **Linux colour picker:** picking, cancelling and a lost connection work against a small stand-in for the D-Bus service. Not tried on a real Linux desktop.
+- **GT 710:** every window, terminal, split, mini and toy mode, resizing and maximising on Direct3D 11 and on OpenGL. This card falls back from
+  Direct3D 12 to 11 and from Vulkan to OpenGL.
+- **RTX 5080:** the user's smoke test is green (2026-12-28).
+
 **U1 checklist:**
 
 - AvaloniaEdit has no 12.2 build (12.0.0 is the newest and accepts it). ReactiveUI.Avalonia: 12.0.3 also accepts it,

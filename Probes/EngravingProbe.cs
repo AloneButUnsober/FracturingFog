@@ -127,8 +127,8 @@ internal static class EngravingProbe
             sw.Restart(); var one = Render(r, 960, 540, new EngravingMap(new Style())); double cs = sw.Elapsed.TotalMilliseconds; sw.Restart(); var two = Render(r, 960, 540, map); double text = sw.Elapsed.TotalMilliseconds;
             Expect(Compare(one.ColorBuffer, two.ColorBuffer, out string what), $"{name}: {what}; frame {hsv:f0} ms with HSV, {cs:f0} ms C#, {text:f0} ms from text");
         }
-        var hr = Vortice.Direct3D11.D3D11.D3D11CreateDevice(null, Vortice.Direct3D.DriverType.Hardware, Vortice.Direct3D11.DeviceCreationFlags.None, [Vortice.Direct3D.FeatureLevel.Level_11_1, Vortice.Direct3D.FeatureLevel.Level_11_0],
-            out Vortice.Direct3D11.ID3D11Device? device, out _, out Vortice.Direct3D11.ID3D11DeviceContext? context);
+        var hr = D3DAdapters.CreateDevice(Vortice.Direct3D.DriverType.Hardware, Vortice.Direct3D11.DeviceCreationFlags.None, [Vortice.Direct3D.FeatureLevel.Level_11_1, Vortice.Direct3D.FeatureLevel.Level_11_0],
+            out Vortice.Direct3D11.ID3D11Device? device, out Vortice.Direct3D11.ID3D11DeviceContext? context);
         if (hr.Failure || device == null || context == null) { Console.WriteLine("  GPU skipped: no hardware device"); return; }
         using (device) using (context) using (var kernel = new MandelbrotGpuKernel(device, context, new object()))
         {

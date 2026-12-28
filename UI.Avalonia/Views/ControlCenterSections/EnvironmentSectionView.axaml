@@ -34,7 +34,7 @@
                 <TextBlock Text="FF_* switches change render routes, GPU paths and diagnostics. Saved values apply the next time Fracturing Fog starts; a value set outside FF (shell, shortcut) wins. Checkboxes: blank = default, ticked = on, cleared = off."
                            Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBox Grid.Column="0" Text="{Binding Search}" Watermark="Search name, description or group" FontSize="11" />
+                    <TextBox Grid.Column="0" Text="{Binding Search}" PlaceholderText="Search name, description or group" FontSize="11" />
                     <CheckBox Grid.Column="1" Margin="10,0,0,0" Content="Show developer switches"
                               ToolTip.Tip="Also list the probe, test and diagnostic FF_* switches"
                               IsChecked="{Binding ShowAdvanced}" FontSize="11" />
@@ -83,7 +83,7 @@
                             ToolTip.Tip="Delete this saved recipe (built-in recipes can't be deleted)" />
                 </StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto">
-                    <TextBox Grid.Column="0" Text="{Binding RecipeName}" Watermark="Recipe name" FontSize="11" />
+                    <TextBox Grid.Column="0" Text="{Binding RecipeName}" PlaceholderText="Recipe name" FontSize="11" />
                     <Button Grid.Column="1" Margin="8,0,0,0" Content="Save as recipe" Command="{Binding SaveRecipeCommand}"
                             ToolTip.Tip="Save the switches above as a recipe with this name" />
                     <Button Grid.Column="2" Margin="8,0,0,0" Content="Rename" Command="{Binding RenameRecipeCommand}" IsEnabled="{Binding CanEditRecipe}"
@@ -113,7 +113,7 @@
                                           Content="set" FontSize="11" />
                                 <ComboBox ItemsSource="{Binding ChoiceOptions}" SelectedItem="{Binding SelectedChoice}"
                                           IsVisible="{Binding IsChoice}" FontSize="11" MinWidth="160" />
-                                <TextBox Text="{Binding TextValue}" Watermark="{Binding Watermark}"
+                                <TextBox Text="{Binding TextValue}" PlaceholderText="{Binding Watermark}"
                                          IsVisible="{Binding IsTextual}" FontSize="11" />
                             </StackPanel>
                         </Grid>

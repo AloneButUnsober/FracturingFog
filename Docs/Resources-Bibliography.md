@@ -2664,9 +2664,10 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
 
 | Library                | Purpose                                                                          | Project home                                                       |
 |------------------------|----------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| Avalonia 12            | Cross-platform UI framework that hosts the active shell                          | <https://avaloniaui.net>                                           |
+| Avalonia 12            | Cross-platform UI framework that hosts the active shell (12.2.2 from #2435)      | <https://avaloniaui.net>                                           |
 | Avalonia.Controls.ColorPicker | Colour swatch / colour wheel in the theme editor                          | <https://github.com/AvaloniaUI/Avalonia>                           |
 | AvaloniaEdit           | Text editor control behind the DSL code view (#1362)                             | <https://github.com/AvaloniaUI/AvaloniaEdit>                       |
+| Tmds.DBus.Protocol     | D-Bus client behind the Linux screen colour picker (Tom Deseyn, MIT)             | <https://github.com/tmds/Tmds.DBus>                                |
 | ReactiveUI.Avalonia    | MVVM with observable bindings; the project's primary VM idiom                    | <https://www.reactiveui.net>                                       |
 | Vortice.Windows        | Native-friendly D3D11/12 + DXGI bindings                                         | <https://github.com/amerkoleci/Vortice.Windows>                    |
 | Silk.NET               | Cross-platform OpenGL / Vulkan / Metal bindings (cross-platform render path)     | <https://github.com/dotnet/Silk.NET>                               |

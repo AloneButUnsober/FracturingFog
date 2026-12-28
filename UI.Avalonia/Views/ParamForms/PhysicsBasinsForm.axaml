@@ -191,7 +191,7 @@
                                Value="{Binding UserPotentialSectorOffset, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Centre of sector 0, degrees from +x (90 with 3 sectors is the Henon-Heiles numbering)." />
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Exit if:" VerticalAlignment="Center" />
                 <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding UserPotentialExitIf, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                         FontFamily="Consolas,Menlo,monospace" Margin="0,2" Watermark="(optional) gate >= 0 to stop, e.g. x^2 + y^2 &lt; 0.01 ? 3 : -1"
+                         FontFamily="Consolas,Menlo,monospace" Margin="0,2" PlaceholderText="(optional) gate >= 0 to stop, e.g. x^2 + y^2 &lt; 0.01 ? 3 : -1"
                          ToolTip.Tip="Optional formula in x, y, vx, vy, t: a value of 0 or more stops the trace with that gate; negative keeps going." />
                 <TextBlock Grid.Row="7" Grid.Column="0" Text="Rotating frame:" VerticalAlignment="Center" />
                 <CheckBox Grid.Row="7" Grid.Column="1" IsChecked="{Binding UserPotentialRotating, Mode=TwoWay}" Margin="0,2"
@@ -345,7 +345,7 @@
                 <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding UserHamAxisB, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2" ToolTip.Tip="The variable the pixel's vertical position sets." />
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Fixed:" VerticalAlignment="Center" />
                 <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding UserHamFixed, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas,Menlo,monospace" Margin="0,2"
-                         Watermark="name=expression; ... e.g. x=0; px=-y" ToolTip.Tip="Other launch values, set in order; each may read the axes and earlier values. Unset variables are 0." />
+                         PlaceholderText="name=expression; ... e.g. x=0; px=-y" ToolTip.Tip="Other launch values, set in order; each may read the axes and earlier values. Unset variables are 0." />
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Solve for:" VerticalAlignment="Center" />
                 <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding UserHamSolveFor, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
                          ToolTip.Tip="One variable found from H = Energy (empty: none)." />

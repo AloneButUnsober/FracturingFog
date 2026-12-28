@@ -518,7 +518,7 @@
                 <TextBlock Text="Import (one sphere per line: x y z r):" Margin="0,4,0,0" />
                 <TextBox Text="{Binding KleinianImportText, Mode=TwoWay}" AcceptsReturn="True"
                          MinHeight="52" FontFamily="Consolas,monospace"
-                         Watermark="1 1 1 1.414&#x0a;1 -1 -1 1.414" />
+                         PlaceholderText="1 1 1 1.414&#x0a;1 -1 -1 1.414" />
                 <Button Content="Import spheres" HorizontalAlignment="Left"
                         Command="{Binding ImportKleinianSpheresCommand}" />
             </StackPanel>

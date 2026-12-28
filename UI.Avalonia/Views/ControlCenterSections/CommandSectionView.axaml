@@ -109,9 +109,9 @@
                             <CheckBox IsVisible="{Binding IsSwitch}" IsChecked="{Binding IsSelected}" Content="on" FontSize="11" />
                             <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Choices}" SelectedItem="{Binding ChoiceValue}"
                                       PlaceholderText="{Binding ChoicePlaceholder}" HorizontalAlignment="Stretch" FontSize="11" />
-                            <TextBox IsVisible="{Binding IsPlainText}" Text="{Binding Value}" Watermark="{Binding Placeholder}" FontSize="11" />
+                            <TextBox IsVisible="{Binding IsPlainText}" Text="{Binding Value}" PlaceholderText="{Binding Placeholder}" FontSize="11" />
                             <!-- Repeatable flag (param, #997): one KEY=VALUE per line. -->
-                            <TextBox IsVisible="{Binding IsMultiLine}" Text="{Binding Value}" Watermark="{Binding Placeholder}" FontSize="11"
+                            <TextBox IsVisible="{Binding IsMultiLine}" Text="{Binding Value}" PlaceholderText="{Binding Placeholder}" FontSize="11"
                                      AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="48" MaxHeight="160"
                                      FontFamily="Consolas,Menlo,monospace" />
                             <!-- Library-backed name (region, theme, preset, …): pick or type (#995). -->
@@ -236,7 +236,7 @@
         <DockPanel x:Name="FlagsPart" Grid.Row="1" Grid.Column="1" Margin="12,0,12,0">
             <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
                 <TextBox x:Name="SearchBox" Text="{Binding FlagSearch}"
-                         Watermark="⌕ Find a flag…   (name, alias, help and choices · Ctrl+F)" />
+                         PlaceholderText="⌕ Find a flag…   (name, alias, help and choices · Ctrl+F)" />
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Foreground="#8A8A8A" FontSize="11" TextWrapping="Wrap"
                                Text="Typing a value includes the flag; ⟲ removes it. Hover a row for its full help." />

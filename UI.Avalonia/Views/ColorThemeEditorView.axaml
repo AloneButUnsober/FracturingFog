@@ -54,7 +54,8 @@
             <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
         <Style Selector="ColorPicker">
-            <Setter Property="MinWidth" Value="44" />
+            <!-- #2435: from Avalonia 12.2 the picker is no wider than this; at 44 the swatch is a sliver. -->
+            <Setter Property="MinWidth" Value="64" />
         </Style>
     </UserControl.Styles>
 

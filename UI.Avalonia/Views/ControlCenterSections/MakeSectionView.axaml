@@ -20,7 +20,7 @@
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Width="420" HorizontalAlignment="Left">
                     <TextBlock Grid.Column="0" Text="Text" Foreground="#9A9A9A" FontSize="11" VerticalAlignment="Center" />
                     <TextBox Grid.Column="1" Text="{Binding QrCode.Payload, Mode=TwoWay}"
-                             Watermark="https://…"
+                             PlaceholderText="https://…"
                              ToolTip.Tip="What the code carries when scanned - usually a URL. Shorter text makes a smaller code with bigger modules, so more of the fractal survives." />
                 </Grid>
                 <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="6" Width="420" HorizontalAlignment="Left">

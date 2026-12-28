@@ -20,6 +20,8 @@ Fog.
 | Package | License | Project(s) |
 |---------|---------|------------|
 | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Controls.ColorPicker | MIT | UI.Avalonia, PaletteBuilder |
+| Avalonia.AvaloniaEdit | MIT | UI.Avalonia |
+| Tmds.DBus.Protocol | MIT | Hosting (Linux colour picker) |
 | ReactiveUI.Avalonia | MIT | UI.Avalonia, PaletteBuilder |
 | SkiaSharp | MIT | Engine, Rendering.Skia, FracturingFog.Win, PaletteBuilder.Lib |
 | Silk.NET.* (Core, OpenGL, Windowing, Input, GLFW extensions) | MIT | Rendering.Silk |
