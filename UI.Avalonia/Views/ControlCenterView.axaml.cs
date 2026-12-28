@@ -26,8 +26,6 @@ namespace FracturingFog.UI.Avalonia.Views;
 /// </summary>
 public sealed partial class ControlCenterView : UserControl
 {
-    private const double CompactBelow = 720;
-
     private ControlCenterViewModel? _wired;
     private readonly Dictionary<ControlCenterSection, Control> _views = new();
 
@@ -46,21 +44,6 @@ public sealed partial class ControlCenterView : UserControl
                 e.Handled = true;
             }
         };
-    }
-
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
-    {
-        base.OnSizeChanged(e);
-        // Narrow window (e.g. a workspace panel): rail shows icons only.
-        bool open = e.NewSize.Width >= CompactBelow;
-        var split = this.FindControl<SplitView>("Split")!;
-        if (split.IsPaneOpen != open)
-        {
-            split.IsPaneOpen = open;
-            this.FindControl<Control>("RailTitle")!.IsVisible = open;
-            this.FindControl<Control>("SearchBlock")!.IsVisible = open;
-            this.FindControl<Control>("RailHint")!.IsVisible = open;
-        }
     }
 
     private void Rewire()

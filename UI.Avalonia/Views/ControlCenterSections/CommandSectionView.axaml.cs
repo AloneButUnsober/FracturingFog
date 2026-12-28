@@ -24,10 +24,6 @@ namespace FracturingFog.UI.Avalonia.Views.ControlCenterSections;
 /// </summary>
 public partial class CommandSectionView : UserControl
 {
-    /// <summary>Width from which the three-column layout is used.</summary>
-    public const double WideFrom = 980;
-
-    private bool? _wide;
     private ScrollViewer? _hostScroll;
     private IDisposable? _viewportSub;
     private CommandBuilderViewModel? _vm;
@@ -35,7 +31,7 @@ public partial class CommandSectionView : UserControl
     public CommandSectionView()
     {
         AvaloniaXamlLoader.Load(this);
-        SizeChanged += (_, e) => Arrange(e.NewSize.Width);
+        this.FindControl<Control>("GroupsPart")!.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) Dispatcher.UIThread.Post(FitHeight, DispatcherPriority.Loaded); };
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) => Rewire();
     }
@@ -46,7 +42,7 @@ public partial class CommandSectionView : UserControl
         _hostScroll = this.FindAncestorOfType<ScrollViewer>();
         _viewportSub?.Dispose();
         _viewportSub = _hostScroll?.GetObservable(ScrollViewer.ViewportProperty).Subscribe(_ => FitHeight());
-        Arrange(Bounds.Width);
+        FitHeight();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -62,56 +58,15 @@ public partial class CommandSectionView : UserControl
         if (_vm != null) _vm.JumpRequested -= OnJump;
         _vm = (DataContext as ControlCenterViewModel)?.CommandBuilder;
         if (_vm != null) _vm.JumpRequested += OnJump;
-        _wide = null;
-        Arrange(Bounds.Width);
     }
 
-    private void Arrange(double width)
-    {
-        if (width <= 0 || _vm == null) return;
-        bool wide = width >= WideFrom;
-        if (_wide == wide) { FitHeight(); return; }
-        _wide = wide;
-
-        var root = this.FindControl<Grid>("Root")!;
-        var groups = this.FindControl<Control>("GroupsPart")!;
-        var flags = this.FindControl<Control>("FlagsPart")!;
-        var command = this.FindControl<Control>("CommandPart")!;
-        var footer = this.FindControl<Control>("FooterPart")!;
-        var wideList = this.FindControl<ItemsControl>("WideList")!;
-        var compactList = this.FindControl<ItemsControl>("CompactList")!;
-
-        root.ColumnDefinitions = wide ? new ColumnDefinitions("220,*,420") : new ColumnDefinitions("*");
-        root.RowDefinitions = wide ? new RowDefinitions("Auto,*,Auto") : new RowDefinitions("Auto,Auto,Auto,Auto");
-        groups.IsVisible = wide;
-        Place(flags, wide ? 1 : 2, wide ? 1 : 0);
-        Place(command, 1, wide ? 2 : 0);
-        Place(footer, wide ? 2 : 3, 0);
-        Grid.SetColumnSpan(footer, wide ? 3 : 1);
-        command.Margin = wide ? default : new Thickness(0, 0, 0, 12);
-        ((Border)command).BorderThickness = wide ? new Thickness(1, 0, 0, 0) : new Thickness(0);
-        ((Border)command).Padding = wide ? new Thickness(12, 0, 0, 0) : new Thickness(0);
-        flags.Margin = wide ? new Thickness(12, 0, 12, 0) : default;
-        this.FindControl<Control>("CompactFilter")!.IsVisible = !wide;
-        this.FindControl<Control>("FullSizeButton")!.IsVisible = !wide;
-
-        // Only the active list builds its rows.
-        wideList.ItemsSource = wide ? _vm.FlagItems : null;
-        compactList.ItemsSource = wide ? null : _vm.FlagItems;
-        FitHeight();
-    }
-
-    private static void Place(Control c, int row, int col)
-    {
-        Grid.SetRow(c, row);
-        Grid.SetColumn(c, col);
-        Grid.SetColumnSpan(c, 1);
-    }
+    // The styles decide (#2460); the groups have a column of their own only in the wide layout.
+    private bool IsWide => this.FindControl<Control>("GroupsPart")!.IsVisible;
 
     // Wide: fill the host's visible height so each column scrolls by itself.
     private void FitHeight()
     {
-        if (_wide != true || _hostScroll == null) { Height = double.NaN; return; }
+        if (!IsWide || _hostScroll == null) { Height = double.NaN; return; }
         double h = _hostScroll.Viewport.Height - Margin.Top - Margin.Bottom;
         Height = Math.Max(480, h);
     }
@@ -129,7 +84,7 @@ public partial class CommandSectionView : UserControl
 
     private void OnJump(object? sender, object item)
     {
-        var list = this.FindControl<ItemsControl>(_wide == true ? "WideList" : "CompactList");
+        var list = this.FindControl<ItemsControl>(IsWide ? "WideList" : "CompactList");
         if (list == null) return;
         // After the filter / fold change has laid out.
         Dispatcher.UIThread.Post(() =>

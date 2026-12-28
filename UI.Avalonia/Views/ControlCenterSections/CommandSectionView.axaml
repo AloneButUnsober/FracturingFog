@@ -4,6 +4,7 @@
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.CommandSectionView"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="form.command"
+        Container.Name="command" Container.Sizing="Width"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
     <!-- ═══ Command ═══ CLI Command Builder (#994), redesigned in #2086 (UI redesign
@@ -11,7 +12,7 @@
          and runs it through the real batch parser.
          Wide (about 980 px and up, e.g. detached): Groups | Flags | Command columns.
          Narrow (the docked Control Center): one column, groups fold.
-         The code-behind moves the parts between the two layouts.
+         The two layouts are the styles at the end of UserControl.Styles (#2460).
          Warnings are yellow (#FFCC00), never red: the user is red/green colour-blind. -->
     <UserControl.Styles>
         <Style Selector="TextBlock.relation">
@@ -90,6 +91,47 @@
             <Setter Property="Padding" Value="6,0" />
             <Setter Property="MinWidth" Value="18" />
         </Style>
+
+        <!-- Narrow: one column, command first, the groups fold inside the flag list. -->
+        <Style Selector="Grid#CommandGrid">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto,Auto,Auto" />
+        </Style>
+        <Style Selector="Border#GroupsPart"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Border#CommandPart">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="DockPanel#FlagsPart"><Setter Property="Grid.Row" Value="2" /></Style>
+        <Style Selector="StackPanel#FooterPart"><Setter Property="Grid.Row" Value="3" /></Style>
+        <!-- A list builds its rows when it is first shown. -->
+        <Style Selector="ItemsControl#WideList"><Setter Property="IsVisible" Value="False" /></Style>
+
+        <ContainerQuery Name="command" Query="min-width:980">
+            <Style Selector="Grid#CommandGrid">
+                <Setter Property="ctl:Adaptive.Columns" Value="220,*,420" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto,*,Auto" />
+            </Style>
+            <Style Selector="Border#GroupsPart"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="DockPanel#FlagsPart">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="Margin" Value="12,0,12,0" />
+            </Style>
+            <Style Selector="Border#CommandPart">
+                <Setter Property="Grid.Column" Value="2" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="BorderThickness" Value="1,0,0,0" />
+                <Setter Property="Padding" Value="12,0,0,0" />
+            </Style>
+            <Style Selector="StackPanel#FooterPart">
+                <Setter Property="Grid.Row" Value="2" />
+                <Setter Property="Grid.ColumnSpan" Value="3" />
+            </Style>
+            <Style Selector="Border#CompactFilter, Button#FullSizeButton"><Setter Property="IsVisible" Value="False" /></Style>
+            <Style Selector="ItemsControl#WideList"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="ItemsControl#CompactList"><Setter Property="IsVisible" Value="False" /></Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
     <UserControl.Resources>
@@ -104,8 +146,9 @@
                                Foreground="#C8C864" FontSize="11" Margin="0,6,0,2" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Classes="mono" Text="{Binding Name}" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" />
-                    <DockPanel Grid.Row="1" Grid.Column="1" LastChildFill="True">
-                        <Panel DockPanel.Dock="Left" Width="230" IsEnabled="{Binding IsEditable}">
+                    <!-- The field is 230 wide and gives way when the row is narrower; the help takes what is left (#2460). -->
+                    <FlexPanel Grid.Row="1" Grid.Column="1">
+                        <Panel Flex.Basis="230" IsEnabled="{Binding IsEditable}">
                             <CheckBox IsVisible="{Binding IsSwitch}" IsChecked="{Binding IsSelected}" Content="on" FontSize="11" />
                             <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Choices}" SelectedItem="{Binding ChoiceValue}"
                                       PlaceholderText="{Binding ChoicePlaceholder}" HorizontalAlignment="Stretch" FontSize="11" />
@@ -120,34 +163,33 @@
                                       PlaceholderText="{Binding Placeholder}"
                                       HorizontalAlignment="Stretch" FontSize="11" MaxDropDownHeight="320" />
                         </Panel>
-                        <Button DockPanel.Dock="Left" Classes="icon" Content="…" IsVisible="{Binding HasBrowse}"
+                        <Button Flex.Shrink="0" Classes="icon" Content="…" IsVisible="{Binding HasBrowse}"
                                 Command="{Binding BrowseCommand}" ToolTip.Tip="Choose a file" />
                         <!-- Colour preview (#996). -->
-                        <Border DockPanel.Dock="Left" IsVisible="{Binding IsColor}" Margin="4,0,0,0"
+                        <Border Flex.Shrink="0" IsVisible="{Binding IsColor}" Margin="4,0,0,0"
                                 Width="20" Height="20" CornerRadius="3"
                                 BorderBrush="#5A5A5A" BorderThickness="1" VerticalAlignment="Center">
                             <Border.Background>
                                 <SolidColorBrush Color="{Binding SwatchColor}" />
                             </Border.Background>
                         </Border>
-                        <TextBlock Classes="relation" Text="{Binding HelpLine}" Margin="10,0,0,0" VerticalAlignment="Center"
+                        <TextBlock Flex.Basis="0" Flex.Grow="1" Flex.Shrink="0" Classes="relation" Text="{Binding HelpLine}" Margin="10,0,0,0" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" FontSize="11" />
-                    </DockPanel>
+                    </FlexPanel>
                     <Button Grid.Row="1" Grid.Column="2" Classes="icon" Content="⟲" IsVisible="{Binding IsSelected}"
                             Command="{Binding ClearCommand}" ToolTip.Tip="Remove this flag from the command" />
-                    <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="4"
+                    <FlexPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ColumnSpacing="4"
                                 IsVisible="{Binding HasStatus}">
                         <TextBlock Classes="relation" Classes.warn="{Binding StatusIsWarning}" Text="{Binding Status}"
                                    TextWrapping="Wrap" VerticalAlignment="Center" />
-                        <Button Classes="link" Content="{Binding FixLabel}" IsVisible="{Binding HasFix}" Command="{Binding FixCommand}" />
-                    </StackPanel>
+                        <Button Flex.Shrink="0" Classes="link" Content="{Binding FixLabel}" IsVisible="{Binding HasFix}" Command="{Binding FixCommand}" />
+                    </FlexPanel>
                 </Grid>
             </Border>
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid x:Name="Root" DataContext="{Binding CommandBuilder}" x:DataType="vm:CommandBuilderViewModel"
-          RowDefinitions="Auto,*,Auto" ColumnDefinitions="220,*,420">
+    <Grid x:Name="CommandGrid" DataContext="{Binding CommandBuilder}" x:DataType="vm:CommandBuilderViewModel">
 
         <!-- ── Header: mode, remote, mode value, seed / reset ─────────────────── -->
         <StackPanel x:Name="HeaderPart" Grid.Row="0" Grid.ColumnSpan="3" Spacing="6" Margin="0,0,0,10">
@@ -233,7 +275,7 @@
         </Border>
 
         <!-- ── Flags column ───────────────────────────────────────────────────── -->
-        <DockPanel x:Name="FlagsPart" Grid.Row="1" Grid.Column="1" Margin="12,0,12,0">
+        <DockPanel x:Name="FlagsPart">
             <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
                 <TextBox x:Name="SearchBox" Text="{Binding FlagSearch}"
                          PlaceholderText="⌕ Find a flag…   (name, alias, help and choices · Ctrl+F)" />
@@ -252,7 +294,7 @@
             <ScrollViewer x:Name="FlagScroll" HorizontalScrollBarVisibility="Disabled">
                 <Panel>
                     <!-- Wide: every matching group open, headers as captions. -->
-                    <ItemsControl x:Name="WideList">
+                    <ItemsControl x:Name="WideList" ItemsSource="{Binding FlagItems}">
                         <ItemsControl.DataTemplates>
                             <DataTemplate x:DataType="vm:CommandFlagGroupViewModel">
                                 <TextBlock Classes="caps" Text="{Binding Title}" IsVisible="{Binding IsHeaderShownWide}" Margin="0,12,0,4" />
@@ -263,7 +305,7 @@
                         </ItemsControl.DataTemplates>
                     </ItemsControl>
                     <!-- Compact: groups fold (open while searching). -->
-                    <ItemsControl x:Name="CompactList">
+                    <ItemsControl x:Name="CompactList" ItemsSource="{Binding FlagItems}">
                         <ItemsControl.DataTemplates>
                             <DataTemplate x:DataType="vm:CommandFlagGroupViewModel">
                                 <Button Classes="groupitem" IsVisible="{Binding IsHeaderShownCompact}" Command="{Binding ToggleCommand}" Margin="0,4,0,0">
@@ -285,7 +327,7 @@
         </DockPanel>
 
         <!-- ── Command column ─────────────────────────────────────────────────── -->
-        <Border x:Name="CommandPart" Grid.Row="1" Grid.Column="2" BorderBrush="#2A2A30" BorderThickness="1,0,0,0" Padding="12,0,0,0">
+        <Border x:Name="CommandPart" BorderBrush="#2A2A30">
             <DockPanel>
                 <!-- Run: progress, frame count, ETA, cancel, log. -->
                 <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0">
@@ -449,7 +491,7 @@
 
         <!-- What the batch CLI cannot express yet (#996). Kept visible so the
              panel never implies a live effect will survive a headless render. -->
-        <StackPanel x:Name="FooterPart" Grid.Row="2" Grid.ColumnSpan="3" Spacing="2" Margin="0,10,0,0">
+        <StackPanel x:Name="FooterPart" Spacing="2" Margin="0,10,0,0">
             <TextBlock Foreground="#6A6A6A" FontSize="10" TextWrapping="Wrap"
                        Text="Not available headless yet: user-code equations (User Equation, Sandbox, User Bulb) travel only with a saved region (save the view as a region and use --region). A still image shows one moment of an animation; saved animations play in Video mode and inside scenes." />
         </StackPanel>

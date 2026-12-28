@@ -103,6 +103,8 @@ the same frame rate and no DX12 instability (#375). The spike checks:
   stacked below 560 px, label · slider · value in the middle, two columns from 960 px.
   The XAML on the board is a sketch; check property names against the 12.2 docs.
 - FlexPanel wraps chip rows instead of falling back to a combo.
+- Built in #2460. The Julibrot chips were wrap panels already; the combo box came from `SegChoice`
+  (theme editor, tolerance presets, Indra's Pearls), which now wraps. How to write a query: plan doc, *U8 result*.
 - **Long inspectors:** a DrawerPage, or a resizable bottom pane, under the code column
   holds Problems · Derived maths · Symbols · Basins. The inspector keeps only rows you edit.
 

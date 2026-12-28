@@ -9,6 +9,8 @@
                 <!-- Design tokens (colors, brushes, sizing) shared by every
                      dialog. Single source of truth — see Themes/Tokens.axaml. -->
                 <ResourceInclude Source="avares://FracturingFog.UI.Avalonia/Themes/Tokens.axaml" />
+                <!-- Number fields: ff:Num.Kind (#2436). -->
+                <ResourceInclude Source="avares://FracturingFog.UI.Avalonia/Themes/NumField.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -4,6 +4,7 @@
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.HomeSectionView"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="cc.home"
+        Container.Name="home" Container.Sizing="Width"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
     <!-- ═══ Home ═══ (#2063), laid out like design board 9 (#2112): Now showing
@@ -33,21 +34,91 @@
             <Setter Property="Margin" Value="0,0,10,10" />
             <Setter Property="MinHeight" Value="58" />
         </Style>
+
+        <!-- Layout by width (#2112, #2460). Board 9 is drawn wide: six tiles in a row, Workspace
+             beside Now showing. The first styles are the narrow layout, each query adds to it. -->
+        <Style Selector="Grid#TopRow">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+        </Style>
+        <Style Selector="Border#WorkspaceCard"><Setter Property="Grid.Row" Value="1" /></Style>
+        <Style Selector="Grid#NowGrid">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+            <Setter Property="RowSpacing" Value="10" />
+        </Style>
+        <Style Selector="Grid#NowRows"><Setter Property="Grid.Row" Value="1" /></Style>
+        <Style Selector="UniformGrid.tiles"><Setter Property="Columns" Value="2" /></Style>
+        <Style Selector="UniformGrid.places"><Setter Property="Columns" Value="2" /></Style>
+
+        <!-- The picture stands beside the rows where they keep about 370 px: from 560, not
+             where the Workspace card takes 354 of the width (820), again from 914. Only
+             min-width: a max-width takes whole numbers and would leave a gap below 820. -->
+        <ContainerQuery Name="home" Query="min-width:560">
+            <Style Selector="Grid#NowGrid">
+                <Setter Property="ctl:Adaptive.Columns" Value="Auto,*" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+                <Setter Property="RowSpacing" Value="0" />
+            </Style>
+            <Style Selector="Grid#NowRows">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="home" Query="min-width:600">
+            <Style Selector="UniformGrid.tiles"><Setter Property="Columns" Value="3" /></Style>
+            <Style Selector="UniformGrid.places"><Setter Property="Columns" Value="3" /></Style>
+        </ContainerQuery>
+        <ContainerQuery Name="home" Query="min-width:820">
+            <Style Selector="Grid#TopRow">
+                <Setter Property="ctl:Adaptive.Columns" Value="*,Auto" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector="Border#WorkspaceCard">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="Width" Value="340" />
+            </Style>
+            <Style Selector="Grid#NowGrid">
+                <Setter Property="ctl:Adaptive.Columns" Value="*" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+                <Setter Property="RowSpacing" Value="10" />
+            </Style>
+            <Style Selector="Grid#NowRows">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+            </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="home" Query="min-width:914">
+            <Style Selector="Grid#NowGrid">
+                <Setter Property="ctl:Adaptive.Columns" Value="Auto,*" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+                <Setter Property="RowSpacing" Value="0" />
+            </Style>
+            <Style Selector="Grid#NowRows">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="home" Query="min-width:980">
+            <Style Selector="UniformGrid.tiles"><Setter Property="Columns" Value="6" /></Style>
+            <Style Selector="UniformGrid.places"><Setter Property="Columns" Value="6" /></Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
     <StackPanel Spacing="4">
-        <Grid x:Name="TopRow" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+        <Grid x:Name="TopRow" ColumnSpacing="14">
             <!-- Now showing -->
             <Border Classes="group" ctl:Help.Topic="cc.home#now-showing" ctl:Help.Label="Now showing">
                 <StackPanel Spacing="10">
                     <TextBlock Classes="section" Text="Now showing" />
-                    <Grid x:Name="NowGrid" ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Grid x:Name="NowGrid" ColumnSpacing="14">
                     <Border x:Name="ViewPicture" Width="192" Height="120" CornerRadius="4" ClipToBounds="True" Background="#101010"
                             BorderBrush="#3A3A3A" BorderThickness="1" VerticalAlignment="Top" HorizontalAlignment="Left"
                             ToolTip.Tip="The current view, as the render window shows it">
                         <Image Source="{Binding ViewPicture}" Stretch="UniformToFill" />
                     </Border>
-                    <Grid x:Name="NowRows" Grid.Column="1" ColumnDefinitions="60,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                    <Grid x:Name="NowRows" ColumnDefinitions="60,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
                         <TextBlock Classes="k" Text="Type" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Shell.Main.TypePicker.CurrentTitle}" FontWeight="SemiBold" Foreground="#FFFFFF" />
@@ -88,7 +159,7 @@
             </Border>
 
             <!-- Workspace -->
-            <Border x:Name="WorkspaceCard" Grid.Column="1" Classes="group" Width="340" ctl:Help.Topic="cc.home#workspace" ctl:Help.Label="Workspace">
+            <Border x:Name="WorkspaceCard" Classes="group" ctl:Help.Topic="cc.home#workspace" ctl:Help.Label="Workspace">
                 <StackPanel Spacing="10">
                     <TextBlock Classes="section" Text="Workspace" />
                     <ComboBox ItemsSource="{Binding Workspaces}" SelectedItem="{Binding SelectedWorkspace}"
@@ -108,7 +179,7 @@
 
         <!-- Quick actions -->
         <TextBlock Classes="section" Text="Quick actions" Margin="0,6,0,8" />
-        <UniformGrid x:Name="Tiles" Classes="tiles" Columns="6">
+        <UniformGrid x:Name="Tiles" Classes="tiles">
             <Button Classes="tile" Command="{Binding SurpriseMeCommand}"
                     ToolTip.Tip="Jump to a random detail-rich view of this family (Discover ▸ Auto-explore). Backspace returns.">
                 <StackPanel><TextBlock Classes="icon" Text="✦" Foreground="#FFCC00" /><TextBlock Text="Surprise me" FontWeight="SemiBold" /><TextBlock Classes="tileHint" Text="auto-explore" /></StackPanel>
@@ -142,7 +213,7 @@
         </StackPanel>
         <ItemsControl x:Name="Places" ItemsSource="{Binding RecentPlaces}">
             <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><UniformGrid Classes="places" Columns="6" /></ItemsPanelTemplate>
+                <ItemsPanelTemplate><UniformGrid Classes="places" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="vm:RecentPlace">

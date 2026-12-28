@@ -24,7 +24,7 @@ full suite per batch, and §9 updated at the end of every session.
 - **Status:** confirmed by the user on 2026-12-24. The phase runs after Phase 4 and before
   Phase 5, and the placement override is logged in the sequence doc §9.4. The 3O / 3P moves
   in §8.1 are approved. The character UI (#72) stays in T-INF.
-- **Filed 2026-12-27:** epic #2432, U-S1 = #2433, U-S2 = #2434, U1 = #2435, U7 = #2436. #1276 is closed.
+- **Filed 2026-12-27:** epic #2432, U-S1 = #2433, U-S2 = #2434, U1 = #2435, U7 = #2436. #1276 is closed. 2026-12-28: U2 = #2459, U8 = #2460.
 
 ---
 
@@ -130,7 +130,7 @@ shell-wide code, so they plan **two** suites.
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **U1** | Bump Avalonia 12.0.5 → 12.2.2 (UI.Avalonia, PaletteBuilder) with AvaloniaEdit and ReactiveUI.Avalonia builds for 12.2 | high | See the checklist below |
-| 2 | **U2** | VisualRegression baselines after the bump | medium | Only differences explained by the 12.1 default changes are accepted; anything else becomes a bug issue |
+| 2 | **U2** | Baselines for the forms after the bump (#2459): the batch pictures did not change, and nothing in the repository compares forms | medium | Only differences explained by the 12.1 default changes are accepted; anything else becomes a bug issue |
 | 3 | **U7** | Num.Kind control themes (Unit 64, Short 84, Count 96 + stacked spinner, Big 120, Sci 104, Coord stretch), sci display rules, grouped integers, guard test (no raw `NumericUpDown` width in views) | high | Board 53. Closes the code half of #2270's numeric finding |
 | 4 | **U8** | Container-query infrastructure: `Container.Name` / `Sizing` on panel roots; replace the breakpoints in `DockedRenderLayout` (560), Command (980), Math Plane (560), Julibrot chips (600), InspectorView label / value widths, UserSystemSections. FlexPanel for chip and header rows | high | Board 73. Guard test: no `Bounds.Width <` breakpoint checks left in views (allowlist where geometry needs it) |
 
@@ -152,6 +152,63 @@ shell-wide code, so they plan **two** suites.
 - **GT 710:** every window, terminal, split, mini and toy mode, resizing and maximising on Direct3D 11 and on OpenGL. This card falls back from
   Direct3D 12 to 11 and from Vulkan to OpenGL.
 - **RTX 5080:** the user's smoke test is green (2026-12-28).
+
+**U2 result (2026-12-28, #2459).** `Tools/FormRegression` draws 166 forms and sections off screen, 32 of them in a narrow window,
+and compares them with a baseline. About a minute:
+
+```powershell
+dotnet run -c Release --project Tools/FormRegression -- verify
+```
+
+- `layout.txt` in the repository holds the place and size of every control, one line each. `verify` fails when one changes and names the form
+  and the control. After a wanted change run `record` and commit the file; its diff shows the reviewer what moved.
+- Pictures stay on the machine that made them (`out/form-regression/baseline`), because text is drawn a little differently elsewhere. With
+  them, `verify` also compares pixels and writes before, after and difference pictures. So run `record` on the branch point first, then `verify`.
+- `--only TEXT` draws only forms with TEXT in their name. `list` also names the views that no form shows (main window, splash, help drawer and a few more).
+- The layout is the same on another machine: on the RTX 5080 machine 197 of 200 forms matched (2026-12-28). The other three show values of the
+  machine, such as its memory and `FF_` variables (#2465).
+
+The same tool on 12.0.5 confirms the U1 list with 166 forms: the layout differs in 7 of them, and nothing there is a fault. New to the list:
+User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower. The user has
+signed off the before and after pictures (2026-12-28).
+
+**U7 result (2026-12-28, #2436).** `ff:Num.Kind` sets width, spinner, display, keys and tooltip of a number field. Lighting & FX, Relief 3D
+and the User System sections use it. How to convert a form in U9:
+
+- Add `ff:Num.Kind="Short"` (or another class) and take away `Width`, `MinWidth`, `ShowButtonSpinner` and a stretching alignment. A Count
+  field beside a slider also gets `ShowButtonSpinner="False"`. Grid columns that held a fixed width become `Auto`.
+- A unit goes into `ff:Num.Unit="°"`, not into the format string. `ff:Num.Scrub` on the label names the field that dragging it changes.
+- Bind doubles through `Num.Exact`. Avalonia's own conversion to `decimal` keeps 15 digits.
+- Lower the count of the file in `Server.Tests/S2436NumberFieldGuardTests.cs`. Today it lists 640 fields in 42 files.
+
+The field has a text box of its own, so Avalonia never reads the short text back, and typing is taken over on Enter or on leaving the field, not
+with every key. `UI.Tests` is a new test project for things that need real controls: focus, keys, mouse and templates, off screen.
+Run it beside the big suite: `dotnet test UI.Tests -c Release` (about 45 s with the width tests of #2460).
+
+**U8 result (2026-12-28, #2460).** Home, Command, both Math Plane panels, the section list of the Control Center and the light cards of
+Lighting & FX change their layout by styles under a `ContainerQuery`. `SegChoice`, the choice rows and the top bar of the inspector, and
+the flag rows of the Command panel use `FlexPanel`. How to convert a form in U9:
+
+- `Container.Name="x" Container.Sizing="Width"` on the panel's root. The styles outside a query are the narrow layout; each
+  `<ContainerQuery Name="x" Query="min-width:560">` adds to it. Later ones win.
+- What a style shall set must not be set on the control itself. `Grid.ColumnDefinitions` cannot be styled: use `ctl:Adaptive.Columns` and `Rows`.
+- `min-width` only. A `max-width` takes whole numbers, so 819.5 would match neither side of a border at 820.
+- Name the parts after the panel. A selector also matches the parts of control templates: `Grid#Root` gave every scroll bar three columns.
+- Inside a query a selector names the part alone. `.ffr Grid.x` matches nothing there and gives no error.
+- `FlexPanel` shares out what is missing equally, also to an item that has no width to give. Such an item needs `Flex.Shrink="0"`,
+  or the others stay too wide.
+- A container takes the whole width it is offered, so it cannot be a control that is as wide as its content.
+- Add both sides of the border to `Tools/FormRegression` before the change, and the panel to `UI.Tests/PanelWidthTests.cs`.
+
+A query uses the width the panel is offered, before its content is measured, so a layout cannot switch itself back. The width tests drag
+each panel over each border pixel by pixel, both ways: one change, nothing moves afterwards, same picture from both sides.
+`Server.Tests/S2460PanelWidthGuardTests.cs` lists the 11 files that still watch their size, with the reason: drawings, windows that follow
+another one, the docked render, card counts of virtualised lists, and the inspector, which builds other controls below 560 px.
+The User System sections had no width checks.
+
+Differences to before, all wanted: choice buttons wrap where a combo box stood or a button ran out of its box; the buttons of the top
+bar stay on one line and the search goes below them; the flag fields of the Command panel shrink instead of being cut off at 980 px, and
+its "…" buttons are whole in a narrow panel. Found on the way: #2461 (no room for the sliders of the inspector from 560 to about 700 px).
 
 **U1 checklist:**
 
@@ -247,7 +304,7 @@ state first. The surface changes the Present path they measure.
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **U10** | Bottom drawer (DrawerPage or a resizable pane) for read-only material: Problems · Derived · Symbols · Basins; sticky section headers; rail that follows the scroll; *Changed only* filter | high | Board 73. First host: Physics Lab |
-| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks |
+| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks. The narrow layouts of the Scene and Animation Editors are #2462, with the timeline drag bug #2463 |
 | 3 | — | #2270 slices 1–4 (sections collapsible, summarised, host-aware; Launch / Outcomes edits) | high | Already designed (board 52). File them as U9a–U9d, or close #2270 if the built `UserSystemSectionsView` already covers them (check first) |
 
 ### 4U-E — Code-editor shell and the group 1 editors (high; 2 suites: shell + editors)

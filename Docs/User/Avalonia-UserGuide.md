@@ -149,6 +149,20 @@ size on the screen.
 
 Quick Switch also lists physics systems (#2256: the built-in examples and your saved ones; prefix `sy:`), which open in the Physics Lab, and the command *Physics Lab…*.
 
+### Number fields (#2436)
+
+The number fields of **Lighting & FX**, **Relief 3D** and the **User System** sections (Params form and Physics Lab) follow one
+rule; the other forms get it later.
+
+- **Typing.** `0.5`, `1e-8`, `2e5` and `200 000` are all read. A point is always the decimal point. A comma is one too where your
+  system writes numbers that way; otherwise `1,234` is one thousand two hundred thirty-four.
+- **Enter** or leaving the field takes the number over; until then nothing renders. **Esc** brings the old value back. A number
+  outside the range becomes the nearest one allowed.
+- **Stepping.** With the cursor in a field, ↑ / ↓ and the mouse wheel step it: **Shift** ten times as far, **Ctrl** a tenth.
+  You can also drag the label left or right. A slider beside the field works as before.
+- **Short display.** Values below 0.001 and from a million on show as `1e-8` or `3.2e7`; whole numbers from 10 000 on show in
+  groups (`200 000`). Only the display is shortened. Click into the field, or rest the mouse on it, to see every digit.
+
 ### Right-click sort menus
 
 - **Region combo (toolbar OR menu):** right-click → `Default` or `By Fractal Type` filter. Picking one replaces the follow-the-type default until **All types** is toggled again.
@@ -399,6 +413,9 @@ rows (label · slider · typeable value, changed values in yellow), every settin
 Basic / Advanced filter, #2115); and the form's own buttons at the bottom. Widen the panel
 and the full layout (section list, footer) comes back. A saved workspace also remembers which
 section each of these panels was showing and how far it was scrolled, and reopens them there.
+
+Rows of choice buttons (light type, transfer, tolerance…) go on in a second row where a panel is too narrow for
+them, so every choice stays in view (#2460).
 
 ### Render inside editor windows
 

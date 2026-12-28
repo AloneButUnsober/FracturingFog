@@ -5,15 +5,14 @@
 // background mode) for any list of options. Generates one RadioButton.seg per
 // item and keeps SelectedItem in step both ways, so it binds to the same
 // ItemsSource / SelectedItem pairs the editor's combo boxes used. When the
-// labels do not fit the width (a narrow panel, board 13 compact) it shows a
-// combo box with the same items instead.
+// labels do not fit the width (a narrow panel, board 13 compact) the segments
+// go on in a further row (#2460; before that a combo box took their place).
 
 using System.Collections;
 using System.Collections.Generic;
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Layout;
 
@@ -44,9 +43,7 @@ public sealed class SegChoice : UserControl
 
     public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
 
-    private readonly UniformGrid _grid = new() { Rows = 1 };
-    private readonly Border _bar;
-    private readonly ComboBox _combo = new() { HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
+    private readonly FlexPanel _row = new() { Wrap = FlexWrap.Wrap, RowSpacing = 2 };
     private readonly List<(RadioButton Button, object Item)> _buttons = new();
     private readonly string _group = "seg" + System.Guid.NewGuid().ToString("N");
     private bool _sync;
@@ -56,15 +53,22 @@ public sealed class SegChoice : UserControl
         // Its own .ffr scope: the seg styles are ".ffr RadioButton.seg", and the
         // editor re-parents this control between layouts (#2068).
         Classes.Add("ffr");
-        _bar = new Border { Classes = { "segbar" }, Child = _grid };
-        Content = new Panel { Children = { _bar, _combo } };
+        Content = new Border { Classes = { "segbar" }, Child = _row };
         HorizontalAlignment = HorizontalAlignment.Stretch;
-        _combo.SelectionChanged += (_, _) =>
+    }
+
+    // Every segment starts at the width of the longest label and takes its share of the rest,
+    // so a row that fits looks evenly divided.
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double widest = 0;
+        foreach (var (b, _) in _buttons)
         {
-            if (_sync || _combo.SelectedItem == null) return;
-            SelectedItem = _combo.SelectedItem;
-        };
-        SizeChanged += (_, e) => Fit(e.NewSize.Width);
+            b.Measure(Size.Infinity);
+            widest = System.Math.Max(widest, b.DesiredSize.Width);
+        }
+        foreach (var (b, _) in _buttons) Flex.SetBasis(b, new FlexBasis(widest));
+        return base.MeasureOverride(availableSize);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -87,7 +91,7 @@ public sealed class SegChoice : UserControl
 
     private void Rebuild()
     {
-        _grid.Children.Clear();
+        _row.Children.Clear();
         _buttons.Clear();
         if (ItemsSource == null) return;
         foreach (var item in ItemsSource)
@@ -104,27 +108,12 @@ public sealed class SegChoice : UserControl
                 if (_sync || rb.IsChecked != true) return;
                 SelectedItem = captured;
             };
+            Flex.SetGrow(rb, 1);
             _buttons.Add((rb, item));
-            _grid.Children.Add(rb);
+            _row.Children.Add(rb);
         }
-        _grid.Columns = System.Math.Max(1, _buttons.Count);
-        var items = new List<object>();
-        foreach (var (_, item) in _buttons) items.Add(item);
-        _combo.ItemsSource = items;
         if (SelectedItem == null && SelectedIndex >= 0 && SelectedIndex < _buttons.Count) SelectedItem = _buttons[SelectedIndex].Item;
         SyncChecks();
-        Fit(Bounds.Width);
-    }
-
-    // Segments when every label fits (about 7 px a character + padding), else a combo.
-    private void Fit(double width)
-    {
-        if (width <= 0) return;
-        int longest = 0;
-        foreach (var (_, item) in _buttons) longest = System.Math.Max(longest, item.ToString()?.Length ?? 0);
-        bool fits = _buttons.Count == 0 || width / _buttons.Count >= longest * 7.2 + 18;
-        _bar.IsVisible = fits;
-        _combo.IsVisible = !fits;
     }
 
     private void SyncChecks()
@@ -133,7 +122,6 @@ public sealed class SegChoice : UserControl
         try
         {
             foreach (var (b, item) in _buttons) b.IsChecked = Equals(item, SelectedItem);
-            _combo.SelectedItem = SelectedItem;
         }
         finally { _sync = false; }
     }

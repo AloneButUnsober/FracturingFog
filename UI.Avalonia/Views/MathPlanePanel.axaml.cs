@@ -22,8 +22,6 @@ namespace FracturingFog.UI.Avalonia.Views;
 
 public sealed partial class MathPlanePanel : UserControl
 {
-    /// <summary>Below this width the tab row becomes the ‹ section › switcher.</summary>
-    public const double CompactWidth = 560;
     /// <summary>Pixels of horizontal drag per increment when scrubbing a label.</summary>
     public const double ScrubPixels = 6;
 
@@ -42,8 +40,7 @@ public sealed partial class MathPlanePanel : UserControl
     public bool InStudio { get => GetValue(InStudioProperty); set => SetValue(InStudioProperty, value); }
 
     private readonly RadioButton[] _tabs;
-    private readonly Border _tabBar, _toolRow, _sceneTextPane;
-    private readonly Grid _switcher;
+    private readonly Border _toolRow, _sceneTextPane;
     private readonly TextBlock _switcherTitle;
     private readonly TextBox _exprBox, _exprBox2;
     private readonly ListBox _objectList;
@@ -62,10 +59,8 @@ public sealed partial class MathPlanePanel : UserControl
         AvaloniaXamlLoader.Load(this);
         _tabs = new[] { "TabStart", "TabObjects", "TabTransform", "TabExplore", "TabDisplay" }
             .Select(n => this.FindControl<RadioButton>(n)!).ToArray();
-        _tabBar = this.FindControl<Border>("TabBar")!;
         _toolRow = this.FindControl<Border>("ToolRow")!;
         _sceneTextPane = this.FindControl<Border>("SceneTextPane")!;
-        _switcher = this.FindControl<Grid>("Switcher")!;
         _switcherTitle = this.FindControl<TextBlock>("SwitcherTitle")!;
         _exprBox = this.FindControl<TextBox>("ExprBox")!;
         _exprBox2 = this.FindControl<TextBox>("ExprBox2")!;
@@ -108,7 +103,6 @@ public sealed partial class MathPlanePanel : UserControl
             SyncSceneText();
             SyncToolRow();
         };
-        SizeChanged += (_, e) => SyncCompact(e.NewSize.Width);
         PropertyChanged += (_, e) =>
         {
             if (e.Property == ShowToolRowProperty) SyncToolRow();
@@ -133,13 +127,6 @@ public sealed partial class MathPlanePanel : UserControl
     {
         int i = CurrentTab;
         if (i >= 0) _switcherTitle.Text = _tabs[i].Content as string;
-    }
-
-    private void SyncCompact(double width)
-    {
-        bool compact = width > 0 && width < CompactWidth;
-        _tabBar.IsVisible = !compact;
-        _switcher.IsVisible = compact;
     }
 
     private void SyncToolRow() => _toolRow.IsVisible = ShowToolRow && _vm?.IsActive == true;

@@ -1,0 +1,116 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        #2436: look and widths of the number-field classes (board 53). Set by
+        ff:Num.Kind (Controls/Num.cs), which also adds the num-* class.
+        MinWidth is the class width; a long value may grow the field to 1.5
+        times that (MaxWidth), then Num shows it in scientific notation.
+    -->
+    <ControlTheme x:Key="NumStep" TargetType="RepeatButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#9B9B9B" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Width" Value="18" />
+        <Setter Property="MinHeight" Value="0" />
+        <!-- The text box centres this content instead of stretching it: half of 28 less the frame. -->
+        <Setter Property="Height" Value="13" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}">
+                    <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="#3A3A3A" />
+            <Setter Property="Foreground" Value="#EEEEEE" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Background" Value="#4A4A4A" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="NumField" TargetType="NumericUpDown">
+        <Setter Property="ShowButtonSpinner" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Background" Value="{DynamicResource TextControlBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <DataValidationErrors>
+                  <Panel>
+                    <!-- Avalonia's part, which has to be there. Hidden: it would read the short text back. -->
+                    <TextBox x:Name="PART_TextBox" IsVisible="False" Focusable="False" />
+                    <TextBox x:Name="PART_NumBox"
+                             Background="{TemplateBinding Background}"
+                             BorderBrush="{TemplateBinding BorderBrush}"
+                             BorderThickness="{TemplateBinding BorderThickness}"
+                             CornerRadius="{TemplateBinding CornerRadius}"
+                             FontSize="{TemplateBinding FontSize}"
+                             FontFamily="{TemplateBinding FontFamily}"
+                             Foreground="{TemplateBinding Foreground}"
+                             IsReadOnly="{TemplateBinding IsReadOnly}"
+                             PlaceholderText="{TemplateBinding PlaceholderText}"
+                             MinWidth="0"
+                             MinHeight="{TemplateBinding MinHeight}"
+                             Padding="7,3"
+                             TextAlignment="Right"
+                             VerticalContentAlignment="Center"
+                             AcceptsReturn="False"
+                             TextWrapping="NoWrap">
+                        <TextBox.InnerRightContent>
+                            <Border IsVisible="{Binding $parent[NumericUpDown].ShowButtonSpinner, FallbackValue=False}" BorderBrush="#3A3A3A" BorderThickness="1,0,0,0">
+                                <UniformGrid Rows="2" Columns="1">
+                                    <RepeatButton x:Name="PART_NumUp" Theme="{StaticResource NumStep}">
+                                        <Path Data="M0,4 L3.5,0 L7,4 Z" Fill="{Binding $parent[RepeatButton].Foreground}" />
+                                    </RepeatButton>
+                                    <RepeatButton x:Name="PART_NumDown" Theme="{StaticResource NumStep}">
+                                        <Path Data="M0,0 L3.5,4 L7,0 Z" Fill="{Binding $parent[RepeatButton].Foreground}" />
+                                    </RepeatButton>
+                                </UniformGrid>
+                            </Border>
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                  </Panel>
+                </DataValidationErrors>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^.num-unit">
+            <Setter Property="MinWidth" Value="64" />
+            <Setter Property="MaxWidth" Value="96" />
+        </Style>
+        <Style Selector="^.num-short">
+            <Setter Property="MinWidth" Value="84" />
+            <Setter Property="MaxWidth" Value="126" />
+        </Style>
+        <Style Selector="^.num-count">
+            <Setter Property="MinWidth" Value="96" />
+            <Setter Property="MaxWidth" Value="144" />
+            <Setter Property="ShowButtonSpinner" Value="True" />
+        </Style>
+        <Style Selector="^.num-big">
+            <Setter Property="MinWidth" Value="120" />
+            <Setter Property="MaxWidth" Value="180" />
+        </Style>
+        <Style Selector="^.num-sci">
+            <Setter Property="MinWidth" Value="104" />
+            <Setter Property="MaxWidth" Value="156" />
+        </Style>
+        <Style Selector="^.num-coord">
+            <Setter Property="MinWidth" Value="104" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

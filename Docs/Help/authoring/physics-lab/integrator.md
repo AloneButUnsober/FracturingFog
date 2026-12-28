@@ -52,3 +52,7 @@ launches again, more accurately, and counts the ones that end differently
 See also: [Fixed-step methods](../../reference/system-language.md#fixed-step-methods),
 [Physics Lab](../physics-lab.md#badges-and-render-states-2258)
 (the Route badge says where the last frame ran).
+
+**Typing numbers.** The fields read `1e-8`, `2e5` and `200 000`. A small tolerance shows as `1e-8` and a large step cap as
+`200 000`; the field shows every digit while you edit it. Enter takes a number over, Esc brings the old one back, and dragging
+a label left or right changes its number (#2436).

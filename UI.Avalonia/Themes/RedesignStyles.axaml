@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls">
     <!--
         UI redesign 2026-11 control styles, scoped to the "ffr" class on a
         redesigned form's root (RedesignTheme.Apply) so other dialogs are
@@ -322,6 +323,27 @@
         <Setter Property="BorderBrush" Value="#C8C864" />
         <Setter Property="Foreground" Value="#FFFFFF" />
     </Style>
+
+    <!-- Inspector card with a direction dial (board 6): the dial above its rows, beside them from 640 (#2460). -->
+    <Style Selector=".ffr Grid.dialGrid">
+        <Setter Property="ctl:Adaptive.Columns" Value="*" />
+        <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+        <Setter Property="RowSpacing" Value="14" />
+    </Style>
+    <Style Selector=".ffr StackPanel.dialSide"><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector=".ffr StackPanel.dialRows"><Setter Property="Grid.Row" Value="1" /></Style>
+    <ContainerQuery Name="dialcard" Query="min-width:640">
+        <Style Selector="Grid.dialGrid">
+            <Setter Property="ctl:Adaptive.Columns" Value="Auto,*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            <Setter Property="RowSpacing" Value="0" />
+        </Style>
+        <Style Selector="StackPanel.dialSide"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+        <Style Selector="StackPanel.dialRows">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+    </ContainerQuery>
 
     <!-- Quick-action tile (board 9): icon, title, hint, on a card. -->
     <Style Selector=".ffr Button.tile">

@@ -4,6 +4,7 @@
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterView"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="form.control-center"
+        Container.Name="cc" Container.Sizing="Width"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
 
@@ -58,9 +59,17 @@
             <Setter Property="Foreground" Value="#8A8A8A" />
             <Setter Property="Margin" Value="10,12,0,4" />
         </Style>
+
+        <!-- Narrow window (a workspace panel): the rail shows icons only (#2460). -->
+        <Style Selector="SplitView#Split"><Setter Property="IsPaneOpen" Value="False" /></Style>
+        <Style Selector="TextBlock#RailTitle, StackPanel#SearchBlock, TextBlock#RailHint"><Setter Property="IsVisible" Value="False" /></Style>
+        <ContainerQuery Name="cc" Query="min-width:720">
+            <Style Selector="SplitView#Split"><Setter Property="IsPaneOpen" Value="True" /></Style>
+            <Style Selector="TextBlock#RailTitle, StackPanel#SearchBlock, TextBlock#RailHint"><Setter Property="IsVisible" Value="True" /></Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
-    <SplitView x:Name="Split" IsPaneOpen="True" DisplayMode="CompactInline"
+    <SplitView x:Name="Split" DisplayMode="CompactInline"
                OpenPaneLength="230" CompactPaneLength="52"
                PaneBackground="#1A1A1A">
 

@@ -65,6 +65,7 @@
     <!-- #2200: the worker's PNG to BGRA codec, so live cluster tiles are decoded as the workers decode them. -->
     <Compile Include="..\ServerHost\SkiaClusterImageCodec.cs" Link="Linked\SkiaClusterImageCodec.cs" />
     <!-- #1271: the exact measure of a reference orbit's rounding, shared with its probe. -->
+    <Compile Include="..\Tools\FormRegression\FormLayout.cs" Link="Linked\FormLayout.cs" />
     <Compile Include="..\Probes\OdOrbit.cs" Link="Linked\OdOrbit.cs" />
   </ItemGroup>
 

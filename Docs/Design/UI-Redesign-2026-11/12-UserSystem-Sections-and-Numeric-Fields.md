@@ -92,6 +92,10 @@ inspector column. In both, Colouring and Integrator start below the first screen
      `num-*` style classes.
    - A compact `NumericUpDown` ControlTheme with a stacked spinner.
    - `InspectorView` and `UserSystemSectionsView` use `Num.Kind` instead of fixed widths.
+   **Built in #2436** (`UI.Avalonia/Controls/Num.cs`, `NumText.cs`, `Themes/NumField.axaml`) and used by `InspectorView` and
+   `UserSystemSectionsView`. Where it differs from the text above: `UnitDragBehavior` moves windows with the right button and
+   cannot change a value, so labels use `ff:Num.Scrub`. Whole numbers in Count and Big fields stay grouped up to 9 digits;
+   the other classes change to scientific notation at a million. The spinner is one of 18 px beside the text box's own frame.
 7. **Guard.** A UI test lists every `NumericUpDown` that has no Kind, has a spinner
    narrower than 96 px, or stretches. It warns first and fails once the list is clear.
 

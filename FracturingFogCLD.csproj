@@ -98,6 +98,7 @@
     <Compile Remove="FR.Bench\**" />
     <Compile Remove="Server\**" />
     <Compile Remove="Server.Tests\**" />
+    <Compile Remove="UI.Tests\**" />
     <Compile Remove="Client\**" />
     <Compile Remove="CalculatorGen\**" />
     <Compile Remove="ColorGen\**" />
@@ -251,6 +252,7 @@
     <None Remove="Compute.Smoke\**" />
     <None Remove="Server\**" />
     <None Remove="Server.Tests\**" />
+    <None Remove="UI.Tests\**" />
     <None Remove="Client\**" />
     <None Remove="CalculatorGen\**" />
     <None Remove="ColorGen\**" />
@@ -270,6 +272,7 @@
     <EmbeddedResource Remove="Compute.Smoke\**" />
     <EmbeddedResource Remove="Server\**" />
     <EmbeddedResource Remove="Server.Tests\**" />
+    <EmbeddedResource Remove="UI.Tests\**" />
     <EmbeddedResource Remove="Client\**" />
     <EmbeddedResource Remove="CalculatorGen\**" />
     <EmbeddedResource Remove="ColorGen\**" />
@@ -289,6 +292,7 @@
     <Content Remove="Compute.Smoke\**" />
     <Content Remove="Server\**" />
     <Content Remove="Server.Tests\**" />
+    <Content Remove="UI.Tests\**" />
     <Content Remove="Client\**" />
     <Content Remove="CalculatorGen\**" />
     <Content Remove="ColorGen\**" />

@@ -19,9 +19,6 @@ namespace FracturingFog.UI.Avalonia.Views;
 
 public sealed partial class MathPlane3DPanel : UserControl
 {
-    /// <summary>Below this width the tab row becomes the ‹ section › switcher.</summary>
-    public const double CompactWidth = 560;
-
     public static readonly StyledProperty<bool> ShowToolRowProperty =
         AvaloniaProperty.Register<MathPlane3DPanel, bool>(nameof(ShowToolRow));
     public static readonly StyledProperty<bool> InStudioProperty =
@@ -37,8 +34,7 @@ public sealed partial class MathPlane3DPanel : UserControl
     public bool ShowScriptStrip { get => GetValue(ShowScriptStripProperty); set => SetValue(ShowScriptStripProperty, value); }
 
     private readonly RadioButton[] _tabs;
-    private readonly Border _tabBar, _toolRow, _sceneTextPane;
-    private readonly Grid _switcher;
+    private readonly Border _toolRow, _sceneTextPane;
     private readonly TextBlock _switcherTitle;
     private readonly ContentControl _formHost;
     private MathPlane3DSectionViewModel? _vm;
@@ -49,10 +45,8 @@ public sealed partial class MathPlane3DPanel : UserControl
         AvaloniaXamlLoader.Load(this);
         _tabs = new[] { "TabStart", "TabObjects", "TabTransform", "TabDisplay" }
             .Select(n => this.FindControl<RadioButton>(n)!).ToArray();
-        _tabBar = this.FindControl<Border>("TabBar")!;
         _toolRow = this.FindControl<Border>("ToolRow")!;
         _sceneTextPane = this.FindControl<Border>("SceneTextPane")!;
-        _switcher = this.FindControl<Grid>("Switcher")!;
         _switcherTitle = this.FindControl<TextBlock>("SwitcherTitle")!;
         _formHost = this.FindControl<ContentControl>("FractalFormHost")!;
         foreach (var t in _tabs) t.IsCheckedChanged += (_, _) => SyncSwitcherTitle();
@@ -71,7 +65,6 @@ public sealed partial class MathPlane3DPanel : UserControl
             SyncToolRow();
             SyncForm();
         };
-        SizeChanged += (_, e) => SyncCompact(e.NewSize.Width);
         PropertyChanged += (_, e) =>
         {
             if (e.Property == ShowToolRowProperty) SyncToolRow();
@@ -96,13 +89,6 @@ public sealed partial class MathPlane3DPanel : UserControl
     {
         int i = CurrentTab;
         if (i >= 0) _switcherTitle.Text = _tabs[i].Content as string;
-    }
-
-    private void SyncCompact(double width)
-    {
-        bool compact = width > 0 && width < CompactWidth;
-        _tabBar.IsVisible = !compact;
-        _switcher.IsVisible = compact;
     }
 
     private void SyncToolRow() => _toolRow.IsVisible = ShowToolRow && _vm?.IsActive == true;
