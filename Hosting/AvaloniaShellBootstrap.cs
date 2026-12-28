@@ -531,7 +531,7 @@ namespace FracturingFog.Hosting
             // ── Engines ──────────────────────────────────────────────────
             var viewState = new FractalViewState();
             var initialMap = ColorPalette.GetPaletteByName("HSV");
-            s_renderHost = new FractalRenderHost(s_renderer, viewState, w, h, initialMap);
+            s_renderHost = new FractalRenderHost(s_renderer, viewState, w, h, initialMap) { DisplayScale = surface.DpiScale };
             global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.RenderHostCreated);   // #1773
             // Roadmap S10-LW.1 (#690): expose the live render's view parameter to the
             // palette tool now that the render host exists.
@@ -5467,6 +5467,7 @@ namespace FracturingFog.Hosting
 
             int w = Math.Max(1, surf.PixelWidth);
             int h = Math.Max(1, surf.PixelHeight);
+            host.DisplayScale = surf.DpiScale;   // #2437
             // #1768 — latest size wins. Each size step used to post its own Resize; while one
             // waited for the frame in flight, the steps behind it queued up and each waited in
             // turn (the UI thread stalled up to ~200 ms a step during a window-edge drag). Now one
@@ -5483,11 +5484,14 @@ namespace FracturingFog.Hosting
         {
             System.Threading.Volatile.Write(ref s_resizePosted, 0);   // a size arriving from here on posts again
             long packed = System.Threading.Interlocked.Read(ref s_pendingResize);
-            if (packed == s_appliedResize) return;   // a second post raced the first; same size
+            double scale = host.DisplayScale;
+            if (packed == s_appliedResize && scale == s_appliedScale) return;   // a second post raced the first; same size
+            s_appliedScale = scale;
             s_appliedResize = packed;
             host.Resize((int)(packed >> 32), (int)(uint)packed);
         }
 
+        private static double s_appliedScale;   // UI thread only
         private static long s_appliedResize;   // UI thread only
 
         public static void Shutdown()

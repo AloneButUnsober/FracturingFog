@@ -88,7 +88,7 @@ namespace FracturingFog.Rendering
         /// <summary>Draw the overlay onto <paramref name="bgra"/> (the frame <paramref name="cam"/>
         /// rendered, at its size).</summary>
         public static void Draw(uint[] bgra, Raymarch3DCamera cam, float[]? depth, FractalType type, FractalParameters p,
-                                MathOverlay3DSpec? spec, bool pinned)
+                                MathOverlay3DSpec? spec, bool pinned, double displayScale = 1.0)
         {
             int w = cam.Width, h = cam.Height;
             if (bgra == null || w <= 1 || h <= 1 || bgra.Length < w * h) return;
@@ -100,17 +100,17 @@ namespace FracturingFog.Rendering
                 using var bmp = new SKBitmap();
                 bmp.InstallPixels(info, handle.AddrOfPinnedObject(), info.RowBytes);
                 using var canvas = new SKCanvas(bmp);
-                Draw(canvas, cam, depth, type, p, spec, pinned);
+                Draw(canvas, cam, depth, type, p, spec, pinned, displayScale);
                 canvas.Flush();
             }
             finally { handle.Free(); }
         }
 
         private static void Draw(SKCanvas canvas, Raymarch3DCamera cam, float[]? depth, FractalType type, FractalParameters p,
-                                 MathOverlay3DSpec? spec, bool pinned)
+                                 MathOverlay3DSpec? spec, bool pinned, double displayScale)
         {
             int w = cam.Width, h = cam.Height;
-            float ui = (float)Math.Clamp(Math.Min(w, h) / 720.0, 1.0, 4.0);
+            float ui = MathOverlayRenderer.UiScale(w, h, displayScale);
             double ext = Extent(type, p);
             using var dash = SKPathEffect.CreateDash(new[] { 5f * ui, 4f * ui }, 0);
             using var solid = new SKPaint { Style = SKPaintStyle.Stroke, IsAntialias = true, StrokeWidth = 1.6f * ui };

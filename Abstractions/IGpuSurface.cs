@@ -51,10 +51,10 @@ public interface IGpuSurface
     /// <summary>Opaque native handle whose meaning depends on <see cref="Kind"/>.</summary>
     IntPtr Handle { get; }
 
-    /// <summary>Current pixel width of the surface. Updated before <see cref="Resized"/> fires.</summary>
+    /// <summary>Current width of the surface in screen pixels (not user interface units, #2437). Updated before <see cref="Resized"/> fires.</summary>
     int PixelWidth { get; }
 
-    /// <summary>Current pixel height of the surface. Updated before <see cref="Resized"/> fires.</summary>
+    /// <summary>Current height of the surface in screen pixels (not user interface units, #2437). Updated before <see cref="Resized"/> fires.</summary>
     int PixelHeight { get; }
 
     /// <summary>

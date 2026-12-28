@@ -1001,6 +1001,10 @@ namespace FracturingFog.Rendering
         /// Cheap (~0.1 ms/frame) — safe to leave on during video record.</summary>
         public bool ShowPerfHud { get; set; }
 
+        /// <summary>#2437: the screen's scale (1.5 at 150 %). Labels, watermark and status block drawn
+        /// over the shown picture keep their size on the screen. Exports, which render again, do not use it.</summary>
+        public double DisplayScale { get => _overlay.DisplayScale; set => _overlay.DisplayScale = value > 0 ? value : 1.0; }
+
         // Rolling perf collector. Sampled by the calc thread + upload path.
         private readonly PerfStats _perfStats = new();
 
@@ -5792,7 +5796,7 @@ namespace FracturingFog.Rendering
                 try
                 {
                     FracturingFog.Rendering.MathOverlay3DRenderer.Draw(dst, of.Camera, of.Depth, ViewState.FractalType,
-                        ViewState.FractalParameters, CurrentMathOverlay3D(out bool mo3Pinned), mo3Pinned);
+                        ViewState.FractalParameters, CurrentMathOverlay3D(out bool mo3Pinned), mo3Pinned, DisplayScale);
                 }
                 catch (Exception ex) { Console.Error.WriteLine($"[FractalRenderHost] 3D math overlay failed: {ex.Message}"); }
             }
@@ -5805,7 +5809,7 @@ namespace FracturingFog.Rendering
                 try
                 {
                     FracturingFog.Rendering.MathOverlayRenderer.Draw(dst, w, h, ViewState.CenterX, ViewState.CenterY, ViewState.Zoom,
-                        ViewState.FractalType, ViewState.FractalParameters.EffectiveJuliaC, mo, moPinned);
+                        ViewState.FractalType, ViewState.FractalParameters.EffectiveJuliaC, mo, moPinned, DisplayScale);
                 }
                 catch (Exception ex) { Console.Error.WriteLine($"[FractalRenderHost] Math overlay failed: {ex.Message}"); }
             }
