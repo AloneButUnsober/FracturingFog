@@ -124,6 +124,9 @@ static class Program
         if (args.Length > 0 && args[0] == "--pointcloudprobe")
             return PointCloudProbe.Run(args);   // #66
 
+        if (args.Length > 0 && args[0] == "--largefilesprobe")
+            return LargeFilesProbe.Run(args);   // #70
+
         if (args.Length > 0 && args[0] == "--gpudeepperiodprobe")
             return GpuDeepPeriodProbe.Run();   // #1805
 
