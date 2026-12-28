@@ -2281,6 +2281,9 @@ Used by `Probes/RenderSurface/`. All read 2026-12-27. The Avalonia pages are und
   and what Avalonia does with a frame (one more copy, submission on the UI thread, a wait without a time limit, adapter 0 unless told otherwise). No code copied.
 - <a id="dxgi-keyed-mutex"></a>**Microsoft.** *IDXGIKeyedMutex::AcquireSync (dxgi.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgikeyedmutex-acquiresync>. A time-out
   and an abandoned lock are not reported as failures, so both must be tested for.
+- <a id="ms-dxgi-frame-latency"></a>**Microsoft.** *IDXGIDevice1::SetMaximumFrameLatency (dxgi.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgidevice1-setmaximumframelatency>
+  (the limit on queued frames, 3 by default), and *Reduce latency with DXGI 1.3 swap chains*, <https://learn.microsoft.com/en-us/windows/uwp/gaming/reduce-latency-with-dxgi-1-3-swap-chains>
+  (the waitable swap chain: wait on its handle before each frame, repeat its flag in ResizeBuffers). FF use: one waiting frame in both Direct3D presenters, `Rendering.D3D/FrameQueue.cs` (#2438).
 - <a id="dxgi-duplication"></a>**Microsoft.** *IDXGIOutputDuplication (dxgi1_2.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nn-dxgi1_2-idxgioutputduplication>,
   *DXGI_OUTDUPL_FRAME_INFO (dxgi1_2.h)*, <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_outdupl_frame_info>, and *IDXGIOutput1::DuplicateOutput (dxgi1_2.h)*,
   <https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgioutput1-duplicateoutput>. FF use: the probe reads the desktop and the time of each desktop frame.

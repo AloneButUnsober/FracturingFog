@@ -47,7 +47,10 @@ public sealed class StatusLinePanel : Panel
         strip.Measure(new Size(_widths.Badges, available.Height));
         // Whole badges fold, so the strip rarely fills its share: the text gets what is left.
         if (_widths.Badges > 0) _widths = (Math.Clamp(room - Gap - strip.DesiredSize.Width, 0, wanted), strip.DesiredSize.Width);
-        text.Measure(new Size(_widths.Text, available.Height));
+        // #2443: only a text that does not fit is measured at its share. Avalonia measures a changed text at the
+        // width it was last given; at exactly the old text's width a longer one came out no wider, so this panel
+        // was not asked again and the text stayed cut with room to spare.
+        if (_widths.Text < wanted) text.Measure(new Size(_widths.Text, available.Height));
         return new Size(room, Math.Max(text.DesiredSize.Height, strip.DesiredSize.Height));
     }
 

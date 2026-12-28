@@ -398,6 +398,43 @@ public sealed class S2272FrameBadgesTests
         Assert.Equal((440, 528), StatusLinePanel.Split(980, 440, 560));   // the text whole, the badges fold
     }
 
+    // #2443: a longer text that arrives after the layout gets its room. Avalonia measures a changed control
+    // at the width it was last given, and asks its parent again only when it came out another size.
+    [Fact]
+    public void A_Longer_Text_Gets_The_Room_There_Is()
+    {
+        var text = new FakeText { Natural = 100 };
+        var line = new StatusLinePanel { Children = { text, new FakeText { Natural = 200 } } };
+        var room = new global::Avalonia.Size(1000, 21);
+        line.Measure(room);
+        Assert.Equal(100, text.DesiredSize.Width);
+
+        text.Natural = 600;
+        text.InvalidateMeasure();
+        text.Measure(text.Given);
+        Assert.False(line.IsMeasureValid);
+        line.Measure(room);
+        Assert.Equal(600, text.DesiredSize.Width);
+
+        // One that does not fit is still held to its share, and so ends in the ellipsis.
+        text.Natural = 5000;
+        text.InvalidateMeasure();
+        text.Measure(text.Given);
+        line.Measure(room);
+        Assert.True(text.DesiredSize.Width <= 1000);
+    }
+
+    private sealed class FakeText : global::Avalonia.Controls.Control
+    {
+        public double Natural;
+        public global::Avalonia.Size Given;
+        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size available)
+        {
+            Given = available;
+            return new global::Avalonia.Size(Math.Min(Natural, available.Width), 14);
+        }
+    }
+
     [Fact]
     public void The_Strip_Is_In_The_Status_Bar_With_Help()
     {

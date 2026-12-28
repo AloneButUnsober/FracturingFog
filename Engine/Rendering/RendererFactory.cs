@@ -151,9 +151,13 @@ public static class RendererFactory
 
     /// <summary>
     /// Surface-aware Create. Accepts an <see cref="IGpuSurface"/> from
-    /// whichever shell hosts the renderer and subscribes the renderer to the
-    /// surface's Resized / HandleLost events so the swap chain follows DPI and
-    /// window-size changes automatically.
+    /// whichever shell hosts the renderer and disposes the renderer when the
+    /// surface's handle is lost.
+    /// <para>#2438: the caller resizes the renderer (<c>FractalRenderHost.Resize</c>),
+    /// under the lock it draws under. This method used to resize it as well,
+    /// straight from the surface's Resized event without that lock, while another
+    /// thread drew on the same device: Direct3D 12 crashed, Direct3D 11 could hang
+    /// or fail in ResizeBuffers.</para>
     /// </summary>
     public static IFractalRenderer Create(IGpuSurface surface, bool force_D3D11 = false)
     {
@@ -220,7 +224,7 @@ public static class RendererFactory
 
         // Surfaces start out at the control's logical size before the first
         // layout pass. Clamp to >=1 so swap chain creation does not fail with
-        // an invalid description; the first Resized event will correct the size.
+        // an invalid description; the host's first Resize will correct the size.
         int w = System.Math.Max(1, surface.PixelWidth);
         int h = System.Math.Max(1, surface.PixelHeight);
 
@@ -233,12 +237,7 @@ public static class RendererFactory
                 "Win32HwndBackend returned null. WindowsDxRendererFactory.Create never " +
                 "returns null today — investigate the hook registration.");
 
-        surface.Resized += (_, _) =>
-            renderer.Resize(System.Math.Max(1, surface.PixelWidth),
-                            System.Math.Max(1, surface.PixelHeight));
-        surface.HandleLost += (_, _) => renderer.Dispose();
-
-        return renderer;
+        return WireLifecycle(surface, renderer);
     }
 
     /// <summary>
@@ -262,9 +261,6 @@ public static class RendererFactory
 
     private static IFractalRenderer WireLifecycle(IGpuSurface surface, IFractalRenderer renderer)
     {
-        surface.Resized += (_, _) =>
-            renderer.Resize(System.Math.Max(1, surface.PixelWidth),
-                            System.Math.Max(1, surface.PixelHeight));
         surface.HandleLost += (_, _) => renderer.Dispose();
         return renderer;
     }

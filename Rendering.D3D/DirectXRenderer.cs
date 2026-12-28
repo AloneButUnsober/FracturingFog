@@ -378,6 +378,7 @@ float4 PS(VSOut i) : SV_Target
         using (var dxgiDevice  = _device.QueryInterface<IDXGIDevice1>())
         using (var dxgiAdapter = dxgiDevice.GetAdapter())          // must Dispose
         {
+            dxgiDevice.MaximumFrameLatency = FracturingFog.Rendering.FrameQueue.Limit;     // #2438, on a rebuilt device too
             dxgiFactory = dxgiAdapter.GetParent<IDXGIFactory2>();  // AddRefs internally
         }
 
@@ -684,7 +685,8 @@ float4 PS(VSOut i) : SV_Target
 
     /// <summary>
     /// Resizes the swap chain and recreates the render-target view.
-    /// Must be called on the UI thread before the next <see cref="Render"/> call.
+    /// Call it under the lock that <see cref="Render"/> and <see cref="UpdateTexture"/> are called
+    /// under: they share one device context with the GPU kernels, which one thread may use at a time (#2438).
     /// </summary>
     public void Resize(int width, int height)
     {

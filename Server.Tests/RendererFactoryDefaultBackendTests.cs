@@ -27,18 +27,21 @@ public sealed class RendererFactoryDefaultBackendTests
         public int PixelWidth => 640;
         public int PixelHeight => 480;
         public double DpiScale => 1.0;
-        public event EventHandler? Resized { add { } remove { } }
-        public event EventHandler? HandleLost { add { } remove { } }
+        public event EventHandler? Resized;
+        public event EventHandler? HandleLost;
+        public void RaiseResized() => Resized?.Invoke(this, EventArgs.Empty);
+        public void RaiseHandleLost() => HandleLost?.Invoke(this, EventArgs.Empty);
     }
 
     private sealed class StubRenderer : IFractalRenderer
     {
         public void UpdateTexture(uint[] colorBuffer, int width, int height) { }
         public void Render() { }
-        public void Resize(int width, int height) { }
+        public int Resizes, Disposals;
+        public void Resize(int width, int height) => Resizes++;
         public string RendererDescription => "stub";
         public bool VSync { get; set; }
-        public void Dispose() { }
+        public void Dispose() => Disposals++;
     }
 
     // Run one Create with a clean static slate, returning the force_D3D11 value
@@ -86,6 +89,37 @@ public sealed class RendererFactoryDefaultBackendTests
     public void ForceD3D11_Wins_Over_PreferD3D12()
         => Assert.True(CapturedForceD3D11(preferD3D12: true, forceD3D11: true),
             "An explicit DX11 force must override a DX12 opt-in.");
+
+    // #2438 — the render host resizes the renderer, under the lock it draws under. The factory did it
+    // too, without that lock, while another thread drew: a crash on D3D12, now and then a hang on D3D11.
+    [Theory]
+    [InlineData(RendererBackend.Auto)]
+    [InlineData(RendererBackend.Silk)]
+    [InlineData(RendererBackend.Skia)]
+    [InlineData(RendererBackend.Vulkan)]
+    public void Factory_Leaves_Resizing_To_The_Host(RendererBackend backend)
+    {
+        var saved = (RendererFactory.Win32HwndBackend, RendererFactory.NonWin32Backend, RendererFactory.SkiaBackend, RendererFactory.PreferredBackend);
+        try
+        {
+            var renderer = new StubRenderer();
+            RendererFactory.PreferredBackend = backend;
+            RendererFactory.Win32HwndBackend = (_, _, _, _) => renderer;
+            RendererFactory.NonWin32Backend = _ => renderer;
+            RendererFactory.SkiaBackend = _ => renderer;
+            var surface = new StubSurface();
+            Assert.Same(renderer, RendererFactory.Create(surface));
+
+            surface.RaiseResized();
+            Assert.Equal(0, renderer.Resizes);
+            surface.RaiseHandleLost();
+            Assert.Equal(1, renderer.Disposals);
+        }
+        finally
+        {
+            (RendererFactory.Win32HwndBackend, RendererFactory.NonWin32Backend, RendererFactory.SkiaBackend, RendererFactory.PreferredBackend) = saved;
+        }
+    }
 
     private static string Probe(bool preferD3D12, bool forceD3D11)
     {
