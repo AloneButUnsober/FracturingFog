@@ -24,6 +24,7 @@ full suite per batch, and §9 updated at the end of every session.
 - **Status:** confirmed by the user on 2026-12-24. The phase runs after Phase 4 and before
   Phase 5, and the placement override is logged in the sequence doc §9.4. The 3O / 3P moves
   in §8.1 are approved. The character UI (#72) stays in T-INF.
+- **Filed 2026-12-27:** epic #2432, U-S1 = #2433, U-S2 = #2434, U1 = #2435, U7 = #2436. #1276 is closed.
 
 ---
 
@@ -88,7 +89,7 @@ Status: ● built as designed or close · ◐ built with recorded gaps · ○ no
 
 ## 3. The epic
 
-**Epic (to file): "UI platform 2 — Avalonia 12.2, render surface, and redesign
+**Epic #2432: "UI platform 2 — Avalonia 12.2, render surface, and redesign
 completion".**
 
 - Body: this plan's batch list, with ticks.
@@ -135,6 +136,8 @@ shell-wide code, so they plan **two** suites.
 
 **U1 checklist:**
 
+- AvaloniaEdit has no 12.2 build (12.0.0 is the newest and accepts it). ReactiveUI.Avalonia: 12.0.3 also accepts it,
+  12.1.9 is the newest of this line; 14.7.1 is an older line for Avalonia 11 (nuget.org, 2026-12-27).
 - Bump packages together in `UI.Avalonia.csproj`, `PaletteBuilder.csproj` and
   `PaletteBuilder.Lib.csproj`.
 - Search for `StreamGeometry` mutations and replace them.
