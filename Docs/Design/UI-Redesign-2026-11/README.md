@@ -1,8 +1,8 @@
 # Fracturing Fog — UI redesign design pack
 
 Hand-off pack for coding the UI redesign worked out on the design canvas (open it at
-claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4 while signed in). The canvas has 80 boards (39–46 are the Physics Lab, in `../Physics-Lab/`)
-and 18 implementation notes; this folder carries all of them into the repo.
+claude.ai/artifact/M1nEmcFSHxv8Eh4Etwv6W4 while signed in). The canvas has 88 boards (39–46 are the Physics Lab, in `../Physics-Lab/`)
+and 19 implementation notes; this folder carries all of them into the repo.
 
 **How to use it**
 
@@ -38,6 +38,7 @@ and 18 implementation notes; this folder carries all of them into the repo.
 | — | [Group 1 editors: Equation Studio, Examples + Morph, Region, Watermark, ColorGen, ASCII FX](16-Group1-Editors.md) | (issues to file) |
 | — | [Avalonia 12.2 re-analysis: features, design-vs-code gaps, reconsidered layouts](17-Avalonia-12.2-Reanalysis.md) | epic #2432, #2433–#2436 |
 | T-PAL | [Palette Builder redesign (Phase 5 track)](18-Palette-Builder.md) | (issues filed when the track comes up) |
+| — | [Layouts compared with other apps: workspaces for enthusiasts, researchers, artists](19-Layouts-Compared.md) | (proposal; no issues yet) |
 
 Cross-cutting pieces used by several areas are collected in
 [Shared-Components.md](Shared-Components.md).
@@ -74,8 +75,8 @@ Cross-cutting pieces used by several areas are collected in
 | `NN-*.md` | One spec per area (decisions, boards, Avalonia notes, rules) |
 | `Shared-Components.md` | Reusable controls and patterns |
 | `Project-Rules-Update.md` | Rule text to add to CLAUDE.md / CONTRIBUTING.md |
-| `images/NN-Board.png` | Boards 1–38 and 47–80, numbered as on the canvas |
-| `source/*.dc.html`, `source/canvas.json` | Board sources and canvas layout (with the 18 notes) |
+| `images/NN-Board.png` | Boards 1–38 and 47–88, numbered as on the canvas |
+| `source/*.dc.html`, `source/canvas.json` | Board sources and canvas layout (with the 19 notes) |
 | `source/render_boards.py` | Re-renders boards to PNG without the canvas |
 | `export-issues.ps1` | Snapshots issue bodies #2056–#2096 into `issues/` (local only; git-ignored) |
 
@@ -86,3 +87,6 @@ techniques it mentions are existing FF dependencies or features already credited
 `Docs/Resources-Bibliography.md` (e.g. Markdig and KaTeX for the doc site; Wegert's phase
 portraits in Math Plane). Anything new that a slice brings in is credited in that slice's
 change, per the citation contract.
+
+Exception: spec 19 (layouts compared with other apps) draws layout ideas from the public
+documentation of other applications; they are credited as `ui-reference-apps` in the bibliography.
