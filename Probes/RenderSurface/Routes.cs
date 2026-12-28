@@ -49,7 +49,7 @@ internal sealed class NativeRoute : IRoute
     private readonly object _gate = new();
     private readonly int _queue;
 
-    /// <summary>queue 0: as shipped (Windows' default, up to 3 frames waiting). 1: the shortest queue.</summary>
+    /// <summary>queue 0: as shipped (one frame waiting since #2438). 3: Windows' default, as shipped before.</summary>
     public NativeRoute(int queue = 0)
     {
         _queue = queue;

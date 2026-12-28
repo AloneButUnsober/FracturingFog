@@ -459,6 +459,27 @@ committed rather than after its Present returns would save up to one period per 
 when a stage is cheaper than a period. It needs the upload barrier as a count again (the first
 #1758 build had it), for at most a period off a chain's settle time.
 
+## One waiting frame: #2438 (2026-12-28, GT 710 over RDP)
+
+The model above has one queued frame. The app had up to three (Windows' default) until #2438 set the
+limit to one; `FF_FRAME_QUEUE=3` brings the old queue back for comparison. In a trace, "to screen"
+ends when Present returns, so a frame still waiting in the queue counts as shown: **do not compare
+that number between queue lengths**. The delay to the desktop is what `Probes/RenderSurface -- pace`
+measures: 126 ms with three, 64 ms with one, at 32 frames a second both times.
+
+The same 4 s Mandelbrot pan in the app:
+
+| Window | Queue | Landed a second | Gap between frames p50 / p95 | Full frames / previews | Jobs cancelled |
+|---|---|---|---|---|---|
+| 1280x719 | 3 | 30.7 | 31.8 / 44.4 ms | 115 / 9 | 1 |
+| 1280x719 | 1 | 31.3 | 31.3 / 31.9 ms | 123 / 4 | 0 |
+| 3284x1180 | 3 | 26.7 | 21.4 / 86.4 ms | 32 / 77 | 27 |
+| 3284x1180 | 1 | 30.9 | 31.3 / 32.8 ms | 5 / 122 | 21 |
+
+The motion is steadier with one, most of all in the large view. There a drag shows previews nearly all
+the time: a preview's Present now waits for the screen, and the full frame after it no longer fits
+before the next move. One run each.
+
 ## Live reading: #2328 (2026-12-22, RTX 5080 locally, GT 710 over RDP)
 
 The user traced `perf/present-overlap-1758` (pacer on `FrameLanded`, the #2328 filter) on both

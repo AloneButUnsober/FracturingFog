@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #1758 — "overlap the next calculation with Present" measured as a no-go. With a vsync'd flip
-// swap chain (one queued frame, FlipQueueDisplay), a Present blocks only while the queue slot is
+// swap chain (one queued frame, true since #2438; FlipQueueDisplay), a Present blocks only while the queue slot is
 // taken, and then only until the next vblank. So the pacer released when a frame lands (#1757)
 // already keeps the display fed once per refresh while frames are cheap: the next calculation
 // runs while the frame just queued waits for its vblank. Releasing the pacer before the Present

@@ -378,6 +378,7 @@ float4 PS(VSOut i) : SV_Target
         using (var dxgiDevice  = _device.QueryInterface<IDXGIDevice1>())
         using (var dxgiAdapter = dxgiDevice.GetAdapter())          // must Dispose
         {
+            dxgiDevice.MaximumFrameLatency = FracturingFog.Rendering.FrameQueue.Limit;     // #2438, on a rebuilt device too
             dxgiFactory = dxgiAdapter.GetParent<IDXGIFactory2>();  // AddRefs internally
         }
 

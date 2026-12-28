@@ -33,7 +33,7 @@ internal static partial class Tests
     /// <summary>Controls belong to the UI thread.</summary>
     private static T Ui<T>(Func<T> make) => Dispatcher.UIThread.InvokeAsync(make).GetAwaiter().GetResult();
 
-    private static IRoute Make(string name) => name switch { "native" => new NativeRoute(), "native1" => new NativeRoute(1), "shared" => new SharedRoute(), "ahead" => new SharedRoute { Ahead = true }, "upload" => new UploadRoute(), "upahead" => new UploadRoute { Ahead = true }, _ => throw new ArgumentException(name) };
+    private static IRoute Make(string name) => name switch { "native" => new NativeRoute(), "native3" => new NativeRoute(3), "shared" => new SharedRoute(), "ahead" => new SharedRoute { Ahead = true }, "upload" => new UploadRoute(), "upahead" => new UploadRoute { Ahead = true }, _ => throw new ArgumentException(name) };
     private static readonly string[] Routes = ["native", "shared", "upload"];
 
     public static async Task Run(string[] words)
@@ -240,7 +240,7 @@ internal static partial class Tests
         Say("\nFrames sent one after the other (each when the last has landed), 1600x900, 3 s each");
         // Faster than the screen: frames queue up.
         foreach (var work in new[] { 0, 10 })
-            foreach (var name in new[] { "native", "native1", "shared", "upload" })
+            foreach (var name in new[] { "native", "native3", "shared", "upload" })
             {
                 using var r = Ui(() => Make(name));
                 using var s = await Stage.Open(r, s_desk);
@@ -251,7 +251,7 @@ internal static partial class Tests
     private static async Task Slow()
     {
         Say("\nFrames that take 50 ms each, longer than a screen refresh: nothing queues up ('ahead': the next frame starts before the last has landed)");
-        foreach (var name in new[] { "native", "native1", "shared", "ahead", "upload", "upahead" })
+        foreach (var name in new[] { "native", "native3", "shared", "ahead", "upload", "upahead" })
         {
             using var r = Ui(() => Make(name));
             using var s = await Stage.Open(r, s_desk);
@@ -292,7 +292,7 @@ internal static partial class Tests
         int bw = Math.Min(s_desk!.Width - 80, 3760), bh = Math.Min(s_desk.Height - 120, 2040);
         if (Environment.GetEnvironmentVariable("FF_RSP_BIG")?.Split('x') is { Length: 2 } e) (bw, bh) = (int.Parse(e[0]), int.Parse(e[1]));
         Say($"\nA view of {bw}x{bh}, one picture pixel to one screen pixel");
-        foreach (var name in new[] { "native", "native1", "shared", "upload" })
+        foreach (var name in new[] { "native", "native3", "shared", "upload" })
         {
             using var r = Ui(() => Make(name));
             using var s = await Stage.Open(r, s_desk, bw, bh);

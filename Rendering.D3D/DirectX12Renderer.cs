@@ -188,6 +188,13 @@ public sealed class DirectX12Renderer : IFractalRenderer
         _cmdList.Close();
     }
 
+    // #2438: D3D12 limits the waiting frames through the swap chain, and only when it was made with
+    // this flag (every ResizeBuffers has to repeat it). Present then no longer waits: the renderer
+    // waits on the handle before each frame.
+    private const SwapChainFlags SwapFlags = SwapChainFlags.FrameLatencyWaitableObject;
+    private const uint FrameSlotTimeoutMs = 1000;
+    private IntPtr _frameSlot;
+
     private void CreateSwapChain(IntPtr hwnd)
     {
         using var factory = CreateDXGIFactory2<IDXGIFactory4>(false);
@@ -203,10 +210,13 @@ public sealed class DirectX12Renderer : IFractalRenderer
             Scaling = Scaling.Stretch,
             SwapEffect = SwapEffect.FlipDiscard,
             AlphaMode = AlphaMode.Unspecified,
+            Flags = SwapFlags,
         };
 
         using var sc1 = factory.CreateSwapChainForHwnd(_cmdQueue, hwnd, desc);
         _swapChain = sc1.QueryInterface<IDXGISwapChain3>();
+        _swapChain.MaximumFrameLatency = FracturingFog.Rendering.FrameQueue.Limit;
+        _frameSlot = _swapChain.FrameLatencyWaitableObject;
         _frameIndex = (int)_swapChain.CurrentBackBufferIndex;
         factory.MakeWindowAssociation(hwnd, WindowAssociationFlags.IgnoreAltEnter);
     }
@@ -464,6 +474,10 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
 
         if (_texture == null) return;
 
+        // #2438: until the screen has room for a frame. One wait per Present, so not before the
+        // returns above; the limit in time keeps a stuck display from hanging the app.
+        if (_frameSlot != IntPtr.Zero) WaitForSingleObject(_frameSlot, FrameSlotTimeoutMs);
+
         _frameIndex = (int)_swapChain.CurrentBackBufferIndex;
         WaitForFrame(_frameIndex);
 
@@ -524,6 +538,9 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
             _pendingPixels = null;
         }
 
+        // Frames still being drawn read the texture and use the allocator that the copy needs.
+        WaitForAllFrames();
+
         // (Re-)create texture and upload buffer when dimensions change.
         bool needNew = _texture == null
             || (int)_texture.Description.Width != pw
@@ -569,12 +586,7 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
             }
             else
             {
-                // Texture already exists — wait for ALL in-flight frames before
-                // touching it, then transition back to CopyDest.
-                // We use a dedicated one-shot fence value so the wait is
-                // guaranteed to complete (no dependency on Render's SignalFrame).
-                WaitForAllFrames();
-
+                // The texture is there already: back to CopyDest.
                 int fi = _frameIndex;
                 _allocators[fi].Reset();
                 _cmdList.Reset(_allocators[fi], null);
@@ -585,17 +597,7 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
                 _cmdList.Close();
                 _cmdQueue.ExecuteCommandList(_cmdList);
 
-                // Signal and wait inline — do NOT use WaitForCurrentFrame() here
-                // because _fenceValues[fi] may not have been incremented by
-                // Render() yet, making the wait return immediately on a stale value.
-                ulong uploadFenceVal = _fenceValues[fi] + 1000;  // out-of-band value
-                _cmdQueue.Signal(_fence, uploadFenceVal);
-                if (_fence.CompletedValue < uploadFenceVal)
-                {
-                    _fence.SetEventOnCompletion(uploadFenceVal, _fenceEvent);
-                    _ = WaitForSingleObject(_fenceEvent, uint.MaxValue);
-                }
-                // Do NOT update _fenceValues[fi] — Render() manages those.
+                WaitForFence(Signal());
             }
 
             // Map upload buffer and copy rows.
@@ -647,15 +649,7 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
 
             _cmdQueue.ExecuteCommandList(_cmdList);
 
-            // Wait for the copy to finish using an out-of-band fence value.
-            ulong copyDoneFenceVal = _fenceValues[_frameIndex] + 2000;
-            _cmdQueue.Signal(_fence, copyDoneFenceVal);
-            if (_fence.CompletedValue < copyDoneFenceVal)
-            {
-                _fence.SetEventOnCompletion(copyDoneFenceVal, _fenceEvent);
-                _ = WaitForSingleObject(_fenceEvent, uint.MaxValue);
-
-            }
+            WaitForFence(Signal());   // the copy is done
         }
         catch (SharpGen.Runtime.SharpGenException sharpEX)
         {
@@ -681,7 +675,7 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
 
             _swapChain.ResizeBuffers(
                 0, (uint)width, (uint)height,
-                Format.Unknown, SwapChainFlags.None).CheckError();
+                Format.Unknown, SwapFlags).CheckError();
 
             _width = width;
             _height = height;
@@ -700,22 +694,28 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
 
     // ── Fence helpers ─────────────────────────────────────────────────────────
 
-    private void SignalFrame(int frame)
+    // #2438: every signal takes the next number of one counter. Uploads used to signal the frame's
+    // number + 2000 and frames their own lower one after it, so the fence went back and forth, and a
+    // wait for a frame returned while the GPU still drew it. Its allocator was then reset in use, and
+    // the device was lost (three of four runs of --d3ddevicelossprobe with one waiting frame).
+    private ulong _lastFence;
+
+    private ulong Signal()
     {
-        _fenceValues[frame]++;
-        _cmdQueue.Signal(_fence, _fenceValues[frame]);
+        _cmdQueue.Signal(_fence, ++_lastFence);
+        return _lastFence;
     }
 
-    private void WaitForFrame(int frame)
+    private void WaitForFence(ulong value)
     {
-        if (_fence.CompletedValue < _fenceValues[frame])
-        {
-            _fence.SetEventOnCompletion(_fenceValues[frame], _fenceEvent);
-            WaitForSingleObject(_fenceEvent, uint.MaxValue);
-        }
+        if (_fence.CompletedValue >= value) return;
+        _fence.SetEventOnCompletion(value, _fenceEvent);
+        _ = WaitForSingleObject(_fenceEvent, uint.MaxValue);
     }
 
-    private void WaitForCurrentFrame() => WaitForFrame(_frameIndex);
+    private void SignalFrame(int frame) => _fenceValues[frame] = Signal();
+
+    private void WaitForFrame(int frame) => WaitForFence(_fenceValues[frame]);
 
     private void WaitForAllFrames()
     {
@@ -769,6 +769,7 @@ float4 PS(VSOut i) : SV_Target { return g_Tex.Sample(g_Samp, i.UV); }";
         if (_allocators != null)
             foreach (var a in _allocators) a.Dispose();
         _cmdList.Dispose();
+        if (_frameSlot != IntPtr.Zero) { CloseHandle(_frameSlot); _frameSlot = IntPtr.Zero; }
         _swapChain.Dispose();
         _cmdQueue.Dispose();
         _device.Dispose();

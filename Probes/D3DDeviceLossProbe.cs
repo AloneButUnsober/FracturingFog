@@ -45,7 +45,7 @@ namespace FracturingFog
         [DllImport("user32.dll")]
         private static extern bool DestroyWindow(IntPtr hwnd);
 
-        private const uint WS_POPUP = 0x80000000;
+        private const uint WS_POPUP = 0x80000000, WS_VISIBLE = 0x10000000;
 
         private static bool s_ok = true;
 
@@ -83,6 +83,59 @@ namespace FracturingFog
             }
             catch (Exception ex) { Check(false, $"retry case threw {ex.GetType().Name}: {ex.Message}"); }
             finally { DestroyWindow(hwnd); }
+        }
+
+        // #2438 — a rebuilt device starts with Windows' own limit of three again.
+        private static void CheckQueue(DirectXRenderer renderer, string what)
+        {
+            uint got = 0;
+            if (renderer.TryGetD3D11(out var dev, out _))
+                using (var dxgi = dev!.QueryInterface<Vortice.DXGI.IDXGIDevice1>()) got = dxgi.MaximumFrameLatency;
+            Check(got == FrameQueue.Limit, $"{what}: at most {got} frame(s) wait for the screen (want {FrameQueue.Limit})");
+        }
+
+        // #2438 — the D3D12 presenter waits on its swap chain's handle once a frame. A wait too many
+        // (a frame that is not presented, a resize that loses the flag) shows as a wait of a second.
+        private static void D3D12QueueCase(uint[] frame)
+        {
+            IntPtr hwnd = CreateWindowExW(0, "STATIC", "ff-frame-queue-probe", WS_POPUP | WS_VISIBLE, 0, 0, W, H,
+                IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            string? adapter = Environment.GetEnvironmentVariable(D3DAdapters.EnvName);
+            try
+            {
+                DirectX12Renderer renderer;
+                try { renderer = new DirectX12Renderer(hwnd, W, H); }
+                catch (Exception)
+                {
+                    // This card has no feature level 12.0: Windows' software adapter does.
+                    Environment.SetEnvironmentVariable(D3DAdapters.EnvName, "Basic Render");
+                    try { renderer = new DirectX12Renderer(hwnd, W, H); }
+                    catch (Exception ex) { Console.WriteLine($"  skip D3D12: {ex.Message}"); return; }
+                }
+                using (renderer)
+                {
+                    double worst = 0;
+                    void Draw(int n)
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                            renderer.UpdateTexture(frame, W, H); renderer.Render();
+                            worst = Math.Max(worst, System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+                        }
+                    }
+                    renderer.Render(); renderer.Render(); renderer.Render();   // no picture yet: nothing is presented
+                    Draw(20);
+                    renderer.Resize(W + 16, H); Draw(10);
+                    renderer.Resize(W, H); Draw(10);
+                    renderer.VSync = false; Draw(20);
+                    renderer.VSync = true; Draw(10);
+                    Check(!renderer.DeviceRemoved && worst < 700,
+                        $"{renderer.RendererDescription}: 70 frames, two resizes, vsync off and on; longest frame {worst:F0} ms");
+                }
+            }
+            catch (Exception ex) { Check(false, $"D3D12 case threw {ex.GetType().Name}: {ex.Message}"); }
+            finally { Environment.SetEnvironmentVariable(D3DAdapters.EnvName, adapter); DestroyWindow(hwnd); }
         }
 
         public static int Run()
@@ -130,6 +183,7 @@ namespace FracturingFog
                 renderer.UpdateTexture(frame, W, H);
                 renderer.Render();
                 Check(renderer.DeviceGeneration == 0 && !renderer.DeviceLost, "generation 0, not lost");
+                CheckQueue(renderer, "first device");
 
                 int gen = 0;
                 foreach (var site in new[] { DirectXRenderer.DeviceLossSite.Present,
@@ -151,6 +205,7 @@ namespace FracturingFog
                     renderer.TryGetD3D11(out var newDev, out _);
                     Check(!renderer.DeviceLost && renderer.DeviceGeneration == gen && newDev != null && newDev.NativePointer != oldPtr,
                         $"{site}: device rebuilt (generation {renderer.DeviceGeneration}), status \"{renderer.DeviceStatus}\"");
+                    CheckQueue(renderer, $"{site}");
                     try
                     {
                         renderer.UpdateTexture(frame, W, H);
@@ -183,6 +238,7 @@ namespace FracturingFog
                 catch (Exception ex) { Check(false, $"past the cap: threw {ex.Message}"); }
 
                 RetryCase(frame);
+                D3D12QueueCase(frame);
 
                 Console.WriteLine(s_ok ? "d3ddevicelossprobe OK" : "d3ddevicelossprobe FAIL");
                 return s_ok ? 0 : 1;
