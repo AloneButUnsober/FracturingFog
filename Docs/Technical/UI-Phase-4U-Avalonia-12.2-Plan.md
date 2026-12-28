@@ -150,7 +150,8 @@ shell-wide code, so they plan **two** suites.
 - **`StreamGeometry`:** the 21 places that build one open it once, so there was nothing to replace.
 - **Linux colour picker:** picking, cancelling and a lost connection work against a small stand-in for the D-Bus service. Not tried on a real Linux desktop.
 - **GT 710:** every window, terminal, split, mini and toy mode, resizing and maximising on Direct3D 11 and on OpenGL. This card falls back from
-  Direct3D 12 to 11 and from Vulkan to OpenGL, so those two are for the RTX 5080.
+  Direct3D 12 to 11 and from Vulkan to OpenGL.
+- **RTX 5080:** the user's smoke test is green (2026-12-28).
 
 **U1 checklist:**
 
