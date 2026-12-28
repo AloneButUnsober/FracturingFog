@@ -7,7 +7,7 @@ Sources: [Resources-Bibliography.md](../Resources-Bibliography.md#engraving), *E
 **Question.** Each step of z → z² + c doubles the external angle, so field lines are nested from octave to octave. Can a theme draw the set as line art whose
 spacing stays even on screen, whose ink matches the tone asked for, and which holds still in a zoom?
 
-**Answer.** Go on every measured question. Whether it is *wanted* is the user's to say, from the ten pairs of pictures; that is still open.
+**Answer.** Go. Every measured question passes, and the user prefers the look to the Field Lines themes (2026-12-28, from the ten regions side by side). Next slice: #2456.
 
 - **The ink is right.** Printed ink over tone is 1 within 2.5 % in all ten test views, and within 0.6 % in nine of them.
 - **No moire found**, from 1.5 to 7.5 pixels between lines, with one sample per pixel.
@@ -72,7 +72,7 @@ pixels wide the ink is typically within 0.1 % of the tone, and 99 in 100 windows
 samples per pixel, one sample is off by 0.05 to 0.07 (root mean square) and by more than a quarter in under 1 % of the pixels. Slanted lines look very slightly beaded. With 3 × 3
 samples they are smooth. At 3840 × 2160 the lines keep their width in pixels, so the picture has twice as many.
 
-**(c) Is it preferred to the Field Lines themes? Open.** The two shipped themes with a fixed number of lines turn to noise in most of the ten views.
+**(c) Is it preferred to the Field Lines themes? Yes,** by the user, 2026-12-28. The two shipped themes with a fixed number of lines turn to noise in most of the ten views.
 
 ![Shipped themes and the prototype](Engraving/compare.jpg)
 
@@ -137,9 +137,9 @@ which is within the range that can trouble people with pattern-sensitive epileps
 
 ## 6. Verdict and next slice
 
-**Go**, if the user wants the look. One slice, to be filed on that yes:
+**Go.** One slice:
 
-- **Engraving as a built-in theme** (medium): C# map with an HLSL body, spacing, tone and contrast as theme parameters, rings next to the set, `--batch` by name, help with the
+- **#2456 Engraving as a built-in theme** (medium): C# map with an HLSL body, spacing, tone and contrast as theme parameters, rings next to the set, `--batch` by name, help with the
   stripe note. Best after #2455, or with the normal worked out in the shader.
 
 Not filed: other families (Julia sets and z^d + c should follow from the same grid, with d in place of 2; not tried), two inks, guilloche, plotter paths, orbit history.

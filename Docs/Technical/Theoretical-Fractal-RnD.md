@@ -913,9 +913,9 @@ Report: [Potts-Magnet-Spike.md](Potts-Magnet-Spike.md) (issue #2378). Slices: #2
 
 **Honesty.** An exactly solved model on a hierarchical lattice, not a real crystal.
 
-### 2.16 Self-similar engraving — **spike #2381 done: go on the measurements, the look is the user's call**
+### 2.16 Self-similar engraving — **spike #2381 done: go**
 
-Report: [Engraving-Spike.md](Engraving-Spike.md) (issue #2381). Slice: a built-in theme, to be filed when the user wants the look. Bug found: #2455.
+Report: [Engraving-Spike.md](Engraving-Spike.md) (issue #2381). Slice: #2456 (a built-in theme). Bug found: #2455.
 
 - **Idea:** log z at escape is a map that keeps angles, and each step doubles it. So field lines at k/2^m of a turn, and rings of the potential, are nested from octave to octave. Take the octave
   whose lines are 5 to 10 pixels apart and grow the next ones from zero width.
@@ -1682,4 +1682,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-27** — §2.14 added: spike #2191 done, go ([EOW-Branes-Spike.md](EOW-Branes-Spike.md)); slice #2419, bug #2418. The issue's note that no paper links limit set, dimension and holography is corrected: Dong, Maguire, Maloney & Maxfield 2018 do, for closed surfaces.
 - **2026-12-27** — §2.5: Billiard Rays prior-art pass (#1527). The S7 note is corrected: crossings between different trajectories, and their angles, have been studied. Nothing found on the bounce difference at a crossing or on the escaped class.
 - **2026-12-28** — §2.15 added: spike #2378 done, go ([Potts-Magnet-Spike.md](Potts-Magnet-Spike.md)); slices #2453 and #2452, bug #2451. §2.2 now names the Potts model as the origin of the Magnet maps.
-- **2026-12-28** — §2.16 added: spike #2381 done, go on the measurements ([Engraving-Spike.md](Engraving-Spike.md)); bug #2455.
+- **2026-12-28** — §2.16 added: spike #2381 done, go ([Engraving-Spike.md](Engraving-Spike.md)); slice #2456, bug #2455.
