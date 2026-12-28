@@ -1644,6 +1644,33 @@ of these papers is in the repository.
   2009. DOI [10.1016/j.physrep.2008.11.001](https://doi.org/10.1016/j.physrep.2008.11.001). FF use: the fourth-order Magnus step for waves in a
   changing background.
 
+<a id="potts-magnet"></a>
+
+**Magnets on hierarchical lattices (#2378)**
+
+Used by the spike [Potts-Magnet-Spike.md](Technical/Potts-Magnet-Spike.md) and its prototype `Probes/PottsMagnet.cs`, `Probes/PottsMagnetProbe.cs`, `Probes/PottsMagnetProbe.Images.cs`; slices #2452 and #2453.
+They are the origin of the Magnet maps; FF itself took the maps from Pickover's book, which stays credited above. Journal records are from Crossref (checked 2026-12-28 unless the entry says otherwise). No figure or text
+of these papers is in the repository, except ten printed numbers of Chang, Roeder & Shrock that the probe compares with.
+
+- <a id="derrida-deseze-itzykson-1983"></a>**B. Derrida, L. De Seze, C. Itzykson.** *Fractal structure of zeros in hierarchical models.* Journal of Statistical Physics 33 (3), 559–569, 1983. DOI
+  [10.1007/BF01018834](https://doi.org/10.1007/BF01018834). Read: the abstract only; the full text was not available. FF use: the zeros of the partition function in the complex temperature plane are the Julia set of the map.
+- <a id="derrida-itzykson-luck-1984"></a>**B. Derrida, C. Itzykson, J. M. Luck.** *Oscillatory critical amplitudes in hierarchical models.* Communications in Mathematical Physics 94, 115–132, 1984. DOI
+  [10.1007/BF01212352](https://doi.org/10.1007/BF01212352). **Record only, not read.** Named as prior art for the repeating slopes of the rate curve.
+- <a id="peitgen-richter-1985"></a>**H.-O. Peitgen, P. H. Richter.** *The Mandelbrot set in a model for phase transitions*, in Arbeitstagung Bonn 1984, Lecture Notes in Mathematics, Springer, 1985. DOI
+  [10.1007/BFb0084581](https://doi.org/10.1007/BFb0084581). Read as a scan; Crossref has the volume, not the chapter title. FF use: the q plane of the map, starting from z = 0.
+- <a id="chang-roeder-shrock-2020"></a>**Shu-Chiuan Chang, Roland K. W. Roeder, Robert Shrock.** *q-Plane Zeros of the Potts Partition Function on Diamond Hierarchical Graphs.* Journal of Mathematical Physics 61, 073301, 2020.
+  arXiv [1911.04012](https://arxiv.org/abs/1911.04012). Read: section 6 with Table 2, eqs. (41) to (46). FF use: the ten crossings of the real axis, 32/27 and 0, and the entropy ln(3)/2, as checks.
+- <a id="chio-roeder-2021"></a>**Ivan Chio, Roland Roeder.** *Chromatic Zeros On Hierarchical Lattices and Equidistribution on Parameter Space.* arXiv [1904.02195](https://arxiv.org/abs/1904.02195), 2019, last version 2021.
+  Read: the abstract. FF use: the boundary in the q plane as the limit of the chromatic zeros, of dimension two.
+- <a id="bhattacharjee-2024"></a>**Somendra M. Bhattacharjee.** *Complex dynamics approach to dynamical quantum phase transitions: the Potts model.* Physical Review B 109, 035130, 2024. arXiv
+  [2308.14827](https://arxiv.org/abs/2308.14827), version 3. Read in full. FF use: the free energy as a sum along the orbit, the ordering point 4 with slope 16/9 at q = 3, quantum time as the unit circle and its transition at 2π/3.
+- <a id="kaur-bhattacharjee-2026"></a>**Manmeet Kaur, Somendra M. Bhattacharjee.** *Julia Set in Quantum Evolution: The case of Dynamical Quantum Phase Transitions.* Physical Review B 113, 024115, 2026. arXiv
+  [2509.14923](https://arxiv.org/abs/2509.14923). Skimmed: mostly one-dimensional chains, where the Julia set is a smooth curve. FF use: background.
+- <a id="saupe-1987"></a>**Dietmar Saupe.** *Efficient computation of Julia sets and their fractal dimension.* Physica D 28 (3), 358–370, 1987. DOI
+  [10.1016/0167-2789(87)90024-8](https://doi.org/10.1016/0167-2789%2887%2990024-8). **Not read**; Bhattacharjee 2024 quotes a dimension of about 1.53 for the q = 3 Julia set from it. FF does not use the number.
+- <a id="iterated-dynamics-magnet"></a>**Iterated Dynamics** (successor of Fractint), documentation of the types `magnet1m`, `magnet1j`, `magnet2m` and `magnet2j`, <https://legalizeadulthood.github.io/iterated-dynamics/>, read
+  2026-12-28. It thanks Kevin Allen for the documentation of the magnet types and points to Peitgen and Richter's *The Beauty of Fractals*. FF use: prior art for both maps and their Julia sets.
+
 <a id="eow-branes"></a>
 
 **End-of-the-world branes as reflection groups (#2191)**
@@ -3945,17 +3972,7 @@ entry above completed or corrected.
   [Idea-Parking-Lot.md](Technical/Idea-Parking-Lot.md). Authors, titles and venues were checked against the arXiv or Crossref record
   on 2026-12-25 unless an entry says otherwise. How far the text was read is given for each. Nothing here is used in
   shipped code; each needs a full reading before it backs a feature or gates a test.
-  - Potts magnet lab:
-    **B. Derrida, L. De Seze, C. Itzykson.** *Fractal structure of zeros in hierarchical models.* J. Stat. Phys. 33 (3), 559–569, 1983,
-    <https://doi.org/10.1007/BF01018834>. Record and search extract only.
-    **H.-O. Peitgen, P. H. Richter.** *The Mandelbrot set in a model for phase transitions*, in Arbeitstagung Bonn 1984, Lecture Notes in
-    Mathematics, Springer, 1985, <https://doi.org/10.1007/BFb0084581>. Read as a scan; the volume (not the chapter title) was checked in Crossref.
-    **Shu-Chiuan Chang, Roland K. W. Roeder, Robert Shrock.** *q-Plane Zeros of the Potts Partition Function on Diamond Hierarchical
-    Graphs.* J. Math. Phys. 61, 073301, 2020, <https://arxiv.org/abs/1911.04012>. Abstract.
-    **Somendra M. Bhattacharjee.** *Complex dynamics approach to dynamical quantum phase transitions: the Potts model.* Phys. Rev. B 109,
-    035130, 2024, <https://arxiv.org/abs/2308.14827>. Text.
-    **Manmeet Kaur, Somendra M. Bhattacharjee.** *Julia Set in Quantum Evolution: The case of Dynamical Quantum Phase Transitions.*
-    Phys. Rev. B 113, 024115, 2026, <https://arxiv.org/abs/2509.14923>. Text.
+  - Potts magnet lab: read for the spike #2378; the five sources moved to [*Magnets on hierarchical lattices*](#potts-magnet).
   - Core entropy and matings:
     **Kathryn Lindsey, Giulio Tiozzo, Chenxi Wu.** *Master Teapots and Entropy Algorithms for the Mandelbrot Set.*
     <https://arxiv.org/abs/2112.14590>. First two thirds; it states the core entropy algorithm of William Thurston.
