@@ -165,7 +165,8 @@ dotnet run -c Release --project Tools/FormRegression -- verify
 - Pictures stay on the machine that made them (`out/form-regression/baseline`), because text is drawn a little differently elsewhere. With
   them, `verify` also compares pixels and writes before, after and difference pictures. So run `record` on the branch point first, then `verify`.
 - `--only TEXT` draws only forms with TEXT in their name. `list` also names the views that no form shows (main window, splash, help drawer and a few more).
-- Whether the layout is the same on another machine is not tried yet. Fonts of the system (Consolas, symbols) could move single controls.
+- The layout is the same on another machine: on the RTX 5080 machine 197 of 200 forms matched (2026-12-28). The other three show values of the
+  machine, such as its memory and `FF_` variables (#2465).
 
 The same tool on 12.0.5 confirms the U1 list with 166 forms: the layout differs in 7 of them, and nothing there is a fault. New to the list:
 User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower. The user has
@@ -303,7 +304,7 @@ state first. The surface changes the Present path they measure.
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **U10** | Bottom drawer (DrawerPage or a resizable pane) for read-only material: Problems · Derived · Symbols · Basins; sticky section headers; rail that follows the scroll; *Changed only* filter | high | Board 73. First host: Physics Lab |
-| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks |
+| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks. The narrow layouts of the Scene and Animation Editors are #2462, with the timeline drag bug #2463 |
 | 3 | — | #2270 slices 1–4 (sections collapsible, summarised, host-aware; Launch / Outcomes edits) | high | Already designed (board 52). File them as U9a–U9d, or close #2270 if the built `UserSystemSectionsView` already covers them (check first) |
 
 ### 4U-E — Code-editor shell and the group 1 editors (high; 2 suites: shell + editors)
