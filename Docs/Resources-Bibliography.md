@@ -1644,6 +1644,32 @@ of these papers is in the repository.
   2009. DOI [10.1016/j.physrep.2008.11.001](https://doi.org/10.1016/j.physrep.2008.11.001). FF use: the fourth-order Magnus step for waves in a
   changing background.
 
+<a id="engraving"></a>
+
+**Engraving on the field lines (#2381)**
+
+Used by the spike [Engraving-Spike.md](Technical/Engraving-Spike.md) and its prototype `Probes/Engraving.cs`, `Probes/EngravingProbe.cs`. Journal records are from Crossref, checked 2026-12-28. No figure or text of these
+works is in the repository.
+
+- <a id="praun-hoppe-webb-finkelstein-2001"></a>**Emil Praun, Hugues Hoppe, Matthew Webb, Adam Finkelstein.** *Real-time hatching.* SIGGRAPH 2001, 581–586. DOI
+  [10.1145/383259.383328](https://doi.org/10.1145/383259.383328). Read: the sections on nesting and blending. FF use: strokes nested from level to level, of the same width on screen, with new ones filling the gaps.
+- <a id="klein-2000"></a>**Allison W. Klein, Wilmot Li, Michael M. Kazhdan, Wagner T. Corrêa, Adam Finkelstein, Thomas A. Funkhouser.** *Non-photorealistic virtual environments.* SIGGRAPH 2000, 527–534. DOI
+  [10.1145/344779.345075](https://doi.org/10.1145/344779.345075). **Record only, not read**. The "art maps" that Praun et al. build on.
+- <a id="benard-2010"></a>**Pierre Bénard, Forrester Cole, Aleksey Golovinskiy, Adam Finkelstein.** *Self-similar texture for coherent line stylization.* NPAR 2010, 91–97. DOI
+  [10.1145/1809939.1809950](https://doi.org/10.1145/1809939.1809950). Search extract only. Prior art: a line texture that looks the same at every zoom.
+- <a id="ostromoukhov-1999"></a>**Victor Ostromoukhov.** *Digital facial engraving.* SIGGRAPH 1999, 417–424. DOI [10.1145/311535.311604](https://doi.org/10.1145/311535.311604). Read: the abstract page,
+  <https://lspwww.epfl.ch/publications/microstructureimaging/dfe.html>. Prior art for the copperplate look: layers of engraved lines merged with masks.
+- <a id="philip-1992"></a>**Kenelm W. Philip.** *Field lines in the Mandelbrot set.* Computers & Graphics 16 (4), 443–447, 1992. DOI [10.1016/0097-8493(92)90034-S](https://doi.org/10.1016/0097-8493%2892%2990034-S); reprinted in
+  *Chaos and Fractals*, 1998, 291–295, DOI [10.1016/B978-044450002-1/50049-7](https://doi.org/10.1016/B978-044450002-1/50049-7). **Not read**; known through Munafo's page below. The closest prior art: field lines with the doubling made up for, in black and white.
+- <a id="munafo-fieldlines"></a>**Robert P. Munafo.** *Field Lines*, in Mu-Ency, the encyclopedia of the Mandelbrot set, 2023, <https://mrob.com/pub/muency/fieldlines.html>. Page read. FF use: the account of Philip 1992.
+- <a id="field-lines-of-m"></a>***Fractals: Field Lines of M***, <https://user.xmission.com/~legalize/fractals/field-lines.html>. Page read; it prints no author or date (our research notes name R. Thomson). A picture from a PAR file by Jay Hill with
+  Fractint's external angles, after Peitgen et al., *The Beauty of Fractals*. Prior art for field-line pictures.
+- <a id="makin-mmf3-fieldlines"></a>**David Makin**, with fixes credited to **Chris Hayton.** *MMF3-FieldLines*, an Ultra Fractal colouring, read on Wikibooks, *Fractals/ultrafractal*, <https://en.wikibooks.org/wiki/Fractals/ultrafractal>. Prior art: an
+  index of the field line from the stored orbit; no even spacing or hatching.
+- <a id="everest-patents"></a>**Michael T. Everest.** *Exploitation of topological categorization of chaotic and fractal functions, including field line calculations.* US patents
+  [8,402,076](https://patents.google.com/patent/US8402076B2/en), [8,407,272](https://patents.google.com/patent/US8407272B2/en) and [8,484,264](https://patents.google.com/patent/US8484264B2/en), 2013; parent 7,805,481 (claims not read).
+  Known from summaries of the Google Patents pages, not word by word. FF uses nothing from them; listed as prior art, and see the note in the report.
+
 <a id="potts-magnet"></a>
 
 **Magnets on hierarchical lattices (#2378)**
@@ -4033,10 +4059,10 @@ entry above completed or corrected.
   before it backs a feature.
   - Engraving:
     **Emil Praun, Hugues Hoppe, Matthew Webb, Adam Finkelstein.** *Real-time hatching.* SIGGRAPH 2001,
-    <https://doi.org/10.1145/383259.383328>. Search extract only.
-    **Victor Ostromoukhov.** *Digital facial engraving.* SIGGRAPH 1999, 417–424, <https://doi.org/10.1145/311535.311604>. Search extract only.
-    **R. Thomson.** *Fractals: Field Lines of M*, <https://user.xmission.com/~legalize/fractals/field-lines.html>. Search extract; author from
-    the research notes, not confirmed on the page.
+    <https://doi.org/10.1145/383259.383328>. Since read in part, see [Engraving on the field lines](#engraving).
+    **Victor Ostromoukhov.** *Digital facial engraving.* SIGGRAPH 1999, 417–424, <https://doi.org/10.1145/311535.311604>. Since read: the abstract, see [there](#engraving).
+    **R. Thomson.** *Fractals: Field Lines of M*, <https://user.xmission.com/~legalize/fractals/field-lines.html>. Since read, see [there](#engraving); author from
+    the research notes, the page prints none.
   - A picture in every bulb:
     **Claude Heiland-Allen.** *Interior coordinates in the Mandelbrot set*, 2013,
     <https://mathr.co.uk/blog/2013-04-01_interior_coordinates_in_the_mandelbrot_set.html>. Page. Prior art for the technique.
