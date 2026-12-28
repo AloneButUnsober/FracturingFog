@@ -61,7 +61,7 @@ It works, and these are its conditions:
 - **Handles.** Avalonia on Windows accepts both kinds of Direct3D 11 texture handle, with a keyed mutex only, no semaphores.
 - **Adapter.** Avalonia and FF both used the GT 710. Avalonia takes the first adapter unless told otherwise, FF the fastest; `Win32PlatformOptions.GraphicsAdapterSelectionCallback` lets FF choose for both. A texture from the Intel chip is refused with an exception that can be caught.
 - **Direct3D 12 and Vulkan** can both write the texture: Direct3D 12 with a shared fence inside the lock of a small Direct3D 11 device, Vulkan with `VK_KHR_win32_keyed_mutex`. Pixels equal, 2.5 and 2.7 ms a frame at 1600x900.
-- **The lock has no time limit.** A frame handed over and never released stops the drawing of the whole UI (1 frame in 1.5 s, while the UI thread itself went on). A 400 ms job on the card before the copy held the UI for 332 ms; waiting for the card first cut that to 65 ms.
+- **The lock has no time limit.** A frame handed over and never released stops the drawing of the whole UI (1 frame in 1.5 s, while the UI thread itself went on). A 400 ms job on the card before the copy held the UI for 332 ms; waiting for the card first cut that to 65 ms. On the RTX 5080 the same wait did not help reliably (122 to 293 ms, §8), so there is no known cure.
 - **FF's device goes away:** the next frames come from a new one after 23 ms. If it goes while it holds the lock, Avalonia reports an error and goes on.
 
 Since FF's frames are in memory, the shared route costs one copy more than the upload and gains nothing. It becomes useful when frames stay on the card (#1371).
@@ -81,7 +81,7 @@ on Windows do not cure it (Direct Composition the same, a low-latency swap chain
 
 One frame costs, with a wait for the card after each step: upload 11 ms at 1600x900, 12 at 1920x1080, 15 at 3360x1320, 21 at 3840x2160; drawing it 2 to 7 ms.
 
-A card of the last ten years should not notice, but that is an expectation until §8 is done.
+The RTX 5080 redraws the same view at its full 200 a second (§8), so this limit is the old card's. What is left there is the copy of a frame of nearly 5 million pixels, 3 of the 5 ms that a refresh lasts.
 
 ## 6. Two faults of today's path
 
@@ -93,7 +93,7 @@ Also, at some scales the native window itself comes out one pixel short, because
 ## 7. Decision: go, with another U4
 
 - **U4 (#2439): the upload route**, not the shared texture. It replaces `IFractalRenderer` behind a switch `FF_RENDER_SURFACE=auto|native|composition`.
-- **The native window stays**, as a choice and as the way out: `auto` must go back to it when Avalonia cannot keep up. Changing over while running took 67 ms to native and 132 ms to Avalonia, without a fault.
+- **The native window stays**, as a choice and as the way out: `auto` must go back to it when Avalonia cannot keep up, which means half the rate as on the GT 710, not single refreshes missed on a fast screen as on the RTX 5080. Changing over while running took 67 ms to native and 132 ms to Avalonia, without a fault.
 - **U5 (Direct3D 12 and Vulkan export) is not needed for this.** The way is proven here; it belongs to #1371, when frames stay on the card.
 - **U4 does not have to wait for U1** (Avalonia 12.2).
 
@@ -110,14 +110,16 @@ Written before any measurement.
 | 2 | pixels equal; with alpha under 255 only native is right | right. The first test missed it: the window behind was black |
 | 3 | Avalonia one refresh slower than native, both at full rate | half right: equal for fast frames once the native queue is as short, one refresh (upload) or two (shared) for slow ones |
 | 4 | UI thread blocked: only the shared route stops | right |
-| 5 | a long job before the copy stops the whole UI; waiting first avoids it | right |
+| 5 | a long job before the copy stops the whole UI; waiting first avoids it | first half right; waiting helped on the GT 710, not reliably on the RTX 5080 |
 | 6 | the extra copy costs 1 to 2 ms at 1080p, 4 to 8 ms at 4K | too high: 0.8 and 2.4 ms. But the redraw of the window, which I had not thought of, is what limits large views |
 | 7 | texture from another adapter refused without a crash | right |
 | 8 | Direct3D 12 and Vulkan can write it | right |
 | 9 | panels over the picture and a second window work | right |
 | 10 | back to native in under 100 ms | right (67 ms) |
 
-## 8. Runs still to do
+## 8. Runs at the machine
+
+The RTX 5080 run is done (below). Left: the GT 710 at the machine, a real 60 Hz screen, a real 4K view, and a screen that is not set to 100 % (`-- info` is enough for that one).
 
 **RTX 5080, sitting at the machine (not over remote desktop), Release build, about 5 minutes.** Nothing covers the top left of the main screen while it runs; small windows open and close by themselves.
 
