@@ -22,8 +22,8 @@
 //   stores the buffer and marks a dirty flag; the actual GPU upload happens at
 //   the beginning of Render() on whatever thread calls it.  Render(), Resize()
 //   and Dispose() take turns (_drawGate): the render host has a lock of its
-//   own, but RendererFactory also calls Resize() and Dispose() straight from
-//   the window's events, on the UI thread, without it (#2438).
+//   own, but RendererFactory calls Dispose() straight from the window's event,
+//   on the UI thread, without it, and used to call Resize() that way (#2438).
 
 using SharpGen.Runtime;
 using System;

@@ -21,6 +21,9 @@
 //   - past the per-session cap the renderer stays lost without throwing and
 //     says to restart.
 //
+// #2438: a window resized many times a second, wired as in the app (RendererFactory,
+// then the host): every call that reaches the D3D11 presenter holds the host's lock.
+//
 // #2438: the D3D12 presenter (opt-in) on a visible window: its wait for the screen
 // never gets stuck, it is resized on one thread while another draws, and a draw or
 // a resize that fails leaves it able to draw the next frame.
@@ -164,9 +167,76 @@ namespace FracturingFog
             finally { Environment.SetEnvironmentVariable(D3DAdapters.EnvName, adapter); DestroyWindow(hwnd); }
         }
 
-        // #2438 — as in the app during a window edge drag: the thread pool draws under the host's lock,
-        // and the UI thread resizes straight from the window's event without that lock
-        // (RendererFactory.Create), and also under it (FractalRenderHost.ResizeLocked).
+        /// <summary>The window, as the app's GpuSurfaceControl shows it to the renderer.</summary>
+        private sealed class ProbeSurface(IntPtr hwnd, int width, int height) : IGpuSurface
+        {
+            public GpuSurfaceKind Kind => GpuSurfaceKind.Win32Hwnd;
+            public IntPtr Handle => hwnd;
+            public int PixelWidth { get; private set; } = width;
+            public int PixelHeight { get; private set; } = height;
+            public double DpiScale => 1;
+            public event EventHandler? Resized;
+            public event EventHandler? HandleLost { add { } remove { } }
+            public void SetSize(int w, int h) { PixelWidth = w; PixelHeight = h; Resized?.Invoke(this, EventArgs.Empty); }
+        }
+
+        /// <summary>Counts the calls that reach the presenter without the host's lock.</summary>
+        private sealed class LockWatch(IFractalRenderer inner) : IFractalRenderer
+        {
+            public object? HostLock;
+            public int Draws, Resizes, Unlocked;
+            private void Note(ref int count)
+            {
+                Interlocked.Increment(ref count);
+                if (HostLock != null && !Monitor.IsEntered(HostLock)) Interlocked.Increment(ref Unlocked);
+            }
+            public void UpdateTexture(uint[] colorBuffer, int width, int height) { Note(ref Draws); inner.UpdateTexture(colorBuffer, width, height); }
+            public void Render() { Note(ref Draws); inner.Render(); }
+            public void Resize(int width, int height) { Note(ref Resizes); inner.Resize(width, height); }
+            public string RendererDescription => inner.RendererDescription;
+            public bool VSync { get => inner.VSync; set => inner.VSync = value; }
+            public int DeviceGeneration => inner.DeviceGeneration;
+            public string? DeviceStatus => inner.DeviceStatus;
+            public void Dispose() => inner.Dispose();
+        }
+
+        // #2438 — the D3D11 device context takes one thread at a time, and the host's lock is what
+        // sees to that, for the presenter and the GPU kernels alike. Two threads in it seldom show
+        // (a hang or a failed ResizeBuffers in about one run of six), so the lock itself is checked.
+        private static void HostLockCase()
+        {
+            IntPtr hwnd = CreateWindowExW(0, "STATIC", "ff-host-lock-probe", WS_POPUP | WS_VISIBLE, 0, 0, W, H,
+                IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            var backend = RendererFactory.Win32HwndBackend;
+            try
+            {
+                LockWatch? watch = null;
+                RendererFactory.Win32HwndBackend = (h, w, ht, _) => watch = new LockWatch(new DirectXRenderer(h, w, ht));
+                var surface = new ProbeSurface(hwnd, W, H);
+                var renderer = RendererFactory.Create(surface);
+                using var host = new FractalRenderHost(renderer, new FractalViewState(), W, H, ColorPalette.BuiltIns[0]);
+                watch!.HostLock = typeof(FractalRenderHost).GetField("_d3dGate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(host)!;
+                surface.Resized += (_, _) => host.Resize(surface.PixelWidth, surface.PixelHeight);
+                var rnd = new Random(2438);
+                var time = System.Diagnostics.Stopwatch.StartNew();
+                while (time.ElapsedMilliseconds < 2000)
+                {
+                    while (PeekMessageW(out var msg, IntPtr.Zero, 0, 0, 1)) DispatchMessageW(ref msg);
+                    int nw = rnd.Next(200, 800), nh = rnd.Next(150, 600);
+                    SetWindowPos(hwnd, IntPtr.Zero, 0, 0, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE);
+                    surface.SetSize(nw, nh);
+                    Thread.Sleep(5);   // the frame that the resize asked for gets going
+                }
+                Check(watch.Unlocked == 0 && watch.Resizes > 20 && watch.Draws > 20,
+                    $"D3D11 through the host: {watch.Resizes} resizes and {watch.Draws} draws, {watch.Unlocked} of them without the host's lock");
+            }
+            catch (Exception ex) { Check(false, $"D3D11 host case threw {ex.GetType().Name} 0x{ex.HResult:X8}: {ex.Message}"); }
+            finally { RendererFactory.Win32HwndBackend = backend; DestroyWindow(hwnd); }
+        }
+
+        // #2438 — as in the app during a window edge drag, before RendererFactory stopped resizing: the
+        // thread pool draws under the host's lock, and the UI thread resizes straight from the window's
+        // event without that lock, and also under it (FractalRenderHost.ResizeLocked).
         private static void ResizeWhileDrawing(DirectX12Renderer renderer, IntPtr hwnd)
         {
             const int maxW = 800, maxH = 600;
@@ -362,10 +432,13 @@ namespace FracturingFog
                 catch (Exception ex) { Check(false, $"past the cap: threw {ex.Message}"); }
 
                 RetryCase(frame);
-                // On a thread of its own: before #2438 a resize could also wait for ever.
-                var d3d12 = new Thread(() => D3D12QueueCase(frame)) { IsBackground = true };
-                d3d12.Start();
-                if (!d3d12.Join(30_000)) Check(false, "the D3D12 case is stuck");
+                // On threads of their own: before #2438 a resize could also wait for ever.
+                foreach (var (name, act) in new (string, Action)[] { ("D3D11 host", HostLockCase), ("D3D12", () => D3D12QueueCase(frame)) })
+                {
+                    var thread = new Thread(() => act()) { IsBackground = true };
+                    thread.Start();
+                    if (!thread.Join(30_000)) Check(false, $"the {name} case is stuck");
+                }
 
                 Console.WriteLine(s_ok ? "d3ddevicelossprobe OK" : "d3ddevicelossprobe FAIL");
                 return s_ok ? 0 : 1;

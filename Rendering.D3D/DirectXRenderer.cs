@@ -685,7 +685,8 @@ float4 PS(VSOut i) : SV_Target
 
     /// <summary>
     /// Resizes the swap chain and recreates the render-target view.
-    /// Must be called on the UI thread before the next <see cref="Render"/> call.
+    /// Call it under the lock that <see cref="Render"/> and <see cref="UpdateTexture"/> are called
+    /// under: they share one device context with the GPU kernels, which one thread may use at a time (#2438).
     /// </summary>
     public void Resize(int width, int height)
     {
