@@ -229,6 +229,12 @@ sections. The --param keys of a section are at its foot. Under
 Colouring a line says what the chosen colouring shows; hover a name to
 read about another one.
 
+In this panel Launch and Integrator are on the Launch tab (#2487),
+with the third launch variable or the launch box of a volume under
+them; Params, Outcomes and Colouring are on the System tab. The time
+limit is Time span under Launch. The Physics Lab has all five sections
+in one column, with the time limit under Integrator too.
+
 ```text
 Colouring (#2257):
   Fate           the fate's colour, darker for a later fate by

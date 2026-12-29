@@ -486,6 +486,58 @@ public class LongInspectorTests
         Assert.Equal(["Params", "Colouring"], lab.Open);
     });
 
+    [Theory]
+    [InlineData(FractalType.UserSystemBasins)]
+    [InlineData(FractalType.UserSystemVolume)]
+    public void The_Params_Form_Has_Launch_And_Integrator_On_The_Launch_Tab(FractalType type) => Ui.Run(() =>
+    {
+        File.Delete(SavedSections);
+        UserSystemSectionsView.Reload();
+        var p = new FractalParameters();
+        var vm = new FractalParamsViewModel(type, p);
+        var form = new FractalParamsView { DataContext = vm };
+        var w = form as object as Window ?? new Window { Content = form };
+        (w.Width, w.Height) = (560, 1400);
+        w.DataContext = vm;
+        w.Show();
+        Ui.Pump();
+        UserSystemSectionsView Seen() => w.GetVisualDescendants().OfType<UserSystemSectionsView>().Single(v => v.IsEffectivelyVisible);
+        void Tab(string name)
+        {
+            var b = w.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.IsEffectivelyVisible && t.Content as string == name);
+            var at = b.TranslatePoint(new Point(8, 8), w)!.Value;
+            w.MouseMove(at); w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
+            Ui.Pump();
+        }
+        Assert.Equal("Params,Outcomes,Colouring", Seen().Only);
+        Tab("Launch");
+        var launch = Seen();
+        Assert.Equal("Launch,Integrator", launch.Only);
+        launch.OpenAll(true);
+        Ui.Pump();
+        var texts = Lab.Texts(launch);
+        foreach (var once in new[] { "X axis ↔", "Time span", "Tolerance", "Max step", "Step cap" }) Assert.Single(texts, once);
+        Assert.DoesNotContain("Max time", texts);
+        Assert.DoesNotContain(texts, t => t.StartsWith("--param UserSysTolerance") && t.Contains("UserSysMaxTime"));
+        vm.UserSysMaxTime = 45;
+        Ui.Pump();
+        Assert.True(launch.Sections[0].Dot.IsVisible || launch.IsChanged(launch.Sections[0]));
+        Assert.False(launch.IsChanged(launch.Sections[1]));
+        if (Environment.GetEnvironmentVariable("FF_LAB_PICTURE") is { Length: > 0 } folder) w.CaptureRenderedFrame()!.Save(Path.Combine(folder, $"launch-{type}.png"));
+        // Each tab keeps its own cards, and leaves the other's as they were.
+        Tab("System");
+        Assert.Equal(["Params", "Colouring"], Seen().Sections.Where(Seen().IsOpen).Select(s => s.Title));
+        Seen().OpenAll(false);
+        w.Close();
+        UserSystemSectionsView.Reload();
+        var again = new UserSystemSectionsView();
+        Assert.Equal(["Launch", "Integrator"], again.Sections.Where(again.IsOpen).Select(s => s.Title));
+        // The Lab has all five, and the time limit in both.
+        using var lab = new Lab(forget: false);
+        Assert.Equal(5, lab.Cards.Sections.Count);
+        Assert.Contains("Max time", Lab.Texts(lab.Cards));
+    });
+
     [Fact]
     public void Another_System_Keeps_Its_Launch_Line_And_A_Pick_Rewrites_It() => Ui.Run(() =>
     {

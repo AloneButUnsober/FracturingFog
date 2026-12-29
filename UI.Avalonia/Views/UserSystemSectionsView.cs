@@ -87,12 +87,36 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
     private readonly List<INotifyPropertyChanged> _rows = new();
     private string _host = "params";
     private bool _setting;
+    private Control _maxTime = null!;
 
     /// <summary>The host this one is in: which sections are open is kept for each. The Params form ("params") has buttons for all of them.</summary>
     public string Host
     {
         get => _host;
         set { _host = value; _all.IsVisible = value == "params"; RestoreOpen(); }
+    }
+
+    /// <summary>#2487 — the sections shown here, with commas; the others are in another part of the form. With Launch
+    /// beside it, Integrator leaves out the time limit, which is Launch's Time span.</summary>
+    public string Only
+    {
+        get => string.Join(",", _sections.Select(s => s.Title));
+        set
+        {
+            var keep = value.Split(',');
+            foreach (var s in _sections.Where(s => !keep.Contains(s.Title)).ToList())
+            {
+                ((StackPanel)Content!).Children.Remove(s.Card);
+                _others.RemoveAll(o => _bodies[s].Children.Contains(o.Row));
+                _settings.RemoveAll(x => x.Section == s);
+                _bodies.Remove(s);
+                _sections.Remove(s);
+            }
+            if (!keep.Contains("Launch") || !keep.Contains("Integrator") || _maxTime.Parent is not Panel rows) return;
+            _settings.RemoveAll(x => x.Row == _maxTime);
+            rows.Children.Remove(_maxTime);
+            if (rows.Children[^1] is TextBlock keys) keys.Text = keys.Text!.Replace("UserSysMaxTime · ", "");
+        }
     }
 
     /// <summary>Tests: read the file again.</summary>
@@ -470,7 +494,7 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
         var tmax = Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short);
         span.Children.Add(tmax);
         span.Children.Add(new TextBlock { Text = "t units", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
-        stack.Children.Add(Can(Row("Time span", span, "A launch with no fate by the end of the time span is classified (classify) or has no fate yet. Same as Integrator › Max time."), MaxTimeChanged));
+        stack.Children.Add(Can(Row("Time span", span, "A launch with no fate by the end of the time span is classified (classify) or has no fate yet."), MaxTimeChanged));
         stack.Children.Add(Row("Section every", Bound(nameof(FractalParamsViewModel.UserSysSectionText), mono: true),
             "From the text's section every line (driven systems: strobe the state once per period)."));
         stack.Children.Add(Note("Axis ranges are the view: pan / zoom the render to change them. Picking an axis rewrites the text's launch line."));
@@ -709,7 +733,7 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
         stack.Children.Add(Can(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, NumKind.Sci),
             "Largest integrator step (a maxstep line in the text can lower it further). It also caps the step of a method line."),
             vm => vm.UserSysMaxStep != Default.UserSysMaxStep));
-        stack.Children.Add(Can(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short),
+        stack.Children.Add(_maxTime = Can(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short),
             "Same as Launch › Time span end."), MaxTimeChanged));
         stack.Children.Add(Can(Adaptive(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, NumKind.Sci),
             "First trial step of each launch.")), vm => vm.UserSysInitialStep != Default.UserSysInitialStep));

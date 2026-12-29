@@ -118,9 +118,9 @@
                            IsVisible="{Binding UserSysError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,2" />
                 <TextBlock Text="{Binding UserSysNotes}" TextWrapping="Wrap" FontSize="11" Opacity="0.7"
                            IsVisible="{Binding UserSysNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,2" />
-                <!-- #2257 — the shared inspector sections (board 42): Params, Launch, Outcomes, Colouring,
-                     Integrator; the same control is the Physics Lab's inspector. -->
-                <v:UserSystemSectionsView Margin="0,6,0,0" />
+                <!-- #2257 — the shared inspector sections (board 42); the same control is the Physics Lab's
+                     inspector. Launch and Integrator are on the Launch tab (#2487). -->
+                <v:UserSystemSectionsView Only="Params,Outcomes,Colouring" Margin="0,6,0,0" />
             </StackPanel>
             <Grid IsVisible="{Binding IsUserSystemBasins}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto">
@@ -226,6 +226,9 @@
 
         <StackPanel x:Name="LaunchPage" Spacing="6">
 
+            <!-- #2487 — how the launches run. -->
+            <v:UserSystemSectionsView Only="Launch,Integrator" IsVisible="{Binding IsUserSystemFamily}" />
+
             <!-- #2167 — User System: the third launch variable's value in the 2D view. -->
             <Grid IsVisible="{Binding UserSysThirdLaunchRow}" ColumnDefinitions="160,*" RowDefinitions="Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding UserSysThirdLaunchLabel}" VerticalAlignment="Center" />
@@ -246,7 +249,7 @@
                                Value="{Binding UserSysVolumeCenterB, Mode=TwoWay}" Margin="0,2,4,2" ToolTip.Tip="Centre of the launch box on the second launch variable (back to front)." />
                 <NumericUpDown Grid.Row="1" Grid.Column="2" Minimum="0.000000001" Maximum="1000000000000" Increment="0.25" FormatString="0.##########"
                                Value="{Binding UserSysVolumeSpanB, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="Width of the launch box on the second launch variable." />
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding UserSysLaunchCLabel}" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding UserSysLaunchCLabel}" TextWrapping="Wrap" VerticalAlignment="Center" />
                 <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="-1000000000000" Maximum="1000000000000" Increment="0.1" FormatString="0.##########"
                                Value="{Binding UserSysVolumeCenterC, Mode=TwoWay}" Margin="0,2,4,2" ToolTip.Tip="Centre of the launch box on the third launch variable (up)." />
                 <NumericUpDown Grid.Row="2" Grid.Column="2" Minimum="0.000000001" Maximum="1000000000000" Increment="0.25" FormatString="0.##########"

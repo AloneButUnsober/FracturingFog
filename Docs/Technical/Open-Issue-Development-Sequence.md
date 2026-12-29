@@ -578,7 +578,7 @@ the epic, U-S1, U-S2, U1 and U7 first; later batches' issues are filed one or tw
 | **4U-A** (done 2026-12-28, PR #2458, #2466) Platform + responsive foundations | #2435 U1 bump Avalonia 12.0.5 → 12.2.2 (+ AvaloniaEdit, ReactiveUI.Avalonia, PaletteBuilder) → #2459 U2 baselines for the forms → #2436 U7 Num.Kind → #2460 U8 container queries / FlexPanel | high | 2 | F-R. 12.1 changed dirty-rect / stencil defaults; 12.2 removed mutable `StreamGeometryImpl`. |
 | **4U-B** Render surface: **merged 2026-12-29, PR #2470** | #2439 U4 upload on Avalonia's render thread, native window as the way out (built 2026-12-28), #2464, #2465 (done 2026-12-28) → #2467 U6 docked studios show the same picture, dock-driven size, render window minimised while docked (built 2026-12-28), #2468 right-drag over the docked picture (done 2026-12-29), #2469 (done 2026-12-29) | xhigh | 2 + HW | F-Q. Re-read #1758, #1371, #1375, #1273 first. U-S1 is a go; U5 (D3D12 / Vulkan export) moved to #1371. #2437 and #2438 first. Does not need 4U-A. |
 | **4U-C** Chrome, overlays, pickers, toolbox | #2471 U11 tool-window chrome (+ #825, for every window that can be resized) → #2472 U12 overlay host on the main render → #2475 U13 in-window help drawer → #2479 U14 movable pickers (board 54) → #2480 U15 floating toolbox (board 55); done 2026-12-29 (PR #2477, #2483) | high | 1 | F-S. |
-| **4U-D** Long inspectors, numeric rollout | #2484 U10 bottom drawer (built 2026-12-29) → #2485 U9 Num.Kind rollout on the audited forms (+ #1214, #2461, #2462, #2463, #2482; built 2026-12-29) → #2270 slices: #2486 U9a (+ #2488; built 2026-12-29) → #2487 U9b | high | 1 | Board 52–53, 73. |
+| **4U-D** Long inspectors, numeric rollout | #2484 U10 bottom drawer (built 2026-12-29) → #2485 U9 Num.Kind rollout on the audited forms (+ #1214, #2461, #2462, #2463, #2482; built 2026-12-29) → #2270 slices: #2486 U9a (+ #2488; built 2026-12-29) → #2487 U9b (built 2026-12-29) | high | 1 | Board 52–53, 73. |
 | **4U-E** Code shell + group 1 editors | U16 shell (Physics Lab moves onto it) → U17 Equation Studio → U18 Sandbox → U19 Examples + Morph (+ #532, #871) → U20 Region (+ #256) → U21 Watermark → U22 ColorGen → U23 ASCII FX; then #2220 | high | 2 | F-T. Boards 62–69. U17 checks escape r / seed / bail-if / rotation reach `--batch`. |
 | **4U-F** Phase 3 panels | U24 Performance · System · Environment → U25 Remote hub → U26 TableView + Server / Cluster → U27 tray icon, #71 | high | 1 | F-U. Boards 47–50. Closes #2096. |
 | **4U-G** Polish, theme, accessibility | U28 Library list mode, Julibrot two columns → U29 composition-brush previews → U30 #2118 rest, #525, Bulb toggles → U31 focus order + automation names + Palette Builder WCAG matrix colours (symbol + word + ratio, pass blue, fail yellow; user 2026-12-25) → U-S2 decision | medium-high | 1 | Board 74. |
@@ -929,6 +929,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-29 | 4U-D: #2484 | U10 at high. The Physics Lab has a drawer under its code for what is only read (Problems, Symbols, Derived, Basins), and its right column holds the inspector alone, with section names that follow the scroll, headers that stay in view, and *Changed only*. The drawer and the section scroller are shared controls for the editor shell (U16). | Smoke test with the batch. Next: #2485 (U9) at medium. |
 | 2026-12-29 | 4U-D: #2485, #1214, #2461, #2462, #2463, #2482 | U9 at medium. The forms with tight number fields follow the number-field rule; the Kleinian spheres can be read. The Scene Editor and the Animation Editor fit narrow windows, sliders have room in Lighting & FX and Relief 3D, a lost drag on the timeline is undone, and the arrow keys work in the theme gallery from the start. | Smoke test with the batch. #2270 checked: the built sections do not cover board 52, so #2486 (high) and #2487 are filed. Next: those, then the batch's suite and PR. |
 | 2026-12-29 | 4U-D: #2486, #2488 | U9a at high. The User System sections open and close, in the Params form and in the Physics Lab, and closed ones show their values on one line. The axis pickers no longer rewrite the launch line of a newly loaded system. | Next: #2487 (medium), then the batch's suite and PR. |
+| 2026-12-29 | 4U-D: #2487 | U9b at medium. Launch and Integrator are on the Launch tab of the User System form; #2270 is complete with it. | Next: the batch's full suite, smoke test and PR. |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1186,7 +1187,7 @@ or tracker; closes with its slices).
 | #2266 | Physics colour C6: two-channel (bivariate) colour theme kind, promoted from Dual Orbit | high | 2I |
 | #2267 | Physics colour C7: per-category colour override + legend for all categorical families | high | 2H |
 | #2268 | Physics colour C8: log-density colouring for Math Plane sections, attractors and map orbits | medium | 2I |
-| #2270 | Design review: User System inspector sections layout (length) and narrow numeric fields acro... | medium | 4U-D |
+| #2270 | Design review: User System inspector sections layout (length) and narrow numeric fields acro... | medium | 4U-D, built 2026-12-29 |
 | #2272 | Status bar badges for every fractal type (route, precision, quality) - and unclutter the sta... | high | 3D |
 | #2274 | Vulkan compute kernels: device-local buffers (10-20x slower than D3D11 on discrete GPUs) | xhigh | 1F |
 | #2278 | Tests: three GPU/pan speed tests always fail on fast GPUs (S1330, S1340, S1342) | high | 1B → 1Cb (rest) |
@@ -1244,7 +1245,7 @@ or tracker; closes with its slices).
 | #2484 | U10: bottom drawer for long inspectors, first in the Physics Lab | high | 4U-D, built 2026-12-29 |
 | #2485 | U9: the number-field rule on the remaining forms | medium | 4U-D, built 2026-12-29 |
 | #2486 | U9a: User System cards that open and close, with a one-line summary | high | 4U-D, built 2026-12-29 |
-| #2487 | U9b: Launch and Integrator cards on the Launch tab of the User System form | medium | 4U-D |
+| #2487 | U9b: Launch and Integrator cards on the Launch tab of the User System form | medium | 4U-D, built 2026-12-29 |
 | #2488 | User System: the axis pickers rewrite the launch line of a newly loaded system | low | 4U-D, built 2026-12-29 |
 | #2480 | U15: floating toolbox on the main render | high | 4U-C, done 2026-12-29 |
 | #2479 | U14: movable, resizable, pinnable pickers | high | 4U-C, done 2026-12-29 |
