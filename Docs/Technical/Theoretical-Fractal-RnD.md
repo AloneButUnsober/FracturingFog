@@ -202,7 +202,7 @@ fractal boundary with the Wada property: every boundary point is on the boundary
 Laboratory demonstration and the photograph that motivates the epic: [(Sweet, Ott & Yorke 1999)](../Resources-Bibliography.md#sweet-ott-yorke-1999).
 The name is from the Lakes of Wada [(Yoneyama 1917)](../Resources-Bibliography.md#yoneyama-lakes-of-wada).
 Ray-traced renders of the same scatterer are prior art [(Bourke 1998)](../Resources-Bibliography.md#bourke-wada).
-This is the 3D sibling of the 2D chaotic billiard (#627, #1445).
+This is the 3D sibling of the 2D chaotic billiard (#627, #1445). Its counterpart in curved space is §2.14.
 
 **Toolchain reach.** A new calculator (`MirrorSpheresCalculator`), no DE: ray-sphere intersection is
 closed-form, so each bounce is exact, and the trace stops where the ray leaves the chamber (the paper's
@@ -896,6 +896,8 @@ Report: [EOW-Branes-Spike.md](EOW-Branes-Spike.md) (issue #2191). Slice: #2419.
 - **Meaning of δ:** the weight below which the sum over images stops converging. Known for closed surfaces (Dong, Maguire, Maloney & Maxfield 2018); we found no paper
   that states it for branes.
 - **Tension** moves the branes and decides which geometry wins. It does not change the limit set.
+- **Mirror balls** (§2.5) are the same system with curved mirrors in flat space: same outlines, same order of images, other sizes. Four touching holes have the Wada property as well. No paper found
+  that links branes and Wada; for three ends of a hyperbolic surface it is known [(Rossetto, de Andrade & Muller 2023)](../Resources-Bibliography.md#rossetto-2023).
 
 **Honesty.** Theoretical construct (AdS/BCFT); no observational data. Where the picture is richest, the geometry it belongs to is not the winning one.
 
@@ -1683,3 +1685,4 @@ appropriate sections; flesh out on the next pass. Cite inline from the sections 
 - **2026-12-27** — §2.5: Billiard Rays prior-art pass (#1527). The S7 note is corrected: crossings between different trajectories, and their angles, have been studied. Nothing found on the bounce difference at a crossing or on the escaped class.
 - **2026-12-28** — §2.15 added: spike #2378 done, go ([Potts-Magnet-Spike.md](Potts-Magnet-Spike.md)); slices #2453 and #2452, bug #2451. §2.2 now names the Potts model as the origin of the Magnet maps.
 - **2026-12-28** — §2.16 added: spike #2381 done, go ([Engraving-Spike.md](Engraving-Spike.md)); slice #2456, bug #2455.
+- **2026-12-29** — §2.14: branes next to mirror balls ([EOW-Branes-Spike.md](EOW-Branes-Spike.md) section 7), with a search for prior art on branes and the Wada property. §2.5 points to it.

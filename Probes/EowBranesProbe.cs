@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
-// #2191 (spike): --eowbranesprobe [table|transition|four|measure|images|tension|slits|app|map|view|texts]... End-of-the-world branes over
+// #2191 (spike): --eowbranesprobe [table|transition|four|measure|images|tension|slits|app|mirrors|map|view|texts]... End-of-the-world branes over
 // several boundaries as reflection groups (EowBranes.cs): the dimension of the limit set by independent methods, sums over images, tension.
-// Default: every check (all but the last three), about half a minute. Pictures go to %TEMP%/ff-eowbranes.
+// Default: every check (all but the last three), under a minute. Pictures go to %TEMP%/ff-eowbranes.
 // Report: Docs/Technical/EOW-Branes-Spike.md.
 
 using System;
@@ -21,7 +21,7 @@ namespace FracturingFog;
 
 internal static partial class EowBranesProbe
 {
-    private static readonly string[] AllChecks = ["table", "transition", "four", "measure", "images", "tension", "slits", "app"];
+    private static readonly string[] AllChecks = ["table", "transition", "four", "measure", "images", "tension", "slits", "app", "mirrors"];
     private static bool s_failed;
 
     public static int Run(string[] args)
@@ -37,7 +37,8 @@ internal static partial class EowBranesProbe
         if (words.Contains("tension")) Tension();
         if (words.Contains("slits")) Slits();
         if (words.Contains("app")) Shipped();
-        if (words.Contains("view")) View();
+        if (words.Contains("mirrors")) Mirrors();
+        if (words.Contains("view")) { View(); MirrorViews(); }
         if (words.Contains("map")) Map();
         if (words.Contains("texts")) Texts();
         return s_failed ? 1 : 0;
