@@ -110,7 +110,7 @@ public sealed class RegionEditorView : UserControl
         h.Names(nameof(Vm.Names), nameof(Vm.SelectedRegion), "Region", "The region to edit. It asks first when there are changes.");
         h.Button("Save", nameof(Vm.SaveCommand), "Save the region. Another name renames it. A built-in region is saved as a copy.", go: true);
         var copy = h.Button("Save as…", "", "Save a copy under another name; this region stays as it is");
-        copy.Click += (_, _) => AskCopyName(copy);
+        copy.Click += (_, _) => { if (DataContext is Vm vm) EditorHeader.AskCopyName(copy, vm.SuggestedCopyName, name => vm.Save(name) ? null : vm.Status); };
         Bind(h.Button("Revert", nameof(Vm.RevertCommand), "Back to the region as it is saved, the captured view too"), IsEnabledProperty, nameof(Vm.HasChanges));
         h.Button("Go to region", nameof(Vm.GoToCommand), "Open the saved region in the render");
         h.More("Favourite, export, delete", () =>
@@ -131,26 +131,6 @@ public sealed class RegionEditorView : UserControl
             return menu;
         });
         return h;
-    }
-
-    // The name is asked beside the button, not in a window of its own.
-    private void AskCopyName(Control anchor)
-    {
-        if (DataContext is not Vm vm) return;
-        var name = new TextBox { Text = vm.SuggestedCopyName, MinWidth = 220 };
-        AutomationProperties.SetName(name, "Name of the copy");
-        var why = new TextBlock { Foreground = Warn, FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 240, IsVisible = false };
-        var ok = new Button { Classes = { "action", "go" }, Content = "Save copy", HorizontalAlignment = HorizontalAlignment.Right };
-        var flyout = new Flyout { Content = new StackPanel { Classes = { "ffr" }, Spacing = 8, Children = { new TextBlock { Text = "Name of the copy" }, name, why, ok } } };
-        void Save()
-        {
-            if (vm.Save(name.Text ?? "")) { flyout.Hide(); return; }
-            (why.Text, why.IsVisible) = (vm.Status, true);
-        }
-        ok.Click += (_, _) => Save();
-        name.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Save(); } };
-        flyout.Opened += (_, _) => { name.Focus(); name.SelectAll(); };
-        flyout.ShowAt(anchor);
     }
 
     private static Control BuildFoot()

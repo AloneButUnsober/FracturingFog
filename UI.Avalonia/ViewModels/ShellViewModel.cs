@@ -2965,12 +2965,19 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (WatermarkEditor == null)
         {
             var vm = new WatermarkEditorViewModel(initialWatermarkName: Main.SelectedCustomWatermarkName);
-            // Live preview pipe: hand the edited def itself to MainViewModel as
-            // the draft. This used to discard `def` and call PushActiveWatermark,
-            // which re-reads UserWatermarkStore by name — so nothing unsaved
-            // could ever render, and a brand-new watermark (no name selected
-            // yet) failed the guard outright. Hence "save, then toggle Use
-            // Custom Watermark off/on to see it".
+            // The edited watermark itself, not a name to look up: what is not saved shows too.
+            vm.DrawPreview = Main.RenderHost.RenderWatermarkPreview;
+            long frames = 0;
+            Main.RenderHost.FrameLanded += (_, _) => System.Threading.Interlocked.Increment(ref frames);   // one editor for the life of the shell
+            vm.FrameStamp = () => System.Threading.Interlocked.Read(ref frames);
+            vm.RenameSaved = (from, to) =>
+            {
+                var src = _assetSources.FirstOrDefault(s => s.Kind == FracturingFog.Abstractions.Assets.AssetKind.Watermark);
+                if (src == null || !(LibraryViewModel.RenameProvider?.Invoke(src, from, to) ?? src.Rename(from, to))) return false;
+                LibraryFavourites.Renamed(src.Kind, from, to);
+                return true;
+            };
+            vm.CopyRequested += RequestCopyToClipboard;
             vm.PreviewRequested += (_, def) => Main.DraftWatermark = def;
             vm.PreviewCancelled += (_, _) => Main.DraftWatermark = null;
             vm.WatermarkSavedToLibrary += (_, name) =>
@@ -2987,14 +2994,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                     Main.SelectedCustomWatermarkName = null;
                 RefreshAssetManagerIfVisible();
             };
-            vm.HelpRequested += (_, _) => ShowHelp();
-            vm.CloseRequested += (_, _) => IsWatermarkEditorVisible = false;
             vm.MessageRequested += (_, args) => MessageRequested?.Invoke(this, args);
             vm.ImportRequested += (_, _) => AssetJsonImportRequested?.Invoke(this,
                 new AssetJsonImportEventArgs(
                     FracturingFog.Abstractions.Assets.AssetKind.Watermark, "Import Watermarks"));
             WatermarkEditor = vm;
         }
+        else WatermarkEditor.RefreshWatermarkNames();   // the Library may have changed them
         IsWatermarkEditorVisible = true;
         // The VM raises its first PreviewRequested from its own constructor,
         // before the handler above exists, so seed the draft here — otherwise

@@ -16843,86 +16843,198 @@ Button [2] | 962,0 38x31
 
 == watermark
 WatermarkEditorView | 0,32 1000x760
-TextBlock "Watermark Editor — new" | 10,47 912x17
-Button "?" | 922,42 64x27
-AccessText "?" | 950,47 8x17
-CheckBox "Live preview" | 10,75 114x32
-AccessText "Live preview" | 38,83 86x17
-Button "New" | 136,77 64x27
-AccessText "New" | 153,82 31x17
-Button "Revert" | 204,77 68x27
-AccessText "Revert" | 215,82 46x17
-Button "Save" | 276,77 64x27
-AccessText "Save" | 291,82 34x17
-Button "Import…" | 344,77 79x27
-AccessText "Import…" | 355,82 57x17
-Button "Delete" | 427,77 67x27
-AccessText "Delete" | 438,82 45x17
-ScrollViewer | 10,115 980x632
-TextBlock "Saved watermark" | 19,124 962x17
-TextBlock "Load:" | 19,159 38x17
-ComboBox | 65,151 916x32
-TextBlock "Identity" | 19,209 962x17
-TextBlock "Name:" | 36,244 44x17
-TextBox | 88,236 893x32
-TextBlock "Top text:" | 19,280 61x17
-TextBox#TopTextBox | 88,272 893x32
-TextBlock "Insert picture data:" | 850,310 131x17
-ItemsControl | 19,333 962x27
-Button "type" | 19,333 48x23
-AccessText "type" | 28,336 30x17
-Button "region" | 71,333 60x23
-AccessText "region" | 80,336 42x17
-Button "theme" | 135,333 60x23
-AccessText "theme" | 144,336 42x17
-Button "x" | 199,333 26x23
-AccessText "x" | 208,336 8x17
-Button "y" | 229,333 26x23
-AccessText "y" | 238,336 8x17
-Button "zoom" | 259,333 55x23
-AccessText "zoom" | 268,336 37x17
-Button "iterations" | 318,333 80x23
-AccessText "iterations" | 327,336 62x17
-Button "quality" | 402,333 63x23
-AccessText "quality" | 411,336 45x17
-Button "size" | 469,333 45x23
-AccessText "size" | 478,336 27x17
-Button "date" | 518,333 48x23
-AccessText "date" | 527,336 30x17
-TextBlock "Program / version sub-line is always dra.." | 19,366 962x14
-TextBlock "Colours" | 19,406 962x17
-TextBlock "Text:" | 95,441 35x17
-ColorPicker | 138,433 64x32
-CheckBox "Highlight" | 19,469 91x32
-AccessText "Highlight" | 47,477 63x17
-ColorPicker [2] | 138,469 64x32
-CheckBox "Background" | 19,505 111x32
-AccessText "Background" | 47,513 83x17
-ColorPicker [3] | 138,505 64x32
-TextBlock "Text placement on image" | 19,563 962x17
-RadioButton "Left" | 19,590 55x32
-AccessText "Left" | 47,598 27x17
-RadioButton "Top" | 88,590 53x32
-AccessText "Top" | 116,598 25x17
-RadioButton "Right" | 155,590 63x32
-AccessText "Right" | 183,598 35x17
-RadioButton "Bottom" | 232,590 77x32
-AccessText "Bottom" | 260,598 49x17
-TextBlock "Justify text to image" | 19,648 962x17
-RadioButton "Left" [2] | 19,675 55x32
-AccessText "Left" [2] | 47,683 27x17
-RadioButton "Center" | 88,675 73x32
-AccessText "Center" | 116,683 45x17
-RadioButton "Right" [2] | 175,675 63x32
-AccessText "Right" [2] | 203,683 35x17
-Button "Close" | 886,755 100x27
-AccessText "Close" | 916,760 40x17
+ComboBox | 12,40 220x32
+Button "Save" | 240,41 64x31
+AccessText "Save" | 255,48 33x17
+Button "Save as…" | 312,41 89x31
+AccessText "Save as…" | 325,48 63x17
+Button "Revert" | 409,41 70x31
+AccessText "Revert" | 422,48 44x17
+Button "⋯" | 487,40 64x33
+AccessText "⋯" | 512,47 14x19
+TextBlock | 14,762 0x17
+Button "Copy" | 922,755 64x31
+AccessText "Copy" | 937,762 35x17
+TextBox "Search watermarks" | 10,96 180x32
+Button "+ New" | 10,705 70x31
+AccessText "+ New" | 23,712 44x17
+Button "Import…" | 88,705 82x31
+AccessText "Import…" | 101,712 56x17
+TextBlock "No saved watermarks yet." | 14,140 172x34
+ListBox | 10,178 180x519
+SegChoice | 215,194 441x31
+RadioButton "Current render" | 218,197 145x25
+TextBlock "Current render" | 242,201 98x17
+RadioButton "Sample" | 363,197 145x25
+TextBlock "Sample" | 411,201 49x17
+RadioButton "Saved picture" | 508,197 145x25
+TextBlock "Saved picture" | 535,201 91x17
+TextBlock [2] | 215,231 441x14
+CheckBox "Also show on the live render" | 215,251 216x32
+TextBlock "Also show on the live render" | 243,259 188x17
+ScrollViewer | 671,84 329x664
+TextBlock "IDENTITY" | 685,100 301x14
+TextBlock "Name" | 685,128 86x26
+TextBox | 779,122 207x32
+TextBlock "Top text" | 685,168 86x125
+TextBox [2] | 779,162 207x32
+TextBlock "Insert picture data:" | 779,198 207x14
+ItemsControl | 779,216 207x77
+Button "type" | 779,216 48x23
+AccessText "type" | 790,220 26x15
+Button "region" | 831,216 58x23
+AccessText "region" | 842,220 36x15
+Button "theme" | 893,216 58x23
+AccessText "theme" | 904,220 36x15
+Button "x" | 955,216 29x23
+AccessText "x" | 966,220 7x15
+Button "y" | 779,243 29x23
+AccessText "y" | 790,247 7x15
+Button "zoom" | 812,243 54x23
+AccessText "zoom" | 823,247 32x15
+Button "iterations" | 870,243 76x23
+AccessText "iterations" | 881,247 54x15
+Button "quality" | 779,270 60x23
+AccessText "quality" | 790,274 38x15
+Button "size" | 843,270 45x23
+AccessText "size" | 854,274 23x15
+Button "date" | 892,270 48x23
+AccessText "date" | 903,274 26x15
+TextBlock "The program and version line under it is.." | 685,301 301x27
+TextBlock "COLOURS" | 685,340 301x14
+TextBlock "Text" | 685,368 86x26
+ColorField | 779,362 207x32
+Button | 779,365 34x26
+TextBox [3] | 821,362 104x32
+TextBlock "Highlight" | 685,408 86x26
+CheckBox | 779,402 28x32
+ColorField [2] | 811,402 146x32
+Button [2] | 811,405 34x26
+TextBox [4] | 853,402 104x32
+TextBlock "Background" | 685,448 86x26
+CheckBox [2] | 779,442 28x32
+ColorField [3] | 811,442 146x32
+Button [3] | 811,445 34x26
+TextBox [5] | 853,442 104x32
+TextBlock "PLACEMENT" | 685,486 301x14
+TextBlock "Edge" | 685,514 86x116
+EdgeChoice | 779,508 207x122
+RadioButton "Top" | 856,511 49x25
+TextBlock "Top" | 868,515 25x17
+RadioButton "Left" | 782,557 51x25
+TextBlock "Left" | 794,561 27x17
+RadioButton "Right" | 929,557 59x25
+TextBlock "Right" | 941,561 35x17
+RadioButton "Bottom" | 844,602 73x25
+TextBlock "Bottom" | 856,606 49x17
+TextBlock "Justify" | 685,644 86x52
+SegChoice [2] | 779,638 207x58
+RadioButton "Left" [2] | 782,641 101x25
+TextBlock "Left" [2] | 819,645 27x17
+RadioButton "Center" | 882,641 101x25
+TextBlock "Center" | 910,645 45x17
+RadioButton "Right" [2] | 782,668 201x25
+TextBlock "Right" [2] | 865,672 35x17
 TextBlock "watermark" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
+Button [4] | 924,0 38x31
+Button [5] | 962,0 38x31
+
+== watermark-narrow
+WatermarkEditorView | 0,32 540x760
+ComboBox | 12,40 220x32
+Button "Save" | 240,40 64x31
+AccessText "Save" | 255,47 33x17
+Button "Save as…" | 312,40 89x31
+AccessText "Save as…" | 325,47 63x17
+Button "Revert" | 409,40 70x31
+AccessText "Revert" | 422,47 44x17
+Button "⋯" | 12,76 64x33
+AccessText "⋯" | 37,83 14x19
+TextBlock | 14,762 0x17
+Button "Copy" | 462,755 64x31
+AccessText "Copy" | 477,762 35x17
+ScrollViewer | 0,120 540x628
+SegChoice | 14,230 512x31
+RadioButton "Current render" | 17,233 169x25
+TextBlock "Current render" | 53,237 98x17
+RadioButton "Sample" | 186,233 169x25
+TextBlock "Sample" | 246,237 49x17
+RadioButton "Saved picture" | 354,233 169x25
+TextBlock "Saved picture" | 393,237 91x17
+TextBlock [2] | 14,267 512x14
+CheckBox "Also show on the live render" | 14,287 216x32
+TextBlock "Also show on the live render" | 42,295 188x17
+TextBlock "IDENTITY" | 14,337 512x14
+TextBlock "Name" | 14,365 86x26
+TextBox | 108,359 418x32
+TextBlock "Top text" | 14,405 86x98
+TextBox [2] | 108,399 418x32
+TextBlock "Insert picture data:" | 108,435 418x14
+ItemsControl | 108,453 418x50
+Button "type" | 108,453 48x23
+AccessText "type" | 119,457 26x15
+Button "region" | 160,453 58x23
+AccessText "region" | 171,457 36x15
+Button "theme" | 222,453 58x23
+AccessText "theme" | 233,457 36x15
+Button "x" | 284,453 29x23
+AccessText "x" | 295,457 7x15
+Button "y" | 317,453 29x23
+AccessText "y" | 328,457 7x15
+Button "zoom" | 350,453 54x23
+AccessText "zoom" | 361,457 32x15
+Button "iterations" | 408,453 76x23
+AccessText "iterations" | 419,457 54x15
+Button "quality" | 108,480 60x23
+AccessText "quality" | 119,484 38x15
+Button "size" | 172,480 45x23
+AccessText "size" | 183,484 23x15
+Button "date" | 221,480 48x23
+AccessText "date" | 232,484 26x15
+TextBlock "The program and version line under it is.." | 14,511 512x14
+TextBlock "COLOURS" | 14,537 512x14
+TextBlock "Text" | 14,565 86x26
+ColorField | 108,559 418x32
+Button | 108,562 34x26
+TextBox [3] | 150,559 104x32
+TextBlock "Highlight" | 14,605 86x26
+CheckBox | 108,599 28x32
+ColorField [2] | 140,599 146x32
+Button [2] | 140,602 34x26
+TextBox [4] | 182,599 104x32
+TextBlock "Background" | 14,645 86x26
+CheckBox [2] | 108,639 28x32
+ColorField [3] | 140,639 146x32
+Button [3] | 140,642 34x26
+TextBox [5] | 182,639 104x32
+TextBlock "PLACEMENT" | 14,683 512x14
+TextBlock "Edge" | 14,711 86x116
+EdgeChoice | 108,705 212x122
+RadioButton "Top" | 185,708 49x25
+TextBlock "Top" | 197,712 25x17
+RadioButton "Left" | 111,754 51x25
+TextBlock "Left" | 123,758 27x17
+RadioButton "Right" | 258,754 59x25
+TextBlock "Right" | 270,758 35x17
+RadioButton "Bottom" | 173,799 73x25
+TextBlock "Bottom" | 185,803 49x17
+TextBlock "Justify" | 14,841 86x25
+SegChoice [2] | 108,835 418x31
+RadioButton "Left" [2] | 111,838 138x25
+TextBlock "Left" [2] | 167,842 27x17
+RadioButton "Center" | 248,838 138x25
+TextBlock "Center" | 294,842 45x17
+RadioButton "Right" [2] | 386,838 138x25
+TextBlock "Right" [2] | 438,842 35x17
+TextBlock "watermark-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button [4] | 464,0 38x31
+Button [5] | 502,0 38x31
 
 == outputprofile
 OutputProfileEditorView | 0,32 1000x760

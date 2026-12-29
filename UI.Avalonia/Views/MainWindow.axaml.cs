@@ -2045,7 +2045,7 @@ public sealed partial class MainWindow : Window
                     new WatermarkEditorView(),
                     new PanelHostOptions(
                         "Watermark Editor",
-                        Width: 640, Height: 640, MinWidth: 520, MinHeight: 500,
+                        Width: 1120, Height: 740, MinWidth: 340, MinHeight: 380,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))

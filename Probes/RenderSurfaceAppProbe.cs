@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -130,6 +130,7 @@ internal static class RenderSurfaceAppProbe
         if (Part("toolbox")) Toolbox(screen);
         if (Part("studio")) Studio(screen);
         if (Part("region")) Regions(screen);
+        if (Part("watermark")) Watermarks(screen);
         if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
@@ -853,6 +854,35 @@ internal static class RenderSurfaceAppProbe
         Ok(!Ui(() => shell.IsRegionEditorVisible), "the editor closes with a deleted region");
         Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); });
         Settle();
+    }
+
+    // #2497: the editor over the real render: its picture follows the render, and the overlay goes with the editor.
+    private static void Watermarks(bool screen)
+    {
+        Say("\nWatermark Editor");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => { shell.Main.ShowWatermark = false; shell.Main.SelectedFractalType = FractalType.Mandelbrot; });
+        Settle();
+        uint[] Live() { Settle(); return (uint[])s_host.SnapshotFrame(out _, out _).Clone(); }
+        var plain = Live();
+        Ui(() => shell.ShowWatermarkEditor());
+        var vm = Ui(() => shell.WatermarkEditor!);
+        Ok(Until(() => Ui(() => vm.Picture != null), 8000), "the editor opens with a picture");
+        Ui(() => vm.Text = "{type}, zoom {zoom}");
+        Ok(!plain.SequenceEqual(Live()), "the live render shows what is not saved");
+        Thread.Sleep(1200);   // let the picture settle on this frame
+        var picture = Ui(() => vm.Picture);
+        Ui(() => { s_host.ViewState.Zoom *= 3; s_host.Trigger(); });
+        Ok(Until(() => Ui(() => !ReferenceEquals(picture, vm.Picture)), 8000), "the picture follows the render");
+        if (screen) Shoot("watermark-editor");
+        Ui(() => { s_host.ViewState.Zoom /= 3; vm.Name = "Probe mark"; });
+        Ok(Ui(() => vm.Save(null)) && FracturingFog.Models.UserWatermarkStore.Instance.Exists("Probe mark"), "it is saved");
+        Ui(() => vm.Name = "Probe mark 2");
+        Ok(Ui(() => vm.Save(null)) && !FracturingFog.Models.UserWatermarkStore.Instance.Exists("Probe mark"), "and renamed");
+        Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); s_host.Trigger(); });
+        Ok(plain.SequenceEqual(Live()), "closed, the render is as it was, without a watermark");
+        FracturingFog.Models.UserWatermarkStore.Instance.Remove("Probe mark 2");
     }
 
     private static void WaitDrawn()

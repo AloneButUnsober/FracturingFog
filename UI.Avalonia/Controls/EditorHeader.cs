@@ -67,6 +67,26 @@ public sealed class EditorHeader : Border
         _row.Children.Add(more);
     }
 
+    /// <summary>"Save as…": asks for the name beside the button, not in a window of its own.
+    /// <paramref name="save"/> gives back why it did not save, or null.</summary>
+    public static void AskCopyName(Control anchor, string suggested, Func<string, string?> save)
+    {
+        var name = new TextBox { Text = suggested, MinWidth = 220 };
+        global::Avalonia.Automation.AutomationProperties.SetName(name, "Name of the copy");
+        var why = new TextBlock { Foreground = Brush.Parse("#FFCC00"), FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 240, IsVisible = false };
+        var ok = new Button { Classes = { "action", "go" }, Content = "Save copy", HorizontalAlignment = HorizontalAlignment.Right };
+        var flyout = new Flyout { Content = new StackPanel { Classes = { "ffr" }, Spacing = 8, Children = { new TextBlock { Text = "Name of the copy" }, name, why, ok } } };
+        void Save()
+        {
+            if (save(name.Text ?? "") is not { } problem) { flyout.Hide(); return; }
+            (why.Text, why.IsVisible) = (problem, true);
+        }
+        ok.Click += (_, _) => Save();
+        name.KeyDown += (_, e) => { if (e.Key == global::Avalonia.Input.Key.Enter) { e.Handled = true; Save(); } };
+        flyout.Opened += (_, _) => { name.Focus(); name.SelectAll(); };
+        flyout.ShowAt(anchor);
+    }
+
     public static void Item(MenuFlyout menu, string text, ICommand? command, string tip)
     {
         var m = new MenuItem { Header = text, Command = command };

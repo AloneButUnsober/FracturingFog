@@ -124,7 +124,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
         Both("cookbook", () => new PickerFlyoutView(), () => ExamplesPicker.Create((_, _, _, _) => Task.FromResult<global::Avalonia.Media.IImage?>(null)));
         Panel("help", () => new HelpCentreView(), () => new HelpCentreViewModel(help));
-        Panel("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
+        Both("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
         Panel("outputprofile", () => new OutputProfileEditorView(), () => new OutputProfileEditorViewModel());
         Panel("ffclient", () => new FFClientView(), () => new FFClientViewModel());
         Panel("serveradmin", () => new ServerAdminView(), () => new ServerAdminViewModel());
