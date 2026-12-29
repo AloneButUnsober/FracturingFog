@@ -3651,6 +3651,16 @@ These sources are cited in the code or docs, but their publication details aren'
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
 
+- <a id="kastikainen-shashi-2022"></a>**Jani Kastikainen, Sanjit Shashi, *Structure of holographic BCFT correlators from geodesics*** — Physical Review D 105 (4),
+  046007, 2022, DOI [10.1103/PhysRevD.105.046007](https://doi.org/10.1103/PhysRevD.105.046007); arXiv:2109.00079. Record checked on Crossref 2026-12-29; only the
+  abstract was read. Correlators from geodesics, including paths reflected at a brane. For section 7 of the [brane report](Technical/EOW-Branes-Spike.md) and the card
+  *Branes with tension* of the [Idea Parking Lot](Technical/Idea-Parking-Lot.md). Added 2026-12-29 (after #2191).
+
+- <a id="gutkin-smilansky-gutkin-1999"></a>**Boris Gutkin, Uzy Smilansky, Eugene Gutkin, *Hyperbolic billiards on surfaces of constant curvature*** — Communications in
+  Mathematical Physics 208 (1), 65–90, 1999, DOI [10.1007/s002200050748](https://doi.org/10.1007/s002200050748); arXiv:chao-dyn/9905030. Record checked on Crossref
+  2026-12-29; only the abstract was read. Conditions for chaotic billiards on the sphere and the hyperbolic plane. For the card *Branes with tension* of the
+  [Idea Parking Lot](Technical/Idea-Parking-Lot.md). Added 2026-12-29 (after #2191).
+
 - <a id="mb3d-point-cloud"></a>**Mandelbulb3D's point-cloud export** (BulbTracer in version 1.98, a Poisson cloud in 1.99, meshed in MeshLab) — known here only from
   web search summaries; the pages could not be opened on 2026-12-27 (fractalforums.com and a user's blog). Prior art for
   [Point clouds of surfaces](#point-clouds). Added 2026-12-27 (#66).

@@ -174,8 +174,12 @@ touching. Right: tension −0.3 without images; the caps reach over their circle
 *Added 2026-12-29. The author of FF noticed that `nested.jpg` looks like the reflections in the first three balls of a Wada stack, the ones that rest on the
 table. Probe: `--eowbranesprobe mirrors`; pictures: `view`.*
 
-A brane without tension is a mirror, so a stack of mirror balls ([Sweet, Ott & Yorke 1999](../Resources-Bibliography.md#sweet-ott-yorke-1999)) and a set of branes do the same thing: a ray goes from
+A brane without tension is a mirror, so a stack of mirror balls ([Sweet, Ott & Yorke 1999](../Resources-Bibliography.md#sweet-ott-yorke-1999)) and a set of branes do the same thing: a line goes from
 mirror to mirror, never twice in a row to the same one, until it finds an opening. We compared both from the middle of the stack.
+
+**Only the balls show light.** The branes are drawn in hyperbolic space, the form of the model without time. Their lines are its straightest lines (geodesics), not paths of light. In
+physics such lines, also those reflected at a brane, serve to estimate correlators of heavy fields ([Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022), abstract read). (Clarified
+2026-12-29: a comment in the probe called them light rays.)
 
 ![Branes above, mirror balls below](EowBranes/mirror-balls.jpg)
 
@@ -238,7 +242,8 @@ bibliography says how far.
    deep zoom.
 3. **Not filed: δ as a readout** from the operator, with the idea card attached to #2238.
 4. **Not filed: a cut plane for the Kleinian type**, so that images inside show.
-5. **Not filed: tension** as a setting of the 3D view.
+5. **Not filed: tension** as a setting of the 3D view. What tension does to the basins of section 7 is a card in the
+   [Idea Parking Lot](Idea-Parking-Lot.md), *Branes with tension*.
 
 ## 9. Predictions, written before measuring
 

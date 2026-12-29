@@ -538,6 +538,43 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** half a batch each · medium.
 - **Kill criterion:** common viewers refuse the file, or the shape looks worse there than the plain cloud.
 
+### Branes with tension: from flat mirrors to mirror balls
+- **Added:** 2026-12-29 · **Last touched:** 2026-12-29 · **Session:** branes and the Wada mirror balls (after #2191)
+- **State of work:** no feature epic of Phase 5 is active (limit two); Phase 4U is running. If promoted: one time-boxed spike, at the end of T-FRO (#850).
+- **Hook:** a brane without tension is a flat mirror in curved space, a mirror ball a curved mirror in flat space. Tension T bends the brane, and its curvature is T
+  itself: T < 0 bulges like a ball, T > 0 hollows. The reflection group explains T = 0 only. So: **how do the dimension of the basin boundary and the
+  Wada property change with T?**
+- **The claim that can fail:** both survive tension. The dimension changes without a jump and falls as T grows, and every boundary point still touches every opening.
+- **Attaches to:** follow-up of spike #2191 ([report](EOW-Branes-Spike.md) sections 5 and 7; "tension" in its list of slices not filed). Measures: F-B
+  (`BasinMeasures`, #2285). Would give #2238 a case with an exact answer, and use the cards *Hausdorff dimension from an operator* and *Escape rates and chaotic saddles*.
+- **Smallest slice:** a probe, no app change. First three equal holes (110° arcs) in the slice through their centres, T from the touching value −0.3245 to 0.9.
+  Then four touching holes in space, T ≥ 0 only, since for T < 0 those branes cut each other. Dimension by two methods: widths of the launch intervals for each
+  order of mirrors, and the uncertainty exponent.
+- **Known before the start** (worked out by hand, checked on 2026-12-29 with a throwaway script; not predictions):
+  - A path between two branes at distance d gains arcosh(cosh d + T sinh d) per bounce. It is 0 at T = −tanh(d / 2), where the branes touch (report, section 5).
+    Agrees to six decimals at five tensions.
+  - For T > 0 a path that leaves a brane at an angle α to it with sin α < T comes back to the same brane, for ever (20,000 random cases, no exception). No path
+    from the middle does this (six tensions, 20,000 paths each).
+  - From the middle, all 93 orders of up to five mirrors occur at T = −0.29, −0.2, 0, 0.3, 0.7 and 0.9.
+- **Predictions, written before measuring:**
+  1. T = 0 gives the operator's 0.7006 for three holes, and 1.3057 for four touching, each within 0.02. This is the control; if it fails, nothing else counts.
+  2. Three holes: the dimension falls steadily as T grows, with no jump at T = 0. Reason: the gain per bounce grows with T.
+  3. Three holes: all three openings lie next to every boundary point, at every T tested.
+  4. Four touching holes: Wada stays for T > 0, and the dimension drops below 1.3057.
+  5. Four touching holes never come near the 1.6 of the mirror balls, because the side of T that bulges is closed to them. Tension leads towards the balls only
+     for holes that are apart.
+- **Sources to read first:** [Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022) (paths reflected at a brane with tension: is equal-angle reflection
+  right there?); [Gutkin, Smilansky & Gutkin 1999](../Resources-Bibliography.md#gutkin-smilansky-gutkin-1999) (when billiards on curved surfaces are chaotic: may settle
+  predictions 2 and 3 without computing); [Rossetto, de Andrade & Muller 2023](../Resources-Bibliography.md#rossetto-2023) to the end, with the papers that cite it.
+- **Prior art:** a short search on 2026-12-29 found nothing on basins, dimension or Wada against tension. Not checked: citing papers, forums. Do not call it new.
+- **Does it matter for physics?** Open, and maybe not. The picture lives in hyperbolic space without time. Its lines estimate correlators, and lines with many
+  bounces count for little there. Not part of the slice; a question for an expert.
+- **After a result:** one short question with one picture to the authors of the nearest paper, before any longer text. The user sends it and says that AI tools were used.
+- **Cost guess:** spike 1 batch · xhigh (tolerances of a dimension).
+- **Kill criterion:** the sources already answer it; or the control fails after one repair; or the two methods differ by more than 0.05. If all five predictions simply
+  hold, write half a page in the report and stop: no slice, no new type.
+- **Related, not part of it:** the user's photograph of four balls against the ray trace; the ray-path inset for the mirror spheres (#1526).
+
 ## Promoted
 
 | Card | Promoted on | Issues |
