@@ -368,7 +368,7 @@ and for the drawers of forms. For U14 and U15:
 |---|---|---|---|---|
 | 1 | **U10** #2484 | Bottom drawer (DrawerPage or a resizable pane) for read-only material: Problems · Derived · Symbols · Basins; sticky section headers; rail that follows the scroll; *Changed only* filter | high | Board 73. First host: Physics Lab |
 | 2 | **U9** #2485 | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks. The narrow layouts of the Scene and Animation Editors are #2462, with the timeline drag bug #2463. Also #2482, the arrow keys in the theme gallery, from the 4U-C smoke test |
-| 3 | — | #2270 slices 1–4 (sections collapsible, summarised, host-aware; Launch / Outcomes edits) | high | Already designed (board 52). File them as U9a–U9d, or close #2270 if the built `UserSystemSectionsView` already covers them (check first) |
+| 3 | — | #2270 slices 1–4 (sections collapsible, summarised, host-aware; Launch / Outcomes edits) | high | Already designed (board 52). Checked 2026-12-29: the built view does not cover them. Filed: #2486 U9a (cards that open and close, summaries; Lab and Params form), #2487 U9b (Launch and Integrator to the Launch tab; medium) |
 
 **U10 result (2026-12-29, #2484).** `Controls/BottomDrawer` (tabs, height by dragging or the arrow keys, hide, kept per window in
 drawers.json) and `Controls/SectionScroll` (section names that follow the scroll, headers that stay, *Changed only*), both first
