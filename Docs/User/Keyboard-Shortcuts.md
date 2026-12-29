@@ -31,6 +31,7 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 |---|---|
 | `G` | Toggle the coordinate **grid** overlay |
 | `K` | Toggle the **watermark** overlay |
+| `B` | Show or hide the **toolbox** on the picture: the Control Center's sections as menus, and your own shortcuts (#2480) |
 | `H` | Toggle the **performance HUD** (frame time, iteration budget, precision tier) |
 | `Shift + H` | **Reset** the performance HUD's rolling averages — do this before timing a fresh region or video capture |
 | `X` | Toggle the **Post-FX HUD** overlay (live brightness / contrast / adaptive readout) |

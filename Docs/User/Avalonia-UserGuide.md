@@ -151,6 +151,8 @@ Quick Switch also lists physics systems (#2256: the built-in examples and your s
 
 **Move, pin and resize a picker (#2479)** — the Type picker, Quick Switch and the Theme gallery lie on the picture as panels with a header. Drag the header to move one, also out of the window, where it becomes a window of its own; drop it on the picture to put it back. Drag the corner, or click ⤢ for the narrow list or the full picker; it opens narrow when the full one would cover more than half of the picture. **Pin** it to browse: the arrow keys or a click show an entry at once, `Enter` keeps it, `Esc` closes the picker and puts the view back as it was, × keeps what is shown. A pinned picker turns see-through while the pointer is over the picture. Place, size and pin are remembered for each.
 
+**Toolbox (#2480)** — `B` puts a column of icons on the picture: the sections of the Control Center as menus, with nested lists, and what the current type cannot do dimmed. Right-click a menu item to keep it in the toolbox as a shortcut. **Open … panel** shows a whole section beside it. Drag the dots to move it; ‹ folds it. It is off at first. See [Toolbox on the picture](../Help/guide/toolbox.md). Quick Switch now lists all of these actions under `>`.
+
 ### Number fields (#2436)
 
 The number fields of **Lighting & FX**, **Relief 3D** and the **User System** sections (Params form and Physics Lab) follow one

@@ -14,6 +14,7 @@ using FracturingFog.Input;
 using FracturingFog.Interefaces;
 using FracturingFog.Models;
 using FracturingFog.Rendering;
+using FracturingFog.UI.Avalonia.Controls;
 using FracturingFog.UI.Avalonia.Services;
 using FracturingFog.UI.Avalonia.ViewModels;
 using FracturingFog.UI.Avalonia.Views;
@@ -132,6 +133,13 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Picker("quickswitch", PickerKind.Quick, () => shell.QuickSwitch, 720);
         Picker("themepicker", PickerKind.Theme, () => shell.ThemeGallery, 1040);
         Picker("themepicker-narrow", PickerKind.Theme, () => shell.ThemeGallery, 400);
+        Picker("section-discover", PickerKind.Section(ControlCenterSection.Discover), () => new SectionPanelModel(shell.EnsureControlCenter()), 400);
+        Shoot("toolbox", () =>
+        {
+            foreach (string key in new[] { "julia-morph", "grid" }) shell.Toolbox.AddShortcut(shell.ActionOf(key)!);
+            var panels = new PickerPanels(new Window(), new RenderOverlay(), () => null, () => null, () => null);
+            return new Window { Content = new ToolboxView(shell, panels), Width = 80, Height = 620 };
+        });
         Shoot("camerapath", () => new CameraPathEditorWindow { DataContext = new CameraPathEditorViewModel(new CameraPathEditorContext()) });
         Shoot("zoompath", () => new ZoomPathEditorWindow { DataContext = new ZoomPathEditorViewModel(new ZoomPathEditorContext()) });
         Shoot("minimap", () => new MiniMapWindow { DataContext = shell.MiniMap });

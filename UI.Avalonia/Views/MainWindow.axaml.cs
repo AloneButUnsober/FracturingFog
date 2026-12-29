@@ -656,6 +656,10 @@ public sealed partial class MainWindow : Window
             //   J  = send the launch under the pointer to Math Plane (#2000; scattering views)
             switch (e.Key)
             {
+                case Key.B:
+                    _shell.Toolbox.IsVisible = !_shell.Toolbox.IsVisible;   // #2480
+                    e.Handled = true;
+                    return;
                 case Key.G:
                     _shell.Main.ShowGrid = !_shell.Main.ShowGrid;
                     e.Handled = true;
@@ -708,6 +712,7 @@ public sealed partial class MainWindow : Window
 
     // #2479 — the Type picker, Quick Switch and the Theme gallery, on the picture or in windows of their own.
     private PickerPanels? _pickers;
+    private ToolboxHost? _toolbox;
 
     private void OnQuickSwitchRequested(object? sender, EventArgs e)
     {
@@ -723,7 +728,10 @@ public sealed partial class MainWindow : Window
         PickerPanels.Current = _pickers = new PickerPanels(this, _overlay,
             () => { var p = shell.Main.TypePicker; p.Undo ??= shell.NewBrowseUndo(); return p; },
             () => shell.QuickSwitch,
-            () => shell.ThemeGallery);
+            () => shell.ThemeGallery,
+            () => new SectionPanelModel(shell.EnsureControlCenter()));
+        _toolbox?.Dispose();
+        _toolbox = new ToolboxHost(shell, _pickers, this, _overlay);   // #2480
     }
 
     // The native window's moves; it may not be the UI thread.
@@ -782,8 +790,9 @@ public sealed partial class MainWindow : Window
     private void SyncOverlay()
     {
         var surface = this.FindControl<RenderSurfaceView>("GpuSurface");
-        _overlay.Usable = surface is { DrawsPictures: true }
-            && _shell is { IsMiniMode: false, IsToyMode: false, IsSpanning: false, IsAsciiVisible: false };
+        bool whole = _shell is { IsMiniMode: false, IsToyMode: false, IsSpanning: false, IsAsciiVisible: false };
+        _overlay.Usable = whole && surface is { DrawsPictures: true };
+        if (_toolbox != null) _toolbox.Allowed = whole;
         bool status = _overlay.Usable && _shell?.StatusBadges.OnPicture == true;
         if (status != _overlay.Bottom is not null) _overlay.Bottom = status ? new StatusPill { DataContext = _shell } : null;
     }
@@ -907,6 +916,8 @@ public sealed partial class MainWindow : Window
             _shell.AsciiFxPanelRequested -= OnAsciiFxPanelRequested;
             _shell.StatusBadges.PropertyChanged -= OnBadgesChanged;
             _shell.Main.Input.HoverObserver -= OnPickerHover;
+            _toolbox?.Dispose();
+            _toolbox = null;
             _pickers?.Dispose();
             PickerPanels.Current = _pickers = null;
             _shell.SpanToggleRequested -= OnSpanForOverlay;

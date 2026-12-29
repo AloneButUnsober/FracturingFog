@@ -37,11 +37,15 @@ internal interface IPickerView
 }
 
 /// <summary>What a panel shows, and its first sizes at 100 % UI scale.</summary>
-internal sealed record PickerKind(string Key, string Title, Size Full, double Narrow, bool Centred, Func<Control> Page)
+/// <param name="Beside">Beside the toolbox (#2480) instead of below a button; narrow and pinned at first.</param>
+internal sealed record PickerKind(string Key, string Title, Size Full, double Narrow, bool Centred, Func<Control> Page, bool Beside = false)
 {
     public static readonly PickerKind Type = new("type", "Fractal type", new(980, 646), 400, false, () => new PickerFlyoutView());
     public static readonly PickerKind Quick = new("quick", "Quick Switch", new(720, 546), 400, true, () => new PickerFlyoutView());
     public static readonly PickerKind Theme = new("theme", "Color theme", new(1040, 686), 400, false, () => new ThemePickerView());
+
+    /// <summary>A section of the Control Center.</summary>
+    public static PickerKind Section(ControlCenterSection s) => new("section-" + s, ControlCenterViewModel.LabelFor(s), new(760, 640), 400, false, () => new SectionPage(s), Beside: true);
 }
 
 internal sealed class PickerPanelHost
@@ -81,6 +85,9 @@ internal sealed class PickerPanelHost
         _overlay = overlay;
     }
 
+    /// <summary>It has opened or closed.</summary>
+    public event Action? OpenChanged;
+
     public bool IsOpen => _vm != null;
     public bool IsPinned => IsOpen && _place.Pinned;
     public bool HasKeyboard => _frame?.IsKeyboardFocusWithin == true;
@@ -107,7 +114,7 @@ internal sealed class PickerPanelHost
         _vm = vm;
         _anchor = anchor;
         _waits = false;
-        _place = PickerPlaces.Get(_kind.Key);
+        _place = PickerPlaces.Get(_kind.Key, pinned: _kind.Beside);
         _frame ??= Build();
         _frame.Page.DataContext = vm;
         _frame.ShowPinned(_place.Pinned);
@@ -117,7 +124,7 @@ internal sealed class PickerPanelHost
         vm.Opening();
 
         var picture = PictureSize();
-        bool half = picture.Width <= 0 || 2 * _kind.Full.Width * _kind.Full.Height <= picture.Width * picture.Height;
+        bool half = !_kind.Beside && (picture.Width <= 0 || 2 * _kind.Full.Width * _kind.Full.Height <= picture.Width * picture.Height);
         _size = _place.Width > 0 ? new Size(_place.Width, _place.Height) : half ? _kind.Full : new Size(_kind.Narrow, _kind.Full.Height);
         if (HasRoom && !_place.Own)
         {
@@ -130,6 +137,7 @@ internal sealed class PickerPanelHost
             PutInWindow(_place.Own ? new PixelPoint(_place.ScreenX, _place.ScreenY) : null);
         }
         Page.FocusSearch();
+        OpenChanged?.Invoke();
     }
 
     /// <summary>Closes it. What a pinned panel has shown stays.</summary>
@@ -151,6 +159,7 @@ internal sealed class PickerPanelHost
         vm.Closed();
         Leave();
         if (hadKeyboard && onPicture) _overlay.FreeKeyboard();
+        OpenChanged?.Invoke();
     }
 
     private void TakeKeyboard()
@@ -176,6 +185,8 @@ internal sealed class PickerPanelHost
         if (AnchorOnScreen() is not { } button) return new Point((room.Width - _size.Width) / 2, (room.Height - _size.Height) / 2);
         var from = _overlay.Floats.PointToClient(button.BottomLeft);
         double right = _overlay.Floats.PointToClient(button.BottomRight).X;
+        if (_kind.Beside)
+            return new Point(room.Width - right >= from.X ? right + Edge : from.X - Edge - _size.Width, _overlay.Floats.PointToClient(button.TopLeft).Y);
         return new Point(room.Width - from.X >= right ? from.X : right - _size.Width, Math.Max(Edge, from.Y + 2));
     }
 
@@ -233,8 +244,9 @@ internal sealed class PickerPanelHost
         else if (AnchorOnScreen() is { } button)
         {
             var area = owner.Screens.ScreenFromPoint(button.BottomLeft)?.WorkingArea ?? default;
-            bool toTheRight = area.Right - button.X >= button.Right - area.X;
-            win.Position = new PixelPoint(toTheRight ? button.X : button.Right - (int)(win.Width * owner.DesktopScaling), button.Bottom + 2);
+            bool toTheRight = area.Right - button.X >= button.Right - area.X;   // more room there
+            if (_kind.Beside) win.Position = new PixelPoint(toTheRight ? button.Right + 8 : button.X - 8 - (int)(win.Width * owner.DesktopScaling), button.Y);
+            else win.Position = new PixelPoint(toTheRight ? button.X : button.Right - (int)(win.Width * owner.DesktopScaling), button.Bottom + 2);
         }
         else win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         WindowService.ShowTool(win);
@@ -342,7 +354,7 @@ internal sealed class PickerPanelHost
 
     private PickerFrame Build()
     {
-        var f = new PickerFrame(_kind.Title, _kind.Page());
+        var f = new PickerFrame(_kind.Title, _kind.Page(), browses: !_kind.Beside);
         f.Pin.Click += (_, _) => TogglePin();
         f.Fit.Click += (_, _) => ToggleNarrow();
         f.CloseButton.Click += (_, _) => Close();
@@ -505,20 +517,41 @@ internal sealed class PickerPanels : IDisposable
 
     private readonly Window _main;
     private readonly RenderOverlay _overlay;
+    private volatile bool _anyOpen;
     private bool _pressed;   // a press closed a panel; its release is not for what lies there either
 
     public PickerPanelHost Type { get; }
     public PickerPanelHost Quick { get; }
     public PickerPanelHost Theme { get; }
-    private IEnumerable<PickerPanelHost> All => [Type, Quick, Theme];
+    private readonly Dictionary<ControlCenterSection, PickerPanelHost> _sections = [];
+    private readonly Func<IPickerModel?> _section;
+    private IEnumerable<PickerPanelHost> All => [Type, Quick, Theme, .. _sections.Values];
 
-    public PickerPanels(Window main, RenderOverlay overlay, Func<IPickerModel?> type, Func<IPickerModel?> quick, Func<IPickerModel?> theme)
+    /// <summary>A section's panel has opened or closed.</summary>
+    public event Action? SectionsChanged;
+
+    /// <summary>#2480: the panel of a Control Center section.</summary>
+    public PickerPanelHost Section(ControlCenterSection s)
     {
+        s = ControlCenterViewModel.Canonical(s);
+        if (_sections.TryGetValue(s, out var h)) return h;
+        h = _sections[s] = new PickerPanelHost(PickerKind.Section(s), _section, _main, _overlay);
+        h.OpenChanged += OnOpen;
+        h.OpenChanged += () => SectionsChanged?.Invoke();
+        return h;
+    }
+
+    public bool IsSectionOpen(ControlCenterSection s) => _sections.TryGetValue(s, out var h) && h.IsOpen;
+
+    public PickerPanels(Window main, RenderOverlay overlay, Func<IPickerModel?> type, Func<IPickerModel?> quick, Func<IPickerModel?> theme, Func<IPickerModel?>? section = null)
+    {
+        _section = section ?? (() => null);
         _main = main;
         _overlay = overlay;
         Type = new PickerPanelHost(PickerKind.Type, type, main, overlay);
         Quick = new PickerPanelHost(PickerKind.Quick, quick, main, overlay);
         Theme = new PickerPanelHost(PickerKind.Theme, theme, main, overlay);
+        foreach (var p in All) p.OpenChanged += OnOpen;
         overlay.FloatRoomChanged += OnRoom;
         main.AddHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
         main.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel);
@@ -550,8 +583,9 @@ internal sealed class PickerPanels : IDisposable
     public void OnPictureHover() { foreach (var p in All) p.OnPictureHover(); }
 
     /// <summary>Any thread.</summary>
-    public bool WantsHover => !_overlay.Usable && (Type.IsPinned || Quick.IsPinned || Theme.IsPinned);
+    public bool WantsHover => !_overlay.Usable && _anyOpen;
 
+    private void OnOpen() => _anyOpen = All.Any(p => p.IsOpen);
     private void OnRoom(object? s, EventArgs e) { foreach (var p in All) p.OnRoomChanged(); }
     private void OnDeactivated(object? s, EventArgs e) { foreach (var p in All) p.OnMainDeactivated(); }
     private void OnMoved(object? s, PointerEventArgs e) { foreach (var p in All) p.OnMainMoved(e); }

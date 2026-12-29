@@ -52,9 +52,10 @@ internal static class PickerPlaces
         }
     }
 
-    public static PickerPlace Get(string key)
+    /// <param name="pinned">Before the user has chosen.</param>
+    public static PickerPlace Get(string key, bool pinned = false)
     {
-        var p = Places.GetValueOrDefault(key) ?? new();
+        var p = Places.GetValueOrDefault(key) ?? new() { Pinned = pinned };
         bool sized = p.Width is >= 100 and <= 20000 && p.Height is >= 100 and <= 20000;
         bool placed = p.X is { } x && p.Y is { } y && double.IsFinite(x) && double.IsFinite(y);
         return p with { Width = sized ? p.Width : 0, Height = sized ? p.Height : 0, X = placed ? p.X : null, Y = placed ? p.Y : null };

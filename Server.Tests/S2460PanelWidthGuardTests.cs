@@ -30,6 +30,7 @@ public class S2460PanelWidthGuardTests
         ["Views/LibraryView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",
         ["Views/MiniWindowTether.cs"] = "follows the main window",
         ["Views/SceneEditorView.axaml.cs"] = "scroll bar of the drawn time axis",
+        ["Views/ToolboxHost.cs"] = "place of the toolbox: at an edge of the picture, and with the main window",
     };
 
     private static string Root()

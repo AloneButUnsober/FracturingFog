@@ -297,7 +297,7 @@ state first. The surface changes the Present path they measure.
 | 2 | **U12** #2472 | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
 | 3 | **U13** #2475 | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
 | 4 | **U14** #2479 | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
-| 5 | **U15** | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey to choose (T is taken) | high | Board 55. Open questions: default on? which workspaces? |
+| 5 | **U15** #2480 | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey **B** | high | Board 55. Off at first; the same in every workspace |
 
 **U11 result (2026-12-29, #2471).** `ToolTitleBar` lies in `PanelHostWindow` over the panel, marked for the system with
 `WindowDecorationProperties.ElementRole`; `TitleBarDecorations` is `None`, so Avalonia adds no buttons of its own. Windows takes
@@ -349,6 +349,15 @@ and for the drawers of forms. For U14 and U15:
 - A picker model says how to browse (`IPickerModel`), and `ShellViewModel.NewBrowseUndo` puts the whole view back.
 - The pointer hits what was drawn last. A probe that clicks must wait for drawn frames (`Pickers.Drawn`), above all in a
   disconnected remote session, where Windows gives the app about three frames a second.
+
+**U15 result (2026-12-29, #2480).** The toolbox is a control on the picture, or a small owned window with the native one
+(`ToolboxHost`). `ShellViewModel.Actions` is the list of actions for it and for Quick Switch. What to know for later:
+
+- A new command gets one line in `BuildActions`, with its section, and is then in both places. Its key is saved with the user's
+  shortcuts and must not change.
+- `PickerPanels.Section(...)` shows any Control Center section in a panel on the picture.
+- A menu takes the keyboard when it opens; `ToolboxHost.GiveBackKeyboard` returns it unless what was picked has taken it.
+- In a probe, never call the blocking `Ui(...)` from inside another: it waits for the thread it runs on.
 
 ### 4U-D — Long inspectors and numeric rollout (high; 1 suite)
 

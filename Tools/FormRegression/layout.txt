@@ -59,8 +59,8 @@ AccessText "⧉ Detach section" | 807,53 118x19
 HelpButton "?" | 950,48 26x30
 AccessText "?" | 959,54 8x17
 ScrollViewer#ContentScroll | 230,94 770x698
-TransitioningContentControl#SectionHost "TOOL WINDOWS" | 230,94 770x848
-WindowsSectionView | 254,112 722x812
+TransitioningContentControl#SectionHost "TOOL WINDOWS" | 230,94 770x886
+WindowsSectionView | 254,112 722x850
 TextBlock "TOOL WINDOWS" | 271,127 406x14
 TextBlock "Lit = open. Click to open or close." | 271,147 406x14
 ToggleButton "Mini Map" | 271,167 197x29
@@ -101,36 +101,38 @@ CheckBox "Status" | 271,540 73x32
 AccessText "Status" | 299,548 45x17
 CheckBox "Grid" | 358,540 58x32
 AccessText "Grid" | 386,548 30x17
-CheckBox "Status on the picture" | 271,578 172x32
-AccessText "Status on the picture" | 299,586 144x17
-TextBlock "Grid labels" | 271,624 74x17
-ComboBox [2] | 353,616 120x32
-TextBlock "Auto" | 365,623 76x17
-NumericUpDown | 481,616 110x32
-CheckBox "Math overlay" | 271,654 117x32
-AccessText "Math overlay" | 299,662 89x17
-CheckBox "Follow pointer" | 396,654 121x32
-AccessText "Follow pointer" | 424,662 93x17
-TextBlock "Orbit steps" | 271,700 74x17
-NumericUpDown [2] | 353,692 110x32
+CheckBox "Toolbox" | 271,578 83x32
+AccessText "Toolbox" | 299,586 55x17
+CheckBox "Status on the picture" | 271,616 172x32
+AccessText "Status on the picture" | 299,624 144x17
+TextBlock "Grid labels" | 271,662 74x17
+ComboBox [2] | 353,654 120x32
+TextBlock "Auto" | 365,661 76x17
+NumericUpDown | 481,654 110x32
+CheckBox "Math overlay" | 271,692 117x32
+AccessText "Math overlay" | 299,700 89x17
+CheckBox "Follow pointer" | 396,692 121x32
+AccessText "Follow pointer" | 424,700 93x17
+TextBlock "Orbit steps" | 271,738 74x17
+NumericUpDown [2] | 353,730 110x32
 Button "⧉" [3] | 674,507 18x15
 AccessText "⧉" [3] | 677,507 12x15
-TextBlock "TRUST OVERLAY" | 271,764 406x14
-TextBlock "Mark doubtful pixels" | 271,792 141x17
-ComboBox [3] | 420,784 150x32
-TextBlock "Off" | 432,791 106x17
-Button "⧉" [4] | 674,751 18x15
-AccessText "⧉" [4] | 677,751 12x15
-TextBlock "UI & TEXT SCALE" | 271,856 406x14
-Button "A−" | 271,876 37x23
-AccessText "A−" | 280,879 19x17
-TextBlock "100%" | 314,879 44x17
-Button "A+" | 364,876 37x23
-AccessText "A+" | 373,879 19x17
-Button "100%" | 407,876 50x23
-AccessText "100%" | 414,879 36x17
-Button "⧉" [5] | 674,843 18x15
-AccessText "⧉" [5] | 677,843 12x15
+TextBlock "TRUST OVERLAY" | 271,802 406x14
+TextBlock "Mark doubtful pixels" | 271,830 141x17
+ComboBox [3] | 420,822 150x32
+TextBlock "Off" | 432,829 106x17
+Button "⧉" [4] | 674,789 18x15
+AccessText "⧉" [4] | 677,789 12x15
+TextBlock "UI & TEXT SCALE" | 271,894 406x14
+Button "A−" | 271,914 37x23
+AccessText "A−" | 280,917 19x17
+TextBlock "100%" | 314,917 44x17
+Button "A+" | 364,914 37x23
+AccessText "A+" | 373,917 19x17
+Button "100%" | 407,914 50x23
+AccessText "100%" | 414,917 36x17
+Button "⧉" [5] | 674,881 18x15
+AccessText "⧉" [5] | 677,881 12x15
 TextBlock "cc-Windows" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -192,8 +194,8 @@ AccessText "⧉ Detach section" | 347,53 118x19
 HelpButton "?" | 490,48 26x30
 AccessText "?" | 499,54 8x17
 ScrollViewer#ContentScroll | 52,94 488x698
-TransitioningContentControl#SectionHost "TOOL WINDOWS" | 52,94 488x848
-WindowsSectionView | 76,112 440x812
+TransitioningContentControl#SectionHost "TOOL WINDOWS" | 52,94 488x886
+WindowsSectionView | 76,112 440x850
 TextBlock "TOOL WINDOWS" | 88,127 406x14
 TextBlock "Lit = open. Click to open or close." | 88,147 406x14
 ToggleButton "Mini Map" | 88,167 197x29
@@ -234,36 +236,38 @@ CheckBox "Status" | 88,540 73x32
 AccessText "Status" | 116,548 45x17
 CheckBox "Grid" | 175,540 58x32
 AccessText "Grid" | 203,548 30x17
-CheckBox "Status on the picture" | 88,578 172x32
-AccessText "Status on the picture" | 116,586 144x17
-TextBlock "Grid labels" | 88,624 74x17
-ComboBox [2] | 170,616 120x32
-TextBlock "Auto" | 182,623 76x17
-NumericUpDown | 298,616 110x32
-CheckBox "Math overlay" | 88,654 117x32
-AccessText "Math overlay" | 116,662 89x17
-CheckBox "Follow pointer" | 213,654 121x32
-AccessText "Follow pointer" | 241,662 93x17
-TextBlock "Orbit steps" | 88,700 74x17
-NumericUpDown [2] | 170,692 110x32
+CheckBox "Toolbox" | 88,578 83x32
+AccessText "Toolbox" | 116,586 55x17
+CheckBox "Status on the picture" | 88,616 172x32
+AccessText "Status on the picture" | 116,624 144x17
+TextBlock "Grid labels" | 88,662 74x17
+ComboBox [2] | 170,654 120x32
+TextBlock "Auto" | 182,661 76x17
+NumericUpDown | 298,654 110x32
+CheckBox "Math overlay" | 88,692 117x32
+AccessText "Math overlay" | 116,700 89x17
+CheckBox "Follow pointer" | 213,692 121x32
+AccessText "Follow pointer" | 241,700 93x17
+TextBlock "Orbit steps" | 88,738 74x17
+NumericUpDown [2] | 170,730 110x32
 Button "⧉" [3] | 491,507 18x15
 AccessText "⧉" [3] | 494,507 12x15
-TextBlock "TRUST OVERLAY" | 88,764 406x14
-TextBlock "Mark doubtful pixels" | 88,792 141x17
-ComboBox [3] | 237,784 150x32
-TextBlock "Off" | 249,791 106x17
-Button "⧉" [4] | 491,751 18x15
-AccessText "⧉" [4] | 494,751 12x15
-TextBlock "UI & TEXT SCALE" | 88,856 406x14
-Button "A−" | 88,876 37x23
-AccessText "A−" | 97,879 19x17
-TextBlock "100%" | 131,879 44x17
-Button "A+" | 181,876 37x23
-AccessText "A+" | 190,879 19x17
-Button "100%" | 224,876 50x23
-AccessText "100%" | 231,879 36x17
-Button "⧉" [5] | 491,843 18x15
-AccessText "⧉" [5] | 494,843 12x15
+TextBlock "TRUST OVERLAY" | 88,802 406x14
+TextBlock "Mark doubtful pixels" | 88,830 141x17
+ComboBox [3] | 237,822 150x32
+TextBlock "Off" | 249,829 106x17
+Button "⧉" [4] | 491,789 18x15
+AccessText "⧉" [4] | 494,789 12x15
+TextBlock "UI & TEXT SCALE" | 88,894 406x14
+Button "A−" | 88,914 37x23
+AccessText "A−" | 97,917 19x17
+TextBlock "100%" | 131,917 44x17
+Button "A+" | 181,914 37x23
+AccessText "A+" | 190,917 19x17
+Button "100%" | 224,914 50x23
+AccessText "100%" | 231,917 36x17
+Button "⧉" [5] | 491,881 18x15
+AccessText "⧉" [5] | 494,881 12x15
 TextBlock "cc-Windows-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
@@ -22183,6 +22187,108 @@ TextBlock "◇ pin" | 313,7 31x14
 Button#PickerFit | 351,1 24x25
 Button#PickerClose | 375,1 24x25
 Border#PickerCorner | 383,669 16x16
+
+== section-discover
+SectionPage | 1,27 398x612
+ScrollViewer | 1,27 398x612
+DiscoverSectionView | 13,39 374x860
+TextBlock "Find minibrots and spirals in view (Mand.." | 30,54 332x30
+TextBlock "Minibrots and spirals" | 13,117 366x17
+TextBlock "Mandelbrot, Multibrot, Burning Ship, Tri.." | 13,134 366x14
+Button "Zoom to minibrot" | 13,155 160x31
+AccessText "Zoom to minibrot" | 36,162 113x17
+TextBlock "Find a minibrot in view and frame it." | 183,155 186x30
+Button "Snap to spiral" | 13,198 160x31
+AccessText "Snap to spiral" | 48,205 91x17
+TextBlock "Then click a spiral centre or branch poi.." | 183,192 186x44
+Button "Julia morph" | 13,242 160x31
+AccessText "Julia morph" | 54,249 77x17
+TextBlock "Then click points: each click stacks a J.." | 183,242 186x30
+Button "Detect period" | 13,285 160x31
+AccessText "Detect period" | 48,292 91x17
+CheckBox "Show" | 183,285 65x32
+AccessText "Show" | 211,293 37x17
+TextBlock "Lowest period in view (Mandelbrot z² + c.." | 258,279 111x44
+TextBlock "External angles" | 13,338 366x17
+TextBlock "Mandelbrot and Multibrot only (z² + c an.." | 13,355 366x14
+Button "Go to angle" | 13,376 160x31
+AccessText "Go to angle" | 54,383 77x17
+TextBox ".(001) 1/7 or 1 → 2 → 4" | 183,376 196x32
+TextBlock "e.g. .(001) .0(01) .01(10) 1/7 or an add.." | 183,411 196x27
+TextBlock "Critical points" | 13,450 366x17
+TextBlock "User Equation only" | 13,467 366x14
+Button "Critical points" | 13,488 160x31
+AccessText "Critical points" | 48,495 91x17
+TextBlock | 183,522 196x14
+TextBlock "Auto-explore" | 13,548 366x17
+TextBlock "Every 2D family" | 13,565 366x14
+Button "Surprise me" | 13,586 160x31
+AccessText "Surprise me" | 53,593 80x17
+TextBlock "Random detail-rich view from this family.." | 183,586 186x30
+Button "Descend" | 13,623 160x31
+AccessText "Descend" | 64,630 59x17
+TextBlock "Depth" | 183,631 42x17
+NumericUpDown | 229,623 96x32
+TextBlock "Beam" | 335,631 39x17
+NumericUpDown [2] | 378,623 96x32
+CheckBox "Heatmap" | 484,623 89x32
+AccessText "Heatmap" | 512,631 61x17
+TextBlock "Boundary weight" | 13,680 160x17
+Slider | 181,664 100x50
+NumericUpDown [3] | 289,673 90x32
+TextBlock "Entropy weight" | 13,730 160x17
+Slider [2] | 181,714 100x50
+NumericUpDown [4] | 289,723 90x32
+TextBlock "Dimension weight" | 13,780 160x17
+Slider [3] | 181,764 100x50
+NumericUpDown [5] | 289,773 90x32
+TextBlock "Preferred dimension" | 13,830 160x17
+Slider [4] | 181,814 100x50
+NumericUpDown [6] | 289,823 90x32
+Button "Reset weights" | 13,868 120x31
+AccessText "Reset weights" | 26,875 94x17
+Border#PickerHeader "Discover" | 1,1 398x26
+TextBlock "Discover" | 25,6 281x15
+Button#PickerPin "◇ pin" | 306,1 45x25
+TextBlock "◇ pin" | 313,7 31x14
+Button#PickerFit | 351,1 24x25
+Button#PickerClose | 375,1 24x25
+Border#PickerCorner | 383,623 16x16
+
+== toolbox
+Border#ToolboxGrip | 5,3 36x18
+Button#ToolboxFold "‹" | 5,560 36x20
+TextBlock "‹" | 20,562 6x17
+Button#ToolboxHome "⌂" | 5,21 36x36
+TextBlock "⌂" | 18,29 10x20
+Button#ToolboxNavigate "⌖" | 5,57 36x36
+TextBlock "⌖" | 17,64 13x22
+Button#ToolboxDiscover "✧" | 5,93 36x36
+TextBlock "✧" | 16,100 14x22
+Button#ToolboxThisFractal "ƒ" | 5,129 36x36
+TextBlock "ƒ" | 19,137 7x20
+Button#ToolboxLook "◐" | 5,165 36x36
+TextBlock "◐" | 18,173 10x20
+Button#ToolboxCapture "◉" | 5,201 36x36
+TextBlock "◉" | 18,209 10x20
+Button#ToolboxMake "▣" | 5,237 36x36
+TextBlock "▣" | 18,245 10x20
+Button#ToolboxCommand "⌨" | 5,273 36x36
+TextBlock "⌨" | 12,280 22x22
+Button#ToolboxLibrary "▤" | 5,309 36x36
+TextBlock "▤" | 18,317 10x20
+Button#ToolboxWindows "▦" | 5,345 36x36
+TextBlock "▦" | 18,353 10x20
+Button#ToolboxAdvanced "⚙" | 5,381 36x36
+TextBlock "⚙" | 12,388 22x22
+Button#ToolboxEnvironment "≡" | 5,417 36x36
+TextBlock "≡" | 17,424 11x22
+Button#Shortcut-julia-morph "JM" | 5,462 36x36
+TextBlock "JM" | 14,472 18x15
+Button#Shortcut-grid "Gr" | 5,498 36x36
+TextBlock "Gr" | 16,508 14x15
+Button#ToolboxAdd "+" | 5,534 36x26
+TextBlock "+" | 18,538 10x17
 
 == camerapath
 TextBlock "Move" | 12,20 32x15

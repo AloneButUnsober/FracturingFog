@@ -14,7 +14,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Input;
 
 using FracturingFog.Models;
 using FracturingFog.Pickers;
@@ -142,39 +141,6 @@ public sealed partial class ShellViewModel
     private sealed record ThemePick(string Name);
     private sealed record RegionPick(string Name);
     private sealed record SystemPick(string Name);
-
-    private static QuickCommand Cmd(ICommand c) => new(() => { if (c.CanExecute(null)) c.Execute(null); }, () => c.CanExecute(null));
-
-    private IEnumerable<(string Key, string Title, string Hint, QuickCommand Cmd)> QuickCommands()
-    {
-        yield return ("reset", "Reset view", "Command · toolbar Reset", Cmd(Main.ResetViewCommand));
-        yield return ("record", "Record (start / stop)", "Command · F9", new QuickCommand(() => IsLiveRecording = !IsLiveRecording, () => IsLiveRecordingAvailable));
-        yield return ("render", "Render view", "Command · mode switch", new QuickCommand(() => IsRenderViewMode = true));
-        yield return ("terminal", "Terminal mode", "Command · mode switch", new QuickCommand(() => IsTerminalViewMode = true));
-        yield return ("split", "Split view (render + ASCII)", "Command · mode switch", new QuickCommand(() => IsSplitViewMode = true));
-        yield return ("warp", "Warp (palette cycling) on / off", "Command · toolbar Warp", new QuickCommand(() => Main.PaletteCycleEnabled = !Main.PaletteCycleEnabled));
-        yield return ("pulse", "Pulse (audio view-breathe) on / off", "Command · toolbar Pulse", new QuickCommand(() => Main.AudioViewBreathe = !Main.AudioViewBreathe));
-        yield return ("pause-animations", "Pause / resume all animations", "Command · F8", new QuickCommand(ToggleAnimationsPaused, () => Animation.AnimationClock.IsPaused || AnyAnimationRunning));   // #1245
-        yield return ("stop-animations", "Stop all animations", "Command · Shift+F8", new QuickCommand(StopAnimations));
-        yield return ("params", "Fractal parameters…", "Command · P", Cmd(ShowFractalParamsCommand));
-        yield return ("region-editor", "Region editor…", "Command · toolbar Edit (region)", Cmd(ShowRegionEditorCommand));
-        yield return ("theme-editor", "Color Theme Editor…", "Command · toolbar Edit (theme)", Cmd(ShowColorThemeEditorCommand));
-        yield return ("control-center", "Control Center", "Command · M", Cmd(ShowControlCenterCommand));
-        yield return ("help", "Help", "Command · F1", Cmd(ShowHelpCommand));
-        yield return ("physics-lab", "Physics Lab…", "Command · write and edit physics systems", Cmd(ShowPhysicsLabCommand));   // #2256
-        yield return ("minibrot", "Explore ▸ Zoom to minibrot", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.ZoomToMinibrotCommand)));
-        yield return ("spiral", "Explore ▸ Snap to spiral", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.SnapToSpiralCommand)));
-        yield return ("period", "Explore ▸ Detect period", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.DetectPeriodCommand)));
-        yield return ("julia-morph", "Explore ▸ Julia morph", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.JuliaMorphCommand)));
-        yield return ("surprise", "Explore ▸ Surprise me", "Command · Control Center Explore", new QuickCommand(() => RunExplore(cc => cc.SurpriseMeCommand)));
-    }
-
-    // Explore commands live on the Control Center VM (built lazily).
-    private void RunExplore(Func<ControlCenterViewModel, ICommand> pick)
-    {
-        var c = pick(EnsureControlCenter());
-        if (c.CanExecute(null)) c.Execute(null);
-    }
 
     private void RunQuickSwitch(PickerEntry pick)
     {

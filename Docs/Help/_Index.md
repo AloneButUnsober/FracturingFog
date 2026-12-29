@@ -71,6 +71,7 @@ Don't re-run it: it would overwrite the pages.
 - [Regions](guide/regions.md)
 - [Solid blocks (faster basin pictures)](guide/solid-blocks.md)
 - [Toolbar](guide/toolbar.md)
+- [Toolbox on the picture](guide/toolbox.md)
 
 ### Capture
 

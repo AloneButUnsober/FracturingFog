@@ -22,6 +22,7 @@ internal sealed class PickerFrame : Border
 
     private static readonly IBrush Line = Brush.Parse("#3A3A3A"), Yellow = Brush.Parse("#C8C864"), Dim = Brush.Parse("#9B9B9B");
 
+    private readonly bool _browses;
     private readonly TextBlock _pin = new() { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
 
     public Control Page { get; }
@@ -31,8 +32,10 @@ internal sealed class PickerFrame : Border
     public Button Fit { get; }
     public Button CloseButton { get; }
 
-    public PickerFrame(string title, Control page)
+    /// <param name="browses">Pinned, it shows entries at once.</param>
+    public PickerFrame(string title, Control page, bool browses = true)
     {
+        _browses = browses;
         RedesignTheme.Apply(this);
         Page = page;
         Background = Brush.Parse("#1C1C1C");
@@ -44,8 +47,8 @@ internal sealed class PickerFrame : Border
         Pin = Small("PickerPin", _pin, "Pin");
         Fit = Small("PickerFit", Icon("M1,9 L9,1 M5,1 H9 V5 M1,5 V9 H5"), "Narrow or full");
         CloseButton = Small("PickerClose", Icon("M1,1 L9,9 M9,1 L1,9"), "Close");
-        ToolTip.SetTip(Fit, "The narrow list, or the full picker");
-        ToolTip.SetTip(CloseButton, "Close, and keep what is shown");
+        ToolTip.SetTip(Fit, browses ? "The narrow list, or the full picker" : "Narrow or full");
+        ToolTip.SetTip(CloseButton, browses ? "Close, and keep what is shown" : "Close");
 
         var dots = new Path { Data = Geometry.Parse("M0,0h2v2h-2z M4,0h2v2h-2z M0,4h2v2h-2z M4,4h2v2h-2z M0,8h2v2h-2z M4,8h2v2h-2z"), Fill = Dim, Margin = new Thickness(10, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         var name = new TextBlock { Text = title, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse("#EEEEEE"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -90,8 +93,8 @@ internal sealed class PickerFrame : Border
         BorderBrush = on ? Yellow : Line;
         AutomationProperties.SetName(Pin, on ? "Pinned" : "Pin");
         ToolTip.SetTip(Pin, on
-            ? "Pinned: it stays open and shows entries at once. Click to let it close after a pick again."
-            : "Pin: it stays open, and a click or the arrow keys show an entry at once");
+            ? _browses ? "Pinned: it stays open and shows entries at once. Click to let it close after a pick again." : "Pinned: it stays open. Click to let it close with a click beside it."
+            : _browses ? "Pin: it stays open, and a click or the arrow keys show an entry at once" : "Pin: it stays open");
     }
 
     private static Path Icon(string shape) => new() { Data = Geometry.Parse(shape), Stroke = Dim, StrokeThickness = 1.2, Width = 10, Height = 10, VerticalAlignment = VerticalAlignment.Center };

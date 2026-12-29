@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -130,7 +131,7 @@ public sealed class RenderOverlay : Panel
     public void FreeKeyboard() => KeyboardFree?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Something translucent lies on the picture.</summary>
-    public bool HasSomething => _usable && (_bottom.IsVisible || _layers.Exists(l => l.IsShown));
+    public bool HasSomething => _usable && (_bottom.IsVisible || _layers.Exists(l => l.IsShown) || _floats.GetVisualDescendants().Any(v => v is Glass));
 
     /// <summary>A control was clicked with the pointer and is done with the keyboard: it is the picture's again.</summary>
     public event EventHandler? KeyboardFree;

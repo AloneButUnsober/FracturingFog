@@ -42,7 +42,7 @@ internal static class RenderSurfaceAppProbe
 {
     private static int s_bad;
     private static string? s_shots;
-    private static bool s_onlyDocked, s_onlyOverlay, s_onlyPickers;
+    private static bool s_onlyDocked, s_onlyOverlay, s_onlyPickers, s_onlyToolbox;
 
     /// <summary>Call before the shell starts; the probe closes it and sets the exit code.</summary>
     public static void Arm(string[] args)
@@ -56,6 +56,7 @@ internal static class RenderSurfaceAppProbe
         s_onlyDocked = args.Contains("only=docked");
         s_onlyOverlay = args.Contains("only=overlay");
         s_onlyPickers = args.Contains("only=pickers");
+        s_onlyToolbox = args.Contains("only=toolbox");
         new Thread(() =>
         {
             try { Drive().GetAwaiter().GetResult(); }
@@ -108,7 +109,7 @@ internal static class RenderSurfaceAppProbe
         Ok(started == RenderSurfaceExpected(), $"starts {(started ? "drawn by Avalonia" : "in the native window")}, as FF_RENDER_SURFACE={Environment.GetEnvironmentVariable("FF_RENDER_SURFACE") ?? "auto"} says");
 
         var moved = new Dictionary<bool, (double, double)>();
-        foreach (bool draws in s_onlyDocked || s_onlyOverlay || s_onlyPickers ? [] : new[] { true, false, true })
+        foreach (bool draws in s_onlyDocked || s_onlyOverlay || s_onlyPickers || s_onlyToolbox ? [] : new[] { true, false, true })
         {
             var t = Stopwatch.StartNew();
             Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
@@ -124,10 +125,11 @@ internal static class RenderSurfaceAppProbe
             if (moved.Count < 2 || !draws) Modes(draws, screen, () => landed);
             if (draws) Inspect("at the end");
         }
-        foreach (bool draws in s_onlyOverlay || s_onlyPickers ? [] : new[] { true, false }) Docked(draws, screen, () => landed);
-        if (!s_onlyDocked && !s_onlyPickers) Overlay(screen, () => landed);
-        if (!s_onlyDocked && !s_onlyOverlay) Pickers(screen);
-        if (s_onlyDocked || s_onlyOverlay || s_onlyPickers) return;
+        foreach (bool draws in s_onlyOverlay || s_onlyPickers || s_onlyToolbox ? [] : new[] { true, false }) Docked(draws, screen, () => landed);
+        if (!s_onlyDocked && !s_onlyPickers && !s_onlyToolbox) Overlay(screen, () => landed);
+        if (!s_onlyDocked && !s_onlyOverlay && !s_onlyToolbox) Pickers(screen);
+        if (!s_onlyDocked && !s_onlyOverlay && !s_onlyPickers) Toolbox(screen);
+        if (s_onlyDocked || s_onlyOverlay || s_onlyPickers || s_onlyToolbox) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
         Ok(Math.Abs(moved[true].Item1 - moved[false].Item1) + Math.Abs(moved[true].Item2 - moved[false].Item2) < 1e-6, $"the same drag moves the view equally far on both ways ({moved[true].Item1:G6}, {moved[true].Item2:G6})");
@@ -605,50 +607,33 @@ internal static class RenderSurfaceAppProbe
         double k = Ui(() => s_win.RenderScaling);
 
         // In the client area of a window, by messages; a panel's own window has its own.
-        static void Mouse(IntPtr win, uint msg, int keys, PixelPoint p) => PostMessageW(win, msg, keys, (IntPtr)((p.Y << 16) | (p.X & 0xFFFF)));
         static IntPtr HandleOf(Window w) => w.TryGetPlatformHandle()!.Handle;
         PixelPoint In(Visual v, double fx = 0.5) => Ui(() => { var top = (Window)TopLevel.GetTopLevel(v)!; var p = v.TranslatePoint(new Point(v.Bounds.Width * fx, v.Bounds.Height / 2), top)!.Value * top.RenderScaling; return new PixelPoint((int)p.X, (int)p.Y); });
-        void Click(Visual v)
-        {
-            Drawn();
-            var (win, p) = (Ui(() => HandleOf((Window)TopLevel.GetTopLevel(v)!)), In(v));
-            Mouse(win, 0x0200, 0, p); Mouse(win, 0x0201, 1, p); Mouse(win, 0x0202, 0, p);
-        }
-        // What the pointer hits is what was drawn last, and in a disconnected remote session a frame takes 0.3 s.
-        static void Drawn()
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background).GetAwaiter().GetResult();
-                Ui(() => Avalonia.Rendering.Composition.ElementComposition.GetElementVisual(s_win)!.Compositor.RequestCompositionBatchCommitAsync().Rendered).Wait(3000);
-            }
-        }
         // The pointer keeps its place in a window that follows it.
         void DragBy(Control handle, int dx, int dy, bool follows)
         {
-            Drawn();
+            WaitDrawn();
             var (win, p) = (Ui(() => HandleOf((Window)TopLevel.GetTopLevel(handle)!)), In(handle, 0.3));
-            Mouse(win, 0x0200, 0, p); Mouse(win, 0x0201, 1, p);
-            for (int i = 1; i <= 20; i++) { Thread.Sleep(15); Mouse(win, 0x0200, 1, follows ? p + new PixelPoint(dx / 20, dy / 20) : p + new PixelPoint(dx * i / 20, dy * i / 20)); }
-            Mouse(win, 0x0202, 0, follows ? p : p + new PixelPoint(dx, dy));
-            Drawn();
+            MouseTo(win, 0x0200, 0, p); MouseTo(win, 0x0201, 1, p);
+            for (int i = 1; i <= 20; i++) { Thread.Sleep(15); MouseTo(win, 0x0200, 1, follows ? p + new PixelPoint(dx / 20, dy / 20) : p + new PixelPoint(dx * i / 20, dy * i / 20)); }
+            MouseTo(win, 0x0202, 0, follows ? p : p + new PixelPoint(dx, dy));
+            WaitDrawn();
         }
-        static void Key(IntPtr win, int vk) { PostMessageW(win, 0x0100, vk, IntPtr.Zero); PostMessageW(win, 0x0101, vk, unchecked((IntPtr)(int)0xC0000001)); }
 
         var button = Ui(() => s_win.GetVisualDescendants().OfType<Button>().First(b => b.Name == "TypePickerButton"));
         var h = panels.Type;
         var type = Ui(() => shell.Main.SelectedFractalType);
-        Click(button);
+        ClickOn(button);
         Ok(Until(() => Ui(() => h.OnPicture), 3000), "a click on the Type button opens the picker on the picture");
         Settle();
         if (screen) Shoot("picker-type");
         Send(true, 0x0201, 1, s_view.PixelWidth - 40, s_view.PixelHeight - 40); Send(true, 0x0202, 0, s_view.PixelWidth - 40, s_view.PixelHeight - 40);
         Ok(Until(() => Ui(() => !h.IsOpen), 2000), "a press beside it closes it");
 
-        Click(button); Until(() => Ui(() => h.OnPicture), 3000);
-        Click(Ui(() => h.Frame!.Pin));
+        ClickOn(button); Until(() => Ui(() => h.OnPicture), 3000);
+        ClickOn(Ui(() => h.Frame!.Pin));
         Ok(Until(() => Ui(() => h.IsPinned), 2000), "it can be pinned");
-        for (int i = 0; i < 3; i++) { Key(s_top, 0x28); Thread.Sleep(40); }
+        for (int i = 0; i < 3; i++) { KeyTo(s_top, 0x28); Thread.Sleep(40); }
         Ok(Until(() => Ui(() => shell.Main.SelectedFractalType) != type, 3000), $"pinned, the arrow keys show another type ({type} then {Ui(() => shell.Main.SelectedFractalType)})");
         Settle();
         Send(true, 0x0200, 0, s_view.PixelWidth - 40, s_view.PixelHeight - 40);
@@ -667,13 +652,13 @@ internal static class RenderSurfaceAppProbe
             Ok(Ui(() => own.Topmost == s_win.Topmost && own.Owner == s_win && !own.ShowInTaskbar), $"which belongs to the render window (at {place.X}, {place.Y}; see-through {Ui(() => own.ActualTransparencyLevel.ToString())})");
             var before = Ui(() => shell.Main.SelectedFractalType);
             Ui(own.Activate); Thread.Sleep(150);
-            Key(Ui(() => HandleOf(own)), 0x28);
+            KeyTo(Ui(() => HandleOf(own)), 0x28);
             Ok(Until(() => Ui(() => shell.Main.SelectedFractalType) != before, 3000), "and shows types from there");
             Settle();
             DragBy(Ui(() => h.Frame!.Header), 0, (int)(440 * k), follows: true);
             Ok(Until(() => Ui(() => h.OnPicture), 1500), "dropped on the picture it is part of it again");
         }
-        Key(s_top, 0x1B);
+        KeyTo(s_top, 0x1B);
         Ok(Until(() => Ui(() => !h.IsOpen && shell.Main.SelectedFractalType == type), 3000), $"Esc closes it, and the picture is {type} again");
         Settle();
         Ok(Until(() => Ui(() => s_win.FindControl<Border>("InputSponge")!.IsFocused), 1000), "the keyboard is the picture's");
@@ -688,12 +673,117 @@ internal static class RenderSurfaceAppProbe
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Native, true)));
         Ok(Until(() => Ui(() => !panels.Quick.IsOpen), 2000), "when the native window takes over, an unpinned one closes");
         Settle();
-        Click(button);
+        ClickOn(button);
         Ok(Until(() => Ui(() => h.Window is { IsVisible: true }), 3000), "and the button opens a window");
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Ok(Until(() => Ui(() => h.OnPicture), 3000), "pinned, it comes back when Avalonia draws the picture again");
         Ui(() => { h.Cancel(); panels.CloseAll(); });
         Settle();
+    }
+
+    // ── the toolbox (#2480) ─────────────────────────────────────────────
+
+    private static void Toolbox(bool screen)
+    {
+        Say("\nToolbox on the picture");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        Ui(() => { s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)); s_win.Activate(); s_win.FindControl<Border>("InputSponge")!.Focus(); });
+        Settle();
+        var panels = Ui(() => PickerPanels.Current!);
+        static ToolboxView? Find() => s_win.GetVisualDescendants().OfType<ToolboxView>().FirstOrDefault();   // on the UI thread
+        static ToolboxView? Box() => Ui(Find);
+        Button Named(string name) => Ui(() => Find()!.GetVisualDescendants().OfType<Button>().First(b => b.Name == name));
+        MenuItem? Item(string title) => Ui(() => Find()?.OpenMenus.SelectMany(m => m.Items.OfType<MenuItem>()).FirstOrDefault(i => i.Header as string == title && i.IsAttachedToVisualTree()));
+
+        KeyTo(s_top, 0x42);
+        Ok(Until(() => Box() != null, 3000), "B puts it on the picture");
+        Settle();
+        if (Box() is not { } box) return;
+        if (screen) Shoot("toolbox");
+
+        ClickOn(Named("ToolboxCapture"));
+        Ok(Until(() => Item("Watermark") != null, 3000), "an icon opens its menu");
+        if (screen) Shoot("toolbox-menu");
+        bool mark = Ui(() => shell.Main.ShowWatermark);
+        if (Item("Watermark") is { } item) ClickOn(item);
+        Ok(Until(() => Ui(() => shell.Main.ShowWatermark) != mark, 3000), "a click in the menu does what it says");
+        Settle();
+        Ok(Until(() => Ui(() => s_win.FindControl<Border>("InputSponge")!.IsFocused && s_win.IsActive), 1500), "then the keyboard is the picture's");
+        Ui(() => shell.Main.ShowWatermark = mark);
+
+        var h = Ui(() => { var p = panels.Section(ControlCenterSection.Discover); p.Open(box); return p; });
+        Ok(Until(() => Ui(() => h.OnPicture), 3000), "a section opens on the picture");
+        Settle();
+        var (a, b) = Ui(() => (box.PointToScreen(new Point(box.Bounds.Width, 0)), h.Frame!.PointToScreen(default)));
+        Ok(b.X > a.X && b.X - a.X < 24, $"beside the toolbox ({b.X - a.X} pixels)");
+        if (screen) Shoot("toolbox-panel");
+        KeyTo(s_top, 0x1B);
+        Ok(Until(() => Ui(() => !h.IsOpen), 2000), "Esc closes it");
+
+        var from = Ui(() => box.PointToScreen(default));
+        DragOn(Ui(() => box.Grip), 200, 90);
+        var to = Ui(() => box.PointToScreen(default));
+        Ok(Math.Abs(to.X - from.X - 200) <= 2, $"its grip moves it ({to.X - from.X}, {to.Y - from.Y} pixels)");
+
+        Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Native, true)));
+        Window? own = null;
+        Ok(Until(() => (own = Ui(() => s_win.OwnedWindows.FirstOrDefault(w => w.IsVisible && w.GetVisualDescendants().OfType<ToolboxView>().Any()))) != null, 3000), "with the native window it has one of its own");
+        Settle();
+        if (own != null)
+        {
+            var place = Ui(() => own.Position);
+            Ok(Math.Abs(place.X - to.X) <= 2 && Math.Abs(place.Y - to.Y) <= 2, $"at the same place ({place.X - to.X}, {place.Y - to.Y} pixels off)");
+            if (screen) Shoot("toolbox-window");
+            var main = Ui(() => s_win.Position);
+            Ui(() => s_win.Position = main + new PixelPoint(30, 20)); Settle();
+            Ok(Ui(() => own.Position) == place + new PixelPoint(30, 20), "and goes along with the render window");
+            Ui(() => s_win.Position = main); Settle();
+        }
+        Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
+        Ok(Until(() => Box() != null, 3000) && Ui(() => own?.IsVisible != true), "it comes back when Avalonia draws the picture again");
+        Ui(() => { s_win.Activate(); s_win.FindControl<Border>("InputSponge")!.Focus(); });
+        KeyTo(s_top, 0x42);
+        Ok(Until(() => Box() == null, 3000), "B takes it away");
+        Settle();
+    }
+
+    // What the pointer hits is what was drawn last, and in a disconnected remote session a frame takes 0.3 s.
+    private static void WaitDrawn()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background).GetAwaiter().GetResult();
+            Ui(() => Avalonia.Rendering.Composition.ElementComposition.GetElementVisual(s_win)!.Compositor.RequestCompositionBatchCommitAsync().Rendered).Wait(3000);
+        }
+    }
+
+    private static void KeyTo(IntPtr win, int vk) { PostMessageW(win, 0x0100, vk, IntPtr.Zero); PostMessageW(win, 0x0101, vk, unchecked((IntPtr)(int)0xC0000001)); }
+
+    private static void MouseTo(IntPtr win, uint msg, int keys, PixelPoint p) => PostMessageW(win, msg, keys, (IntPtr)((p.Y << 16) | (p.X & 0xFFFF)));
+
+    // The window the control lies in (a menu has its own), and its middle there.
+    private static (IntPtr Win, PixelPoint At) Middle(Visual v) => Ui(() =>
+    {
+        var top = TopLevel.GetTopLevel(v)!;
+        var p = v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), top)!.Value * top.RenderScaling;
+        return (top.TryGetPlatformHandle()!.Handle, new PixelPoint((int)p.X, (int)p.Y));
+    });
+
+    private static void ClickOn(Visual v)
+    {
+        WaitDrawn();
+        var (win, p) = Middle(v);
+        MouseTo(win, 0x0200, 0, p); MouseTo(win, 0x0201, 1, p); MouseTo(win, 0x0202, 0, p);
+    }
+
+    private static void DragOn(Visual v, int dx, int dy)
+    {
+        WaitDrawn();
+        var (win, p) = Middle(v);
+        MouseTo(win, 0x0200, 0, p); MouseTo(win, 0x0201, 1, p);
+        for (int i = 1; i <= 20; i++) { Thread.Sleep(15); MouseTo(win, 0x0200, 1, p + new PixelPoint(dx * i / 20, dy * i / 20)); }
+        MouseTo(win, 0x0202, 0, p + new PixelPoint(dx, dy));
+        WaitDrawn();
     }
 
     // What the screen shows, for a look; it is not compared with anything.

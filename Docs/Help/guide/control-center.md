@@ -228,6 +228,9 @@ picture, also while the status bar is off. Only the badges take the mouse; a dra
 over the text still moves the view. Screenshots, posters and videos do not contain it. It needs
 the picture drawn by the user interface (see [Who shows the picture](#who-shows-the-picture)).
 
+**Toolbox** (#2480, key **B**) puts the sections of the Control Center on the picture as a column of
+icons with menus: see [Toolbox on the picture](toolbox.md).
+
 ### Trust overlay
 
 Marks the pixels of the shown frame that the render cannot vouch for, in one of three

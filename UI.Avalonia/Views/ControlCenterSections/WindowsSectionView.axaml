@@ -91,6 +91,9 @@
                     <CheckBox Content="Status" IsChecked="{Binding Menu.ShowStatusBar}" Foreground="#9B9B9B" FontWeight="Bold" />
                     <CheckBox Content="Grid"   IsChecked="{Binding Menu.ShowGrid}"      Foreground="#9B9B9B" FontWeight="Bold" ToolTip.Tip="Overlay complex-plane grid" />
                 </StackPanel>
+                <CheckBox Content="Toolbox" IsChecked="{Binding Shell.Toolbox.IsVisible, Mode=TwoWay}" Foreground="#9B9B9B" FontWeight="Bold"
+                          ctl:Help.Topic="toolbox"
+                          ToolTip.Tip="A column of icons on the picture: the sections of the Control Center as menus, and your own shortcuts (shortcut: B). Not in screenshots, posters or videos" />
                 <CheckBox Content="Status on the picture" IsChecked="{Binding Shell.StatusBadges.OnPicture, Mode=TwoWay}" Foreground="#9B9B9B" FontWeight="Bold"
                           ToolTip.Tip="Show the status line and the badges on the picture as well, at the bottom. Not in screenshots, posters or videos, and not while the native window shows the picture (FF_RENDER_SURFACE)." />
                 <!-- #1559 — grid axis label precision. -->
