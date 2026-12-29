@@ -107,12 +107,13 @@ internal static class RenderSurfaceAppProbe
             Say($"\n{(draws ? "Drawn by Avalonia" : "Native window")} (changing over took the UI {took} ms)");
             if (screen) Screen("right after the change, before a new frame", $"{(draws ? "avalonia" : "native")}-changed");
             Settle();
-            Size(draws);
+            Size(draws, "at rest");
             if (screen) Screen("at rest", $"{(draws ? "avalonia" : "native")}-rest");
             Drag(draws, moved, () => landed);
             if (screen) Screen("after the drag", $"{(draws ? "avalonia" : "native")}-dragged");
             Menu(draws);
-            if (draws) Inspect(screen);
+            if (moved.Count < 2 || !draws) Modes(draws, screen, () => landed);
+            if (draws) Inspect("at the end");
         }
         Ok(Math.Abs(moved[true].Item1 - moved[false].Item1) + Math.Abs(moved[true].Item2 - moved[false].Item2) < 1e-6, $"the same drag moves the view equally far on both ways ({moved[true].Item1:G6}, {moved[true].Item2:G6})");
         Lost(screen);
@@ -129,14 +130,14 @@ internal static class RenderSurfaceAppProbe
         Thread.Sleep(150);
     }
 
-    private static void Size(bool draws)
+    private static void Size(bool draws, string when)
     {
         s_host.SnapshotFrame(out int w, out int h);
         var (r, _) = ViewRect();
         Ok(w == s_view.PixelWidth && h == s_view.PixelHeight && Math.Abs(r.W - w) <= 1 && Math.Abs(r.H - h) <= 1,
-            $"calculated {w}x{h}, the view says {s_view.PixelWidth}x{s_view.PixelHeight} and covers {r.W}x{r.H} screen pixels");
+            $"{when}: calculated {w}x{h}, the view says {s_view.PixelWidth}x{s_view.PixelHeight} and covers {r.W}x{r.H} screen pixels");
         bool native = IsWindowVisible(s_view.Handle);
-        Ok(native == !draws, $"the native window is {(native ? "visible" : "hidden")}");
+        Ok(native == !draws, $"{when}: the native window is {(native ? "visible" : "hidden")}");
     }
 
     private struct Box { public int X, Y, W, H; }
@@ -240,7 +241,45 @@ internal static class RenderSurfaceAppProbe
         Settle();
     }
 
-    private static void Inspect(bool screen)
+    // Everything that moves, hides or resizes the view.
+    private static void Modes(bool draws, bool screen, Func<int> landed)
+    {
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        void After(string what)
+        {
+            Settle();
+            Size(draws, what);
+            if (draws) Inspect(what);
+            if (screen) Screen(what, $"{(draws ? "avalonia" : "native")}-{what.Replace(' ', '-')}");
+        }
+        double w0 = Ui(() => s_win.Width), h0 = Ui(() => s_win.Height);
+        Ui(() => { s_win.Width = w0 - 213; s_win.Height = h0 - 101; });
+        After("a smaller window");
+        Ui(() => { s_win.Width = w0; s_win.Height = h0; });
+        After("the old size");
+
+        Ui(() => shell.IsSideBySideMode = true);
+        After("side by side");
+        Ui(() => shell.IsSideBySideMode = false);
+        Ui(() => shell.IsTerminalMode = true);
+        Settle();
+        int n = landed();
+        Ui(() => s_host.Trigger());
+        Ok(Until(() => landed() > n, 5000) && !Ui(() => s_view.IsEffectivelyVisible) && !IsWindowVisible(s_view.Handle), "Terminal mode: neither the picture nor the native window shows, and frames still come");
+        Ui(() => shell.IsTerminalMode = false);
+        After("back from Terminal mode");
+
+        Ui(() => s_win.WindowState = WindowState.Minimized);
+        Thread.Sleep(500);
+        n = landed();
+        var t = Stopwatch.StartNew();
+        for (int i = 0; i < 3; i++) { int k = landed(); Ui(() => s_host.Trigger()); Until(() => landed() > k, 5000); }
+        Ok(landed() >= n + 3 && t.ElapsedMilliseconds < 5000, $"minimised: three more frames in {t.ElapsedMilliseconds} ms, nobody is held up");
+        Ui(() => s_win.WindowState = WindowState.Normal);
+        After("restored");
+    }
+
+    private static void Inspect(string when)
     {
         var frame = s_host.SnapshotPresentedFrame(out int w, out int h);
         var r = new Random(5);
@@ -250,7 +289,7 @@ internal static class RenderSurfaceAppProbe
             int x = r.Next(w), y = r.Next(h);
             if (!s_view.TryPixel(x, y, out byte cr, out byte cg, out byte cb) || (frame[y * w + x] & 0xFFFFFF) != (uint)(cr << 16 | cg << 8 | cb)) bad++;
         }
-        Ok(bad == 0, $"the colour under the mouse is the picture's at 500 places ({bad} wrong)");
+        Ok(bad == 0, $"{when}: the colour under the mouse is the picture's at 500 places ({bad} wrong)");
     }
 
     // ── a driver reset ──────────────────────────────────────────────────
