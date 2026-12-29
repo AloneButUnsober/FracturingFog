@@ -3,9 +3,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 
 using Avalonia;
 using Avalonia.Automation;
@@ -16,8 +14,6 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-using FracturingFog.Abstractions;
-
 namespace FracturingFog.UI.Avalonia.Controls;
 
 /// <summary>#2484 (design board 73): a drawer with tabs under a code box, for what is read and not edited. Its height is
@@ -25,8 +21,6 @@ namespace FracturingFog.UI.Avalonia.Controls;
 /// hidden or not are kept for each window that has one, in drawers.json under the data folder.</summary>
 public sealed class BottomDrawer : UserControl
 {
-    private const string FileName = "drawers.json";
-
     public sealed record Saved
     {
         public bool Open { get; init; } = true;
@@ -35,25 +29,10 @@ public sealed class BottomDrawer : UserControl
         public double Share { get; init; } = 0.35;
     }
 
-    private static Dictionary<string, Saved>? s_saved;
-
-    private static Dictionary<string, Saved> All
-    {
-        get
-        {
-            if (s_saved != null) return s_saved;
-            try
-            {
-                string path = AppDataPaths.Combine(FileName);
-                if (File.Exists(path)) s_saved = JsonSerializer.Deserialize<Dictionary<string, Saved>>(File.ReadAllText(path));
-            }
-            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { }
-            return s_saved ??= new();
-        }
-    }
+    private static readonly SavedLayout<Saved> s_saved = new("drawers.json");
 
     /// <summary>Tests: read the file again.</summary>
-    internal static void Reload() => s_saved = null;
+    internal static void Reload() => s_saved.Reload();
 
     private sealed record Tab(string Key, ToggleButton Button, TextBlock Count, Control Content);
 
@@ -81,7 +60,7 @@ public sealed class BottomDrawer : UserControl
     public BottomDrawer(Control main, string key)
     {
         _key = key;
-        _state = All.GetValueOrDefault(key) ?? new();
+        _state = s_saved.Get(key) ?? new();
         if (!(_state.Share is > 0 and < 1)) _state = _state with { Share = new Saved().Share };
 
         var strip = new DockPanel { LastChildFill = true, Margin = new Thickness(6, 2) };
@@ -197,9 +176,7 @@ public sealed class BottomDrawer : UserControl
         _state = s;
         Arrange();   // also when nothing changed: a click on the tab in front has switched its button off
         if (same) return;
-        All[_key] = s;
-        try { File.WriteAllText(AppDataPaths.Combine(FileName), JsonSerializer.Serialize(All)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        s_saved.Set(_key, s);
         Changed?.Invoke();
     }
 

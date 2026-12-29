@@ -93,6 +93,12 @@ has a dot. Changed only shows just those settings. A setting you
 put back while it is on stays until you switch it off and on, so
 that nothing moves away under the mouse.
 
+A click on a section's header, or Enter or Space on it, opens or
+closes the section (#2486). Closed, it shows its values on one line.
+Params and Colouring are open at first, and the Lab remembers what you
+left open. A click on a name above opens that section too. Changed
+only shows changed settings of closed sections as well.
+
 Each section has its own help page (#2168; F1 on a section opens
 it): [Params](physics-lab/params.md), [Launch](physics-lab/launch.md),
 [Outcomes](physics-lab/outcomes.md), [Colouring](physics-lab/colouring.md)

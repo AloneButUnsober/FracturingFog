@@ -90,6 +90,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         // All of it: in the Params form most sections are below the fold.
         // The table of custom inversion spheres (#1214).
         Panel("params-Kleinian-custom", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.Kleinian, new FractalParameters()) { KleinianPreset = KleinianPreset.Custom }, 420, 800);
+        Panel("usersystem-open", () => { var v = new UserSystemSectionsView { Host = "shot" }; v.OpenAll(true); return v; }, () => new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()), 440, 1500);
         Panel("usersystem-sections", () => new UserSystemSectionsView(), () => new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()), 440, 1800);
         Both("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()));
         Both("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()));

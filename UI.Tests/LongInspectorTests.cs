@@ -23,7 +23,7 @@ namespace FracturingFog.UI.Tests;
 /// <summary>#2484: the drawer under the code, the section names that follow the scroll, and "Changed only".</summary>
 public class LongInspectorTests
 {
-    private static readonly string SavedFile = Path.Combine(FracturingFog.Abstractions.AppDataPaths.Root, "drawers.json");
+    private static readonly string SavedFile = Path.Combine(FracturingFog.Abstractions.AppDataPaths.Root, "drawers.json"), SavedSections = Path.Combine(FracturingFog.Abstractions.AppDataPaths.Root, "sections.json");
 
     private const string Pendulum = "state x v\nparam k = 0.5 [0, 2]\nparam c = 0.2 [0, 1]\nx' = v\nv' = -k*x - c*v\nattractor rest at 0 0 radius 0.1\n";
 
@@ -32,13 +32,16 @@ public class LongInspectorTests
         public readonly FractalParameters P = new();
         public readonly PhysicsLabViewModel Vm;
         public readonly FractalParamsViewModel Sections;
-        public readonly PhysicsLabView View = new();
+        public readonly PhysicsLabView View;
         public readonly Window Window;
 
-        public Lab(double width = 1000, double height = 700, bool forget = true)
+        /// <param name="open">Every section open; false: as the program has them.</param>
+        public Lab(double width = 1000, double height = 700, bool forget = true, bool open = true)
         {
-            if (forget) File.Delete(SavedFile);
+            if (forget) { File.Delete(SavedFile); File.Delete(SavedSections); }
             BottomDrawer.Reload();
+            UserSystemSectionsView.Reload();
+            View = new PhysicsLabView();
             P.UserSysText = Pendulum;
             P.ResetUserSysSlots();
             Sections = new FractalParamsViewModel(FractalType.UserSystemBasins, P);
@@ -50,6 +53,7 @@ public class LongInspectorTests
             Window.Show();
             View.ApplyRenderMode(DockedRenderLayout.ModeFor(width, DockPreference.Auto) is var m && m == DockedRenderMode.Docked ? DockedRenderMode.Floating : m);
             Ui.Pump();
+            if (open) { Cards.OpenAll(true); Ui.Pump(); }
         }
 
         public BottomDrawer Drawer => View.GetVisualDescendants().OfType<BottomDrawer>().Single();
@@ -59,6 +63,8 @@ public class LongInspectorTests
         public ToggleButton Chip(string name) => Inspector.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Classes.Contains("chip") && Name(b) == name);
         public ToggleButton Tab(string name) => Drawer.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Classes.Contains("drawertab") && Name(b) == name);
         public Button Hide => Drawer.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "▾ Hide" or "▴ Show");
+        public string[] Open => Cards.Sections.Where(Cards.IsOpen).Select(s => s.Title).ToArray();
+        public string Summary(string title) => ((SectionHeader)Card(title).Header).Summary;
         public CheckBox Only => Inspector.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Content is "Changed only");
         public PanelSection Card(string title) => Cards.Sections.Single(s => s.Title == title);
         private static string? Name(Control c) => global::Avalonia.Automation.AutomationProperties.GetName(c);
@@ -306,6 +312,180 @@ public class LongInspectorTests
         Assert.Equal(["Params", "Outcomes"], Shown());
     });
 
+    // ── #2486 — sections that open and close ────────────────────────────────────────────────────
+
+    [Fact]
+    public void A_Header_Opens_And_Closes_Its_Section_And_The_Next_Window_Has_It_Alike() => Ui.Run(() =>
+    {
+        using (var lab = new Lab(open: false))
+        {
+            Assert.Equal(["Params", "Colouring"], lab.Open);
+            var texts = Lab.Texts(lab.Cards);
+            Assert.Contains("k", texts);
+            Assert.DoesNotContain("Tolerance", texts);
+            Assert.Contains(texts, t => t.StartsWith("--param UserSysP0"));
+            Assert.DoesNotContain(texts, t => t.StartsWith("--param UserSysTolerance"));
+
+            lab.Click(lab.Card("Params").Header);
+            Assert.Equal(["Colouring"], lab.Open);
+            Assert.DoesNotContain("k", Lab.Texts(lab.Cards));
+            // By keyboard.
+            lab.Card("Launch").Header.Focus(NavigationMethod.Tab);
+            lab.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            lab.Window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Ui.Pump();
+            Assert.Equal(["Launch", "Colouring"], lab.Open);
+            Assert.True(lab.Card("Launch").Header.IsFocused);
+            Assert.Contains("Time span", Lab.Texts(lab.Cards));
+        }
+        using (var lab = new Lab(forget: false, open: false))
+        {
+            Assert.Equal(["Launch", "Colouring"], lab.Open);
+            // The Params form has its own.
+            Assert.Equal(["Params", "Colouring"], new UserSystemSectionsView() is var v ? v.Sections.Where(v.IsOpen).Select(s => s.Title) : []);
+        }
+    });
+
+    [Fact]
+    public void A_Closed_Section_Has_Its_Values_On_One_Line() => Ui.Run(() =>
+    {
+        using var lab = new Lab(open: false);
+        lab.Cards.OpenAll(false);
+        Ui.Pump();
+        Assert.Equal("k 0.5 · c 0.2", lab.Summary("Params"));
+        Assert.Equal("x ↔ · v ↕ · t ≤ 200", lab.Summary("Launch"));
+        Assert.Equal("rest", lab.Summary("Outcomes"));
+        Assert.Equal($"DP5(4) · tol 1e-8 · step ≤ {NumText.Short((decimal)lab.P.UserSysMaxStep, NumKind.Sci)} · budget 2e5", lab.Summary("Integrator"));
+        Assert.StartsWith("Fate · shade ", lab.Summary("Colouring"));
+        // Every header has one line, in the window, and the headers are all there is.
+        foreach (var s in lab.Cards.Sections)
+        {
+            Assert.InRange(s.Card.Bounds.Height, s.Header.Bounds.Height, s.Header.Bounds.Height + 2.5);
+            Assert.InRange(s.Header.Bounds.Height, 26, 40);
+            Assert.True(s.Header.TranslatePoint(new Point(s.Header.Bounds.Width, 0), lab.Window)!.Value.X <= lab.Window.Bounds.Width);
+        }
+
+        // They follow the values, with the rows never built.
+        lab.Sections.UserSysSliders.Single(r => r.Name == "c").Value = 0.4;
+        lab.Sections.UserSysTolerance = 1e-6;
+        lab.Sections.UserSysMaxTime = 45;
+        lab.Sections.UserSysColourBy = UserSystemColourBy.Steps;
+        Ui.Pump();
+        Assert.Equal("k 0.5 · c 0.4", lab.Summary("Params"));
+        Assert.True(lab.Card("Params").Dot.IsVisible);
+        Assert.Contains("tol 1e-6", lab.Summary("Integrator"));
+        Assert.EndsWith("t ≤ 45", lab.Summary("Launch"));
+        Assert.StartsWith("Steps · scale ", lab.Summary("Colouring"));
+        // Another writer: a region, an undo.
+        lab.P.UserSysMaxTime = 60; lab.P.UserSysP0 = 1.25;
+        lab.Sections.ReloadUserSystem();
+        Ui.Pump();
+        Assert.EndsWith("t ≤ 60", lab.Summary("Launch"));
+        Assert.StartsWith("k 1.25", lab.Summary("Params"));
+        lab.Sections.UserSysText = "state x v w\nparam a = 3 [0, 9]\nx' = v\nv' = -a*x\nw' = 0\nlaunch v w\ninit x = 0.5\nmethod verlet step 0.05\nexit if x > 2\nattractor rest at 0 0 0 radius 0.1\n";
+        Ui.Pump();
+        Assert.Equal("a 3", lab.Summary("Params"));
+        Assert.Equal("v ↔ · w ↕ · t ≤ 60 · x = 0.5", lab.Summary("Launch"));
+        Assert.StartsWith("Verlet · step", lab.Summary("Integrator"));
+        Assert.Contains("exit", lab.Summary("Outcomes"));
+        lab.Sections.UserSysText = "state x v\nx' = v\nv' = -x\n";
+        Ui.Pump();
+        Assert.Equal(("none in the text", "none in the text"), (lab.Summary("Params"), lab.Summary("Outcomes")));
+    });
+
+    [Fact]
+    public void A_Name_Opens_Its_Section_And_Closing_Leaves_The_Header_In_View() => Ui.Run(() =>
+    {
+        using var lab = new Lab(height: 600, open: false);
+        lab.Click(lab.Chip("Integrator"));
+        Assert.Equal(["Params", "Colouring", "Integrator"], lab.Open);
+        Assert.Equal("Integrator", lab.Inspector.Current);
+        Assert.InRange(lab.Y(lab.Card("Integrator").Header), 0, lab.Scroll.Viewport.Height - 100);
+
+        // Closed from a header that stays at the top while its rows go by.
+        lab.Cards.OpenAll(true);
+        Ui.Pump();
+        var c = lab.Card("Colouring");
+        lab.ScrollTo(lab.Scroll.Offset.Y + lab.Y(c.Card) + 80);
+        Assert.InRange(lab.Y(c.Header), -0.5, 1);
+        lab.Click(c.Header);
+        Assert.DoesNotContain("Colouring", lab.Open);
+        Assert.InRange(lab.Y(c.Header), -0.5, lab.Scroll.Viewport.Height - c.Header.Bounds.Height);
+    });
+
+    [Fact]
+    public void Changed_Only_Shows_Rows_Of_Closed_Sections_And_Leaves_Them_Closed() => Ui.Run(() =>
+    {
+        using var lab = new Lab(open: false);
+        lab.Cards.OpenAll(false);
+        lab.Sections.UserSysTolerance = 1e-6;
+        lab.Sections.UserSysSliders.Single(r => r.Name == "c").Value = 0.4;
+        lab.Click(lab.Only);
+        var texts = Lab.Texts(lab.Cards);
+        Assert.Contains("Tolerance", texts);
+        Assert.Contains("c", texts);
+        Assert.DoesNotContain("k", texts);
+        Assert.DoesNotContain(texts, t => t.StartsWith("--param"));
+        // The header has nothing to close here.
+        lab.Click(lab.Card("Integrator").Header);
+        Assert.Contains("Tolerance", Lab.Texts(lab.Cards));
+        lab.Click(lab.Only);
+        Assert.Empty(lab.Open);
+        Assert.DoesNotContain("Tolerance", Lab.Texts(lab.Cards));
+    });
+
+    [Fact]
+    public void The_Colourings_Are_Names_And_One_Text_Says_What_The_Chosen_One_Shows() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        var chips = lab.Card("Colouring").Card.GetVisualDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("chip")).ToList();
+        Assert.Equal(FractalParamsViewModel.UserSysColourings.Select(c => c.Label), chips.Select(c => c.Content as string));
+        foreach (var c in FractalParamsViewModel.UserSysColourings)
+        {
+            var chip = chips.Single(x => (string)x.Content! == c.Label);
+            chip.BringIntoView(); Ui.Pump();
+            lab.Click(chip);
+            Assert.Equal(c.By, lab.Sections.UserSysColourBy);
+            Assert.Same(chip, chips.Single(x => x.IsChecked == true));
+            string tail = c.Description[1..];
+            Assert.Single(Lab.Texts(lab.Cards), t => FractalParamsViewModel.UserSysColourings.Any(o => t.Contains(o.Description[1..])));
+            Assert.Contains(Lab.Texts(lab.Cards), t => t.Contains(tail));
+        }
+        // From outside.
+        lab.Sections.UserSysColourBy = UserSystemColourBy.EnergyDrift;
+        Ui.Pump();
+        Assert.Equal("Energy drift", chips.Single(x => x.IsChecked == true).Content);
+        Assert.Contains(Lab.Texts(lab.Cards), t => t.StartsWith("This system declares no energy"));
+    });
+
+    [Fact]
+    public void The_Params_Form_Opens_And_Closes_All() => Ui.Run(() =>
+    {
+        File.Delete(SavedSections);
+        UserSystemSectionsView.Reload();
+        var view = new UserSystemSectionsView { DataContext = new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()) };
+        var w = new Window { Width = 460, Height = 900, WindowDecorations = WindowDecorations.None, Content = new ScrollViewer { Content = view } };
+        w.Show();
+        Ui.Pump();
+        void Press(string name)
+        {
+            var b = view.GetVisualDescendants().OfType<Button>().Single(x => x.Content as string == name);
+            var p = b.TranslatePoint(new Point(5, 5), w)!.Value;
+            w.MouseMove(p); w.MouseDown(p, MouseButton.Left); w.MouseUp(p, MouseButton.Left);
+            Ui.Pump();
+        }
+        Press("Collapse all");
+        Assert.DoesNotContain(view.Sections, view.IsOpen);
+        Assert.InRange(view.DesiredSize.Height, 150, 300);
+        Press("Expand all");
+        Assert.All(view.Sections, s => Assert.True(view.IsOpen(s)));
+        w.Close();
+        // The Lab has the names for that.
+        using var lab = new Lab(forget: false, open: false);
+        Assert.DoesNotContain("Collapse all", lab.View.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).Select(b => b.Content as string));
+        Assert.Equal(["Params", "Colouring"], lab.Open);
+    });
+
     [Fact]
     public void Another_System_Keeps_Its_Launch_Line_And_A_Pick_Rewrites_It() => Ui.Run(() =>
     {
@@ -410,5 +590,10 @@ public class LongInspectorTests
         lab.Sections.UserSysSliders[0].Value = 1; lab.Vm.Text = Pendulum.Replace("-k*x", "-k*sinn(x)"); lab.Vm.Validate();
         lab.Click(lab.Hide);
         Save("lab-changed");
+        using var fresh = new Lab(height: 760, open: false);
+        fresh.Sections.UserSysMaxStep = 0.05;
+        Ui.Pump(); fresh.Window.CaptureRenderedFrame()!.Save(Path.Combine(folder, "lab-fresh.png"));
+        fresh.Cards.OpenAll(false);
+        Ui.Pump(); fresh.Window.CaptureRenderedFrame()!.Save(Path.Combine(folder, "lab-closed.png"));
     });
 }

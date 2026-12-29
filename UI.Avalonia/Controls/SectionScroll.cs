@@ -29,6 +29,10 @@ public interface IPanelSections
     bool IsChanged(PanelSection section);
     /// <summary>A setting is changed or is not any more.</summary>
     event Action? ChangedSettings;
+    /// <summary>Opens a section that is closed.</summary>
+    void Open(PanelSection section);
+    /// <summary>A section was opened or closed.</summary>
+    event Action<PanelSection>? Toggled;
 }
 
 /// <summary>#2484 (design board 73): a long panel in one scroll. A row of section names follows the scroll and jumps to a
@@ -69,7 +73,7 @@ public sealed class SectionScroll : UserControl
             // Tab to a row above must not end under the header.
             s.Card.AddHandler(RequestBringIntoViewEvent, (_, e) =>
             {
-                if (e.TargetObject is Visual v && ((Visual)s.Header).IsVisualAncestorOf(v)) return;
+                if (e.TargetObject is Visual v && (v == s.Header || ((Visual)s.Header).IsVisualAncestorOf(v))) return;
                 double h = s.Header.Bounds.Height;
                 e.TargetRect = new Rect(e.TargetRect.X, e.TargetRect.Y - h, e.TargetRect.Width, e.TargetRect.Height + h);
             });
@@ -90,6 +94,14 @@ public sealed class SectionScroll : UserControl
 
         _scroll.ScrollChanged += (_, _) => Follow();
         panel.ChangedSettings += Sync;
+        panel.Toggled += s =>
+        {
+            // Closed while its header stood at the top: the header is where it was, not above the view.
+            _jumpedTo = null;
+            _scroll.UpdateLayout();
+            if (Top(s) < _scroll.Offset.Y) _scroll.Offset = new Vector(0, Top(s));
+            Follow();
+        };
         Sync();
     }
 
@@ -118,6 +130,8 @@ public sealed class SectionScroll : UserControl
 
     private void GoTo(PanelSection s)
     {
+        _panel.Open(s);
+        _scroll.UpdateLayout();
         double end = Math.Max(0, _scroll.Extent.Height - _scroll.Viewport.Height);
         double y = Math.Min(Top(s), end);
         _jumpedTo = y;   // near the end the section cannot reach the top; it is the current one all the same

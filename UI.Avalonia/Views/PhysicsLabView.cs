@@ -69,7 +69,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
     private readonly ScrollViewer _derivedScroll;
     // #2257 — the right column: the shared User System sections.
     private readonly SectionScroll _inspector;
-    private readonly UserSystemSectionsView _sections = new() { Margin = new Thickness(10, 8) };
+    private readonly UserSystemSectionsView _sections = new() { Host = "lab", Margin = new Thickness(10, 8) };
     private readonly Control _basins;
     private readonly TextBlock _noSections = new()
     {

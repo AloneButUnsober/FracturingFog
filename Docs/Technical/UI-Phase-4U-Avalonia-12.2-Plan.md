@@ -391,6 +391,9 @@ section and the server windows do not yet; the guard test lists them. What to kn
 - The compact border of Lighting & FX and Relief 3D is 720 px (it was 560): narrower, the section list left no room for sliders.
 - The Scene Editor has a layout between one and three columns, from 560 to 1000 px (`SceneEditorView.BuildNarrow`).
 - `UI.Tests/SceneEditorWidthTests` checks that no control overlaps another or leaves the window; it can take other forms too.
+- **U9a result (2026-12-29, #2486).** `Controls/SectionHeader` is the header of a card that opens and closes; `Controls/SavedLayout`
+  keeps such state for each window (drawers.json, sections.json). A view that `SectionScroll` hosts also says how to open a section
+  (`IPanelSections.Open`, `Toggled`). The colourings are names in a wrapping row with one text for the chosen one.
 - **Avalonia 12.2.2:** a `FlexPanel` gives the free room of a line to its items aligned `Left`, as buttons, combo boxes and check
   boxes are by default. Align the direct children `Stretch`.
 
