@@ -261,7 +261,7 @@ So the conditions of #2439 are met on both machines, except for the GT 710 at th
 `--rendersurfaceprobe`, Color Theme Editor, over remote desktop. On both ways of showing the main window's picture:
 
 - every pixel of the docked view on the screen is the calculated one, at the view's own size (957x228 and 897x228), after opening, resizing, dragging, and with the main window put away;
-- a drag moves the view by exactly as many pixels as the mouse, at 32 frames a second; in the main window it is 27 to 32, and the remote desktop shows no more than about 32;
+- a drag moves the view by exactly as many pixels as the mouse, at 29 to 32 frames a second; in the main window it is 27 to 32, and the remote desktop shows no more than about 32;
 - the main window comes back by `F7`, by switching the choice off, by floating the render and by closing the editor, and has its own size and picture again.
 
 Left: the GT 710 at the machine, a real 60 Hz screen, a real 4K view.
