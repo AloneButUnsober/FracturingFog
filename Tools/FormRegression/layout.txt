@@ -13447,6 +13447,7 @@ Button [2] | 502,0 38x31
 
 == physicslab
 PhysicsLabView | 0,32 1000x760
+CodeEditorShell | 0,32 1000x760
 ContentControl "Render: own window" | 0,32 1000x760
 TextBlock "Render: own window" | 12,47 138x17
 Button "Snap beside me" | 158,40 133x31
@@ -13478,7 +13479,7 @@ TextBlock "Quick look: a quarter of the size." | 12,153 215x17
 Button "Render full" | 235,153 74x18
 AccessText "Render full" | 244,155 56x14
 TextBlock [3] | 20,179 960x13
-TextBlock [4] | 10,774 600x14
+TextBlock "✓ Compiled · 0 problems · 2 state · 3 pa.." | 10,774 600x14
 BottomDrawer | 0,203 620x567
 DslCodeEditor | 0,203 620x345
 TextBox [2] | 0,203 620x345
@@ -13514,6 +13515,7 @@ Button [2] | 962,0 38x31
 
 == physicslab-narrow
 PhysicsLabView | 0,32 540x760
+CodeEditorShell | 0,32 540x760
 ContentControl "Render: own window" | 0,32 540x760
 TextBlock "Render: own window" | 12,47 138x17
 Button "Snap beside me" | 158,40 133x31
@@ -13559,6 +13561,7 @@ Button [2] | 502,0 38x31
 
 == physicslab-system
 PhysicsLabView | 0,32 1000x760
+CodeEditorShell | 0,32 1000x760
 ContentControl "Render: own window" | 0,32 1000x760
 TextBlock "Render: own window" | 12,47 138x17
 Button "Snap beside me" | 158,40 133x31
@@ -13590,7 +13593,7 @@ TextBlock "Quick look: a quarter of the size." | 12,153 215x17
 Button "Render full" | 235,153 74x18
 AccessText "Render full" | 244,155 56x14
 TextBlock [3] | 20,179 960x13
-TextBlock [4] | 10,774 600x14
+TextBlock "✓ Compiled · 0 problems · 2 state · 3 pa.." | 10,774 600x14
 BottomDrawer | 0,203 620x567
 DslCodeEditor | 0,203 620x345
 TextBox [2] | 0,203 620x345
@@ -13659,11 +13662,11 @@ TextBlock "--param UserSysP0…P7" | 642,515 337x13
 SectionHeader "▸" | 632,546 357x33
 TextBlock "▸" | 641,554 15x16
 TextBlock "Launch" [2] | 656,554 50x17
-TextBlock [5] | 715,556 264x13
+TextBlock [4] | 715,556 264x13
 SectionHeader "▸" [2] | 632,589 357x33
 TextBlock "▸" [2] | 641,597 15x16
 TextBlock "Outcomes" [2] | 656,597 70x17
-TextBlock [6] | 735,599 244x13
+TextBlock [5] | 735,599 244x13
 SectionHeader "▾" [2] | 632,632 357x33
 TextBlock "▾" [2] | 641,640 15x16
 TextBlock "Colouring" [2] | 656,640 67x17
@@ -13705,7 +13708,7 @@ TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 642,939 337x25
 SectionHeader "▸" [3] | 632,982 357x33
 TextBlock "▸" [3] | 641,990 15x16
 TextBlock "Integrator" [2] | 656,990 68x17
-TextBlock [7] | 733,992 246x13
+TextBlock [6] | 733,992 246x13
 TextBlock "physicslab-system" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31

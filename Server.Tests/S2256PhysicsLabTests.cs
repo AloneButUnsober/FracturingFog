@@ -400,7 +400,7 @@ public sealed class S2256PhysicsLabTests
         string studio = R("UI.Avalonia", "Views", "MathStudioView.cs");
         Assert.Contains("BackToLabChip", studio);
         Assert.Contains("RequestReturn", studio);
-        string view = R("UI.Avalonia", "Views", "PhysicsLabView.cs");
+        string view = R("UI.Avalonia", "Views", "PhysicsLabView.cs") + R("UI.Avalonia", "Controls", "CodeEditorShell.cs");
         foreach (var s in new[] { "DslLanguage.System", "form.physics-lab", "IDockedRenderClient", "Key.Enter, KeyModifiers.Control", "Key.OemPeriod", "MathImageRenderer", "✎ Edit…" })
             Assert.Contains(s, view);
         Assert.Equal("Open in Physics Lab", FracturingFog.UI.Avalonia.ViewModels.LibraryViewModel.PrimaryLabelFor(FracturingFog.Abstractions.Assets.AssetKind.UserSystem));

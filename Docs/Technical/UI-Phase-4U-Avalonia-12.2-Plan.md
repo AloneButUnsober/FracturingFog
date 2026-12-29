@@ -401,14 +401,25 @@ section and the server windows do not yet; the guard test lists them. What to kn
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U16** | Code-editor shell control (F-T): header, DslCodeEditor, problems bar (Apply fix Ctrl+.), docked / floating render, inspector rail, U10 drawer | high | Physics Lab migrates onto it in the same issue (no visual change intended) |
-| 2 | **U17** | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
+| 1 | **U16** #2491 | Code-editor shell control (F-T): header, DslCodeEditor, problems bar (Apply fix Ctrl+.), docked / floating render, inspector rail, U10 drawer | high | Physics Lab migrates onto it in the same issue (no visual change intended) |
+| 2 | **U17** #2492 | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
 | 3 | **U18** | Sandbox: decide one window (language tab) or two; then move it onto the shell | medium | Open question for the user |
 | 4 | **U19** | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + follow-up issue |
 | 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting (confirm the mapping first). Folds #256 (animation auto-start opt-out) |
 | 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. Coordinate with #1546 |
 | 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch |
 | 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69 |
+
+**U16 result (2026-12-29, #2491).** `Controls/CodeEditorShell` has the layout of the Physics Lab: code with banner, drawer and
+status line, the render docked or in its own window, the inspector, and the keys Ctrl+Enter and Ctrl+. . The Physics Lab is on it
+and looks as before; its status line shows from the start now and not only after the first edit. What to know for U17, U18 and U22:
+
+- The host gives the header and the inspector as controls and adds its own drawer tabs after Problems (`Shell.Drawer.Add`). It
+  implements `IDockedRenderClient` and passes the two calls on, because `DockedRenderFrame` asks the view it holds.
+- The header is the host's own. What Equation Studio and the Lab have in common there is taken out when U17 is built.
+- Problems are a list of `CodeProblem`. With `IsHint` the underline is the blue one of a hint, as for C#-style text.
+- `Start` puts one page in place of everything, the header too.
+- Not in the shell yet: language tabs above the code (U18) and a strip above the render (the gradient of U22).
 
 ### 4U-F — Phase 3 panels: Advanced, Environment, Remote, Server / Cluster (high; 1 suite)
 

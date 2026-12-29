@@ -603,9 +603,9 @@ public class LongInspectorTests
         Ui.Pump();
         Assert.Equal(DockedRenderMode.Docked, frame.Mode);
         double X(Control c) => c.TranslatePoint(default, lab.Window)!.Value.X;
-        Assert.InRange(lab.Drawer.Bounds.Width, PhysicsLabView.CodeWidth - 2, PhysicsLabView.CodeWidth);
-        Assert.InRange(lab.Inspector.Bounds.Width, PhysicsLabView.InspectorWidth - 2, PhysicsLabView.InspectorWidth);
-        Assert.True(X(frame.Mirror) >= PhysicsLabView.CodeWidth && X(lab.Inspector) >= X(frame.Mirror) + frame.Mirror.Bounds.Width);
+        Assert.InRange(lab.Drawer.Bounds.Width, CodeEditorShell.CodeWidth - 2, CodeEditorShell.CodeWidth);
+        Assert.InRange(lab.Inspector.Bounds.Width, CodeEditorShell.InspectorWidth - 2, CodeEditorShell.InspectorWidth);
+        Assert.True(X(frame.Mirror) >= CodeEditorShell.CodeWidth && X(lab.Inspector) >= X(frame.Mirror) + frame.Mirror.Bounds.Width);
 
         lab.Click(lab.Tab("Derived"));
         lab.Sections.UserSysMaxStep = 0.05;

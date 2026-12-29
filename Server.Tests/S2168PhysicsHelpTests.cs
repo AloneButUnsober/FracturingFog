@@ -91,8 +91,8 @@ public sealed class S2168PhysicsHelpTests
             Assert.Matches($@"Section\(""{s}"",[^\n]*""physics\.section\.{s.ToLowerInvariant()}""\)", sections);
         Assert.Contains("SetTopic(card, helpTopic)", sections);
         string lab = R("UI.Avalonia", "Views", "PhysicsLabView.cs");
-        foreach (var (control, topic) in new[] { ("_editor", "physics.language"), ("_symbolsScroll", "physics.symbols"),
-                                                 ("problemsBox", "physics.problems"), ("_inspector", "physics.inspector"),
+        foreach (var (control, topic) in new[] { ("_shell.Editor", "physics.language"), ("symbols", "physics.symbols"),
+                                                 ("_shell.ProblemsPane", "physics.problems"), ("_inspector", "physics.inspector"),
                                                  ("this", "form.physics-lab") })
             Assert.Contains($"SetTopic({control}, \"{topic}\")", lab);
     }
