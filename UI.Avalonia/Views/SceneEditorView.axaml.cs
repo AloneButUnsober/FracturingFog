@@ -81,6 +81,11 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
             _timeline.SetScroll(e.NewValue);
         };
 
+        SizeChanged += (_, e) =>
+        {
+            if (_mode == DockedRenderMode.Floating && _narrow != e.NewSize.Width < ThreeColumnsFrom) Build();
+        };
+
         DataContextChanged += (_, _) =>
         {
             if (_vm != null)
@@ -121,12 +126,25 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
     {
         if (mode == _mode) return;
         _mode = mode;
+        Build();
+    }
+
+    /// <summary>#2462: beside the library and the inspector the timeline has room from this width on. Narrower, it
+    /// takes the whole width, with the two side by side under it.</summary>
+    public const double ThreeColumnsFrom = 1000;
+    private bool _narrow;
+
+    private void Build()
+    {
         DetachAll();
-        _host.Content = mode switch
+        _narrow = _mode == DockedRenderMode.Floating && Bounds.Width > 0 && Bounds.Width < ThreeColumnsFrom;
+        // They draw on the live copy, which has no room there.
+        Part("PathChip").IsVisible = Part("SafeChip").IsVisible = !_narrow;
+        _host.Content = _mode switch
         {
             DockedRenderMode.Docked => BuildDocked(),
             DockedRenderMode.Compact => BuildCompact(),
-            _ => BuildFloating(),
+            _ => _narrow ? BuildNarrow() : BuildFloating(),
         };
     }
 
@@ -178,7 +196,7 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
         DockPanel.SetDock(_header, Dock.Top);
         root.Children.Add(_header);
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,*,340") };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("238,*,312") };
         grid.Children.Add(Pane(_library, new Thickness(0, 0, 1, 0), new Thickness(12, 10)));
 
         // Centre: toolbar / render / transport / splitter / timeline.
@@ -216,7 +234,7 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
         DockPanel.SetDock(_header, Dock.Top);
         root.Children.Add(_header);
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("210,*,320") };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("236,*,320") };
         grid.Children.Add(Pane(_library, new Thickness(0, 0, 1, 0), new Thickness(10, 10)));
 
         var centre = new DockPanel { LastChildFill = true };
@@ -227,12 +245,7 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
             Text = "The render is in its own window; this is a live copy with the camera path and safe frame on it.",
             Foreground = Dim, FontSize = 11, TextWrapping = TextWrapping.Wrap,
         });
-        var snap = new Button { Classes = { "action", "neutral" }, Content = "Snap render window beside me", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-        ToolTip.SetTip(snap, "Move the render window next to this editor, the same height, without overlapping it");
-        snap.Click += (_, _) => _frame?.SnapBeside();
-        var dock = new Button { Classes = { "pill", "dock" }, Content = "Dock render here", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-        ToolTip.SetTip(dock, "Show the render inside this editor (widens the window when the screen allows)");
-        dock.Click += (_, _) => _frame?.Dock();
+        var (snap, dock) = RenderButtons();
         side.Children.Add(snap);
         side.Children.Add(dock);
         DockPanel.SetDock(side, Dock.Right);
@@ -259,6 +272,46 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
         Grid.SetColumn(ib, 2);
         grid.Children.Add(ib);
         root.Children.Add(grid);
+        return root;
+    }
+
+    private (Button Snap, Button Dock) RenderButtons()
+    {
+        var snap = new Button { Classes = { "action", "neutral" }, Content = "Snap render window beside me", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
+        ToolTip.SetTip(snap, "Move the render window next to this editor, the same height, without overlapping it");
+        snap.Click += (_, _) => _frame?.SnapBeside();
+        var dock = new Button { Classes = { "pill", "dock" }, Content = "Dock render here", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
+        ToolTip.SetTip(dock, "Show the render inside this editor (widens the window when the screen allows)");
+        dock.Click += (_, _) => _frame?.Dock();
+        return (snap, dock);
+    }
+
+    // #2462: 560 to 1000 px.
+    private Control BuildNarrow()
+    {
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,240,5,*") };
+        root.Children.Add(_header);
+        var tools = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(12, 8) };
+        var (snap, dock) = RenderButtons();
+        tools.Children.Add(_toolbar);
+        tools.Children.Add(snap);
+        tools.Children.Add(dock);
+        Grid.SetRow(tools, 1);
+        root.Children.Add(tools);
+        Grid.SetRow(_transport, 2);
+        root.Children.Add(_transport);
+        Grid.SetRow(_timelineArea, 3);
+        root.Children.Add(_timelineArea);
+        var split = new GridSplitter { Height = 5, Background = new SolidColorBrush(Color.Parse("#2A2A2A")), ResizeDirection = GridResizeDirection.Rows };
+        Grid.SetRow(split, 4);
+        root.Children.Add(split);
+        var low = new Grid { ColumnDefinitions = new ColumnDefinitions("236,*") };
+        low.Children.Add(Pane(_library, new Thickness(0, 0, 1, 0), new Thickness(10, 10)));
+        var ib = new Border { Child = _inspector, Padding = new Thickness(10, 6) };
+        Grid.SetColumn(ib, 1);
+        low.Children.Add(ib);
+        Grid.SetRow(low, 5);
+        root.Children.Add(low);
         return root;
     }
 

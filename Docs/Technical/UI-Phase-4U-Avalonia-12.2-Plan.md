@@ -384,6 +384,16 @@ used by the Physics Lab. What to know for U16 and #2270:
 - **Avalonia 12.2.2:** when a grid row changes between `*` and `Auto` and a text in that row changes its width in the same pass,
   the text keeps its old place and is cut off. Give the part that stays an `Auto` row of its own.
 
+**U9 result (2026-12-29, #2485, with #1214, #2461, #2462, #2463, #2482).** The 14 forms of the audit follow the number-field rule,
+and the whole 3D raymarch form with its two shared panels. The other params forms, the camera and zoom path editors, the Make
+section and the server windows do not yet; the guard test lists them. What to know for later:
+
+- The compact border of Lighting & FX and Relief 3D is 720 px (it was 560): narrower, the section list left no room for sliders.
+- The Scene Editor has a layout between one and three columns, from 560 to 1000 px (`SceneEditorView.BuildNarrow`).
+- `UI.Tests/SceneEditorWidthTests` checks that no control overlaps another or leaves the window; it can take other forms too.
+- **Avalonia 12.2.2:** a `FlexPanel` gives the free room of a line to its items aligned `Left`, as buttons, combo boxes and check
+  boxes are by default. Align the direct children `Stretch`.
+
 ### 4U-E — Code-editor shell and the group 1 editors (high; 2 suites: shell + editors)
 
 | Order | ID | Issue | Effort | Notes |

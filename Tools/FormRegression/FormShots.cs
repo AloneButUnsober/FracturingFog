@@ -131,6 +131,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         var assets = FracturingFog.Assets.AssetSourceRegistry.All();
         Panel("library", () => new LibraryView(), () => new LibraryViewModel(new AssetManagerViewModel(assets), assets));
         Both("poster", () => new PosterView(), () => new PosterViewModel(new PosterFormServices { AvailableBytes = () => 16L << 30 }));
+        Panel("animation-860", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()), 860, 760);
         Both("animation", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()));
         Both("slideshow", () => new SlideshowSettingsView(), () => new SlideshowSettingsViewModel(
             new SlideshowConfigFile { Configs = { new SlideshowConfig { Name = "Default" } } }, audioReactive: false));

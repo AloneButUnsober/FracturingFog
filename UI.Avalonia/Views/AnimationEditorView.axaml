@@ -62,21 +62,26 @@
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="Foreground" Value="#B4B4B4" />
         </Style>
+        <!-- A FlexPanel gives the free room of a line to items aligned left, as buttons are (#2462). -->
+        <Style Selector="FlexPanel > :is(Control)">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*" Margin="0">
         <!-- ── Header: animation, name, target chips, actions ───────────────── -->
         <Border Grid.Row="0" BorderBrush="#2A2A30" BorderThickness="0,0,0,1" Padding="10,8">
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
-                <ComboBox Grid.Column="0" ItemsSource="{Binding AnimationNames}" SelectedItem="{Binding SelectedAnimation}"
+            <!-- Wraps when the window is narrow (#2462). -->
+            <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="10" RowSpacing="6">
+                <ComboBox ItemsSource="{Binding AnimationNames}" SelectedItem="{Binding SelectedAnimation}"
                           MinWidth="200" PlaceholderText="Load a saved animation" />
-                <TextBox Grid.Column="1" Text="{Binding Name}" MinWidth="170" Margin="8,0,0,0"
+                <TextBox Text="{Binding Name}" MinWidth="170"
                          ToolTip.Tip="The name the animation is saved under" />
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="14,0,0,0">
+                <WrapPanel ItemSpacing="6" LineSpacing="4">
                     <TextBlock Classes="lbl" Text="For" />
                     <ItemsControl ItemsSource="{Binding TargetTypes}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="4" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="ff:FractalType">
@@ -96,8 +101,9 @@
                     <ComboBox ItemsSource="{Binding AddableTypes}" SelectedItem="{Binding TypeToAdd}"
                               PlaceholderText="+ type" MinWidth="100"
                               ToolTip.Tip="Also play this animation on another fractal type (only parameters every target has can be added)" />
-                </StackPanel>
-                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8">
+                </WrapPanel>
+                <Panel Flex.Basis="0" Flex.Grow="1" />
+                <StackPanel Flex.Shrink="0" Orientation="Horizontal" Spacing="8">
                     <!-- #2093: help on this form, in the drawer -->
                     <controls:HelpButton VerticalAlignment="Center" />
                     <CheckBox Content="Live preview" IsChecked="{Binding LivePreview}" />
@@ -127,7 +133,7 @@
                         </Button.Flyout>
                     </Button>
                 </StackPanel>
-            </Grid>
+            </FlexPanel>
         </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="250,*">
@@ -193,17 +199,23 @@
             </Border>
 
             <!-- ── Right: curves, selected track, complex path ───────────────── -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="14,10,12,10">
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,0,0,6">
-                    <TextBlock Text="Motion over time" FontWeight="Bold" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Classes="dim" VerticalAlignment="Center" Margin="10,0"
+            <!-- A low window scrolls; a high one gives what is left to the curves. -->
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+            <Grid RowDefinitions="Auto,*,Auto" Margin="14,10,12,10">
+                <StackPanel Grid.Row="0" Spacing="2" Margin="0,0,0,6">
+                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween" ColumnSpacing="10" RowSpacing="4">
+                        <TextBlock Flex.Shrink="0" Text="Motion over time" FontWeight="Bold" VerticalAlignment="Center" />
+                        <StackPanel Flex.Shrink="0" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Classes="lbl" Text="Length (s)" />
+                            <NumericUpDown controls:Num.Kind="Short" Value="{Binding Duration}" Minimum="0" Maximum="3600" Increment="1"
+                                           FormatString="0.#" PlaceholderText="loops"
+                                           ToolTip.Tip="Total length; empty loops forever (the chart then spans the longest track's cycle)" />
+                            <TextBlock Classes="lbl" Text="{Binding PlayheadText}" Margin="4,0,0,0" MinWidth="56" />
+                        </StackPanel>
+                    </FlexPanel>
+                    <TextBlock Classes="dim"
                                Text="each track between its Min and Max (complex: real part solid, imaginary dashed) · drag to scrub, click a curve to select" />
-                    <TextBlock Grid.Column="2" Classes="lbl" Text="Length (s)" Margin="0,0,6,0" />
-                    <NumericUpDown controls:Num.Kind="Short" Grid.Column="3" Value="{Binding Duration}" Minimum="0" Maximum="3600" Increment="1"
-                                   FormatString="0.#" PlaceholderText="loops"
-                                   ToolTip.Tip="Total length; empty loops forever (the chart then spans the longest track's cycle)" />
-                    <TextBlock Grid.Column="4" Classes="lbl" Text="{Binding PlayheadText}" Margin="10,0,0,0" MinWidth="56" />
-                </Grid>
+                </StackPanel>
 
                 <Border Grid.Row="1" BorderBrush="#2A2A30" BorderThickness="1" CornerRadius="4" ClipToBounds="True" MinHeight="180">
                     <ae:AnimationCurvesView x:Name="Curves" />
@@ -291,6 +303,7 @@
                     </StackPanel>
                 </Grid>
             </Grid>
+            </ScrollViewer>
         </Grid>
     </Grid>
 </UserControl>
