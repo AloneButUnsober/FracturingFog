@@ -403,7 +403,7 @@ section and the server windows do not yet; the guard test lists them. What to kn
 |---|---|---|---|---|
 | 1 | **U16** #2491 | Code-editor shell control (F-T): header, DslCodeEditor, problems bar (Apply fix Ctrl+.), docked / floating render, inspector rail, U10 drawer | high | Physics Lab migrates onto it in the same issue (no visual change intended) |
 | 2 | **U17** #2492 | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
-| 3 | **U18** | Sandbox: decide one window (language tab) or two; then move it onto the shell | medium | Open question for the user |
+| 3 | **U18** #2493 | Sandbox onto the shell, in its own window | medium | Decided by the user 2026-12-29: no language tab in the Equation Studio |
 | 4 | **U19** | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + follow-up issue |
 | 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting (confirm the mapping first). Folds #256 (animation auto-start opt-out) |
 | 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. Coordinate with #1546 |
@@ -419,7 +419,8 @@ and looks as before; its status line shows from the start now and not only after
 - The header is the host's own. What Equation Studio and the Lab have in common there is taken out when U17 is built.
 - Problems are a list of `CodeProblem`. With `IsHint` the underline is the blue one of a hint, as for C#-style text.
 - `Start` puts one page in place of everything, the header too.
-- Not in the shell yet: language tabs above the code (U18) and a strip above the render (the gradient of U22).
+- Not in the shell yet: a strip above the render (the gradient of U22). Language tabs are not needed: Sandbox stays in its own
+  window (user, 2026-12-29).
 
 **U17 result (2026-12-29, #2492).** `UserEquationView` is the Equation Studio, built in C# on the shell. The cards with their
 one-line summaries, yellow labels and *Changed only* are a shared base, `Controls/SectionsPanel`; the User System sections and
