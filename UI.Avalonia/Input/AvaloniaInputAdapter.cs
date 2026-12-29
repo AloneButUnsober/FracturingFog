@@ -21,7 +21,9 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using FracturingFog.Input;
+using FracturingFog.UI.Avalonia.Controls;
 using FracturingFog.Render;
 
 namespace FracturingFog.UI.Avalonia.Input;
@@ -38,12 +40,19 @@ public static class AvaloniaInputAdapter
     /// into the controller. Returns an IDisposable that unhooks every
     /// subscription when disposed.
     /// </summary>
-    public static IDisposable Attach(InputElement target, IFractalInputController controller)
+    /// <param name="target">The control whose events are listened to.</param>
+    /// <param name="controller">Where they go.</param>
+    /// <param name="surface">#2439: set for the control over the render window. The mouse is then
+    /// reported in screen pixels, as the picture is calculated in, and the clicks that are not the
+    /// controller's (window drag in Toy Mode, colour inspection, the right-click menu) are told apart,
+    /// as <c>NativeMouseForwarder</c> does for the native window.</param>
+    public static IDisposable Attach(InputElement target, IFractalInputController controller, SurfaceInput? surface = null)
     {
         if (target == null) throw new ArgumentNullException(nameof(target));
         if (controller == null) throw new ArgumentNullException(nameof(controller));
 
         target.Focusable = true;
+        bool px = surface != null;
 
         void OnPressed(object? s, PointerPressedEventArgs e)
         {
@@ -53,7 +62,15 @@ public static class AvaloniaInputAdapter
             // explicitly — otherwise the controller never sees a KeyDown.
             long t0 = TraceIn(InputKind.Press, e.Timestamp);
             target.Focus();
-            controller.OnPointerDown(ToPointer(e, target));
+            var p = ToPointer(e, target, px);
+            if (surface == null || !surface.Takes(e, p))
+            {
+                // The second press of a double click is the double click alone, as Windows reports it:
+                // a press before it would start a pan that the recentre then has to end.
+                if (e.ClickCount % 2 == 0 && e.ClickCount > 0 && e.GetCurrentPoint(target).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed)
+                    controller.OnPointerDoubleClick(p with { Buttons = PointerButton.Left });
+                else controller.OnPointerDown(p);
+            }
             TraceOut(InputKind.Press, t0);
         }
         void OnMoved(object? s, PointerEventArgs e)
@@ -66,25 +83,27 @@ public static class AvaloniaInputAdapter
                 InteractionTrace.Mark(TraceKind.PointerMove, 0, OsDelayMs(e.Timestamp), coalesced);
                 t0 = InteractionTrace.Now();
             }
-            controller.OnPointerMove(ToPointer(e, target));
+            controller.OnPointerMove(ToPointer(e, target, px));
             TraceOut(InputKind.Move, t0);
         }
         void OnReleased(object? s, PointerReleasedEventArgs e)
         {
             long t0 = TraceIn(InputKind.Release, e.Timestamp);
-            controller.OnPointerUp(ToPointerReleased(e, target));
+            var p = ToPointerReleased(e, target, px);
+            controller.OnPointerUp(p);
+            surface?.Released(p);
             TraceOut(InputKind.Release, t0);
         }
-        void OnDouble(object? s, TappedEventArgs e)         => controller.OnPointerDoubleClick(ToPointerFromTap(e, target));
+        void OnMenu(object? s, ContextRequestedEventArgs e) => surface?.MenuAsked(e, (Control)target, Measure(target, px).K);
         void OnWheel(object? s, PointerWheelEventArgs e)
         {
             long t0 = TraceIn(InputKind.Wheel, e.Timestamp);
-            controller.OnWheel(ToWheel(e, target));
+            controller.OnWheel(ToWheel(e, target, px));
             TraceOut(InputKind.Wheel, t0);
         }
         void OnKey(object? s, KeyEventArgs e)
         {
-            var ki = ToKey(e, target);
+            var ki = ToKey(e, target, px);
             if (ki.Key == InputKey.None) return;
             long t0 = TraceIn(InputKind.Key, 0);   // KeyEventArgs carries no OS time stamp
             if (controller.OnKeyDown(ki)) e.Handled = true;
@@ -98,8 +117,10 @@ public static class AvaloniaInputAdapter
 
         target.PointerPressed       += OnPressed;
         target.PointerMoved         += OnMoved;
-        target.PointerReleased      += OnReleased;
-        target.DoubleTapped         += OnDouble;
+        // Also when somebody handled it: a handled menu request marks the release of the right button as
+        // handled, and a drag that never ends is worse than a release too many (#2439).
+        target.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Bubble, handledEventsToo: true);
+        if (surface != null) target.AddHandler(Control.ContextRequestedEvent, OnMenu, RoutingStrategies.Tunnel);
         target.PointerWheelChanged  += OnWheel;
         target.KeyDown              += OnKey;
         controller.CursorRequested  += OnCursor;
@@ -108,8 +129,8 @@ public static class AvaloniaInputAdapter
         {
             target.PointerPressed       -= OnPressed;
             target.PointerMoved         -= OnMoved;
-            target.PointerReleased      -= OnReleased;
-            target.DoubleTapped         -= OnDouble;
+            target.RemoveHandler(InputElement.PointerReleasedEvent, OnReleased);
+            target.RemoveHandler(Control.ContextRequestedEvent, OnMenu);
             target.PointerWheelChanged  -= OnWheel;
             target.KeyDown              -= OnKey;
             controller.CursorRequested  -= OnCursor;
@@ -124,84 +145,63 @@ public static class AvaloniaInputAdapter
     /// forward pan / zoom / 3-D camera keys to the controller when keyboard
     /// focus is on a toolbar control rather than the input sponge.
     /// </summary>
-    public static KeyInput BuildKeyInput(KeyEventArgs e, Visual surface) => ToKey(e, surface);
+    public static KeyInput BuildKeyInput(KeyEventArgs e, Visual surface) => ToKey(e, surface, pixels: true);
 
     // ── Event translators ────────────────────────────────────────────────
 
-    private static PointerInput ToPointer(PointerEventArgs e, Visual target)
+    // #2439: over the render window the mouse counts in screen pixels, as the picture is calculated in
+    // and as the native window reports it; elsewhere (the docked picture) in Avalonia's units.
+    private static (double K, int W, int H) Measure(Visual target, bool pixels)
+    {
+        var size = target.Bounds.Size;
+        var top = pixels ? TopLevel.GetTopLevel(target) : null;
+        // The screen's scale, and in an editor window the user interface's as well (#2467).
+        double scale = top?.RenderScaling ?? 1;
+        double ui = top != null && target.TransformToVisual(top) is { M11: > 0 } m ? m.M11 : 1;
+        var (w, h) = GpuSurfaceControl.ScreenPixels(size * ui, scale, OperatingSystem.IsMacOS());
+        return (ui * GpuSurfaceControl.PixelsPerUnit(scale, OperatingSystem.IsMacOS()), Math.Max(1, w), Math.Max(1, h));
+    }
+
+    private static PointerInput At(PointerEventArgs e, Visual target, PointerButton buttons, bool pixels)
     {
         var p = e.GetPosition(target);
+        var (k, w, h) = Measure(target, pixels);
+        return new PointerInput((int)Math.Floor(p.X * k), (int)Math.Floor(p.Y * k), w, h, buttons, TranslateModifiers(e.KeyModifiers));
+    }
+
+    private static PointerInput ToPointer(PointerEventArgs e, Visual target, bool pixels)
+    {
         var props = e.GetCurrentPoint(target).Properties;
         var btn = PointerButton.None;
         if (props.IsLeftButtonPressed)   btn |= PointerButton.Left;
         if (props.IsRightButtonPressed)  btn |= PointerButton.Right;
         if (props.IsMiddleButtonPressed) btn |= PointerButton.Middle;
-        var bounds = (target as Control)?.Bounds ?? new Rect();
-        return new PointerInput(
-            (int)p.X, (int)p.Y,
-            (int)Math.Max(1, bounds.Width),
-            (int)Math.Max(1, bounds.Height),
-            btn,
-            TranslateModifiers(e.KeyModifiers));
+        return At(e, target, btn, pixels);
     }
 
-    private static PointerInput ToPointerReleased(PointerReleasedEventArgs e, Visual target)
-    {
-        var p = e.GetPosition(target);
-        // PointerReleased flags the released button only — synthesize the
-        // matching PointerButton flag from InitialPressMouseButton.
-        var btn = e.InitialPressMouseButton switch
+    // PointerReleased flags the released button only — synthesize the
+    // matching PointerButton flag from InitialPressMouseButton.
+    private static PointerInput ToPointerReleased(PointerReleasedEventArgs e, Visual target, bool pixels) =>
+        At(e, target, e.InitialPressMouseButton switch
         {
             MouseButton.Left => PointerButton.Left,
             MouseButton.Right => PointerButton.Right,
             MouseButton.Middle => PointerButton.Middle,
             _ => PointerButton.None,
-        };
-        var bounds = (target as Control)?.Bounds ?? new Rect();
-        return new PointerInput(
-            (int)p.X, (int)p.Y,
-            (int)Math.Max(1, bounds.Width),
-            (int)Math.Max(1, bounds.Height),
-            btn,
-            TranslateModifiers(e.KeyModifiers));
-    }
+        }, pixels);
 
-    private static PointerInput ToPointerFromTap(TappedEventArgs e, Visual target)
+    private static WheelInput ToWheel(PointerWheelEventArgs e, Visual target, bool pixels)
     {
-        var p = e.GetPosition(target);
-        var bounds = (target as Control)?.Bounds ?? new Rect();
-        return new PointerInput(
-            (int)p.X, (int)p.Y,
-            (int)Math.Max(1, bounds.Width),
-            (int)Math.Max(1, bounds.Height),
-            PointerButton.Left,
-            TranslateModifiers(e.KeyModifiers));
-    }
-
-    private static WheelInput ToWheel(PointerWheelEventArgs e, Visual target)
-    {
-        var p = e.GetPosition(target);
-        var bounds = (target as Control)?.Bounds ?? new Rect();
+        var p = At(e, target, PointerButton.None, pixels);
         // Avalonia normalises wheel delta to ~1 per detent; scale to match
         // legacy WinForms (~120 per detent).
-        int delta = (int)(e.Delta.Y * 120);
-        return new WheelInput(
-            (int)p.X, (int)p.Y,
-            (int)Math.Max(1, bounds.Width),
-            (int)Math.Max(1, bounds.Height),
-            delta,
-            TranslateModifiers(e.KeyModifiers));
+        return new WheelInput(p.X, p.Y, p.ClientWidth, p.ClientHeight, (int)(e.Delta.Y * 120), p.Modifiers);
     }
 
-    private static KeyInput ToKey(KeyEventArgs e, Visual target)
+    private static KeyInput ToKey(KeyEventArgs e, Visual target, bool pixels)
     {
-        var bounds = (target as Control)?.Bounds ?? new Rect();
-        var key = TranslateKey(e.Key, e.KeyModifiers);
-        return new KeyInput(
-            key,
-            TranslateModifiers(e.KeyModifiers),
-            (int)Math.Max(1, bounds.Width),
-            (int)Math.Max(1, bounds.Height));
+        var (_, w, h) = Measure(target, pixels);
+        return new KeyInput(TranslateKey(e.Key, e.KeyModifiers), TranslateModifiers(e.KeyModifiers), w, h);
     }
 
     private static InputModifiers TranslateModifiers(KeyModifiers m)
@@ -256,7 +256,7 @@ public static class AvaloniaInputAdapter
         InputCursor.Default  => Cursor.Default,
         InputCursor.Cross    => new Cursor(StandardCursorType.Cross),
         InputCursor.SizeAll  => new Cursor(StandardCursorType.SizeAll),
-        InputCursor.NoMove2D => new Cursor(StandardCursorType.None),
+        InputCursor.NoMove2D => new Cursor(StandardCursorType.SizeAll),   // was hidden, which only the native window's own arrow covered up
         _ => Cursor.Default,
     };
 

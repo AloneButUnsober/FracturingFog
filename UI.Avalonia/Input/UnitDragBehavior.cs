@@ -15,6 +15,10 @@
 // drag, but it still TRANSLATES as part of the group because it is a registered
 // window (confirmed scope: "entire UI as one unit").
 //
+// For the same reason a drag that starts on a control marked KeepsRightDrag, or
+// on anything inside one, is left alone (#2468): the render docked in an editor
+// orbits the camera and draws the zoom box with the right button.
+//
 // Right-CLICK vs right-DRAG is separated by a small physical-pixel movement
 // threshold — the same down/up-distance trick the render window uses. Below the
 // threshold nothing is consumed, so a panel's own context menu (if any) still
@@ -36,6 +40,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 using FracturingFog.UI.Avalonia.Services;
 
@@ -51,6 +56,22 @@ internal static class UnitDragBehavior
     // the handlers at most once per window so the group never double-moves.
     private static readonly ConditionalWeakTable<Window, object> s_attached = new();
 
+    /// <summary>#2468: a right-drag that starts in this control is the control's own and moves no
+    /// window. For a picture that uses the right button, and for the area that holds it with what lies
+    /// over it, so that a near miss does not move the windows either.</summary>
+    public static readonly AttachedProperty<bool> KeepsRightDragProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("KeepsRightDrag", typeof(UnitDragBehavior));
+
+    public static bool GetKeepsRightDrag(Control c) => c.GetValue(KeepsRightDragProperty);
+    public static void SetKeepsRightDrag(Control c, bool value) => c.SetValue(KeepsRightDragProperty, value);
+
+    private static bool KeptBy(object? source)
+    {
+        for (var v = source as Visual; v != null; v = v.GetVisualParent())
+            if (v is Control c && GetKeepsRightDrag(c)) return true;
+        return false;
+    }
+
     public static void Attach(Window window)
     {
         if (window == null) return;
@@ -59,6 +80,8 @@ internal static class UnitDragBehavior
 
         bool armed = false;      // right button down, watching for the threshold
         bool dragging = false;   // threshold crossed, actively translating
+        bool kept = false;       // #2468: the press belongs to a control that keeps its right-drags
+        bool strayed = false;    // ... and went past the threshold
         PixelPoint startScreen = default;
         List<(Window Win, PixelPoint Pos)> snapshot = new();
 
@@ -75,6 +98,9 @@ internal static class UnitDragBehavior
             if (!pt.Properties.IsRightButtonPressed) return;
 
             startScreen = window.PointToScreen(pt.Position);
+            kept = KeptBy(e.Source);
+            strayed = false;
+            if (kept) return;
             snapshot = TargetWindows(window);
             armed = snapshot.Count > 0;
             dragging = false;
@@ -84,14 +110,19 @@ internal static class UnitDragBehavior
 
         void OnMoved(object? _, PointerEventArgs e)
         {
-            if (!armed) return;
+            if (!armed && !kept) return;
 
             var pt = e.GetCurrentPoint(window);
-            if (!pt.Properties.IsRightButtonPressed) { End(); return; }
+            if (!pt.Properties.IsRightButtonPressed) { End(); kept = false; return; }
 
             var cur = window.PointToScreen(pt.Position);
             int dx = cur.X - startScreen.X;
             int dy = cur.Y - startScreen.Y;
+            if (kept)
+            {
+                strayed |= Math.Abs(dx) >= DragThresholdPx || Math.Abs(dy) >= DragThresholdPx;
+                return;
+            }
 
             if (!dragging)
             {
@@ -122,10 +153,18 @@ internal static class UnitDragBehavior
 
         void OnCaptureLost(object? _, PointerCaptureLostEventArgs e) => End();
 
+        // #2468: no menu after a drag here either. The release itself is left alone: the control that
+        // was dragged waits for it. The menu key has no position and opens the menu as usual.
+        void OnMenu(object? _, ContextRequestedEventArgs e)
+        {
+            if (kept && strayed && e.TryGetPosition(window, out var _)) e.Handled = true;
+        }
+
         window.AddHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
         window.AddHandler(InputElement.PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel);
         window.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel);
         window.AddHandler(InputElement.PointerCaptureLostEvent, OnCaptureLost, RoutingStrategies.Tunnel);
+        window.AddHandler(Control.ContextRequestedEvent, OnMenu, RoutingStrategies.Tunnel);
     }
 
     // The windows that translate as a unit: every live, visible, normal-state

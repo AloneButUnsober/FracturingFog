@@ -85,5 +85,24 @@ it.
 3. Wire into the Color Theme Editor and User Bulb 3D (#2068 / #2069 build on
    this).
 
+## How it changed (#2467, 2026-12-28)
+
+The follow-up named under *Recommendation* is built. The mirror is no longer a copy into a `WriteableBitmap` on the UI thread:
+
+- **One picture, several views.** `PictureMailbox` has a reader per view. A frame is copied once, and every view draws the same buffer on Avalonia's render thread (`PictureView`, shared with the main window's
+  `RenderSurfaceView`). The calculation waits only for the highest-ranked view that is awake and drawing: docked, then the main window. Small previews are never waited for. A covered, hidden or minimised
+  view holds nobody up.
+- **The docked view decides the size.** `RenderStage` (UI.Avalonia/Services) names the one view that decides; `RenderSurfaceView.RenderAt` reports its size to the host, and the main window shows the picture fitted.
+  A main window in full screen or Span mode decides for itself.
+- **Windows.** An editor with the render docked has no owner, so it stays open when the main window is minimised. Otherwise it belongs to the main window, as before.
+- **Putting the main window away** minimises it. Hiding it was the plan, but Avalonia hides every owned window with its owner and refuses to show a dialog on a hidden one, and a hidden window has no taskbar
+  button to fetch it back by. Open tool windows are lent to the editor meanwhile.
+- **The right button** belongs to the picture (#2468). A right-drag on a tool window moves the whole workspace (#500), and that also took the drags over the docked picture. `UnitDragBehavior.KeepsRightDrag` marks
+  the areas it leaves alone: `RenderMirrorView` and, in Math Studio, the panel that holds the picture with the tools over it. The outline of the zoom box is drawn into the picture, so it is converted from the
+  pixels of the view it was drawn in (`SetSelectionBox`).
+- **The native window** works the same: it scales the picture to its own size, and the docked view gets its copy from the mailbox.
+
+Checked by `Server.Tests/S2467DockedStudioTests.cs` (readers, pacing), `UI.Tests/DockedStudioTests.cs` (size, pixels at several scales, owners, each way back) and `--rendersurfaceprobe` (the real application).
+
 Batch parity: none of this changes what is rendered, so the headless `--batch`
 path and the Command builder are unaffected.

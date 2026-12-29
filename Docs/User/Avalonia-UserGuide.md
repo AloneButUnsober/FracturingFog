@@ -115,8 +115,8 @@ If `--server` has already been launched once on this machine, the status bar sho
 ```
 
 - **Toolbar (top)** — Render / Terminal / Split mode switch, the fractal **Type picker**, quality preset, region / theme lists, record / warp / pulse toggles, modeless-dialog launchers. See [The toolbar](#the-toolbar) below.
-- **Render surface (center)** — Direct3D 11/12 swap-chain hosted in a `NativeControlHost`. An invisible `Border` ("InputSponge") above it captures pointer / key events for the Avalonia input adapter.
-- **Slideshow VCR row** — only visible while a slideshow is running; never occluded by the swap-chain HWND.
+- **Render surface (center)** — the picture. On Windows with Direct3D 11 the user interface draws it itself, so panels and menus can lie over it; otherwise it is a native window (`NativeControlHost`) of its own. See [Who shows the picture](#who-shows-the-picture-2439). An invisible `Border` ("InputSponge") above it captures pointer / key events for the Avalonia input adapter.
+- **Slideshow VCR row** — only visible while a slideshow is running; never covered by the picture, also when it is a native window.
 - **Status bar (bottom)** — live fractal type, Zoom / Iter / CX / CY, the **badges** (#2272) and a colored `● Server` pill. The badges say how the last frame was drawn and how far to trust it: Route (GPU or CPU), Precision (`SP` = plain double; at depth the perturbation tier `DD-PT` to 1e25, `QD-PT` to 1e50, `OD-PT` beyond — other families show their own path labels), Frame (time and size), and per type the undecided launches, the energy drift, the pixels at the iteration cap, or what the type measured. Click one for the reason. Yellow with ⚠ is a warning. In a narrow window they fold behind the **…** button, whose list also chooses which badges the bar shows. The [Toolbar help page](../Help/guide/toolbar.md#badges-2272) describes each one.
 
 Both the toolbar and status bar can be hidden via the Floating Menu (`Status` checkbox). Span mode hides them automatically.
@@ -414,6 +414,12 @@ Basic / Advanced filter, #2115); and the form's own buttons at the bottom. Widen
 and the full layout (section list, footer) comes back. A saved workspace also remembers which
 section each of these panels was showing and how far it was scrolled, and reopens them there.
 
+<a id="move-workspace-2468"></a>**Move everything at once.** Drag with the **right** mouse button anywhere on a tool window: all
+open windows, the render window included, move together and keep their places to each other. A right
+click without a drag still opens the control's menu. The drag does not start on the render window or
+on a render docked in an editor, where the right button orbits the camera (3D) or draws the zoom box
+(2D); start it on the editor's own controls there (#2468).
+
 Rows of choice buttons (light type, transfer, tolerance…) go on in a second row where a panel is too narrow for
 them, so every choice stays in view (#2460).
 
@@ -440,15 +446,29 @@ views, a camera view to pick the target on, timing and shape presets. See the
 [Scene Engine guide](SceneEngine-UserGuide.md#the-timeline) and its
 [camera path editor](SceneEngine-UserGuide.md#camera-path-editor) section.
 
-The **Color Theme Editor**, the **User Bulb (3D)** editor and the **Scene Editor** can show the
-live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
-pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag,
-scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
+The **Color Theme Editor**, the **User Bulb (3D)** editor, the **Scene Editor**, **Math Studio** 2D
+and 3D and the **Physics Lab** can show the live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
+pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag
+(left and right button), scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
 window** and a strip offers **Snap render window beside me** and **Dock render here** (docks from
 about 920 px). Below 560 px the editor is a compact panel. **Float** keeps an editor floating for
-the rest of the session; **Dock render here** brings it back. The docked view is a live copy of the
-main render window (same size and shape, letterboxed), not a second render, so it costs no extra
-GPU work.
+the rest of the session; **Dock render here** brings it back.
+
+<a id="docked-render-size-2467"></a>**Size** (#2467). There is one render, and the docked view decides its size: the picture is
+calculated for exactly the pixels the view covers, so it is as sharp as in the main window. The
+main window meanwhile shows the same picture, fitted. With two docked editors the one you used last
+decides. A main window in full screen or Span mode keeps its own size, and the docked view then shows
+the picture fitted. Floating the render or closing the editor gives the size back. A recording that
+is running keeps the size it began with.
+
+**Without the main window** (#2467). Tick **Minimise render window** at the top right of the docked
+picture to keep the main window on the taskbar while an editor has the render, or press `F7` in any
+window to do it once. It comes back when you press `F7` again, float the render, narrow the editor
+until it no longer docks, close the editor, or click the main window's taskbar button. Open tool
+windows stay open, new ones belong to the editor meanwhile, and the main window's shortcuts work over
+the docked picture. The little windows that hang on the main window's edge (Mini Map, Mini Depth, the
+Post-FX HUD) go and come with it. An editor that has the render also stays open when you minimise the
+main window yourself.
 
 ### The Animation Editor (#2080)
 
@@ -1422,6 +1442,20 @@ whichever you use, the other reflects the change.
   zoom 100 and switches to Metropolis past it; Dual Buddhabrot switches past
   zoom 1.2. Metropolis costs far more per frame (seconds rather than tens of
   milliseconds), so tick it only when you want its look.
+- <a id="who-shows-the-picture-2439"></a>**Who shows the picture** (#2439). The finished frame reaches the screen in one of two
+  ways. The user interface can draw it like any other control (*Avalonia surface*), or
+  Direct3D shows it in a window of its own inside the main window (*native window*, the only
+  way before). The pixels are the same, one picture pixel to one screen pixel. The window title says
+  which one is in use. `FF_RENDER_SURFACE` in Control Center → System → **Environment**
+  (restart to apply) chooses:
+  **auto** (default) uses the Avalonia surface on Windows with Direct3D 11. It goes back
+  to the native window by itself when the graphics card cannot redraw a window of this
+  size in time, meaning about half the screen's rate or less, and tries again when the window is
+  made a good deal smaller. An old card does that with large windows: a GeForce GT 710
+  above about 2.8 million pixels (2560x1080 is still fine). With Direct3D 12, on Linux and on macOS `auto` is the
+  native window. **composition** always uses the Avalonia surface, unless it cannot work at all;
+  **native** always uses the native window. Rendering, exports, `--batch` and recording do
+  not depend on this switch: they read the same finished frame.
 
 > [!TIP]
 > If you are comparing GPU vs CPU output, open the performance HUD with `H` first
@@ -1473,6 +1507,8 @@ All JSON is human-readable indented output via `System.Text.Json`. Region + them
 **Sweep button is greyed out.** Adaptive must be enabled (not locked at 0 by a theme). Tick the Adaptive checkbox in Post-FX.
 
 **Screen flickered and the status bar says "GPU reset".** The graphics driver reset (a slow GPU job hit the Windows watchdog, another app, or a driver hiccup). With the default DirectX 11 renderer the app rebuilds its display and its GPU compute on its own, and keeps the last frame on screen. The status bar says "display restored". After three resets in one session, or if the driver does not come back, it says to restart the app instead. GPU deep-zoom perturbation stays on the CPU after a reset it caused.
+
+**The picture stutters, stays black or lies over a menu.** Try the other way of showing it: Control Center → System → **Environment**, `FF_RENDER_SURFACE` = `native` (or `composition`), then **Restart**. The window title says which one is in use. See [Who shows the picture](#who-shows-the-picture-2439).
 
 **Ctrl-Z / undo doesn't work in the canvas.** There is no view-history undo. Save important views as regions before exploring further.
 

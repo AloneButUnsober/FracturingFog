@@ -1352,7 +1352,7 @@ namespace FracturingFog.Rendering
                 // Share _d3dGate so a D3D relief dispatch serialises with
                 // renderer.Render on the non-thread-safe immediate context, exactly
                 // as the escape-time kernel does.
-                _reliefKernel = ReliefKernelFactory(_renderer, _d3dGate);
+                _reliefKernel = ReliefKernelFactory(_renderer.DeviceOwner, _d3dGate);
             }
             catch (Exception ex)
             {
@@ -1396,7 +1396,7 @@ namespace FracturingFog.Rendering
             {
                 // Share _d3dGate so the froxel dispatch serialises with the relief
                 // dispatch + renderer.Render on the immediate context.
-                _froxelKernel = FroxelKernelFactory(_renderer, _d3dGate);
+                _froxelKernel = FroxelKernelFactory(_renderer.DeviceOwner, _d3dGate);
             }
             catch (Exception ex)
             {
@@ -1452,7 +1452,7 @@ namespace FracturingFog.Rendering
                         // renderer.Render — the immediate context is not
                         // thread-safe across the calc thread + upload
                         // threadpool calls.
-                        _gpuKernel = GpuKernelFactory(_renderer, _d3dGate);
+                        _gpuKernel = GpuKernelFactory(_renderer.DeviceOwner, _d3dGate);
                         if (_gpuKernel == null) return;
                         _calculator.GpuKernel = _gpuKernel;
                         if (Volatile.Read(ref _escapeCalculatorSlot) is { } esc) esc.GpuKernel = _gpuKernel;   // #1772
@@ -3533,6 +3533,7 @@ namespace FracturingFog.Rendering
                     lock (_d3dGate)
                     {
                         long presT0 = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1762
+                        _presented++;
                         _renderer.UpdateTexture(previewSrc, pw, ph);
                         _renderer.Render();
                         if (presT0 != 0) InteractionTrace.Mark(TraceKind.Present, job.Seq, InteractionTrace.MicrosSince(presT0), level);
@@ -4101,12 +4102,18 @@ namespace FracturingFog.Rendering
         /// a zoom region in 2D. Re-uploads the most recently completed frame
         /// with the rect composited on top — no recompute, so the preview
         /// stays smooth during the drag.</summary>
-        public void SetSelectionBox(int? x, int? y, int? w, int? h)
+        public void SetSelectionBox(int? x, int? y, int? w, int? h, int clientWidth = 0, int clientHeight = 0)
         {
             if (_disposed) return;
-            (int X, int Y, int W, int H)? box = x is null || y is null || w is null || h is null
-                ? null
-                : (x.Value, y.Value, w.Value, h.Value);
+            (int X, int Y, int W, int H)? box = null;
+            if (x is int bx && y is int by && w is int bw && h is int bh)
+            {
+                // #2468: from the pixels of a view that shows the frame fitted to those of the frame.
+                static int To(int v, int from, int to) => from > 0 && to > 0 && from != to ? (int)Math.Round((double)v * to / from) : v;
+                int dw = _displayWidth, dh = _displayHeight;
+                int x0 = To(bx, clientWidth, dw), y0 = To(by, clientHeight, dh);
+                box = (x0, y0, To(bx + bw, clientWidth, dw) - x0, To(by + bh, clientHeight, dh) - y0);
+            }
             bool resume;
             FrameJob held;
             lock (_selBoxLock)
@@ -5158,6 +5165,7 @@ namespace FracturingFog.Rendering
             var shown = FracturingFog.Rendering.Lighting.StereoRender.LetterboxFullSbsForDisplay(
                 buf, w, h, _displayWidth, _displayHeight,   // #2223: the window
                 ref _sbsDisplayPool, out int dw, out int dh);
+            _presented++;
             _renderer.UpdateTexture(shown, dw, dh);
         }
 
@@ -6126,6 +6134,29 @@ namespace FracturingFog.Rendering
                 long presT0 = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1762
                 _renderer.Render();
                 if (presT0 != 0) InteractionTrace.Mark(TraceKind.Present, -1, InteractionTrace.MicrosSince(presT0), PresentStageRepresent);
+            }
+        }
+
+        /// <summary>#2467 — the pictures on their way to the views the user interface draws.</summary>
+        public PictureMailbox? Pictures => _renderer.Pictures;
+
+        // Pictures given to the renderer so far; under _d3dGate.
+        private long _presented;
+
+        /// <summary>#2439 — show the last picture again, after the surface changed the way it
+        /// shows pictures, or (#2467) after a view appeared: neither has seen it yet.</summary>
+        public void ShowLastPictureAgain()
+        {
+            if (_disposed) return;
+            long before;
+            lock (_d3dGate) before = _presented;
+            var last = SnapshotPresentedFrame(out int w, out int h);
+            lock (_d3dGate)
+            {
+                if (_disposed) return;
+                // One that came in between is newer than the copy, and everybody has got it.
+                if (last.Length > 0 && _presented == before) PresentTexture(last, w, h);
+                _renderer.Render();
             }
         }
 

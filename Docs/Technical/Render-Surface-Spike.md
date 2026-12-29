@@ -189,3 +189,79 @@ For slow frames and long jobs on the card the case against the shared texture is
 For U4 (#2439): start the next frame before the last has landed, and do not let `auto` go back to the native window because a fast screen misses single refreshes.
 
 Still open: a real 60 Hz screen (§3 expects about 17 ms there), a real 4K view, and the GT 710 at the machine.
+
+## 9. What was built (#2439)
+
+| part | what it does |
+|---|---|
+| `Abstractions/Render/PictureMailbox.cs` | Three buffers between the thread that calculated the frame and Avalonia's render thread: one being drawn, one waiting, one to write in. Since #2467 one reader per view, and one more buffer for each. The copy sets alpha to 255. Decides who waits for whom. No user interface types, so the rules are tested by themselves. |
+| `UI.Avalonia/Controls/RenderSurfaceView.cs` | The control in the main window. Holds the visual that uploads and draws, and the native window (`GpuSurfaceControl`), hidden while Avalonia draws. |
+| `Engine/Rendering/SurfaceRenderer.cs` | Stands in front of the native renderer and gives each frame to the way in use. |
+| `Abstractions/Render/RenderSurfaceChoice.cs` | `RenderSurfacePolicy`: `FF_RENDER_SURFACE=auto\|native\|composition` and when `auto` changes over. |
+| `UI.Avalonia/Input/SurfaceInput.cs` | The mouse for the case that Avalonia draws: an ordinary control, no `NativeMouseForwarder`, positions in picture pixels. |
+
+**The native renderer stays alive.** FF's kernels on the card borrow its Direct3D 11 device. So it keeps its (hidden) window, presents nothing, and is asked on each frame whether its
+device is still there (`CheckDevice`), which is what Present did before. The recovery after a driver reset (#1045) is unchanged.
+
+**Pacing.** A calculation that takes less than three quarters of a refresh waits until its frame has been taken, so a fast view runs at the screen's rate and shows the newest input. A slower one
+starts the next frame at once, as §8 asked. Nobody waits when the window is not being drawn (minimised, covered: given up after 150 ms) or when vertical sync is off.
+The render thread asks for new turns until one second after the last frame, then sleeps.
+
+**When `auto` goes back to the native window.** The view measures how long a turn of the screen lasts with a new frame and without one. When the turns with a frame are 1.6 times as long and longer than 18 ms,
+the card cannot redraw a window of this size in time. That is the GT 710 above about 2.8 million pixels (§5: half the rate). A fast screen that misses single refreshes stays below both limits.
+Avalonia gets another try when the view is a quarter smaller. `auto` is the native window with Direct3D 12 and on Linux and macOS, where the new way is not tested.
+
+**Avalonia's own device reset.** The visual keeps the last frame and uploads it again when Skia's context has changed.
+
+`Probes/RenderSurface` measures the shipped code as the routes `app`, `appnative` and `auto` (word `auto`); `--rendersurfaceprobe` runs the whole application both ways ([Probes/README.md](../../Probes/README.md)).
+
+### The shipped code on the GT 710, over remote desktop (2026-12-28)
+
+i5-13420H, GT 710, 3440x1440, about 32 frames a second, one refresh is 31 ms. Release build of `61c5d632`. No BAD line.
+
+| 1600x900 unless noted | native window | `app` (Avalonia draws) |
+|---|---|---|
+| pixels, also with random transparency in the frame | equal | equal |
+| frames ready at once: a second / delay | 32 / 64 ms | 32 / 62 ms |
+| 10 ms of work each | 32 / 53 ms | 32 / 52 ms |
+| 50 ms of work each | 19 / 18 ms | 19 / 49 ms |
+| UI thread blocked for 300 ms: longest wait for a picture | 32 ms | 32 ms |
+| 3360x1320, not allowed to change over | 32 / 64 ms | 16 / 124 ms |
+| nothing new to show while something else in the window moves: processor | 15 % of a core | 36 % of a core |
+
+- **Slow frames** keep their full rate (the spike's upload route had 16 without starting ahead) and arrive 31 ms later than in the native window: one refresh, as expected.
+- **`auto`** stays with Avalonia at 1600x900 and 1920x1080, where a turn with a picture lasts as long as one without (31 ms). At 3360x1320 a turn with a picture lasts 62.5 ms; it changed
+  to the native window after 1.5 s, and the rate went from 16 to 32.
+- **The last row is a cost** of the new way: when anything else in the main window moves, such as a blinking cursor or a progress bar, Avalonia draws the picture again with it. Nothing is drawn while nothing moves.
+- **The whole application** (`--rendersurfaceprobe`): at rest, after a drag, after changing over in either direction, in a smaller window, side by side, after Terminal mode, after minimising and after a
+  lost device, every pixel on the screen is the calculated one, both ways. 28 to 32 frames a second in a drag with Avalonia, 31 with the native window.
+
+### The shipped code on the RTX 5080, at the machine (2026-12-28)
+
+3440x1440 at 200 Hz, one refresh is 5 ms. Release build of `61c5d632`, run by the user. No BAD line in `--rendersurfaceprobe` or in the measurements, and the smoke test by hand is green.
+
+| 1600x900 unless noted | native window | `app` (Avalonia draws) |
+|---|---|---|
+| pixels, also with random transparency in the frame | equal | equal |
+| frames ready at once: a second / delay | 200 / 10.6 ms | 200 / 9.7 ms |
+| 10 ms of work each | 91 / 4.5 ms | 91 / 7.9 ms |
+| 50 ms of work each | 20 / 4.4 ms | 20 / 7.9 ms |
+| UI thread blocked for 300 ms: longest wait for a picture | 10 ms | 6 ms |
+| 3360x1320 | 200 / 10.7 ms | 180 / 9.7 ms |
+| nothing new to show while something else in the window moves: processor | 19 % of a core | 19 % of a core |
+
+- **10 ms of work** now comes at the full 91 frames a second. Waiting for each frame to land, as the spike's upload route does, still gives 67. That was the open question of §8.
+- **Slow frames** arrive 3.5 ms later, less than one refresh.
+- **`auto`** stays with Avalonia at all three sizes, also at 3360x1320, where it shows 180 of 200: single refreshes missed, as in the spike, and no reason to change over.
+
+So the conditions of #2439 are met on both machines, except for the GT 710 at the machine itself.
+
+### The render docked in an editor, on the GT 710 (#2467, 2026-12-28)
+
+`--rendersurfaceprobe`, Color Theme Editor, over remote desktop. On both ways of showing the main window's picture:
+
+- every pixel of the docked view on the screen is the calculated one, at the view's own size (957x228 and 897x228), after opening, resizing, dragging, and with the main window put away;
+- a drag moves the view by exactly as many pixels as the mouse, at 29 to 32 frames a second; in the main window it is 27 to 32, and the remote desktop shows no more than about 32;
+- the main window comes back by `F7`, by switching the choice off, by floating the render and by closing the editor, and has its own size and picture again.
+
+Left: the GT 710 at the machine, a real 60 Hz screen, a real 4K view.

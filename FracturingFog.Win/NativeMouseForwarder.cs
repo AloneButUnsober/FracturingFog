@@ -77,8 +77,6 @@ namespace FracturingFog.Hosting
 
         private static DateTime s_rightDownUtc;
         private static int s_rightDownX, s_rightDownY;
-        private const int RightHoldSuppressMs = 1000;
-        private const int RightMoveSuppressPx = 5;
 
         // ── Window messages ──────────────────────────────────────────────────
         private const uint WM_MOUSEMOVE     = 0x0200;
@@ -238,8 +236,7 @@ namespace FracturingFog.Hosting
                             double heldMs = (DateTime.UtcNow - s_rightDownUtc).TotalMilliseconds;
                             int dx = upX - s_rightDownX;
                             int dy = upY - s_rightDownY;
-                            bool moved = (dx * dx + dy * dy) > (RightMoveSuppressPx * RightMoveSuppressPx);
-                            bool wasDrag = heldMs > RightHoldSuppressMs || moved;
+                            bool wasDrag = RightClickRule.WasDrag(heldMs, dx, dy);
                             try { ContextMenuRequested?.Invoke(wasDrag); } catch { /* UI errors must not crash native callback */ }
                         }
                         return IntPtr.Zero;

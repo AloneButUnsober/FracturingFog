@@ -16,6 +16,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
+using FracturingFog.Render;
 using FracturingFog.Rendering;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -33,8 +34,11 @@ internal static partial class Tests
     /// <summary>Controls belong to the UI thread.</summary>
     private static T Ui<T>(Func<T> make) => Dispatcher.UIThread.InvokeAsync(make).GetAwaiter().GetResult();
 
-    private static IRoute Make(string name) => name switch { "native" => new NativeRoute(), "native3" => new NativeRoute(3), "shared" => new SharedRoute(), "ahead" => new SharedRoute { Ahead = true }, "upload" => new UploadRoute(), "upahead" => new UploadRoute { Ahead = true }, _ => throw new ArgumentException(name) };
-    private static readonly string[] Routes = ["native", "shared", "upload"];
+    private static IRoute Make(string name) => name switch { "native" => new NativeRoute(), "native3" => new NativeRoute(3), "shared" => new SharedRoute(), "ahead" => new SharedRoute { Ahead = true }, "upload" => new UploadRoute(), "app" => new AppRoute(), "appnative" => new AppRoute(RenderSurfaceChoice.Native), "auto" => new AppRoute(RenderSurfaceChoice.Auto), "upahead" => new UploadRoute { Ahead = true }, _ => throw new ArgumentException(name) };
+    private static readonly string[] Routes = Only("native", "shared", "upload", "app");
+
+    /// <summary>FF_RSP_ROUTES=native,app leaves the others out.</summary>
+    private static string[] Only(params string[] all) => Environment.GetEnvironmentVariable("FF_RSP_ROUTES")?.Split(',') is { } want ? [.. all.Where(want.Contains)] : all;
 
     public static async Task Run(string[] words)
     {
@@ -43,7 +47,7 @@ internal static partial class Tests
         foreach (var w in words)
         {
             var t = Stopwatch.StartNew();
-            if (s_desk == null && (w is "pixels" or "pace" or "slow" or "stall" or "busy" or "size" or "cost" or "big" or "overlay" or "fallback" or "idle" or "lost")) { Say($"\n{w}: SKIPPED, needs a visible desktop"); continue; }
+            if (s_desk == null && (w is "pixels" or "pace" or "slow" or "stall" or "busy" or "size" or "cost" or "big" or "auto" or "overlay" or "fallback" or "idle" or "lost")) { Say($"\n{w}: SKIPPED, needs a visible desktop"); continue; }
             switch (w)
             {
                 case "info": await Info(); break;
@@ -55,6 +59,7 @@ internal static partial class Tests
                 case "size": await Size(); break;
                 case "cost": await Cost(); break;
                 case "big": await Big(); break;
+                case "auto": await Auto(); break;
                 case "overlay": await Overlay(); break;
                 case "adapter": await Adapter(); break;
                 case "lost": await Lost(); break;
@@ -240,7 +245,7 @@ internal static partial class Tests
         Say("\nFrames sent one after the other (each when the last has landed), 1600x900, 3 s each");
         // Faster than the screen: frames queue up.
         foreach (var work in new[] { 0, 10 })
-            foreach (var name in new[] { "native", "native3", "shared", "upload" })
+            foreach (var name in Only("native", "native3", "shared", "upload", "app"))
             {
                 using var r = Ui(() => Make(name));
                 using var s = await Stage.Open(r, s_desk);
@@ -251,7 +256,7 @@ internal static partial class Tests
     private static async Task Slow()
     {
         Say("\nFrames that take 50 ms each, longer than a screen refresh: nothing queues up ('ahead': the next frame starts before the last has landed)");
-        foreach (var name in new[] { "native", "native3", "shared", "ahead", "upload", "upahead" })
+        foreach (var name in Only("native", "native3", "shared", "ahead", "upload", "upahead", "app"))
         {
             using var r = Ui(() => Make(name));
             using var s = await Stage.Open(r, s_desk);
@@ -276,7 +281,7 @@ internal static partial class Tests
     {
         Say("\nLarger pictures scaled down into a 1600x900 view");
         foreach (var (w, h) in new[] { (1920, 1080), (3840, 2160) })
-            foreach (var name in new[] { "native", "shared", "ahead", "upload" })
+            foreach (var name in Only("native", "shared", "ahead", "upload", "app"))
             {
                 using var r = Ui(() => Make(name));
                 using var s = await Stage.Open(r, s_desk);
@@ -292,7 +297,7 @@ internal static partial class Tests
         int bw = Math.Min(s_desk!.Width - 80, 3760), bh = Math.Min(s_desk.Height - 120, 2040);
         if (Environment.GetEnvironmentVariable("FF_RSP_BIG")?.Split('x') is { Length: 2 } e) (bw, bh) = (int.Parse(e[0]), int.Parse(e[1]));
         Say($"\nA view of {bw}x{bh}, one picture pixel to one screen pixel");
-        foreach (var name in new[] { "native", "native3", "shared", "upload" })
+        foreach (var name in Only("native", "native3", "shared", "upload", "app"))
         {
             using var r = Ui(() => Make(name));
             using var s = await Stage.Open(r, s_desk, bw, bh);
@@ -303,6 +308,27 @@ internal static partial class Tests
             Thread.Sleep(300); int still = UiPulse.Frames; Thread.Sleep(1000); still = UiPulse.Frames - still;
             u.Redraw = true; Thread.Sleep(300); int again = UiPulse.Frames; Thread.Sleep(1000); again = UiPulse.Frames - again; u.Redraw = false;
             Say($"  {"",-26}   no frames sent: Avalonia draws {still} times a second while the picture stands still, {again} when it draws the same picture again each time");
+        }
+    }
+
+    /// <summary>#2439: does `auto` keep the right one, by the size of the window?</summary>
+    private static async Task Auto()
+    {
+        int bw = Math.Min(s_desk!.Width - 80, 3760), bh = Math.Min(s_desk.Height - 120, 2040);
+        Say("\nauto: pictures without a pause for 5 s, then none for 1.5 s, then again");
+        foreach (var (w, h) in new[] { (1600, 900), (1920, 1080), (bw, bh) })
+        {
+            using var r = (AppRoute)Ui(() => Make("auto"));
+            using var s = await Stage.Open(r, s_desk, w, h);
+            r.Changes.Clear();
+            long t0 = Stopwatch.GetTimestamp();
+            var p = Send(r, s, 5, 0);
+            Thread.Sleep(1500);
+            double turn = r.Surface.Meter!.PeriodMs, drawn = r.Surface.Meter!.DrawnMs;
+            var q = Send(r, s, 2, 0);
+            Say($"  {w}x{h}: {(r.Changes.Count == 0 ? "stays with Avalonia" : $"native window after {Ms(r.Changes[0].At - t0) / 1000:0.0} s")}" +
+                (r.Changes.Count > 1 ? $", then {r.Changes.Count - 1} more changes" : "") +
+                $"; a turn of the screen {turn:0.0} ms, with a picture {drawn:0.0} ms; {p.Fps:0.0} a second seen, afterwards {q.Fps:0.0}");
         }
     }
 

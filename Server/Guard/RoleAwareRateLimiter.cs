@@ -54,13 +54,16 @@ public sealed class RoleAwareRateLimiter
     /// govern per-IP client-call rate. <paramref name="workerTileNextPerMinute"/>
     /// + <paramref name="workerTileNextBurst"/> govern per-thumbprint
     /// worker tile.next churn. A perMinute of 0 disables that policy
-    /// (admin role always allowed regardless).</summary>
+    /// (admin role always allowed regardless). <paramref name="time"/> is the
+    /// clock the buckets refill by (null: the system's).</summary>
     public RoleAwareRateLimiter(
         int clientPerMinute, int clientBurst,
-        int workerTileNextPerMinute, int workerTileNextBurst)
+        int workerTileNextPerMinute, int workerTileNextBurst,
+        TimeProvider? time = null)
     {
-        _client         = new Bucket(clientPerMinute, clientBurst);
-        _workerTileNext = new Bucket(workerTileNextPerMinute, workerTileNextBurst);
+        time ??= TimeProvider.System;
+        _client         = new Bucket(clientPerMinute, clientBurst, time);
+        _workerTileNext = new Bucket(workerTileNextPerMinute, workerTileNextBurst, time);
     }
 
     public bool ClientEnabled         => _client.Enabled;
@@ -118,13 +121,18 @@ public sealed class RoleAwareRateLimiter
         private double _ratePerSec;
         private double _capacity;
         private readonly ConcurrentDictionary<string, Slot> _slots = new();
-        private long _lastSweepTicks = DateTime.UtcNow.Ticks;
+        private readonly TimeProvider _time;
+        private long _lastSweepTicks;
 
-        public Bucket(int perMinute, int burst)
+        public Bucket(int perMinute, int burst, TimeProvider time)
         {
+            _time = time;
+            _lastSweepTicks = Now;
             _ratePerSec = perMinute > 0 ? perMinute / 60.0 : 0.0;
             _capacity   = Math.Max(1, burst);
         }
+
+        private long Now => _time.GetUtcNow().UtcTicks;
 
         public bool Enabled => Volatile.Read(ref _ratePerSec) > 0;
 
@@ -141,21 +149,21 @@ public sealed class RoleAwareRateLimiter
         {
             double rate = Volatile.Read(ref _ratePerSec);
             double cap  = Volatile.Read(ref _capacity);
-            var slot = _slots.GetOrAdd(key ?? "(null)", _ => new Slot(cap));
-            bool ok = slot.TryTake(rate, cap);
+            var slot = _slots.GetOrAdd(key ?? "(null)", _ => new Slot(cap, Now));
+            bool ok = slot.TryTake(rate, cap, _time);
             SweepIfDue();
             return ok;
         }
 
         private void SweepIfDue()
         {
-            long now  = DateTime.UtcNow.Ticks;
+            long now  = Now;
             long last = System.Threading.Interlocked.Read(ref _lastSweepTicks);
             if (new TimeSpan(now - last) < TimeSpan.FromMinutes(1)) return;
             if (System.Threading.Interlocked.CompareExchange(ref _lastSweepTicks, now, last) != last) return;
 
             double cap = Volatile.Read(ref _capacity);
-            long staleCutoffTicks = DateTime.UtcNow.AddMinutes(-10).Ticks;
+            long staleCutoffTicks = now - TimeSpan.FromMinutes(10).Ticks;
             foreach (var kv in _slots)
                 if (kv.Value.IsIdleSince(staleCutoffTicks, cap))
                     _slots.TryRemove(kv.Key, out _);
@@ -167,13 +175,13 @@ public sealed class RoleAwareRateLimiter
             private double _tokens;
             private long _lastTicks;
 
-            public Slot(double initial) { _tokens = initial; _lastTicks = DateTime.UtcNow.Ticks; }
+            public Slot(double initial, long now) { _tokens = initial; _lastTicks = now; }
 
-            public bool TryTake(double ratePerSec, double capacity)
+            public bool TryTake(double ratePerSec, double capacity, TimeProvider time)
             {
                 lock (_lock)
                 {
-                    long now = DateTime.UtcNow.Ticks;
+                    long now = time.GetUtcNow().UtcTicks;
                     double elapsed = new TimeSpan(now - _lastTicks).TotalSeconds;
                     _lastTicks = now;
                     _tokens = Math.Min(capacity, _tokens + elapsed * ratePerSec);

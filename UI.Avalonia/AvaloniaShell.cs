@@ -62,6 +62,17 @@ public static class AvaloniaShell
     /// </summary>
     public static Func<bool>? LeftDragWindowHook { get; set; }
 
+    /// <summary>
+    /// #2439: a left click at a screen pixel of the picture, before the fractal's controller sees it. Set
+    /// by the host for the theme editor's Inspect; true when it took the click. Used while Avalonia draws
+    /// the picture (the native window has its own hook).
+    /// </summary>
+    public static Func<int, int, bool>? InspectClickHook { get; set; }
+
+    /// <summary>#2467: the same with the colour (red, green, blue) already read, for a click in the render
+    /// docked in an editor; true when the theme editor took it.</summary>
+    public static Func<byte, byte, byte, bool>? InspectColourHook { get; set; }
+
     public static int Run(string[] args)
     {
         return BuildAvaloniaApp()

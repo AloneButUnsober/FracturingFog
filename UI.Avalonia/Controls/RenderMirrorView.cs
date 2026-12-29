@@ -1,28 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
-// #2067: a second, Avalonia-drawn view of the live render for editor windows.
-//
-// The render window's surface is a native child window (GpuSurfaceControl),
-// which Windows draws above every Avalonia pixel, so it cannot carry overlays
-// and moving it between windows rebuilds the swap chain. Instead this control
-// copies each frame that reaches the screen (IFractalRenderHost.FrameBufferChanged /
-// FrameLanded + SnapshotPresentedFrame; the ASCII view and live recording use
-// the same buffer-changed feed) into a
-// WriteableBitmap. No second GPU device or swap chain; one BGRA copy per
-// uploaded frame, skipped while the control is hidden. Overlays (pill bar,
+// #2067: another view of the live render, for editor windows. Since #2467 it takes the pictures from
+// where the render window takes them (IFractalRenderHost.Pictures) and draws them with the same control
+// (PictureView), so nothing is copied for it and nothing of it runs on the UI thread. Overlays (pill bar,
 // bottom strip, corner widgets) are ordinary controls on top.
-// Spike: Docs/Technical/Docked-Render-Host-Spike-2067.md.
+// Spikes: Docs/Technical/Docked-Render-Host-Spike-2067.md, Render-Surface-Spike.md.
 //
-// Input: the same AvaloniaInputAdapter as the render window drives the shared
-// IFractalInputController. The input area is sized to the fitted image, and the
-// controller works in client-relative coordinates (PointerInput carries the
-// client size), so drag / wheel / double-click map onto the same view.
+// A docked view decides the size the render is calculated at (Decides, set by RenderStage): then the
+// picture covers the whole view, one picture pixel to one screen pixel. Any other view (a small preview,
+// a second docked editor) shows the picture fitted into it.
+//
+// Input: the same AvaloniaInputAdapter as the render window drives the shared IFractalInputController.
+// The input area covers exactly the picture, and the controller works in client-relative coordinates
+// (PointerInput carries the client size), so drag / wheel / double-click map onto the same view.
 
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Threading;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -30,7 +25,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.Threading;
 
 using FracturingFog.Input;
 using FracturingFog.Render;
@@ -43,7 +37,8 @@ public sealed class RenderMirrorView : UserControl
 {
     private readonly IFractalRenderHost _host;
     private readonly IFractalInputController? _input;
-    private readonly Image _image = new() { Stretch = Stretch.Fill };
+    private readonly PictureView _picture;
+    private readonly PictureMailbox? _ownBox;   // a host that has no mailbox: filled from its events
     private readonly Border _sponge = new() { Background = Brushes.Transparent, Focusable = true };
     // #2068 A | B compare: the A image over the left part of the frame.
     private readonly Image _aImage = new() { Stretch = Stretch.Fill, IsHitTestVisible = false, IsVisible = false };
@@ -71,6 +66,7 @@ public sealed class RenderMirrorView : UserControl
     private readonly Grid _fitted = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly ContentControl _top = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 10, 0, 0) };
     private readonly ContentControl _bottom = new() { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) };
+    private readonly ContentControl _topRight = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
     private readonly ContentControl _corner = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 10, 10) };
     private readonly TextBlock _empty = new()
     {
@@ -78,33 +74,59 @@ public sealed class RenderMirrorView : UserControl
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
     };
 
-    private WriteableBitmap? _bitmap;
-    private byte[] _scratch = Array.Empty<byte>();
-    private int _frameW, _frameH;
-    private int _queued;
-    private bool _dirty = true;
-    private bool _attached;
+    private PixelSize _fittedTo;
+    private bool _attached, _decides;
     private IDisposable? _inputToken;
     private readonly Stopwatch _fpsClock = Stopwatch.StartNew();
     private int _framesThisSecond;
 
-    /// <summary>Frames mirrored in the last second (for a stats corner).</summary>
+    /// <summary>Frames drawn in the last second (for a stats corner).</summary>
     public int MirrorFps { get; private set; }
 
-    /// <summary>Size of the frame being mirrored, in render pixels.</summary>
-    public PixelSize FrameSize => new(_frameW, _frameH);
+    /// <summary>Size of the frame on show, in render pixels.</summary>
+    public PixelSize FrameSize => _picture.PictureSize;
+
+    /// <summary>#2467 — the render is calculated at the size of this view. Set by RenderStage.</summary>
+    public bool Decides
+    {
+        get => _decides;
+        set
+        {
+            if (_decides == value) return;
+            _decides = value;
+            FitImage();
+            UpdateLayout();
+        }
+    }
+
+    /// <summary>The screen pixels the picture covers, and the screen's scale; zero before the view is laid out.</summary>
+    public (int W, int H, double Scale) ScreenSize => _picture.ScreenSize;
+
+    /// <summary><see cref="ScreenSize"/> changed. UI thread.</summary>
+    public event EventHandler? ScreenSizeChanged;
+
+    /// <summary>#2467 — a key pressed over the picture that its controller has no use for.</summary>
+    public event EventHandler<global::Avalonia.Input.KeyEventArgs>? KeyLeftOver;
 
     /// <summary>Raised on the UI thread after a new frame is shown.</summary>
     public event EventHandler? FrameShown;
 
-    public RenderMirrorView(IFractalRenderHost host, IFractalInputController? input)
+    /// <param name="rank">Whether the host waits for this view (<see cref="PictureMailbox.Rank"/>).</param>
+    public RenderMirrorView(IFractalRenderHost host, IFractalInputController? input, PictureMailbox.Rank rank = PictureMailbox.Rank.Extra)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _input = input;
+        _picture = new PictureView(host.Pictures ?? (_ownBox = new PictureMailbox()), rank);
+        _picture.PictureShown += OnPictureShown;
+        _picture.PictureWanted += (_, _) => { if (_ownBox != null) FillOwn(null, EventArgs.Empty); else _host.ShowLastPictureAgain(); };
+        _picture.ScreenSizeChanged += (_, _) => ScreenSizeChanged?.Invoke(this, EventArgs.Empty);
+        // On the parent: the controller listens on the sponge itself and has had its turn by then.
+        _fitted.KeyDown += (_, e) => { if (!e.Handled) KeyLeftOver?.Invoke(this, e); };
         ClipToBounds = true;
         Background = new SolidColorBrush(Color.Parse("#0E0E0E"));
+        UnitDragBehavior.SetKeepsRightDrag(this, true);   // #2468: orbit and zoom box, not the workspace
 
-        _fitted.Children.Add(_image);
+        _fitted.Children.Add(_picture);
         _fitted.Children.Add(_aImage);
         _fitted.Children.Add(_sponge);
         _fitted.Children.Add(_divider);
@@ -124,10 +146,13 @@ public sealed class RenderMirrorView : UserControl
         root.Children.Add(_empty);
         root.Children.Add(_fitted);
         root.Children.Add(_top);
+        root.Children.Add(_topRight);
         root.Children.Add(_bottom);
         root.Children.Add(_corner);
         Content = root;
         SizeChanged += (_, _) => FitImage();
+        _top.SizeChanged += OnOverlaySized;
+        _topRight.SizeChanged += OnOverlaySized;
     }
 
     private Control? _frameOverlay;
@@ -154,6 +179,9 @@ public sealed class RenderMirrorView : UserControl
     /// <summary>Overlay centred at the top of the viewport (preview target, toggles).</summary>
     public object? TopOverlay { get => _top.Content; set => _top.Content = value; }
 
+    /// <summary>Small widget in the top-right corner.</summary>
+    public object? TopRightOverlay { get => _topRight.Content; set => _topRight.Content = value; }
+
     /// <summary>Overlay strip along the bottom (e.g. a timeline).</summary>
     public object? BottomOverlay { get => _bottom.Content; set => _bottom.Content = value; }
 
@@ -163,19 +191,13 @@ public sealed class RenderMirrorView : UserControl
     /// <summary>#2068: a copy of the frame on show (for the A side of A | B compare), or null.</summary>
     public Bitmap? CaptureBitmap()
     {
-        if (_bitmap == null || _frameW <= 0) return null;
-        var copy = new WriteableBitmap(new PixelSize(_frameW, _frameH), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
-        using (var src = _bitmap.Lock())
-        using (var dst = copy.Lock())
-        {
-            int rowBytes = _frameW * 4;
-            var row = new byte[rowBytes];
-            for (int y = 0; y < _frameH; y++)
-            {
-                Marshal.Copy(src.Address + y * src.RowBytes, row, 0, rowBytes);
-                Marshal.Copy(row, 0, dst.Address + y * dst.RowBytes, rowBytes);
-            }
-        }
+        var px = _host.SnapshotPresentedFrame(out int w, out int h);
+        if (w <= 0 || h <= 0 || px.Length < w * h) return null;
+        // Opaque: interior-alpha frames carry alpha 0, which would show as holes.
+        var copy = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+        using var dst = copy.Lock();
+        var ints = MemoryMarshal.Cast<uint, int>(px.AsSpan()).ToArray();
+        for (int y = 0; y < h; y++) Marshal.Copy(ints, y * w, dst.Address + y * dst.RowBytes, w);
         return copy;
     }
 
@@ -219,11 +241,14 @@ public sealed class RenderMirrorView : UserControl
         base.OnAttachedToVisualTree(e);
         if (_attached) return;
         _attached = true;
-        _host.FrameBufferChanged += OnFrameBufferChanged;
-        _host.FrameLanded += OnFrameBufferChanged;   // drag previews (no buffer-changed event)
-        if (_input != null) _inputToken = AvaloniaInputAdapter.Attach(_sponge, _input);
-        _dirty = true;
-        Pump();
+        if (_ownBox != null)
+        {
+            _host.FrameBufferChanged += FillOwn;
+            _host.FrameLanded += FillOwn;   // drag previews (no buffer-changed event)
+        }
+        // The pointer in screen pixels, as over the render window; a right click without a drag keeps
+        // Avalonia's menu, which this window has none of its own for.
+        if (_input != null) _inputToken = AvaloniaInputAdapter.Attach(_sponge, _input, new SurfaceInput { Inspect = Inspect, OwnMenu = false });
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -231,67 +256,34 @@ public sealed class RenderMirrorView : UserControl
         base.OnDetachedFromVisualTree(e);
         if (!_attached) return;
         _attached = false;
-        _host.FrameBufferChanged -= OnFrameBufferChanged;
-        _host.FrameLanded -= OnFrameBufferChanged;
+        _host.FrameBufferChanged -= FillOwn;
+        _host.FrameLanded -= FillOwn;
         _inputToken?.Dispose();
         _inputToken = null;
     }
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    // May run on a render thread.
+    private void FillOwn(object? sender, EventArgs e)
     {
-        base.OnPropertyChanged(change);
-        // Hidden while floating: frames only mark the view dirty; catch up on show.
-        if (change.Property == IsVisibleProperty && IsVisible && _dirty) Pump();
-    }
-
-    // May run on a render thread: coalesce to one pending UI-thread copy.
-    private void OnFrameBufferChanged(object? sender, EventArgs e)
-    {
-        _dirty = true;
-        if (Interlocked.Exchange(ref _queued, 1) == 1) return;
-        Dispatcher.UIThread.Post(() =>
-        {
-            Interlocked.Exchange(ref _queued, 0);
-            Pump();
-        }, DispatcherPriority.Render);
-    }
-
-    private void Pump()
-    {
-        if (!_attached || !IsEffectivelyVisible || !_dirty) return;
-        _dirty = false;
-        uint[] frame;
-        int w, h;
-        try { frame = _host.SnapshotPresentedFrame(out w, out h); }
-        catch { return; }
+        if (_ownBox is not { Wanted: true }) return;
+        var frame = _host.SnapshotPresentedFrame(out int w, out int h);
         if (w <= 0 || h <= 0 || frame.Length < w * h) return;
-        Show(frame, w, h);
+        lock (_ownBox) { _ownBox.Write(frame, w, h); _ownBox.Hand(pace: false); }
     }
 
-    private void Show(uint[] frame, int w, int h)
+    // The theme editor's Inspect: the colour under a click.
+    private bool Inspect(int x, int y)
     {
-        if (_bitmap == null || _frameW != w || _frameH != h)
-        {
-            // Opaque: the swap chain ignores alpha, and interior-alpha frames
-            // carry alpha 0 that a premultiplied bitmap would show as holes.
-            _bitmap = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
-            _frameW = w;
-            _frameH = h;
-            _image.Source = _bitmap;
-            FitImage();
-        }
-        int bytes = w * h * 4;
-        if (_scratch.Length < bytes) _scratch = new byte[bytes];
-        Buffer.BlockCopy(frame, 0, _scratch, 0, bytes);
-        using (var fb = _bitmap.Lock())
-        {
-            if (fb.RowBytes == w * 4) Marshal.Copy(_scratch, 0, fb.Address, bytes);
-            else for (int y = 0; y < h; y++) Marshal.Copy(_scratch, y * w * 4, fb.Address + y * fb.RowBytes, w * 4);
-        }
-        _image.InvalidateVisual();
-        _empty.IsVisible = false;
+        if (AvaloniaShell.InspectColourHook is not { } take) return false;
+        var (w, h, _) = _picture.ScreenSize;
+        return (_ownBox ?? _host.Pictures)!.TryPixel(x, y, w, h, out uint c) && take((byte)(c >> 16), (byte)(c >> 8), (byte)c);
+    }
 
-        _framesThisSecond++;
+    private void OnPictureShown(object? sender, EventArgs e)
+    {
+        _empty.IsVisible = false;
+        if (_picture.PictureSize != _fittedTo) FitImage();
+        _framesThisSecond += _picture.TakeCount();
         if (_fpsClock.ElapsedMilliseconds >= 1000)
         {
             MirrorFps = _framesThisSecond;
@@ -301,13 +293,44 @@ public sealed class RenderMirrorView : UserControl
         FrameShown?.Invoke(this, EventArgs.Empty);
     }
 
-    // The image and its input area keep the render's aspect (letterboxed), so a
+    private Control? _topRightTaken;
+
+    /// <summary>Something the editor itself lays over the top right corner; <see cref="TopRightOverlay"/> goes
+    /// under it.</summary>
+    public Control? TopRightTaken
+    {
+        get => _topRightTaken;
+        set
+        {
+            if (ReferenceEquals(_topRightTaken, value)) return;
+            if (_topRightTaken != null) _topRightTaken.SizeChanged -= OnOverlaySized;
+            _topRightTaken = value;
+            if (value != null) value.SizeChanged += OnOverlaySized;
+            PlaceTopRight();
+        }
+    }
+
+    private void OnOverlaySized(object? s, SizeChangedEventArgs e) => PlaceTopRight();
+
+    // Beside the pill bar where there is room, else under it.
+    private void PlaceTopRight()
+    {
+        const double gap = 8, edge = 10;
+        double above = _topRightTaken?.Bounds.Height ?? 0;
+        if (above <= 0 && (Bounds.Width - _top.Bounds.Width) / 2 < _topRight.Bounds.Width + edge + gap) above = _top.Bounds.Height;
+        _topRight.Margin = new Thickness(0, above > 0 ? edge + above + gap : edge, edge, 0);
+    }
+
+    // The view that decides the size is covered by the picture, which has its size or will have it in a
+    // moment. In the others the picture and its input area keep the render's aspect (letterboxed), so a
     // client-relative pointer position is the same point of the view.
     private void FitImage()
     {
-        var (fw, fh) = DockedRenderLayout.Fit(Bounds.Width, Bounds.Height, _frameW, _frameH);
+        _fittedTo = _picture.PictureSize;
+        PlaceTopRight();
+        var (fw, fh) = _decides ? (Bounds.Width, Bounds.Height) : DockedRenderLayout.Fit(Bounds.Width, Bounds.Height, _fittedTo.Width, _fittedTo.Height);
         if (fw <= 0 || fh <= 0) return;
-        _fitted.Width = Math.Floor(fw);
-        _fitted.Height = Math.Floor(fh);
+        _fitted.Width = _decides ? fw : Math.Floor(fw);
+        _fitted.Height = _decides ? fh : Math.Floor(fh);
     }
 }

@@ -165,8 +165,8 @@ dotnet run -c Release --project Tools/FormRegression -- verify
 - Pictures stay on the machine that made them (`out/form-regression/baseline`), because text is drawn a little differently elsewhere. With
   them, `verify` also compares pixels and writes before, after and difference pictures. So run `record` on the branch point first, then `verify`.
 - `--only TEXT` draws only forms with TEXT in their name. `list` also names the views that no form shows (main window, splash, help drawer and a few more).
-- The layout is the same on another machine: on the RTX 5080 machine 197 of 200 forms matched (2026-12-28). The other three show values of the
-  machine, such as its memory and `FF_` variables (#2465).
+- The layout is the same on another machine: on the RTX 5080 machine 197 of 200 forms matched (2026-12-28). The other three showed values of the
+  machine, its memory and its `FF_` variables; since #2465 the tool clears those variables for itself and hides the memory figures.
 
 The same tool on 12.0.5 confirms the U1 list with 166 forms: the layout differs in 7 of them, and nothing there is a fault. New to the list:
 User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower. The user has
@@ -237,9 +237,9 @@ stay on the card). In U6 a docked form gets a second view of the same frame inst
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U4** #2439 | `CompositionRenderSurface` (upload on Avalonia's render thread) | xhigh | See the issue; the description below is the old plan |
+| 1 | **U4** #2439 | `RenderSurfaceView` (upload on Avalonia's render thread) | xhigh | Built 2026-12-28, see [Render-Surface-Spike.md](Render-Surface-Spike.md) §9; the description below is the old plan |
 | 2 | ~~**U5**~~ | D3D12 and Vulkan export paths: moved to #1371 | xhigh | Proven in the spike. D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
-| 3 | **U6** | Docked studios show the same texture; dock-driven render size; **Hide render window while docked** | xhigh | `RenderMirrorView` becomes a second surface visual (CPU path unchanged) |
+| 3 | **U6** #2467 | Docked studios draw the same frame; dock-driven render size; **Minimise render window** while docked | xhigh | Built 2026-12-28, see [Docked-Render-Host-Spike-2067.md](Docked-Render-Host-Spike-2067.md), *How it changed*. The window is minimised, not hidden |
 
 **U4 description (before the spike):**
 

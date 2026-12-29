@@ -162,6 +162,15 @@ namespace FracturingFog.Render
         /// </summary>
         uint[] SnapshotPresentedFrame(out int width, out int height);
 
+        /// <summary>#2467 — every picture that reaches the screen, for views the user interface draws
+        /// itself (the docked render in editor windows). Null when the host has no such surface: then
+        /// use <see cref="SnapshotPresentedFrame"/>.</summary>
+        PictureMailbox? Pictures => null;
+
+        /// <summary>#2439 / #2467 — hand the last picture to whoever shows pictures now: a view that has
+        /// just appeared has none.</summary>
+        void ShowLastPictureAgain() { }
+
         /// <summary>
         /// Upload an externally-prepared BGRA buffer straight to the renderer and
         /// present it — no calculation, no post-FX, no overlay. Used by the
@@ -557,7 +566,11 @@ namespace FracturingFog.Render
         /// selecting a zoom region in 2D. The host re-uploads the most-recent
         /// frame with the rect composited on top — no recompute, so the
         /// preview stays smooth during the drag.</summary>
-        void SetSelectionBox(int? x, int? y, int? w, int? h);
+        /// <param name="clientWidth">#2468: the size of the view the rectangle was drawn in, when that
+        /// may show the frame fitted (the render window while an editor has the render docked). 0: the
+        /// rectangle is in pixels of the frame.</param>
+        /// <param name="clientHeight">See <paramref name="clientWidth"/>.</param>
+        void SetSelectionBox(int? x, int? y, int? w, int? h, int clientWidth = 0, int clientHeight = 0);
 
         /// <summary>#1438 — mark something found in the shown view with a rectangle in render
         /// pixels (Explore's Detect period), or clear it with null. Drawn like the drag rectangle;

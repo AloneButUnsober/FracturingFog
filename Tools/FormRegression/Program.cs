@@ -23,6 +23,7 @@ using Avalonia.Headless;
 using FracturingFog.Abstractions;
 using ReactiveUI.Avalonia;
 using SkiaSharp;
+using System.Globalization;
 
 namespace FracturingFog.Tools.FormRegression;
 
@@ -51,6 +52,10 @@ internal static class Program
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         string root = RepoRoot(), layoutPath = Path.Combine(root, LayoutFile);
         outDir ??= Path.Combine(root, "out", "form-regression");
+        // Nothing of the machine's own: its FF_ switches (the Environment panel shows them) and its number format.
+        foreach (string name in Environment.GetEnvironmentVariables().Keys.Cast<string>().Where(k => k.StartsWith("FF_", StringComparison.OrdinalIgnoreCase)).ToList())
+            Environment.SetEnvironmentVariable(name, null);
+        CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("en-US");
         // The user's own settings are neither read nor written.
         string data = Path.Combine(Path.GetTempPath(), "ff-forms-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(data);

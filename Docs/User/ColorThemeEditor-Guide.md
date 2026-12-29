@@ -150,8 +150,10 @@ Compact (< 560 px, a workspace panel): header · gradient bar · ‹ [Section ·
   copy of the render, **Snap render window beside me** and **Dock render here**.
 - **Kind inspector** — the seven kinds as buttons; only the sections the kind uses are shown.
 
-**Render inside the editor (#2067).** The docked view is a live copy of the main render window
-(same size and shape, letterboxed); it does not render a second time. Drag, scroll and
+**Render inside the editor (#2067).** The docked view shows the one live render, calculated at the
+docked view's own size (#2467); it does not render a second time, and the main window shows the same
+picture, fitted. **Minimise render window** (top right) or `F7` puts the main window away meanwhile, see the
+[user guide](Avalonia-UserGuide.md#docked-render-size-2467). Drag, scroll and
 double-click on it exactly as on the main window. **⧉ Float** keeps the render in its own window
 for the rest of the session; **Dock render here** brings it back (it widens the editor when the
 screen allows, and docks from about 920 px on smaller screens). On screens narrower than 1500 px the editor

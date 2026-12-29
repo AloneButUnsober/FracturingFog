@@ -204,8 +204,10 @@ showing. Drag, scroll and double-click on the docked render exactly as on the ma
 narrower window a strip at the top offers **Snap render window beside me** (moves the render window
 next to the editor, the same height, without overlapping it) and **Dock render here** (widens the
 editor when the screen allows, and docks the render from about 920 px). Below 560 px the editor is a
-compact workspace panel without the strip. The docked view mirrors the main render window, at the
-main window's size and shape; it does not render a second time.
+compact workspace panel without the strip. The docked view shows the one live render, calculated at
+the docked view's own size (#2467); the main window shows the same picture, fitted. **Minimise render
+window** (top right) or `F7` puts the main window away meanwhile, see the
+[user guide](Avalonia-UserGuide.md#docked-render-size-2467).
 
 Auto-compiles shortly after the last keystroke (unless Auto-apply is off). Errors show in the Problems strip under the editor, with the bad token selected (or, in code view, underlined). Camera, lighting, iter count, epsilon, bailout, Jacobian h, params, animation, color driver, lighting weights, and view knobs update without recompiling — only changes to source body / algebra / chain steps / param names trigger a fresh compile.
 

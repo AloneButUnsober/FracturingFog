@@ -29,6 +29,7 @@ using Avalonia.VisualTree;
 
 using FracturingFog.Input;
 using FracturingFog.UI.Avalonia.Controls;
+using FracturingFog.UI.Avalonia.Input;
 using FracturingFog.UI.Avalonia.Themes;
 using FracturingFog.UI.Avalonia.ViewModels;
 
@@ -123,6 +124,7 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
 
         var left = new Grid { RowDefinitions = new RowDefinitions("*,Auto,Auto") };
         var stage = new Panel();
+        UnitDragBehavior.SetKeepsRightDrag(stage, true);   // #2468: also over the tools that lie on the picture
         if (_frame != null)
         {
             var m = _frame.Mirror;
@@ -139,7 +141,9 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(10, 10, 0, 0),
         });
-        stage.Children.Add(DisplayPills());
+        var pills = DisplayPills();
+        stage.Children.Add(pills);
+        if (_frame != null) _frame.Mirror.TopRightTaken = pills;
         left.Children.Add(stage);
         var hint = new Border { Child = _hint, Padding = new Thickness(10, 4), Background = new SolidColorBrush(Color.Parse("#161616")) };
         Grid.SetRow(hint, 1);

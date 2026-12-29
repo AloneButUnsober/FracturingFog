@@ -19,13 +19,14 @@ using FracturingFog.UI.Avalonia.ViewModels;
 using FracturingFog.UI.Avalonia.Views;
 using FracturingFog.UI.Avalonia.Views.ControlCenterSections;
 using FracturingFog.ViewState;
+using System.Text.RegularExpressions;
 
 namespace FracturingFog.Tools.FormRegression;
 
 /// <summary>Opens each form in a window that is never shown on a screen, saves a picture and notes
-/// where its controls are. Paths in <paramref name="hide"/> are replaced in the forms before that,
-/// because they differ from machine to machine and change how text wraps.</summary>
-internal sealed class FormShots(string folder, (string Path, string Label)[] hide, string? only)
+/// where its controls are. Paths in <paramref name="hide"/> and figures about the machine's memory are
+/// replaced in the forms before that, because they differ from machine to machine and change how text wraps.</summary>
+internal sealed partial class FormShots(string folder, (string Path, string Label)[] hide, string? only)
 {
     public Dictionary<string, List<ControlBox>> Forms { get; } = [];
     public List<string> Failures { get; } = [];
@@ -196,7 +197,7 @@ internal sealed class FormShots(string folder, (string Path, string Label)[] hid
             // The Control Center's side bar slides shut on a narrow window and the arrow of a folding
             // section turns: both take real time, so wait for the end.
             if (w.GetVisualDescendants().Any(v => v is Expander or SplitView { IsPaneOpen: false })) { Thread.Sleep(400); Pump(3); }
-            if (HidePaths(w)) Pump(3);
+            if (HideMachine(w)) Pump(3);
             w.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
             Forms[name] = Measure(w);
             foreach (var v in w.GetVisualDescendants()) _seen.Add(v.GetType());
@@ -213,10 +214,14 @@ internal sealed class FormShots(string folder, (string Path, string Label)[] hid
     private string Clean(string s)
     {
         foreach (var (path, label) in hide) s = s.Replace(path, label, StringComparison.OrdinalIgnoreCase);
-        return s;
+        return Memory().Replace(s, m => $"{m.Groups[1].Value}(memory)");
     }
 
-    private bool HidePaths(Window w)
+    // Look-ahead cache in the settings: "0 = automatic: 3,992 MB ..." and "Holds 504 frames at 1920x1080 (8.4 s".
+    [GeneratedRegex(@"(automatic: |Holds )[\d.,\u00A0\u202F]+(?= MB| frames)|(?<=1920x1080 \()[\d.,]+(?= s)")]
+    private static partial Regex Memory();
+
+    private bool HideMachine(Window w)
     {
         bool any = false;
         foreach (var v in w.GetVisualDescendants().ToList())

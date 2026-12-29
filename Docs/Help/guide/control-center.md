@@ -3,7 +3,7 @@ id: guide/control-center
 title: Control Center sections
 aliases: [Control Center sections]
 category: guide/using
-contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.advanced#advanced, cc.environment#environment, cc.this-fractal#this-fractal]
+contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.advanced#advanced, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
 related: [User/Avalonia-UserGuide.md, User/Capture-Guide.md, Help/guide/batch-cli.md]
 types: []
 ---
@@ -30,6 +30,10 @@ count and quality, beside a small live picture of the view. On a User System vie
 
 Saved window layouts. **Recall** restores the chosen one; **Save…** stores the current
 arrangement of windows under a name. The Library section manages them.
+
+To move everything at once, drag with the **right** mouse button anywhere on a tool window: all open
+windows, the render window included, move together. Over a docked render the right button belongs to
+the picture instead (#2468).
 
 Below the cards: **Quick actions** (Surprise me, Zoom to minibrot, Save region, Image,
 Record, Slideshow) and **Recent places**, the regions you visited last, each with its picture.
@@ -190,6 +194,23 @@ monitor, **Mini Mode** shrinks it to a drag handle, and **Toy Mode** hides the t
 status bar for a clean canvas. **Size** sets exact dimensions, and **Keep render window on
 top** keeps it above other programs.
 
+### The render docked in an editor
+
+Six editors can hold the live render: the Color Theme Editor, the Scene Editor, the User Bulb editor,
+Math Studio 2D and 3D, and the Physics Lab (#2067). The docked picture is calculated at the size it is
+shown at, one picture pixel to one screen pixel (#2467). The render window shows the same picture,
+fitted, until you float the render or close the editor; then its own size counts again.
+
+**Minimise render window**, at the top right of the docked picture, puts the render window on the
+taskbar whenever an editor has the render. It is off at first and is remembered. **F7** does it once,
+in any window, and fetches the render window back. It also comes back when you float the render, make
+the editor too narrow for it, close the editor, or click its taskbar button. If you fetch it back
+yourself, it stays until the render is docked again. Tool windows that are open stay open.
+
+The mouse works on the docked picture as on the render window. A right-drag orbits the camera in 3D
+and draws the zoom box in 2D. To move all windows together, right-drag on the editor's own controls
+(#2468).
+
 ### Overlays
 
 **Status**, the coordinate **Grid** (with labels in fixed or scientific form) and the
@@ -278,6 +299,17 @@ one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** 
 The switches that change what is rendered also go into the **Command** builder: **Seed from
 live view** writes them as an environment prefix before the executable, so a batch run takes
 the same route.
+
+### Who shows the picture
+
+`FF_RENDER_SURFACE` decides how the finished picture gets to the screen. **composition**: the
+user interface draws it, like any other control, so panels and menus can lie over it. **native**:
+Direct3D shows it in a window of its own inside the main window, as before. **auto** (default)
+takes composition on Windows with Direct3D 11 and goes back to the native window by itself when
+the graphics card cannot redraw a window of this size in time, as an old card does with a large
+window. The picture has the same pixels both ways, and exports and batch runs do not depend on it. The window
+title says **Avalonia surface** or **native window**. If the picture stutters or stays black, try
+the other one.
 
 ### Restart
 

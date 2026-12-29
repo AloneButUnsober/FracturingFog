@@ -102,9 +102,6 @@ public static class ControlCenterDetachService
         section = ControlCenterViewModel.Canonical(section);
         var role = RoleFor(section);
 
-        var owner = (Application.Current?.ApplicationLifetime
-            as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-
         var existing = WindowService.Find(role);
         if (existing != null)
         {
@@ -112,8 +109,7 @@ public static class ControlCenterDetachService
             {
                 if (!existing.IsVisible)
                 {
-                    if (owner != null) existing.Show(owner);
-                    else existing.Show();
+                    WindowService.ShowTool(existing);
                 }
                 existing.Activate();
             }
@@ -149,7 +145,6 @@ public static class ControlCenterDetachService
 
         WindowService.RegisterWindow(role, host);
 
-        if (owner != null) host.Show(owner);
-        else host.Show();
+        WindowService.ShowTool(host);
     }
 }

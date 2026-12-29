@@ -19,7 +19,7 @@
       Phase 2.3 F.2 shell layout. Binds to ShellViewModel:
         • Top toolbar  → Main.FractalTypes / QualityPresets +
                          FloatingMenu.RegionNames / ThemeNames
-        • Center       → GpuSurfaceControl (NativeControlHost child HWND)
+        • Center       → RenderSurfaceView (drawn by Avalonia, or a native child window, #2439)
                          with an "InputSponge" Border above it. Native
                          HWND children do not forward pointer events
                          to Avalonia, so the sponge is the actual input
@@ -64,7 +64,7 @@
                 BorderBrush="#333" BorderThickness="0,0,0,1"
                 IsVisible="{Binding IsToolbarVisible}">
             <!-- Global UI scale (#822). Only the FF toolbar content is scaled —
-                 the render Grid (row 1) + GpuSurfaceControl + InputSponge are
+                 the render Grid (row 1) + RenderSurfaceView + InputSponge are
                  left untransformed so the native HWND placement and the
                  sponge→complex-plane input mapping stay 1:1. See #809 analysis. -->
             <LayoutTransformControl x:Name="ToolbarScale">
@@ -73,42 +73,43 @@
         </Border>
 
         <!-- Render surface + input sponge ─────────────────────────────────
-             Grid + watermark are CPU-composited into the BGRA buffer by
-             FractalRenderHost before swap-chain upload (the GpuSurfaceControl
-             is a NativeControlHost wrapping a Win32 HWND, and on Windows the
-             OS composites that HWND on top of all Avalonia content
-             regardless of XAML Z-order — so an Avalonia.Media overlay above
-             this Grid would not be visible). -->
+             RenderSurfaceView (#2439) draws the picture itself, or shows a native
+             window that the OS puts on top of all Avalonia content regardless of
+             XAML Z-order. Grid + watermark are CPU-composited into the BGRA buffer by
+             FractalRenderHost before upload, so both ways and every export show them;
+             an Avalonia overlay above this Grid is not visible with the native window. -->
         <!-- Two columns so Side-by-side Mode (#228) can place the GPU surface in
              column 0 and the ASCII view in column 1. In Normal / Terminal mode
              the active surface spans both columns. Visibility + Grid.Column /
              ColumnSpan are driven from code-behind (ApplyAsciiLayout) so the
              three-state Normal / Terminal / SideBySide logic lives in one place.
-             The native GPU HWND only ever covers its own column, so in split
+             A native render window only ever covers its own column, so in split
              mode it never overlaps (occludes) the Avalonia ASCII view. -->
         <Grid Grid.Row="1" x:Name="RenderGrid" ColumnDefinitions="*,*">
-            <ctrl:GpuSurfaceControl x:Name="GpuSurface"
+            <ctrl:RenderSurfaceView x:Name="GpuSurface"
                                     Grid.Column="0" Grid.ColumnSpan="2" />
             <ctrl:AsciiView x:Name="AsciiSurface"
                             Grid.Column="0" Grid.ColumnSpan="2"
                             IsVisible="False" />
-            <!-- Transparent input sponge above the native HWND child. Pointer
+            <!-- Transparent input sponge above the picture. Pointer
                  + key events from this Border feed AvaloniaInputAdapter,
                  which translates them into the IFractalInputController. Spans
-                 both columns so a click on either panel drives the shared view. -->
+                 both columns so a click on either panel drives the shared view.
+                 Over the native window (#2439) the mouse goes to that window
+                 instead, and NativeMouseForwarder passes it on. -->
             <Border x:Name="InputSponge"
                     Grid.Column="0" Grid.ColumnSpan="2"
                     Background="Transparent"
                     IsHitTestVisible="True"
                     Focusable="True" />
             <!-- MiniMap is hoisted into a separate top-level Avalonia Window
-                 by MainWindow code-behind (the GPU swap-chain HWND would
-                 occlude any in-window overlay on Windows). -->
+                 by MainWindow code-behind (the native render window, where it is
+                 in use, would occlude any in-window overlay). -->
         </Grid>
 
         <!-- Slideshow VCR transport ───────────────────────────────────────
              Lives in its own layout band (not over the render grid) so the
-             native swap-chain HWND can't occlude it. Visible only while the
+             native render window, where it is in use, can't occlude it. Visible only while the
              Avalonia slideshow cycler is running. -->
         <Border Grid.Row="2" IsVisible="{Binding IsSlideshowVcrVisible}">
             <ctrl:SlideshowVcrControl DataContext="{Binding SlideshowVcr}" />

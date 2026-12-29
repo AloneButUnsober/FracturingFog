@@ -259,8 +259,11 @@ public static class RendererFactory
         return Win32ProbeBackend?.Invoke() ?? "Silk.NET OpenGL";
     }
 
+    // #2439 — a surface that can draw the pictures itself gets them through a renderer
+    // that sends each one to whichever of the two shows it.
     private static IFractalRenderer WireLifecycle(IGpuSurface surface, IFractalRenderer renderer)
     {
+        if (surface is FracturingFog.Render.IPictureSurface pictures) renderer = new SurfaceRenderer(renderer, pictures);
         surface.HandleLost += (_, _) => renderer.Dispose();
         return renderer;
     }

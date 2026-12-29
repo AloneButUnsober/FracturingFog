@@ -1,0 +1,484 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+// #2439 — the whole application with the picture drawn by Avalonia and with the native window:
+//   --rendersurfaceprobe [shots=folder] [only=docked]
+// Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
+// in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
+// over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
+// a second during the drag, the right-click menu, colour inspection, and a driver reset. Then the same with
+// the render docked in the Color Theme Editor (#2467), and the render window put away and fetched back.
+// Without a visible desktop (locked, remote window minimised) the parts that look at the screen are skipped.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using FracturingFog.Abstractions;
+using FracturingFog.Models;
+using FracturingFog.Render;
+using FracturingFog.Rendering;
+using FracturingFog.UI.Avalonia.Controls;
+using FracturingFog.UI.Avalonia.Services;
+using FracturingFog.UI.Avalonia.ViewModels;
+using FracturingFog.UI.Avalonia.Views;
+using FracturingFog.ViewState;
+using SkiaSharp;
+
+namespace FracturingFog;
+
+internal static class RenderSurfaceAppProbe
+{
+    private static int s_bad;
+    private static string? s_shots;
+    private static bool s_onlyDocked;
+
+    /// <summary>Call before the shell starts; the probe closes it and sets the exit code.</summary>
+    public static void Arm(string[] args)
+    {
+        string temp = Path.Combine(Path.GetTempPath(), "FracturingFog.RenderSurfaceProbe", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        AppDataPaths.SetProcessRootOverride(temp);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { Directory.Delete(temp, recursive: true); } catch { } };
+        FfmpegPreferences.Instance.Election = FfmpegUserElection.Manual;   // no question about FFmpeg over the window
+        s_shots = args.Skip(1).FirstOrDefault(a => a.StartsWith("shots=", StringComparison.Ordinal))?[6..];
+        s_onlyDocked = args.Contains("only=docked");
+        new Thread(() =>
+        {
+            try { Drive().GetAwaiter().GetResult(); }
+            catch (Exception ex) { Ok(false, "the probe itself failed: " + ex); }
+            Say(s_bad == 0 ? "\nRESULT: PASS" : $"\nRESULT: {s_bad} BAD");
+            Environment.ExitCode = s_bad == 0 ? 0 : 1;
+            // A shell that does not close must not leave the probe behind.
+            new Thread(() => { Thread.Sleep(15000); Environment.Exit(3); }) { IsBackground = true }.Start();
+            Dispatcher.UIThread.Post(() => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(Environment.ExitCode));
+        }) { IsBackground = true, Name = "render surface probe" }.Start();
+    }
+
+    private static void Say(string s) => Console.WriteLine(s);
+    private static void Ok(bool ok, string what) { if (!ok) s_bad++; Say($"  {(ok ? "ok " : "BAD")} {what}"); }
+    private static T Ui<T>(Func<T> f) => Dispatcher.UIThread.InvokeAsync(f).GetAwaiter().GetResult();
+    private static void Ui(Action f) => Dispatcher.UIThread.InvokeAsync(f).GetAwaiter().GetResult();
+
+    private static bool Until(Func<bool> done, int ms)
+    {
+        for (var t = Stopwatch.StartNew(); t.ElapsedMilliseconds < ms; Thread.Sleep(15)) if (done()) return true;
+        return done();
+    }
+
+    private static MainWindow s_win = null!;
+    private static RenderSurfaceView s_view = null!;
+    private static FractalRenderHost s_host = null!;
+    private static IntPtr s_top;
+
+    private static async Task Drive()
+    {
+        Say("Render surface, whole application (#2439)");
+        // Not the dispatcher before the application exists: the first thread to ask becomes the UI thread.
+        if (!Until(() => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime, 30000)
+            || !Until(() => Ui(() => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow { DataContext: ShellViewModel } }), 40000))
+        { Ok(false, "the main window did not come up"); return; }
+        int landed = 0;
+        Ui(() =>
+        {
+            s_win = (MainWindow)((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).MainWindow!;
+            s_view = s_win.FindControl<RenderSurfaceView>("GpuSurface")!;
+            s_host = (FractalRenderHost)((ShellViewModel)s_win.DataContext!).Main.RenderHost;
+            s_host.FrameLanded += (_, _) => Interlocked.Increment(ref landed);
+            s_win.Topmost = true;
+            s_top = s_win.TryGetPlatformHandle()!.Handle;
+        });
+        Until(() => landed > 0, 20000); Settle();
+        bool screen = DesktopVisible();
+        Say($"  {Ui(() => ((ShellViewModel)s_win.DataContext!).RendererDescription)}; view {s_view.PixelWidth}x{s_view.PixelHeight}, scale {Ui(() => s_win.RenderScaling)}" + (screen ? "" : "; NO VISIBLE DESKTOP: what the screen shows is not checked"));
+        bool started = s_view.DrawsPictures;
+        Ok(started == RenderSurfaceExpected(), $"starts {(started ? "drawn by Avalonia" : "in the native window")}, as FF_RENDER_SURFACE={Environment.GetEnvironmentVariable("FF_RENDER_SURFACE") ?? "auto"} says");
+
+        var moved = new Dictionary<bool, (double, double)>();
+        foreach (bool draws in s_onlyDocked ? [] : new[] { true, false, true })
+        {
+            var t = Stopwatch.StartNew();
+            Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
+            long took = t.ElapsedMilliseconds;
+            Say($"\n{(draws ? "Drawn by Avalonia" : "Native window")} (changing over took the UI {took} ms)");
+            if (screen) Screen("right after the change, before a new frame", $"{(draws ? "avalonia" : "native")}-changed");
+            Settle();
+            Size(draws, "at rest");
+            if (screen) Screen("at rest", $"{(draws ? "avalonia" : "native")}-rest");
+            Drag(draws, moved, () => landed);
+            if (screen) Screen("after the drag", $"{(draws ? "avalonia" : "native")}-dragged");
+            Menu(draws);
+            if (moved.Count < 2 || !draws) Modes(draws, screen, () => landed);
+            if (draws) Inspect("at the end");
+        }
+        foreach (bool draws in new[] { true, false }) Docked(draws, screen, () => landed);
+        if (s_onlyDocked) return;
+        Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
+        Settle();
+        Ok(Math.Abs(moved[true].Item1 - moved[false].Item1) + Math.Abs(moved[true].Item2 - moved[false].Item2) < 1e-6, $"the same drag moves the view equally far on both ways ({moved[true].Item1:G6}, {moved[true].Item2:G6})");
+        Lost(screen);
+        await Task.CompletedTask;
+    }
+
+    private static bool RenderSurfaceExpected() => RenderSurfacePolicy.Parse(Environment.GetEnvironmentVariable("FF_RENDER_SURFACE")) != RenderSurfaceChoice.Native;
+
+    private static void Settle()
+    {
+        int quiet = 0;
+        Until(() => (quiet = s_host.IsQuiescent ? quiet + 1 : 0) > 12, 30000);
+        Ui(() => { });
+        Thread.Sleep(150);
+    }
+
+    private static void Size(bool draws, string when)
+    {
+        s_host.SnapshotFrame(out int w, out int h);
+        var (r, _) = ViewRect();
+        Ok(w == s_view.PixelWidth && h == s_view.PixelHeight && Math.Abs(r.W - w) <= 1 && Math.Abs(r.H - h) <= 1,
+            $"{when}: calculated {w}x{h}, the view says {s_view.PixelWidth}x{s_view.PixelHeight} and covers {r.W}x{r.H} screen pixels");
+        bool native = IsWindowVisible(s_view.Handle);
+        Ok(native == !draws, $"{when}: the native window is {(native ? "visible" : "hidden")}");
+    }
+
+    private struct Box { public int X, Y, W, H; }
+
+    // The view on the screen, and its place in the top window.
+    private static (Box Screen, Box Client) ViewRect() => Ui(() =>
+    {
+        double k = s_win.RenderScaling;
+        var at = s_view.TranslatePoint(default, s_win)!.Value;
+        var p = s_view.PointToScreen(default);
+        int w = (int)Math.Round(s_view.Bounds.Width * k), h = (int)Math.Round(s_view.Bounds.Height * k);
+        return (new Box { X = p.X, Y = p.Y, W = w, H = h }, new Box { X = (int)Math.Round(at.X * k), Y = (int)Math.Round(at.Y * k), W = w, H = h });
+    });
+
+    // ── the screen ──────────────────────────────────────────────────────
+
+    private static uint[] Grab(Box b)
+    {
+        IntPtr dc = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(dc), bmp = CreateCompatibleBitmap(dc, b.W, b.H), old = SelectObject(mem, bmp);
+        var px = new uint[b.W * b.H];
+        try
+        {
+            BitBlt(mem, 0, 0, b.W, b.H, dc, b.X, b.Y, 0x00CC0020 | 0x40000000);
+            var bi = new BITMAPINFOHEADER { biSize = 40, biWidth = b.W, biHeight = -b.H, biPlanes = 1, biBitCount = 32 };
+            SelectObject(mem, old);
+            GetDIBits(mem, bmp, 0, (uint)b.H, px, ref bi, 0);
+        }
+        finally { DeleteObject(bmp); DeleteDC(mem); ReleaseDC(IntPtr.Zero, dc); }
+        return px;
+    }
+
+    private static void Screen(string when, string name, Box? at = null)
+    {
+        var frame = s_host.SnapshotPresentedFrame(out int w, out int h);
+        var r = at ?? ViewRect().Screen;
+        if (w != r.W || h != r.H) { Ok(false, $"{when}: the frame is {w}x{h}, the view {r.W}x{r.H}"); return; }
+        int bad = 0; uint[] got = [];
+        // The desktop is put together a refresh or two later.
+        Until(() =>
+        {
+            got = Grab(r); bad = 0;
+            for (int i = 0; i < got.Length; i++) if (((got[i] ^ frame[i]) & 0xFFFFFF) != 0) bad++;
+            return bad == 0;
+        }, 1200);
+        Ok(bad == 0, $"{when}: {bad} of {got.Length} pixels on the screen differ from the calculated frame");
+        if (s_shots == null) return;
+        Directory.CreateDirectory(s_shots);
+        for (int i = 0; i < got.Length; i++) got[i] |= 0xFF000000u;
+        using var bmp = new SKBitmap(new SKImageInfo(r.W, r.H, SKColorType.Bgra8888, SKAlphaType.Opaque));
+        Marshal.Copy((int[])(object)got, 0, bmp.GetPixels(), got.Length);
+        using var file = File.Create(Path.Combine(s_shots, name + ".png"));
+        bmp.Encode(file, SKEncodedImageFormat.Png, 90);
+    }
+
+    // ── the mouse ───────────────────────────────────────────────────────
+
+    // Messages to whichever window gets the mouse, in its own coordinates.
+    private static void Send(bool draws, uint msg, int keys, int x, int y)
+    {
+        var (_, c) = ViewRect();
+        if (draws) { x += c.X; y += c.Y; }
+        PostMessageW(draws ? s_top : s_view.Handle, msg, keys, (IntPtr)((y << 16) | (x & 0xFFFF)));
+    }
+
+    private static void Drag(bool draws, Dictionary<bool, (double, double)> moved, Func<int> landed)
+    {
+        var state = s_host.ViewState;
+        Ui(() => { state.CenterX = -0.5; state.CenterY = 0; state.Zoom = 1; s_host.Trigger(); });
+        Settle();
+        double x0 = state.CenterX, y0 = state.CenterY;
+        int w = s_view.PixelWidth, h = s_view.PixelHeight, x = w / 2, y = h / 2, n0 = landed();
+        var t = Stopwatch.StartNew();
+        Send(draws, 0x0201, 1, x, y);
+        const int steps = 120;
+        for (int i = 1; i <= steps; i++) { Thread.Sleep(8); Send(draws, 0x0200, 1, x + i, y + i / 2); }
+        double seconds = t.Elapsed.TotalSeconds;
+        int frames = landed() - n0;
+        Send(draws, 0x0202, 0, x + steps, y + steps / 2);
+        Settle();
+        double pitch = ViewCamera.PixelPitch(w, h, 1), dx = (state.CenterX - x0) / pitch, dy = (state.CenterY - y0) / pitch;
+        moved[draws] = (dx, dy);
+        double off = Math.Max(Math.Abs(Math.Abs(dx) - steps), Math.Abs(Math.Abs(dy) - steps / 2));
+        Ok(off < 0.005, $"a drag of {steps}, {steps / 2} pixels moved the view {dx:0.000}, {dy:0.000} pixels (off by {off:0.00}); {frames / seconds:0} frames a second while dragging");
+    }
+
+    private static void Menu(bool draws)
+    {
+        var sponge = Ui(() => s_win.FindControl<Border>("InputSponge")!);
+        int x = s_view.PixelWidth / 3, y = s_view.PixelHeight / 3;
+        bool Open() => Ui(() => sponge.ContextMenu?.IsOpen == true);
+        Send(draws, 0x0204, 2, x, y); Send(draws, 0x0205, 0, x + 1, y);
+        bool click = Until(Open, 1500);
+        Ui(() => sponge.ContextMenu?.Close());
+        Until(() => !Open(), 1000);
+        Send(draws, 0x0204, 2, x, y);
+        for (int i = 1; i <= 20; i++) { Thread.Sleep(5); Send(draws, 0x0200, 2, x + 3 * i, y + 2 * i); }
+        Send(draws, 0x0205, 0, x + 60, y + 40);
+        bool drag = Until(Open, 500);
+        Ui(() => sponge.ContextMenu?.Close());
+        Ok(click && !drag, $"right click {(click ? "opens" : "does not open")} the menu, a right drag {(drag ? "opens it too" : "does not")}");
+        Settle();
+    }
+
+    // Everything that moves, hides or resizes the view.
+    private static void Modes(bool draws, bool screen, Func<int> landed)
+    {
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        void After(string what)
+        {
+            Settle();
+            Size(draws, what);
+            if (draws) Inspect(what);
+            if (screen) Screen(what, $"{(draws ? "avalonia" : "native")}-{what.Replace(' ', '-')}");
+        }
+        double w0 = Ui(() => s_win.Width), h0 = Ui(() => s_win.Height);
+        Ui(() => { s_win.Width = w0 - 213; s_win.Height = h0 - 101; });
+        After("a smaller window");
+        Ui(() => { s_win.Width = w0; s_win.Height = h0; });
+        After("the old size");
+
+        Ui(() => shell.IsSideBySideMode = true);
+        After("side by side");
+        Ui(() => shell.IsSideBySideMode = false);
+        Ui(() => shell.IsTerminalMode = true);
+        Settle();
+        int n = landed();
+        Ui(() => s_host.Trigger());
+        Ok(Until(() => landed() > n, 5000) && !Ui(() => s_view.IsEffectivelyVisible) && !IsWindowVisible(s_view.Handle), "Terminal mode: neither the picture nor the native window shows, and frames still come");
+        Ui(() => shell.IsTerminalMode = false);
+        After("back from Terminal mode");
+
+        Ui(() => s_win.WindowState = WindowState.Minimized);
+        Thread.Sleep(500);
+        n = landed();
+        var t = Stopwatch.StartNew();
+        for (int i = 0; i < 3; i++) { int k = landed(); Ui(() => s_host.Trigger()); Until(() => landed() > k, 5000); }
+        Ok(landed() >= n + 3 && t.ElapsedMilliseconds < 5000, $"minimised: three more frames in {t.ElapsedMilliseconds} ms, nobody is held up");
+        Ui(() => s_win.WindowState = WindowState.Normal);
+        After("restored");
+    }
+
+    // ── the render docked in an editor (#2467) ──────────────────────────
+
+    private static void Docked(bool draws, bool screen, Func<int> landed)
+    {
+        string way = draws ? "avalonia" : "native";
+        Say($"\nDocked in the Color Theme Editor, render window {(draws ? "drawn by Avalonia" : "native")}");
+        Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
+        Settle();
+        var own = (s_view.PixelWidth, s_view.PixelHeight);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        DockedRenderFrame? frame = null;
+        void Open() => Ui(() => { ((ShellViewModel)s_win.DataContext!).ShowColorThemeEditorCommand.Execute().Subscribe(); });
+        Open();
+        bool Found() => Ui(() => (frame = life.Windows.Where(w => w.IsVisible).SelectMany(w => w.GetVisualDescendants().OfType<DockedRenderFrame>()).FirstOrDefault()) != null);
+        if (!Until(Found, 5000)) { Ok(false, "the editor did not open"); return; }
+        var editor = Ui(() => frame!.Window!);
+        var stage = Ui(() => RenderStage.Of(s_win)!);
+        Ui(() =>
+        {
+            editor.Topmost = true;
+            editor.Width = 1500; editor.Height = 800;
+            editor.Position = new PixelPoint(20, 20);
+            frame!.Dock();
+        });
+        Until(() => Ui(() => frame!.Mirror.Decides), 3000);
+        Settle();
+        var mirror = Ui(() => frame!.Mirror);
+        (int W, int H) Own() => Ui(() => (mirror.ScreenSize.W, mirror.ScreenSize.H));
+        Box At() => Ui(() =>
+        {
+            var v = mirror.GetVisualDescendants().OfType<PictureView>().First();
+            var p = v.PointToScreen(default);
+            return new Box { X = p.X, Y = p.Y, W = mirror.ScreenSize.W, H = mirror.ScreenSize.H };
+        });
+        // The controls lie over the picture.
+        void Bare(bool bare) => Ui(() => { foreach (var c in new[] { mirror.TopOverlay, mirror.TopRightOverlay, mirror.BottomOverlay, mirror.CornerOverlay }) if (c is Control k) k.Opacity = bare ? 0 : 1; });
+        void Same(string what)
+        {
+            // The editor's own panels still grow after it opened (its histogram comes with the first frame).
+            var size = Own();
+            var still = Stopwatch.StartNew();
+            Ok(Until(() => { var now = Own(); if (now != size) { size = now; still.Restart(); } return still.ElapsedMilliseconds > 700; }, 10000), $"{what}: the editor's layout has come to rest");
+            Settle();
+            s_host.SnapshotFrame(out int w, out int h);
+            Ok((w, h) == Own(), $"{what}: calculated {w}x{h}, the docked view covers {Own().W}x{Own().H} screen pixels");
+            if (!screen) return;
+            Bare(true);
+            Screen(what + ", docked view", $"docked-{way}-{what.Replace(' ', '-')}", At());
+            Bare(false);
+        }
+        Same("docked");
+        Ui(() => { editor.Width += 87; editor.Height -= 53; });
+        Settle();
+        Same("a larger editor");
+        var fit = Ui(() => s_view.PictureBounds);
+        double wrong = Math.Abs(fit.Width / fit.Height * Own().H / Own().W - 1);
+        Ok(wrong < 0.01 && fit.Width <= Ui(() => s_view.Bounds.Width) + 0.5, $"the render window shows it fitted, {fit.Width:0}x{fit.Height:0}");
+
+        var state = s_host.ViewState;
+        Ui(() => { state.CenterX = -0.5; state.CenterY = 0; state.Zoom = 1; s_host.Trigger(); });
+        Settle();
+        var top = Ui(() => editor.TryGetPlatformHandle()!.Handle);
+        var c = Ui(() => { var o = mirror.GetVisualDescendants().OfType<PictureView>().First().TranslatePoint(default, editor)!.Value * editor.RenderScaling; return ((int)Math.Round(o.X), (int)Math.Round(o.Y)); });
+        void Mouse(uint msg, int keys, int x, int y) => PostMessageW(top, msg, keys, (IntPtr)(((y + c.Item2) << 16) | ((x + c.Item1) & 0xFFFF)));
+        const int steps = 120;
+        int x0 = Own().W / 2, y0 = Own().H / 2, n0 = landed();
+        double cx = state.CenterX, cy = state.CenterY;
+        var t = Stopwatch.StartNew();
+        Mouse(0x0201, 1, x0, y0);
+        for (int i = 1; i <= steps; i++) { Thread.Sleep(8); Mouse(0x0200, 1, x0 + i, y0 + i / 2); }
+        double rate = (landed() - n0) / t.Elapsed.TotalSeconds;
+        Mouse(0x0202, 0, x0 + steps, y0 + steps / 2);
+        Settle();
+        double pitch = ViewCamera.PixelPitch(Own().W, Own().H, 1), off = Math.Max(Math.Abs(Math.Abs(state.CenterX - cx) / pitch - steps), Math.Abs(Math.Abs(state.CenterY - cy) / pitch - steps / 2));
+        Ok(off < 0.005, $"a drag in the docked view moves it by as much (off by {off:0.00} pixels); {rate:0} frames a second while dragging");
+        Same("after the drag");
+
+        // Away and back, every way.
+        bool Away() => Ui(() => s_win.WindowState == WindowState.Minimized);
+        bool Here() => !Away();
+        void Back(string how, Action back, bool docked)
+        {
+            if (!Until(Away, 3000)) { Ok(false, $"before {how}: the render window did not go away"); return; }
+            Settle();
+            Same("render window away");
+            Ui(back);
+            bool ok = Until(Here, 3000);
+            Settle();
+            s_host.SnapshotFrame(out int w, out int h);
+            Ok(ok && (w, h) == (docked ? Own() : own), $"back by {how}: the render is {w}x{h}");
+        }
+        Ui(() => s_win.WindowState = WindowState.Minimized);
+        Thread.Sleep(500);
+        Ok(Ui(() => editor.IsVisible) && Ui(() => mirror.Decides), "minimising the render window leaves the editor alone");
+        Ui(() => s_win.WindowState = WindowState.Normal);
+        Settle();
+        // Open tool windows stay where they are when the render window goes, also the one docked beside it.
+        Ui(() =>
+        {
+            var shell = (ShellViewModel)s_win.DataContext!;
+            shell.ShowControlCenterCommand.Execute().Subscribe();
+            shell.ShowHelpCommand.Execute().Subscribe();
+        });
+        Window[] Tools() => Ui(() => life.Windows.Where(w => w.IsVisible && w.GetVisualDescendants().Any(v => v is ControlCenterView or HelpCentreView)).ToArray());
+        Until(() => Tools().Length == 2, 5000);
+        var tools = Tools();
+        Ui(() => { foreach (var h in tools) if (h.GetVisualDescendants().OfType<HelpCentreView>().FirstOrDefault()?.DataContext is HelpCentreViewModel m) m.IsDocked = true; });
+        Settle();
+        PixelPoint[] Places() => Ui(() => tools.Select(w => w.Position).ToArray());
+        bool[] Shown() => Ui(() => tools.Select(w => IsWindowVisible(w.TryGetPlatformHandle()!.Handle)).ToArray());
+        var places = Places();
+        Ui(() => stage.Toggle());
+        Until(Away, 3000); Settle();
+        Ok(tools.Length == 2 && Shown().All(v => v) && Places().SequenceEqual(places), $"Control Center and the docked Help stay open and in place ({string.Join("; ", places)} then {string.Join("; ", Places())})");
+        Ui(() => stage.Toggle());
+        Until(Here, 3000); Settle();
+        Ok(tools.Length == 2 && Shown().All(v => v) && Ui(() => tools.All(w => w.Owner == s_win)), "and they belong to the render window again");
+        Ui(() => { foreach (var w in tools) w.Close(); });   // they lie over the picture
+        Settle();
+        Ui(() => stage.Toggle());
+        Back("F7", () => stage.Toggle(), true);
+        Ui(() => stage.Choose(true));
+        Back("switching the choice off", () => stage.Choose(false), true);
+        Ui(() => stage.Choose(true));
+        Back("floating the render", () => frame!.Float(), false);
+        Ui(() => frame!.Dock());
+        Back("closing the editor", () => editor.Close(), false);
+        Ui(() => stage.Choose(false));
+        Settle();
+        Size(draws, "without the editor");
+        if (screen) Screen("without the editor", $"docked-{way}-after");
+    }
+
+    private static void Inspect(string when)
+    {
+        var frame = s_host.SnapshotPresentedFrame(out int w, out int h);
+        var r = new Random(5);
+        int bad = 0;
+        for (int i = 0; i < 500; i++)
+        {
+            int x = r.Next(w), y = r.Next(h);
+            if (!s_view.TryPixel(x, y, out byte cr, out byte cg, out byte cb) || (frame[y * w + x] & 0xFFFFFF) != (uint)(cr << 16 | cg << 8 | cb)) bad++;
+        }
+        Ok(bad == 0, $"{when}: the colour under the mouse is the picture's at 500 places ({bad} wrong)");
+    }
+
+    // ── a driver reset ──────────────────────────────────────────────────
+
+    // FF's own device is lost (simulated) while it presents nothing; the next frame must notice.
+    private static void Lost(bool screen)
+    {
+        Say("\nDriver reset while Avalonia draws");
+        if (s_host.Renderer.DeviceOwner is not DirectXRenderer dx) { Say("  skipped: not the Direct3D 11 presenter"); return; }
+        int gen = dx.DeviceGeneration;
+        bool gpu = s_host.UseGpuCompute;
+        dx.SimulateDeviceLoss();
+        Ui(() => s_host.Trigger());
+        bool back = Until(() => dx.DeviceGeneration > gen, 5000);
+        Settle();
+        Ui(() => s_host.Trigger());
+        Settle();
+        Ok(back, $"FF's device is rebuilt (generation {gen} to {dx.DeviceGeneration}); GPU compute {(gpu ? "on" : "off")} before, {(s_host.UseGpuCompute ? "on" : "off")} after");
+        if (screen) Screen("after the reset", "avalonia-reset");
+    }
+
+    // ── Windows ─────────────────────────────────────────────────────────
+
+    private static bool DesktopVisible()
+    {
+        IntPtr d = OpenInputDesktop(0, false, 1);
+        if (d == IntPtr.Zero) return false;
+        CloseDesktop(d);
+        // A minimised remote desktop answers with black.
+        var b = ViewRect().Screen;
+        return Until(() => Grab(b).Any(v => (v & 0xFFFFFF) != 0), 1500);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BITMAPINFOHEADER { public uint biSize; public int biWidth, biHeight; public ushort biPlanes, biBitCount; public uint biCompression, biSizeImage; public int biXPelsPerMeter, biYPelsPerMeter; public uint biClrUsed, biClrImportant; }
+
+    [DllImport("user32.dll")] private static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+    [DllImport("user32.dll")] private static extern bool CloseDesktop(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int w, int h);
+    [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+    [DllImport("gdi32.dll")] private static extern bool BitBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int fx, int fy, uint op);
+    [DllImport("gdi32.dll")] private static extern int GetDIBits(IntPtr dc, IntPtr bmp, uint start, uint lines, uint[] bits, ref BITMAPINFOHEADER bi, uint usage);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr o);
+    [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
+}

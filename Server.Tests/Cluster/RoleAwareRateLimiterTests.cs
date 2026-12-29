@@ -34,7 +34,7 @@ public sealed class RoleAwareRateLimiterTests
         // other role; admin must still be allowed across many calls.
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 60, clientBurst: 1,
-            workerTileNextPerMinute: 60, workerTileNextBurst: 1);
+            workerTileNextPerMinute: 60, workerTileNextBurst: 1, time: new HandClock());
 
         for (int i = 0; i < 100; i++)
         {
@@ -50,7 +50,7 @@ public sealed class RoleAwareRateLimiterTests
     {
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 0, clientBurst: 0,
-            workerTileNextPerMinute: 60, workerTileNextBurst: 3);
+            workerTileNextPerMinute: 60, workerTileNextBurst: 3, time: new HandClock());
 
         const string thumb = "AABBCC";
         Assert.Equal(RoleLimiterDecision.Allow,       lim.TryAccept(CertRole.Worker, thumb, "tile.next"));
@@ -64,7 +64,7 @@ public sealed class RoleAwareRateLimiterTests
     {
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 0, clientBurst: 0,
-            workerTileNextPerMinute: 60, workerTileNextBurst: 1);
+            workerTileNextPerMinute: 60, workerTileNextBurst: 1, time: new HandClock());
 
         const string thumb = "AABBCC";
         // First tile.next consumes the only token.
@@ -90,7 +90,7 @@ public sealed class RoleAwareRateLimiterTests
     {
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 0, clientBurst: 0,
-            workerTileNextPerMinute: 60, workerTileNextBurst: 2);
+            workerTileNextPerMinute: 60, workerTileNextBurst: 2, time: new HandClock());
 
         Assert.Equal(RoleLimiterDecision.Allow,       lim.TryAccept(CertRole.Worker, "AAA", "tile.next"));
         Assert.Equal(RoleLimiterDecision.Allow,       lim.TryAccept(CertRole.Worker, "AAA", "tile.next"));
@@ -109,7 +109,7 @@ public sealed class RoleAwareRateLimiterTests
     {
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 60, clientBurst: 2,
-            workerTileNextPerMinute: 0, workerTileNextBurst: 0);
+            workerTileNextPerMinute: 0, workerTileNextBurst: 0, time: new HandClock());
 
         Assert.Equal(RoleLimiterDecision.Allow,       lim.TryAccept(CertRole.Client, "10.0.0.1", "job.status"));
         Assert.Equal(RoleLimiterDecision.Allow,       lim.TryAccept(CertRole.Client, "10.0.0.1", "job.submit"));
@@ -126,7 +126,7 @@ public sealed class RoleAwareRateLimiterTests
     {
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 0, clientBurst: 1,
-            workerTileNextPerMinute: 0, workerTileNextBurst: 1);
+            workerTileNextPerMinute: 0, workerTileNextBurst: 1, time: new HandClock());
 
         Assert.False(lim.ClientEnabled);
         Assert.False(lim.WorkerTileNextEnabled);
@@ -140,6 +140,33 @@ public sealed class RoleAwareRateLimiterTests
         }
     }
 
+    // #2464: the refill itself, on a clock that is moved by hand.
+    [Fact]
+    public void A_Token_Comes_Back_With_Time_And_Never_More_Than_The_Burst()
+    {
+        var clock = new HandClock();
+        var lim = new RoleAwareRateLimiter(
+            clientPerMinute: 60, clientBurst: 2,
+            workerTileNextPerMinute: 30, workerTileNextBurst: 1, time: clock);
+        RoleLimiterDecision Client() => lim.TryAccept(CertRole.Client, "10.0.0.1", "job.status");
+        RoleLimiterDecision Worker() => lim.TryAccept(CertRole.Worker, "AAA", "tile.next");
+
+        Client(); Client(); Worker();
+        clock.Pass(TimeSpan.FromSeconds(0.9));
+        Assert.Equal(RoleLimiterDecision.RefusedRate, Client());
+        clock.Pass(TimeSpan.FromSeconds(0.2));                       // 60 a minute: one a second
+        Assert.Equal(RoleLimiterDecision.Allow, Client());
+        Assert.Equal(RoleLimiterDecision.RefusedRate, Client());
+        Assert.Equal(RoleLimiterDecision.RefusedRate, Worker());     // 30 a minute: one in two seconds
+        clock.Pass(TimeSpan.FromSeconds(1));
+        Assert.Equal(RoleLimiterDecision.Allow, Worker());
+
+        clock.Pass(TimeSpan.FromHours(1));                           // long enough to be swept out, too
+        Assert.Equal(RoleLimiterDecision.Allow, Client());
+        Assert.Equal(RoleLimiterDecision.Allow, Client());
+        Assert.Equal(RoleLimiterDecision.RefusedRate, Client());
+    }
+
     // ── D-6c1 — live reconfigure ────────────────────────────────────────
 
     [Fact]
@@ -147,7 +174,7 @@ public sealed class RoleAwareRateLimiterTests
     {
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 0, clientBurst: 1,
-            workerTileNextPerMinute: 0, workerTileNextBurst: 1);
+            workerTileNextPerMinute: 0, workerTileNextBurst: 1, time: new HandClock());
         Assert.False(lim.ClientEnabled);
 
         // Was disabled; tighten to 60/min burst=1. First call drains the
@@ -168,7 +195,7 @@ public sealed class RoleAwareRateLimiterTests
     {
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 60, clientBurst: 1,
-            workerTileNextPerMinute: 0, workerTileNextBurst: 1);
+            workerTileNextPerMinute: 0, workerTileNextBurst: 1, time: new HandClock());
         Assert.Equal(RoleLimiterDecision.Allow,
             lim.TryAccept(CertRole.Client, "10.0.0.1", "job.status"));
         Assert.Equal(RoleLimiterDecision.RefusedRate,
@@ -196,7 +223,7 @@ public sealed class RoleAwareRateLimiterTests
         // in the Reconfigure forwarder.
         var lim = new RoleAwareRateLimiter(
             clientPerMinute: 60, clientBurst: 5,
-            workerTileNextPerMinute: 60, workerTileNextBurst: 5);
+            workerTileNextPerMinute: 60, workerTileNextBurst: 5, time: new HandClock());
 
         lim.Reconfigure(
             clientPerMinute: 60, clientBurst: 5,

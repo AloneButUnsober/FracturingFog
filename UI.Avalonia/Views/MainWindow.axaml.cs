@@ -6,13 +6,13 @@
 // Phase 2.3 F.2. Top-level Avalonia window. Binds to ShellViewModel.
 //
 // Responsibilities:
-//   • Forward the GpuSurfaceControl's SurfaceReady to
+//   • Forward the RenderSurfaceView's SurfaceReady to
 //     AvaloniaShell.OnSurfaceReady — that's how the host bootstrapper
 //     hands the native HWND off to the renderer.
 //   • Attach the IFractalInputController to the InputSponge Border so
-//     pointer/wheel/key events flow into FractalInputController. The
-//     sponge sits above the NativeControlHost because native HWND
-//     children do not forward pointer events back into Avalonia.
+//     pointer/wheel/key events flow into FractalInputController. Over a
+//     native render window (#2439) the mouse goes to that window instead,
+//     and the host's native bridge passes it on.
 //   • Manage three modeless child windows (FloatingMenu /
 //     ColorThemeEditor / Help Centre) by tracking ShellViewModel's
 //     IsXxxVisible flags. Clicking the OS close button cancels the
@@ -40,6 +40,7 @@ public sealed partial class MainWindow : Window
     private ShellViewModel? _shell;
     private IDisposable? _inputAdapter;
     private Border? _sponge;
+    private readonly FracturingFog.UI.Avalonia.Services.RenderStage _stage;
 
     private FloatingMenuView? _menuWin;
     private PanelHostWindow? _controlCenterWin;
@@ -128,17 +129,16 @@ public sealed partial class MainWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
 
-        var surface = this.FindControl<GpuSurfaceControl>("GpuSurface");
+        var surface = this.FindControl<RenderSurfaceView>("GpuSurface");
         if (surface != null)
         {
             surface.SurfaceReady += (_, _) =>
             {
-                if (surface.Surface == null) return;
                 // Hand the live native surface to whoever set the bootstrap
                 // callback (the WinExe's Program.cs in --avalonia mode).
                 // The callback owns renderer construction from here.
                 global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.SurfaceCreated);   // #1773
-                AvaloniaShell.OnSurfaceReady?.Invoke(surface.Surface);
+                AvaloniaShell.OnSurfaceReady?.Invoke(surface);
             };
         }
 
@@ -156,6 +156,14 @@ public sealed partial class MainWindow : Window
 
         DataContextChanged += OnDataContextChanged;
         Closed += OnClosed;
+        // #2467 — this window and the editors that have the render docked. After OnClosed, which lets
+        // their Closing handlers through.
+        _stage = new FracturingFog.UI.Avalonia.Services.RenderStage(this, surface)
+        {
+            MainFills = () => _shell?.IsSpanning == true,
+            LeftOverKey = e => HandleKey(e, elsewhere: true),
+        };
+        if (surface != null) surface.PictureMoved += (_, _) => FitSponge(surface);
 
         // Workspace registry (#433 slice 2): the render window is role 0. Register
         // once here so capture/restore (slice 3) can find its geometry + monitor.
@@ -200,8 +208,8 @@ public sealed partial class MainWindow : Window
         AttachStatusBarDrag();
 
         // Pull keyboard focus back onto the sponge whenever the user clicks
-        // the GPU surface. The native HWND swallows WM_MOUSE* so the
-        // sponge's own PointerPressed → Focus() path never fires — without
+        // the GPU surface. A native render window (#2439) keeps WM_MOUSE* to itself,
+        // so there the sponge's own PointerPressed → Focus() path never fires — without
         // this hook, a focused toolbar ComboBox keeps capturing R/M/T/V
         // type-ahead after the click.
         AvaloniaShell.RenderSurfaceFocusRequested = FocusSponge;
@@ -236,10 +244,11 @@ public sealed partial class MainWindow : Window
     // Right-click menu on the render surface. Built in code-behind because
     // it dispatches against ShellViewModel rather than compiled bindings.
     //
-    // Open path: the GPU swap-chain HWND composites on top of every Avalonia
-    // pixel and intercepts every WM_MOUSE* — so neither the InputSponge's
-    // ContextRequested nor a window-level PointerReleased ever fires for a
-    // click over the render area. NativeMouseForwarder subclasses that HWND,
+    // Open path, picture drawn by Avalonia (#2439): AvaloniaInputAdapter sees the
+    // release and calls SurfaceInput.RightReleased. Open path, native window: it lies
+    // on top of every Avalonia pixel and gets every WM_MOUSE*, so neither the InputSponge's
+    // ContextRequested nor a window-level PointerReleased fires for a click over the
+    // render area. NativeMouseForwarder subclasses that window,
     // and on WM_RBUTTONUP it raises AvaloniaShell.ContextMenuRequested with
     // a drag flag computed from down/up timestamp + distance. MainWindow
     // listens here and pops the menu, suppressing in 3D modes when the click
@@ -457,7 +466,11 @@ public sealed partial class MainWindow : Window
         return h > 0 ? Bounds.Width / h : 16.0 / 9.0;
     }
 
-    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e) => HandleKey(e, elsewhere: false);
+
+    // elsewhere (#2467): the key was pressed over the render docked in an editor, whose own view has
+    // already offered it to the controller. What is focused in this window does not matter then.
+    private void HandleKey(KeyEventArgs e, bool elsewhere)
     {
         if (_shell == null || e.Handled) return;
 
@@ -469,14 +482,14 @@ public sealed partial class MainWindow : Window
         // history stack. Like Escape, allowed even when a non-text combo has
         // focus so the user doesn't have to click the surface first.
         if (e.Key == Key.Back && e.KeyModifiers == KeyModifiers.None
-            && !(FocusManager?.GetFocusedElement() is TextBox))
+            && (elsewhere || !(FocusManager?.GetFocusedElement() is TextBox)))
         {
             if (_shell.GoBack()) { e.Handled = true; return; }
         }
 
         // Don't steal keys from an editable control (toolbar combos / dialog
         // fields).
-        if (IsEditableFocused()) return;
+        if (!elsewhere && IsEditableFocused()) return;
 
         // Shift+H = reset the perf HUD's rolling buffers so a new region /
         // video capture starts clean. Handled before the unmodified switch
@@ -670,7 +683,7 @@ public sealed partial class MainWindow : Window
         // e.Handled, so this is skipped. A focused ComboBox is caught by the
         // IsEditableFocused() guard above, so its own arrow / type-ahead
         // navigation is preserved.
-        if (_sponge == null) return;
+        if (_sponge == null || elsewhere) return;
         var ki = AvaloniaInputAdapter.BuildKeyInput(e, _sponge);
         if (ki.Key != InputKey.None && _shell.Main.Input.OnKeyDown(ki))
             e.Handled = true;
@@ -678,12 +691,16 @@ public sealed partial class MainWindow : Window
 
     // #2059 Quick Switch: the shared picker flyout, centred over the window.
     private global::Avalonia.Controls.Flyout? _quickSwitchFlyout;
+    private Control? _quickSwitchRoot;
 
     private void OnQuickSwitchRequested(object? sender, EventArgs e)
     {
-        if (_shell == null || Content is not Control root) return;
-        _quickSwitchFlyout ??= PickerFlyoutHost.CreatePicker(root, () => _shell?.QuickSwitch,
-            global::Avalonia.Controls.PlacementMode.Center).Flyout;
+        // #2467 — over the editor that has the render while this window is minimised.
+        if (_shell == null || _stage.Owner.Content is not Control root) return;
+        if (_quickSwitchFlyout == null || _quickSwitchRoot != root)
+            _quickSwitchFlyout = PickerFlyoutHost.CreatePicker(root, () => _shell?.QuickSwitch,
+                global::Avalonia.Controls.PlacementMode.Center).Flyout;
+        _quickSwitchRoot = root;
         if (_quickSwitchFlyout.IsOpen) _quickSwitchFlyout.Hide();
         else _quickSwitchFlyout.ShowAt(root);
     }
@@ -709,6 +726,15 @@ public sealed partial class MainWindow : Window
         // when an editable control has focus so the user doesn't have to click
         // the surface first.
         if (_shell.HandleCommandKey(InputKey.Escape)) e.Handled = true;
+    }
+
+    // #2467 — the pointer works where the picture is: not beside it, when a docked view decides its size.
+    private void FitSponge(RenderSurfaceView surface)
+    {
+        _sponge ??= this.FindControl<Border>("InputSponge");
+        if (_sponge == null) return;
+        var at = surface.PictureBounds;
+        _sponge.Margin = new global::Avalonia.Thickness(at.X, at.Y, Math.Max(0, surface.Bounds.Width - at.Right), Math.Max(0, surface.Bounds.Height - at.Bottom));
     }
 
     private bool IsEditableFocused()
@@ -758,7 +784,12 @@ public sealed partial class MainWindow : Window
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (_sponge != null)
         {
-            _inputAdapter = AvaloniaInputAdapter.Attach(_sponge, shell.Main.Input);
+            _inputAdapter = AvaloniaInputAdapter.Attach(_sponge, shell.Main.Input, new SurfaceInput   // #2439
+            {
+                DragWindow = ToyDrag,
+                Inspect = (x, y) => AvaloniaShell.InspectClickHook?.Invoke(x, y) ?? false,
+                RightReleased = wasDrag => AvaloniaShell.ContextMenuRequested?.Invoke(wasDrag),
+            });
             // Right-click menu attached to the InputSponge — pops only on the
             // rendered image area, matching legacy MainForm where the
             // ContextMenuStrip lived on _renderPanel.
@@ -1063,7 +1094,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.StatusPanel, _statusPanelWin);
             }
-            if (!_statusPanelWin.IsVisible) _statusPanelWin.Show(this);
+            if (!_statusPanelWin.IsVisible) _stage.Show(_statusPanelWin);
         }
         else
         {
@@ -1091,7 +1122,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.ToolbarPanel, _toolbarPanelWin);
             }
-            if (!_toolbarPanelWin.IsVisible) _toolbarPanelWin.Show(this);
+            if (!_toolbarPanelWin.IsVisible) _stage.Show(_toolbarPanelWin);
         }
         else
         {
@@ -1244,9 +1275,9 @@ public sealed partial class MainWindow : Window
     // ── Toy Mode ──────────────────────────────────────────────────────────
     // Tighter than Mini Mode: no toolbar, no status, smaller default size,
     // and left-click-drag on the render surface moves the window itself.
-    // The drag is wired through AvaloniaShell.LeftDragWindowHook so
-    // it intercepts the swap-chain HWND's WM_LBUTTONDOWN BEFORE the pan
-    // controller sees it. Right-click still pops the context menu via the
+    // The drag is wired through SurfaceInput.DragWindow (picture drawn by Avalonia,
+    // #2439) and AvaloniaShell.LeftDragWindowHook (native window), both BEFORE the pan
+    // controller sees the press. Right-click still pops the context menu via the
     // existing ContextMenuRequested path.
     private void OnToyModeToggleRequested(object? sender, bool enter)
     {
@@ -1297,14 +1328,14 @@ public sealed partial class MainWindow : Window
 
     // Position/size the GPU surface, ASCII view, and input sponge for the active
     // mode. Normal: GPU spans both columns, ASCII hidden. Terminal: ASCII spans
-    // both, GPU hidden (native HWND gone so it can't occlude the ASCII). Split:
-    // GPU in column 0, ASCII in column 1 — separate columns, so the native HWND
+    // both, GPU hidden (a native window would occlude the ASCII). Split:
+    // GPU in column 0, ASCII in column 1 — separate columns, so a native window
     // never overlaps the Avalonia ASCII view. The input sponge sits over the GPU
     // side so panning targets the render.
     private void ApplyAsciiLayout()
     {
         if (_shell == null) return;
-        var gpu = this.FindControl<GpuSurfaceControl>("GpuSurface");
+        var gpu = this.FindControl<RenderSurfaceView>("GpuSurface");
         _asciiView ??= this.FindControl<AsciiView>("AsciiSurface");
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (gpu == null || _asciiView == null) return;
@@ -1433,7 +1464,7 @@ public sealed partial class MainWindow : Window
             _asciiFxPanelWindow.Closed += (_, _) => _asciiFxPanelWindow = null;
             FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                 FracturingFog.Models.WindowRole.AsciiFx, _asciiFxPanelWindow);
-            _asciiFxPanelWindow.Show(this);
+            _stage.Show(_asciiFxPanelWindow);
         }
         else
         {
@@ -1516,7 +1547,6 @@ public sealed partial class MainWindow : Window
         _shell.IsSlideshowVcrVisible = false;
 
         AvaloniaShell.LeftDragWindowHook = ToyDragWindow;
-        AttachToySpongeDrag();
         _toyModeActive = true;
     }
 
@@ -1525,7 +1555,6 @@ public sealed partial class MainWindow : Window
         if (!_toyModeActive || _shell == null) return;
 
         AvaloniaShell.LeftDragWindowHook = null;
-        DetachToySpongeDrag();
 
         WindowState        = _preToyState;
         WindowDecorations  = _preToyDecorations;
@@ -1551,29 +1580,17 @@ public sealed partial class MainWindow : Window
     // On Linux/macOS (Silk OpenGL composited through Avalonia) and on
     // Windows under `--renderer skia` the event reaches here and
     // BeginMoveDrag drives the move natively.
-    private void AttachToySpongeDrag()
+    // #2439: SurfaceInput asks before the fractal's controller sees the press, so no pan starts.
+    private bool ToyDrag(global::Avalonia.Input.PointerPressedEventArgs e)
     {
-        _sponge ??= this.FindControl<Border>("InputSponge");
-        if (_sponge == null) return;
-        _sponge.PointerPressed += OnToySpongePointerPressed;
-    }
-
-    private void DetachToySpongeDrag()
-    {
-        if (_sponge == null) return;
-        _sponge.PointerPressed -= OnToySpongePointerPressed;
-    }
-
-    private void OnToySpongePointerPressed(object? sender, global::Avalonia.Input.PointerPressedEventArgs e)
-    {
-        if (!_toyModeActive) return;
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (!_toyModeActive) return false;
         try { BeginMoveDrag(e); }
-        catch { /* compositor refused (Wayland seat-focus); fall through */ }
+        catch { return false; /* compositor refused (Wayland seat-focus); fall through */ }
+        return true;
     }
 
     // Win32 window-move kick. Called from NativeMouseForwarder (Win-only by
-    // construction) when a left-click lands on the swap-chain HWND while Toy
+    // construction) when a left-click lands on the native render window while Toy
     // Mode is active. ReleaseCapture undoes whatever the OS auto-set on
     // WM_LBUTTONDOWN; SendMessage(WM_NCLBUTTONDOWN, HTCAPTION) then tells
     // Windows to treat the press as if it had landed on the title bar — the
@@ -1581,9 +1598,9 @@ public sealed partial class MainWindow : Window
     //
     // Phase X.3 / Slice 3.1: `OperatingSystem.IsWindows()` guard so the CA1416
     // analyzer can prove the Win32 calls are unreachable on non-Win hosts.
-    // The Avalonia BeginMoveDrag path above (AttachToySpongeDrag) handles
-    // every other RID; this stays as the Win+DX fallback because the
-    // swap-chain HWND eats pointer events before Avalonia sees them.
+    // The Avalonia BeginMoveDrag path above (ToyDrag) handles
+    // every other case; this stays for the native render window (#2439), which
+    // gets the pointer events before Avalonia sees them.
     private bool ToyDragWindow()
     {
         if (OperatingSystem.IsWindows())
@@ -1600,7 +1617,7 @@ public sealed partial class MainWindow : Window
         }
 
         // Linux: X11InputBridge consumed the ButtonPress before the Avalonia
-        // sponge could see it, so AttachToySpongeDrag's BeginMoveDrag path
+        // sponge could see it, so ToyDrag's BeginMoveDrag path
         // never fires. Signal "yes, drag the window" — the bridge itself
         // issues _NET_WM_MOVERESIZE to the compositor since it owns the X
         // display + window handles.
@@ -1822,7 +1839,7 @@ public sealed partial class MainWindow : Window
                     if (_shell != null) _shell.IsFloatingMenuVisible = false;
                 };
             }
-            if (!_menuWin.IsVisible) _menuWin.Show(this);
+            if (!_menuWin.IsVisible) _stage.Show(_menuWin);
         }
         else
         {
@@ -1861,7 +1878,7 @@ public sealed partial class MainWindow : Window
             {
                 _controlCenterWin.DataContext = _shell.ControlCenter;
             }
-            if (!_controlCenterWin.IsVisible) _controlCenterWin.Show(this);
+            if (!_controlCenterWin.IsVisible) _stage.Show(_controlCenterWin);
             else _controlCenterWin.Activate();
         }
         else
@@ -1922,7 +1939,7 @@ public sealed partial class MainWindow : Window
                 // Editor VM was re-created (rare — happens if shell rebuilds).
                 _editorWin.DataContext = _shell.ColorThemeEditor;
             }
-            if (!_editorWin.IsVisible) _editorWin.Show(this);
+            if (!_editorWin.IsVisible) _stage.Show(_editorWin);
         }
         else
         {
@@ -1959,7 +1976,7 @@ public sealed partial class MainWindow : Window
             {
                 _watermarkEditorWin.DataContext = _shell.WatermarkEditor;
             }
-            if (!_watermarkEditorWin.IsVisible) _watermarkEditorWin.Show(this);
+            if (!_watermarkEditorWin.IsVisible) _stage.Show(_watermarkEditorWin);
         }
         else
         {
@@ -1998,7 +2015,7 @@ public sealed partial class MainWindow : Window
             {
                 _animationEditorWin.DataContext = _shell.AnimationEditor;
             }
-            if (!_animationEditorWin.IsVisible) _animationEditorWin.Show(this);
+            if (!_animationEditorWin.IsVisible) _stage.Show(_animationEditorWin);
         }
         else
         {
@@ -2039,7 +2056,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.MathStudio, _mathStudioWin);
             }
-            if (!_mathStudioWin.IsVisible) _mathStudioWin.Show(this);
+            if (!_mathStudioWin.IsVisible) _stage.Show(_mathStudioWin);
             else _mathStudioWin.Activate();
         }
         else
@@ -2082,7 +2099,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.PhysicsLab, _physicsLabWin);
             }
-            if (!_physicsLabWin.IsVisible) _physicsLabWin.Show(this);
+            if (!_physicsLabWin.IsVisible) _stage.Show(_physicsLabWin);
             else _physicsLabWin.Activate();
         }
         else
@@ -2124,7 +2141,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.MathStudio3D, _mathStudio3DWin);
             }
-            if (!_mathStudio3DWin.IsVisible) _mathStudio3DWin.Show(this);
+            if (!_mathStudio3DWin.IsVisible) _stage.Show(_mathStudio3DWin);
             else _mathStudio3DWin.Activate();
         }
         else
@@ -2167,7 +2184,7 @@ public sealed partial class MainWindow : Window
             {
                 _sceneEditorWin.DataContext = _shell.SceneEditor;
             }
-            if (!_sceneEditorWin.IsVisible) _sceneEditorWin.Show(this);
+            if (!_sceneEditorWin.IsVisible) _stage.Show(_sceneEditorWin);
         }
         else
         {
@@ -2206,7 +2223,7 @@ public sealed partial class MainWindow : Window
                 // swap the DataContext so the open window retargets.
                 _regionEditorWin.DataContext = _shell.RegionEditor;
             }
-            if (!_regionEditorWin.IsVisible) _regionEditorWin.Show(this);
+            if (!_regionEditorWin.IsVisible) _stage.Show(_regionEditorWin);
         }
         else
         {
@@ -2244,7 +2261,7 @@ public sealed partial class MainWindow : Window
             {
                 _assetManagerWin.DataContext = _shell.Library;
             }
-            if (!_assetManagerWin.IsVisible) _assetManagerWin.Show(this);
+            if (!_assetManagerWin.IsVisible) _stage.Show(_assetManagerWin);
         }
         else
         {
@@ -2269,7 +2286,7 @@ public sealed partial class MainWindow : Window
         {
             DataContext = vm,
         };
-        win.Show(this);
+        _stage.Show(win);
     }
 
     private void SyncHelp()
@@ -2309,7 +2326,7 @@ public sealed partial class MainWindow : Window
             HookHelp(_shell.Help);
             if (!_helpWin.IsVisible)
             {
-                _helpWin.Show(this);
+                _stage.Show(_helpWin);
                 _helpDock?.Apply();
             }
         }
@@ -2386,7 +2403,7 @@ public sealed partial class MainWindow : Window
             {
                 _ffClientWin.DataContext = _shell.FFClient;
             }
-            if (!_ffClientWin.IsVisible) _ffClientWin.Show(this);
+            if (!_ffClientWin.IsVisible) _stage.Show(_ffClientWin);
         }
         else
         {
@@ -2425,7 +2442,7 @@ public sealed partial class MainWindow : Window
             {
                 _serverAdminWin.DataContext = _shell.ServerAdmin;
             }
-            if (!_serverAdminWin.IsVisible) _serverAdminWin.Show(this);
+            if (!_serverAdminWin.IsVisible) _stage.Show(_serverAdminWin);
         }
         else
         {
@@ -2464,7 +2481,7 @@ public sealed partial class MainWindow : Window
             {
                 _clusterDashboardWin.DataContext = _shell.ClusterDashboard;
             }
-            if (!_clusterDashboardWin.IsVisible) _clusterDashboardWin.Show(this);
+            if (!_clusterDashboardWin.IsVisible) _stage.Show(_clusterDashboardWin);
         }
         else
         {
@@ -2503,7 +2520,7 @@ public sealed partial class MainWindow : Window
             {
                 _jobListWin.DataContext = _shell.JobList;
             }
-            if (!_jobListWin.IsVisible) _jobListWin.Show(this);
+            if (!_jobListWin.IsVisible) _stage.Show(_jobListWin);
         }
         else
         {
@@ -2542,7 +2559,7 @@ public sealed partial class MainWindow : Window
             {
                 _jobDetailWin.DataContext = _shell.JobDetail;
             }
-            if (!_jobDetailWin.IsVisible) _jobDetailWin.Show(this);
+            if (!_jobDetailWin.IsVisible) _stage.Show(_jobDetailWin);
             // Bring to front when re-opened with a different jobId so the
             // user knows the swap landed rather than seeing the same chrome
             // unchanged behind another window.
@@ -2585,7 +2602,7 @@ public sealed partial class MainWindow : Window
             {
                 _workerDetailWin.DataContext = _shell.WorkerDetail;
             }
-            if (!_workerDetailWin.IsVisible) _workerDetailWin.Show(this);
+            if (!_workerDetailWin.IsVisible) _stage.Show(_workerDetailWin);
             else _workerDetailWin.Activate();
         }
         else
@@ -2626,7 +2643,7 @@ public sealed partial class MainWindow : Window
             {
                 _masterConfigWin.DataContext = _shell.MasterConfig;
             }
-            if (!_masterConfigWin.IsVisible) _masterConfigWin.Show(this);
+            if (!_masterConfigWin.IsVisible) _stage.Show(_masterConfigWin);
             else _masterConfigWin.Activate();
         }
         else

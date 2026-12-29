@@ -633,6 +633,15 @@ float4 PS(VSOut i) : SV_Target
         }
     }
 
+    /// <summary>#2439 — nothing is presented while the user interface draws the pictures, but the GPU
+    /// kernels use this device: notice a loss, and rebuild.</summary>
+    public void CheckDevice()
+    {
+        if (_disposed) return;
+        if (_deviceLost) TryRecover();
+        else if (TakeSimulated(DeviceLossSite.Present) || IsDeviceLoss(0)) OnDeviceLost(0, "CheckDevice");
+    }
+
     private unsafe Result RenderCore()
     {
         if (_tex == null) return Result.Ok;

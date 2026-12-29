@@ -1927,6 +1927,13 @@ static class Program
         if (args.Length > 0 && args[0] == "--cluster-video-parity")
             return FracturingFog.ServerHost.ClusterVideoParitySelfTest.Run(args);
 
+        // #2439 — the shell itself, on settings of its own, driven and checked by the probe.
+        if (args.Length > 0 && args[0] == "--rendersurfaceprobe")
+        {
+            RenderSurfaceAppProbe.Arm(args);
+            args = [];
+        }
+
         // #1669 — the interactive shell applies the FF_* switches saved in the Control
         // Center's Environment panel, before anything below reads one. Headless paths
         // (--batch, --server, probes) returned above: they stay reproducible from their

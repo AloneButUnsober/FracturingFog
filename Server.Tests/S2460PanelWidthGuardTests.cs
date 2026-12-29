@@ -20,6 +20,7 @@ public class S2460PanelWidthGuardTests
         ["Controls/DockedRenderFrame.cs"] = "docked render: follows the window's width, the user's Float / Dock choice, and moves the mirror",
         ["Controls/InspectorView.cs"] = "below 560 other controls are built (section list instead of the rail, small dial); two columns need the rows' widths",
         ["Controls/MathPlaneStudioVisuals.cs"] = "drawing: handles placed on the plane",
+        ["Controls/PictureView.cs"] = "drawing: the picture is calculated for the screen pixels it covers",
         ["Controls/RenderMirrorView.cs"] = "docked render: picture fitted by its aspect",
         ["Controls/SceneTimeline/SceneTimelineCanvas.cs"] = "drawing: time axis",
         ["Views/ControlCenterSections/NavigateSectionView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",

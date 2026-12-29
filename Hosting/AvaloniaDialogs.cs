@@ -66,7 +66,7 @@ namespace FracturingFog.Hosting
             string filter,
             string content)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var top = owner != null ? TopLevel.GetTopLevel(owner) : null;
             if (top == null) return null;
 
@@ -126,7 +126,7 @@ namespace FracturingFog.Hosting
             string suggestedName,
             string filter)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var top = owner != null ? TopLevel.GetTopLevel(owner) : null;
             if (top == null) return null;
 
@@ -150,7 +150,7 @@ namespace FracturingFog.Hosting
             string title,
             string filter)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var top = owner != null ? TopLevel.GetTopLevel(owner) : null;
             if (top == null) return null;
 
@@ -171,7 +171,7 @@ namespace FracturingFog.Hosting
         /// </summary>
         public static async Task<string?> PickFolderAsync(string title)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var top = owner != null ? TopLevel.GetTopLevel(owner) : null;
             if (top == null) return null;
 
@@ -364,7 +364,7 @@ namespace FracturingFog.Hosting
                         tcs.TrySetResult(null);
                 };
 
-                var owner = ActiveMainWindow;
+                var owner = WindowService.OwnerWindow;
                 _ = WindowService.ShowDialogAsync(win, owner);
             }
 
@@ -545,7 +545,7 @@ namespace FracturingFog.Hosting
             int currentCount,
             string fileLabel)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<AddOrReplaceResult>();
 
             void Run()
@@ -654,7 +654,7 @@ namespace FracturingFog.Hosting
             string prompt,
             string suggested = "")
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<string?>();
 
             void Run()
@@ -742,7 +742,7 @@ namespace FracturingFog.Hosting
             int morphLayers = 0,
             bool morphDefault = false)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<(string, bool, string?, bool)?>();
 
             void Run()
@@ -925,7 +925,7 @@ namespace FracturingFog.Hosting
                     StartupLocation: WindowStartupLocation.CenterOwner,
                     Background: new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C))));
                 host.Closed += (_, _) => tcs.TrySetResult(vm.Result);
-                _ = WindowService.ShowDialogAsync(host, ActiveMainWindow);
+                _ = WindowService.ShowDialogAsync(host, WindowService.OwnerWindow);
             }
 
             if (Dispatcher.UIThread.CheckAccess()) Run();
@@ -942,7 +942,7 @@ namespace FracturingFog.Hosting
         public static Task<global::FracturingFog.Slideshow.TravelPlanRequest?> ShowTravelToDialogAsync(
             string? currentRegionName)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<global::FracturingFog.Slideshow.TravelPlanRequest?>();
 
             void Run()
@@ -1076,7 +1076,7 @@ namespace FracturingFog.Hosting
             string body,
             bool expectsConfirmation)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<MessageResult>();
 
             // Helper that runs the dialog on the UI thread regardless of caller.
@@ -1167,7 +1167,7 @@ namespace FracturingFog.Hosting
         /// yellow. OK closes. Safe from any thread.</summary>
         public static Task ShowImageAsync(string title, Bitmap image, string caption, string? warning)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<bool>();
 
             void Run()
@@ -1225,7 +1225,7 @@ namespace FracturingFog.Hosting
         /// source-editor VMs' Save-As flow (see #118).</summary>
         public static Task<string?> ShowPromptAsync(string title, string prompt, string defaultValue)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<string?>();
 
             void Run()
@@ -1325,7 +1325,7 @@ namespace FracturingFog.Hosting
         /// user picks a different theme or tries to close the window.</summary>
         public static Task<MessageResult> ShowSaveDiscardAsync(string title, string body)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<MessageResult>();
 
             void Run()
@@ -1409,7 +1409,7 @@ namespace FracturingFog.Hosting
             bool ffmpegEnabled,
             FracturingFog.Render.LiveRecordingExportOptions? initial)
         {
-            var owner = ActiveMainWindow;
+            var owner = WindowService.OwnerWindow;
             var tcs = new TaskCompletionSource<FracturingFog.Render.LiveRecordingExportOptions?>();
             var init = initial ?? new FracturingFog.Render.LiveRecordingExportOptions();
 
@@ -1619,7 +1619,7 @@ namespace FracturingFog.Hosting
                 if (!tcs.Task.IsCompleted) tcs.TrySetResult(accepted != null);
             };
 
-            _ = WindowService.ShowDialogAsync(win, ActiveMainWindow);
+            _ = WindowService.ShowDialogAsync(win, WindowService.OwnerWindow);
 
             await tcs.Task;
             return accepted;

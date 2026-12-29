@@ -60,11 +60,13 @@ namespace FracturingFog.UI.Avalonia.Services
             var main = WindowService.ActiveMainWindow;
             if (main != null)
             {
-                rw.DisplayState = ToDisplayState(main.WindowState);
-                rw.X = main.Position.X;
-                rw.Y = main.Position.Y;
-                rw.Width = (int)Math.Round(main.Bounds.Width);
-                rw.Height = (int)Math.Round(main.Bounds.Height);
+                // #2467 — put away while an editor has the render: save where it belongs.
+                var (state, position, size) = RenderStage.Of(main)?.Placement ?? (main.WindowState, main.Position, main.Bounds.Size);
+                rw.DisplayState = ToDisplayState(state);
+                rw.X = position.X;
+                rw.Y = position.Y;
+                rw.Width = (int)Math.Round(size.Width);
+                rw.Height = (int)Math.Round(size.Height);
                 rw.Monitor = WindowService.CaptureMonitor(main);
             }
 

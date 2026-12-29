@@ -67,6 +67,20 @@ included. Both commands are also in Quick Switch (`Ctrl + K`, then *pause* or *s
 
 ---
 
+## The render docked in an editor
+
+While the Color Theme Editor, the Scene Editor, the User Bulb editor, Math Studio or the Physics Lab
+has the render docked (#2467). Works from **any** window.
+
+| Combo | Action |
+|---|---|
+| `F7` | **Minimise** the main render window; press again to fetch it back |
+
+The main window's own shortcuts (`M`, `G`, `F9`, …) work over the docked picture as well. See
+[the docked render](Avalonia-UserGuide.md#docked-render-size-2467).
+
+---
+
 ## Accessibility — UI Scale
 
 Resize the whole interface — every dialog, menu, and companion window — up or
@@ -195,6 +209,15 @@ undoes the last change to the disks and `Ctrl` + `Y` redoes it (#1528). Click th
 | Right-click drag X | Orbit theta (azimuth) |
 | Right-click drag Y | Orbit phi (elevation, **inverted** for natural ""tilt up"" feel) |
 | **Middle-click drag** | **Marquee zoom** — the 3-D equivalent of the 2-D right-drag box; release recenters the camera target and zooms to fill the rectangle (right-drag stays camera-orbit in 3-D) |
+
+---
+
+## Mouse — Tool Windows
+
+| Input | Action |
+|---|---|
+| **Right-click drag** on a tool window | Moves all open windows together, the render window included |
+| Right-click drag on a render docked in an editor | As on the render window: orbit in 3-D, zoom box in 2-D (#2468) |
 
 ---
 

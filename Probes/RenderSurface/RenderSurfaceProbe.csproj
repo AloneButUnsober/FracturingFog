@@ -12,8 +12,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- -p:AvaloniaVersion=12.0.5 tries the same probe on the version the app had before #2435. -->
-    <AvaloniaVersion Condition="'$(AvaloniaVersion)' == ''">12.2.2</AvaloniaVersion>
+    <!-- The app's version: since #2439 the probe also measures the app's own control. -->
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
     <RootNamespace>FracturingFog.Probes.RenderSurface</RootNamespace>
     <AssemblyName>RenderSurfaceProbe</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -32,6 +32,8 @@
   <ItemGroup>
     <!-- The shipped presenters and the shipped native surface control: the thing to beat. -->
     <ProjectReference Include="..\..\Rendering.D3D\FracturingFog.Rendering.D3D.csproj" />
-    <Compile Include="..\..\UI.Avalonia\Controls\GpuSurfaceControl.cs" Link="GpuSurfaceControl.cs" />
+    <!-- #2439: what was built from it, RenderSurfaceView and SurfaceRenderer. -->
+    <ProjectReference Include="..\..\UI.Avalonia\FracturingFog.UI.Avalonia.csproj" />
+    <ProjectReference Include="..\..\Engine\FracturingFog.Engine.csproj" />
   </ItemGroup>
 </Project>
