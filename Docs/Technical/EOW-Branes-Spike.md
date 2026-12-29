@@ -178,7 +178,8 @@ A brane without tension is a mirror, so a stack of mirror balls ([Sweet, Ott & Y
 mirror to mirror, never twice in a row to the same one, until it finds an opening. We compared both from the middle of the stack.
 
 **Only the balls show light.** The branes are drawn in hyperbolic space, the form of the model without time. Their lines are its straightest lines (geodesics), not paths of light. In
-physics such lines, also those reflected at a brane, serve to estimate correlators of heavy fields ([Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022), abstract read). (Clarified
+physics such lines, also those reflected at a brane, serve to estimate correlators of heavy fields; the angles at the brane are equal, as with a mirror
+([Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022), one brane). (Clarified
 2026-12-29: a comment in the probe called them light rays.)
 
 ![Branes above, mirror balls below](EowBranes/mirror-balls.jpg)

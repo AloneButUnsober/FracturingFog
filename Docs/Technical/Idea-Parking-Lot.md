@@ -563,12 +563,21 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
   4. Four touching holes: Wada stays for T > 0, and the dimension drops below 1.3057.
   5. Four touching holes never come near the 1.6 of the mirror balls, because the side of T that bulges is closed to them. Tension leads towards the balls only
      for holes that are apart.
-- **Sources to read first:** [Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022) (paths reflected at a brane with tension: is equal-angle reflection
-  right there?); [Gutkin, Smilansky & Gutkin 1999](../Resources-Bibliography.md#gutkin-smilansky-gutkin-1999) (when billiards on curved surfaces are chaotic: may settle
-  predictions 2 and 3 without computing); [Rossetto, de Andrade & Muller 2023](../Resources-Bibliography.md#rossetto-2023) to the end, with the papers that cite it.
+- **After reading** (2026-12-29; the predictions above are unchanged):
+  - *Equal angles are right.* [Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022) derive it for a brane of any shape, to leading order for heavy fields. They also show that with
+    a single plane brane a path from infinity reflects at most once, at any tension. That fits the second known fact. Paths between several branes they do not treat; two branes are on their list for later.
+  - *T < 0 is mostly geometry.* They note that negative tension makes physical sense only for a brane that is held rigid. The side that leads towards the balls is the weaker one as physics.
+  - *Three holes, paths are unstable at every T.* The condition of [Gutkin, Smilansky & Gutkin 1999](../Resources-Bibliography.md#gutkin-smilansky-gutkin-1999) asks that a path between two bounces is longer than two
+    lengths, one per bounce. Here each is the stretch between the brane and its hemisphere (negative for T < 0, where shallow paths fall under another case with room to spare), so what is left is the part between the hemispheres, at least their distance
+    0.6734. This step is ours. Checked on 1.6 million pairs of bounces over eight tensions from −0.31 to 0.9: smallest rest 0.6734, no exception. Their limit for paths that stay at one brane is the known sin α < T.
+  - *So "no jump" in prediction 2 is expected for T > −0.18*, by a theorem on such sets ([McCluskey & Manning 1983](../Resources-Bibliography.md#mccluskey-manning-1983), abstract only). Below −0.1836 the third brane
+    starts to shadow straight paths between the other two (formula and random paths agree), orders of mirrors may drop out, and nothing is promised. Look for a kink there, not at T = 0.
+  - *Still open:* that the dimension falls (rest of 2), the Wada property (3), and four touching holes (4, 5). The paper is about surfaces and closed tables, and where holes touch the rest shrinks to zero.
+    **The four touching holes are the part worth the spike.** The kill criterion "the sources already answer it" is not met.
+- **Sources still to read:** [Rossetto, de Andrade & Muller 2023](../Resources-Bibliography.md#rossetto-2023) to the end, with the papers that cite it; McCluskey & Manning 1983 with its errata.
 - **Prior art:** a short search on 2026-12-29 found nothing on basins, dimension or Wada against tension. Not checked: citing papers, forums. Do not call it new.
-- **Does it matter for physics?** Open, and maybe not. The picture lives in hyperbolic space without time. Its lines estimate correlators, and lines with many
-  bounces count for little there. Not part of the slice; a question for an expert.
+- **Does it matter for physics?** Open, and maybe not. The picture lives in hyperbolic space without time. Its lines estimate correlators. There a path
+  counts as exp(−mass × length), so lines with many bounces count for little. Not part of the slice; a question for an expert.
 - **After a result:** one short question with one picture to the authors of the nearest paper, before any longer text. The user sends it and says that AI tools were used.
 - **Cost guess:** spike 1 batch · xhigh (tolerances of a dimension).
 - **Kill criterion:** the sources already answer it; or the control fails after one repair; or the two methods differ by more than 0.05. If all five predictions simply

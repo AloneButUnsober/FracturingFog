@@ -1766,6 +1766,13 @@ Journal records from Crossref, 2026-12-29. The mirror balls themselves: [Sweet, 
 - <a id="barkhofen-2014"></a>**Sonja Barkhofen, Frédéric Faure, Tobias Weich.** *Resonance chains in open systems, generalized zeta functions and clustering of the length spectrum.*
   Nonlinearity 27 (8), 1829–1858, 2014. DOI [10.1088/0951-7715/27/8/1829](https://doi.org/10.1088/0951-7715/27/8/1829); arXiv:1403.7771. About a third read, the rest through a summary. Context: three reflecting
   discs in the plane and hyperbolic surfaces with three ends, side by side.
+- <a id="kastikainen-shashi-2022"></a>**Jani Kastikainen, Sanjit Shashi.** *Structure of holographic BCFT correlators from geodesics.* Physical Review D 105 (4), 046007, 2022. DOI
+  [10.1103/PhysRevD.105.046007](https://doi.org/10.1103/PhysRevD.105.046007); arXiv:2109.00079. Read. FF use: a path that reflects at a brane does so at equal angles, whatever the brane's shape
+  (appendix C); with a single plane brane a path from infinity reflects at most once, at any tension (appendix D); only a brane without tension is a mirror symmetry of the space (appendix A). For
+  section 7 of the report and the card *Branes with tension* of the [Idea Parking Lot](Technical/Idea-Parking-Lot.md).
+- <a id="gutkin-smilansky-gutkin-1999"></a>**Boris Gutkin, Uzy Smilansky, Eugene Gutkin.** *Hyperbolic billiards on surfaces of constant curvature.* Communications in Mathematical Physics 208 (1),
+  65–90, 1999. DOI [10.1007/s002200050748](https://doi.org/10.1007/s002200050748); arXiv:chao-dyn/9905030. Read. FF use, for the card *Branes with tension*: the condition for unstable paths
+  on the hyperbolic plane (proposition 3, lemma 2), which the card applies to three branes. That step is ours; the paper treats closed tables and has no branes.
 
 *Dimension of limit sets*
 
@@ -3651,15 +3658,11 @@ These sources are cited in the code or docs, but their publication details aren'
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
 
-- <a id="kastikainen-shashi-2022"></a>**Jani Kastikainen, Sanjit Shashi, *Structure of holographic BCFT correlators from geodesics*** — Physical Review D 105 (4),
-  046007, 2022, DOI [10.1103/PhysRevD.105.046007](https://doi.org/10.1103/PhysRevD.105.046007); arXiv:2109.00079. Record checked on Crossref 2026-12-29; only the
-  abstract was read. Correlators from geodesics, including paths reflected at a brane. For section 7 of the [brane report](Technical/EOW-Branes-Spike.md) and the card
-  *Branes with tension* of the [Idea Parking Lot](Technical/Idea-Parking-Lot.md). Added 2026-12-29 (after #2191).
-
-- <a id="gutkin-smilansky-gutkin-1999"></a>**Boris Gutkin, Uzy Smilansky, Eugene Gutkin, *Hyperbolic billiards on surfaces of constant curvature*** — Communications in
-  Mathematical Physics 208 (1), 65–90, 1999, DOI [10.1007/s002200050748](https://doi.org/10.1007/s002200050748); arXiv:chao-dyn/9905030. Record checked on Crossref
-  2026-12-29; only the abstract was read. Conditions for chaotic billiards on the sphere and the hyperbolic plane. For the card *Branes with tension* of the
-  [Idea Parking Lot](Technical/Idea-Parking-Lot.md). Added 2026-12-29 (after #2191).
+- <a id="mccluskey-manning-1983"></a>**Heather McCluskey, Anthony Manning, *Hausdorff dimension for horseshoes*** — Ergodic Theory and Dynamical Systems 3 (2), 251–260, 1983,
+  DOI [10.1017/S0143385700001966](https://doi.org/10.1017/S0143385700001966); errata by Manning, 5 (2), 319, 1985, DOI
+  [10.1017/S0143385700002947](https://doi.org/10.1017/S0143385700002947), which withdraw section 3, *Continuity across a bifurcation*. Records and abstracts read on Crossref 2026-12-29, the papers
+  not. The dimension of such a set changes continuously with the map. For the card *Branes with tension* of the [Idea Parking Lot](Technical/Idea-Parking-Lot.md); whether its conditions fit
+  the open system there is not checked. Added 2026-12-29 (after #2191).
 
 - <a id="mb3d-point-cloud"></a>**Mandelbulb3D's point-cloud export** (BulbTracer in version 1.98, a Poisson cloud in 1.99, meshed in MeshLab) — known here only from
   web search summaries; the pages could not be opened on 2026-12-27 (fractalforums.com and a user's blog). Prior art for
