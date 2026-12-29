@@ -544,6 +544,7 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 |---|---|---|
 | Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time) | 2026-12-25 | Spike #2378 (Phase 4), done 2026-12-28: go ([report](Potts-Magnet-Spike.md)); slices #2453, #2452 |
 | Self-similar engraving (line art on the fractal's own grid) | 2026-12-25 | Spike #2381 (Phase 4), done 2026-12-28: go ([report](Engraving-Spike.md)); slice #2456 |
+| Branes with tension: from flat mirrors to mirror balls | 2026-12-29 | Spike #2478 (T-FRO), done 2026-12-29: no slice ([report](EOW-Branes-Spike.md), section 8) |
 
 ### Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time)
 - **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
@@ -581,6 +582,57 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** 1 batch for the spike · high.
 - **Kill criterion:** moire at normal screen size, or it is not preferred to the Field Lines themes on ten saved regions. A
   full-screen engraving is made of stripes: see the flash and stripe checker card.
+
+### Branes with tension: from flat mirrors to mirror balls
+- **Added:** 2026-12-29 · **Last touched:** 2026-12-29 · **Session:** branes and the Wada mirror balls (after #2191)
+- **Promoted:** 2026-12-29 as one spike, #2478, at the end of T-FRO (#850). The user put the four touching holes first. One feature epic (#2432) is active, limit two.
+- **Outcome** (2026-12-29, [report](EOW-Branes-Spike.md) section 8): the claim below fails in half. The dimension falls without a jump. The Wada property survives for three separate holes, but four
+  touching holes lose it as soon as T > 0. That kind of loss was known ([Lai, de Moura & Grebogi 2000](../Resources-Bibliography.md#lai-de-moura-grebogi-2000); [Fernández, Seoane & Sanjuán 2022](../Resources-Bibliography.md#fernandez-seoane-sanjuan-2022)).
+  Predictions 1, 2, 3 and 5 held, 4 only for the dimension. No kink at −0.18: no closed path is cut there.
+- **Hook:** a brane without tension is a flat mirror in curved space, a mirror ball a curved mirror in flat space. Tension T bends the brane, and its curvature is T
+  itself: T < 0 bulges like a ball, T > 0 hollows. The reflection group explains T = 0 only. So: **how do the dimension of the basin boundary and the
+  Wada property change with T?**
+- **The claim that can fail:** both survive tension. The dimension changes without a jump and falls as T grows, and every boundary point still touches every opening.
+- **Attaches to:** follow-up of spike #2191 ([report](EOW-Branes-Spike.md) sections 5 and 7; "tension" in its list of slices not filed). Measures: F-B
+  (`BasinMeasures`, #2285). Would give #2238 a case with an exact answer, and use the cards *Hausdorff dimension from an operator* and *Escape rates and chaotic saddles*.
+- **Smallest slice:** a probe, no app change. First four touching holes in space, T ≥ 0 only, since for T < 0 those branes cut each other. Then three equal holes (110° arcs)
+  in the slice through their centres, T from the touching value −0.3245 to 0.9. (Order turned round by the user at promotion.) Dimension by two methods: widths of the launch intervals for each
+  order of mirrors, and the uncertainty exponent.
+- **Known before the start** (worked out by hand, checked on 2026-12-29 with a throwaway script; not predictions):
+  - A path between two branes at distance d gains arcosh(cosh d + T sinh d) per bounce. It is 0 at T = −tanh(d / 2), where the branes touch (report, section 5).
+    Agrees to six decimals at five tensions.
+  - For T > 0 a path that leaves a brane at an angle α to it with sin α < T comes back to the same brane, for ever (20,000 random cases, no exception). No path
+    from the middle does this (six tensions, 20,000 paths each).
+  - From the middle, all 93 orders of up to five mirrors occur at T = −0.29, −0.2, 0, 0.3, 0.7 and 0.9.
+- **Predictions, written before measuring:**
+  1. T = 0 gives the operator's 0.7006 for three holes, and 1.3057 for four touching, each within 0.02. This is the control; if it fails, nothing else counts.
+  2. Three holes: the dimension falls steadily as T grows, with no jump at T = 0. Reason: the gain per bounce grows with T.
+  3. Three holes: all three openings lie next to every boundary point, at every T tested.
+  4. Four touching holes: Wada stays for T > 0, and the dimension drops below 1.3057.
+  5. Four touching holes never come near the 1.6 of the mirror balls, because the side of T that bulges is closed to them. Tension leads towards the balls only
+     for holes that are apart.
+- **After reading** (2026-12-29; the predictions above are unchanged):
+  - *Equal angles are right.* [Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022) derive it for a brane of any shape, to leading order for heavy fields. They also show that with
+    a single plane brane a path from infinity reflects at most once, at any tension. That fits the second known fact. Paths between several branes they do not treat; two branes are on their list for later.
+  - *T < 0 is mostly geometry.* They note that negative tension makes physical sense only for a brane that is held rigid. The side that leads towards the balls is the weaker one as physics.
+  - *Three holes, paths are unstable at every T.* The condition of [Gutkin, Smilansky & Gutkin 1999](../Resources-Bibliography.md#gutkin-smilansky-gutkin-1999) asks that a path between two bounces is longer than two
+    lengths, one per bounce. Here each is the stretch between the brane and its hemisphere (negative for T < 0, where shallow paths fall under another case with room to spare), so what is left is the part between the hemispheres, at least their distance
+    0.6734. This step is ours. Checked on 1.6 million pairs of bounces over eight tensions from −0.31 to 0.9: smallest rest 0.6734, no exception. Their limit for paths that stay at one brane is the known sin α < T.
+  - *So "no jump" in prediction 2 is expected for T > −0.18*, by a theorem on such sets ([McCluskey & Manning 1983](../Resources-Bibliography.md#mccluskey-manning-1983), theorem 1). Below −0.1836 the third brane
+    starts to shadow straight paths between the other two (formula and random paths agree), orders of mirrors may drop out, and nothing is promised. Look for a kink there, not at T = 0.
+  - *Still open:* that the dimension falls (rest of 2), the Wada property (3), and four touching holes (4, 5). The paper is about surfaces and closed tables, and where holes touch the rest shrinks to zero.
+    The theorem of 1983 stops there too: it needs a surface with one unstable direction and growth everywhere. Its section on what happens when the growth is zero at one point was withdrawn in the
+    errata of 1985. So for four touching holes **a jump at T = 0 is not excluded** (read 2026-12-29).
+    **The four touching holes are the part worth the spike.** The kill criterion "the sources already answer it" is not met.
+- **Sources still to read:** [Rossetto, de Andrade & Muller 2023](../Resources-Bibliography.md#rossetto-2023) to the end, with the papers that cite it (step 0 of the spike).
+- **Prior art:** a short search on 2026-12-29 found nothing on basins, dimension or Wada against tension. Not checked: citing papers, forums. Do not call it new.
+- **Does it matter for physics?** Open, and maybe not. The picture lives in hyperbolic space without time. Its lines estimate correlators. There a path
+  counts as exp(−mass × length), so lines with many bounces count for little. Not part of the slice; a question for an expert.
+- **After a result:** one short question with one picture to the authors of the nearest paper, before any longer text. The user sends it and says that AI tools were used.
+- **Cost guess:** spike 1 batch · xhigh (tolerances of a dimension).
+- **Kill criterion:** the sources already answer it; or the control fails after one repair; or the two methods differ by more than 0.05. If all five predictions simply
+  hold, write half a page in the report and stop: no slice, no new type.
+- **Related, not part of it:** the user's photograph of four balls against the ray trace; the ray-path inset for the mirror spheres (#1526).
 
 ## Archived
 

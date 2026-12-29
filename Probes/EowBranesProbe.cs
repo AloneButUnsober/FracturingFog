@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
-// #2191 (spike): --eowbranesprobe [table|transition|four|measure|images|tension|slits|app|mirrors|map|view|texts]... End-of-the-world branes over
-// several boundaries as reflection groups (EowBranes.cs): the dimension of the limit set by independent methods, sums over images, tension.
-// Default: every check (all but the last three), under a minute. Pictures go to %TEMP%/ff-eowbranes.
+// #2191 (spike): --eowbranesprobe [table|transition|four|measure|images|tension|slits|app|mirrors|bentfour|bentcontact|bentopenings|bentthree|bentview|map|view|texts]...
+// End-of-the-world branes over several boundaries as reflection groups (EowBranes.cs): the dimension of the limit set by independent methods,
+// sums over images, tension. Default: every check up to mirrors, under a minute. The bent ones (#2478, tension and basins) take a minute each. Pictures go to %TEMP%/ff-eowbranes.
 // Report: Docs/Technical/EOW-Branes-Spike.md.
 
 using System;
@@ -38,6 +38,11 @@ internal static partial class EowBranesProbe
         if (words.Contains("slits")) Slits();
         if (words.Contains("app")) Shipped();
         if (words.Contains("mirrors")) Mirrors();
+        if (words.Contains("bentfour")) BentFour();
+        if (words.Contains("bentcontact")) BentContact();
+        if (words.Contains("bentopenings")) BentOpenings();
+        if (words.Contains("bentthree")) BentThree();
+        if (words.Contains("bentview")) BentView();
         if (words.Contains("view")) { View(); MirrorViews(); }
         if (words.Contains("map")) Map();
         if (words.Contains("texts")) Texts();

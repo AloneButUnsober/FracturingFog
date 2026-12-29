@@ -3,7 +3,8 @@
 
 // #2191 follow-up: the branes next to real mirror balls. Sweet, Ott & Yorke (Nature 399, 1999) stacked four mirror balls and photographed
 // four exit basins with one common boundary. A brane without tension is a mirror too. Both are drawn here from the middle of the stack.
-//   Branes  a light ray's end point on the sphere at infinity moves by the reflection in the circle of the brane it meets.
+//   Branes  the end point, on the sphere at infinity, of a geodesic of hyperbolic space moves by the reflection in the circle of the brane it
+//           meets. This space has no time, so these lines are not paths of light.
 //   Balls   a straight ray in ordinary space, equal angles at a ball. A ball of radius sin(t) at distance 1 covers the same cap t.
 // Prior art: Rossetto, de Andrade & Muller 2023 for Wada boundaries of geodesics on a hyperbolic pair of pants, the three-hole case;
 // Lodge, Lyubich, Merenkov & Mukherjee 2023 for the gasket as the smallest closed set the reflections keep. Report: section 7.
