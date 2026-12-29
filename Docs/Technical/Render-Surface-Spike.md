@@ -214,3 +214,26 @@ Avalonia gets another try when the view is a quarter smaller. `auto` is the nati
 **Avalonia's own device reset.** The visual keeps the last frame and uploads it again when Skia's context has changed.
 
 `Probes/RenderSurface` measures the shipped code as the routes `app`, `appnative` and `auto` (word `auto`); `--rendersurfaceprobe` runs the whole application both ways ([Probes/README.md](../../Probes/README.md)).
+
+### The shipped code on the GT 710, over remote desktop (2026-12-28)
+
+i5-13420H, GT 710, 3440x1440, about 32 frames a second, one refresh is 31 ms. Release build of `61c5d632`. No BAD line.
+
+| 1600x900 unless noted | native window | `app` (Avalonia draws) |
+|---|---|---|
+| pixels, also with random transparency in the frame | equal | equal |
+| frames ready at once: a second / delay | 32 / 64 ms | 32 / 62 ms |
+| 10 ms of work each | 32 / 53 ms | 32 / 52 ms |
+| 50 ms of work each | 19 / 18 ms | 19 / 49 ms |
+| UI thread blocked for 300 ms: longest wait for a picture | 32 ms | 32 ms |
+| 3360x1320, not allowed to change over | 32 / 64 ms | 16 / 124 ms |
+| nothing new to show while something else in the window moves: processor | 15 % of a core | 36 % of a core |
+
+- **Slow frames** keep their full rate (the spike's upload route had 16 without starting ahead) and arrive 31 ms later than in the native window: one refresh, as expected.
+- **`auto`** stays with Avalonia at 1600x900 and 1920x1080, where a turn with a picture lasts as long as one without (31 ms). At 3360x1320 a turn with a picture lasts 62.5 ms; it changed
+  to the native window after 1.5 s, and the rate went from 16 to 32.
+- **The last row is a cost** of the new way: when anything else in the main window moves, such as a blinking cursor or a progress bar, Avalonia draws the picture again with it. Nothing is drawn while nothing moves.
+- **The whole application** (`--rendersurfaceprobe`): at rest, after a drag, after changing over in either direction, in a smaller window, side by side, after Terminal mode, after minimising and after a
+  lost device, every pixel on the screen is the calculated one, both ways. 28 to 32 frames a second in a drag with Avalonia, 31 with the native window.
+
+Left: the GT 710 at the machine, the RTX 5080, a real 60 Hz screen, a real 4K view.
