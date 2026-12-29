@@ -109,6 +109,26 @@
         <Setter Property="BorderBrush" Value="#C8C864" />
         <Setter Property="Foreground" Value="#161616" />
     </Style>
+    <!-- #2484: a tab of a bottom drawer: text, the one in front underlined. -->
+    <Style Selector=".ffr ToggleButton.drawertab">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#B4B4B4" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector=".ffr ToggleButton.drawertab:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderBrush" Value="#C8C864" />
+    </Style>
+    <Style Selector=".ffr ToggleButton.drawertab:pointerover:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#262626" />
+        <Setter Property="Foreground" Value="#EEEEEE" />
+    </Style>
     <!-- #2082: a chip with some (not all) of its members on — yellow outline. -->
     <Style Selector=".ffr ToggleButton.chip.part /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="BorderBrush" Value="#FFCC00" />

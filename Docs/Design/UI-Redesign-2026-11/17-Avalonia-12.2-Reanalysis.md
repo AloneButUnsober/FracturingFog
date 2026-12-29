@@ -107,6 +107,7 @@ the same frame rate and no DX12 instability (#375). The spike checks:
   (theme editor, tolerance presets, Indra's Pearls), which now wraps. How to write a query: plan doc, *U8 result*.
 - **Long inspectors:** a DrawerPage, or a resizable bottom pane, under the code column
   holds Problems · Derived maths · Symbols · Basins. The inspector keeps only rows you edit.
+  Built in #2484 as a resizable pane, first in the Physics Lab. Notes: plan doc, *U10 result*.
 
 ### Board 74 — tables, chrome, previews, theme
 

@@ -366,9 +366,23 @@ and for the drawers of forms. For U14 and U15:
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U10** | Bottom drawer (DrawerPage or a resizable pane) for read-only material: Problems · Derived · Symbols · Basins; sticky section headers; rail that follows the scroll; *Changed only* filter | high | Board 73. First host: Physics Lab |
-| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks. The narrow layouts of the Scene and Animation Editors are #2462, with the timeline drag bug #2463. Also #2482, the arrow keys in the theme gallery, from the 4U-C smoke test |
+| 1 | **U10** #2484 | Bottom drawer (DrawerPage or a resizable pane) for read-only material: Problems · Derived · Symbols · Basins; sticky section headers; rail that follows the scroll; *Changed only* filter | high | Board 73. First host: Physics Lab |
+| 2 | **U9** #2485 | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks. The narrow layouts of the Scene and Animation Editors are #2462, with the timeline drag bug #2463. Also #2482, the arrow keys in the theme gallery, from the 4U-C smoke test |
 | 3 | — | #2270 slices 1–4 (sections collapsible, summarised, host-aware; Launch / Outcomes edits) | high | Already designed (board 52). File them as U9a–U9d, or close #2270 if the built `UserSystemSectionsView` already covers them (check first) |
+
+**U10 result (2026-12-29, #2484).** `Controls/BottomDrawer` (tabs, height by dragging or the arrow keys, hide, kept per window in
+drawers.json) and `Controls/SectionScroll` (section names that follow the scroll, headers that stay, *Changed only*), both first
+used by the Physics Lab. What to know for U16 and #2270:
+
+- `DrawerPage` was not used: it slides a page over the content, and this drawer shares the height with the code.
+- A panel tells `SectionScroll` its sections and which settings are changed through `IPanelSections`; `UserSystemSectionsView` has
+  the pattern for rows in code (`Can`) and rows that a list makes (`CanWhileShown`). The yellow marks show in the Params form too;
+  the names, the headers that stay and the filter do not, because the form scrolls as a whole (#2270).
+- A setting put back to its default stays in *Changed only* until the filter is switched, so that no row vanishes under the mouse.
+- `BottomDrawer.Notice` is a line that is in view whatever the drawer shows. It lies under the tabs and takes its room from the
+  content: above them it pushed the tabs down, and a second click landed on *Apply fix*.
+- **Avalonia 12.2.2:** when a grid row changes between `*` and `Auto` and a text in that row changes its width in the same pass,
+  the text keeps its old place and is cut off. Give the part that stays an `Auto` row of its own.
 
 ### 4U-E — Code-editor shell and the group 1 editors (high; 2 suites: shell + editors)
 

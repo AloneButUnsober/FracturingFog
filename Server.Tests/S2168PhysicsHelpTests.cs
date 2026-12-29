@@ -92,7 +92,7 @@ public sealed class S2168PhysicsHelpTests
         Assert.Contains("SetTopic(card, helpTopic)", sections);
         string lab = R("UI.Avalonia", "Views", "PhysicsLabView.cs");
         foreach (var (control, topic) in new[] { ("_editor", "physics.language"), ("_symbolsScroll", "physics.symbols"),
-                                                 ("problemsBox", "physics.problems"), ("_inspectorScroll", "physics.inspector"),
+                                                 ("problemsBox", "physics.problems"), ("_inspector", "physics.inspector"),
                                                  ("this", "form.physics-lab") })
             Assert.Contains($"SetTopic({control}, \"{topic}\")", lab);
     }

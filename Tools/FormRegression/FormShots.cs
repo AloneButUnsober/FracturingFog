@@ -95,6 +95,15 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("userbulb", () => new UserBulbView(), () => new UserBulbViewModel(new FractalParameters()));
         Both("sandbox", () => new SandboxView(), () => new SandboxViewModel(new FractalParameters()));
         Both("physicslab", () => new PhysicsLabView(), () => new PhysicsLabViewModel(new FractalParameters()));
+        // With a system: the inspector's section names, and the drawer under the code (#2484).
+        Panel("physicslab-system", () => new PhysicsLabView(), () =>
+        {
+            var p = new FractalParameters();
+            var lab = new PhysicsLabViewModel(p, () => FractalType.UserSystemBasins) { SectionsFactory = () => (new FractalParamsViewModel(FractalType.UserSystemBasins, p), () => { }) };
+            lab.RefreshSections();
+            lab.Validate();
+            return lab;
+        }, 1000, 760);
         Both("mathstudio", () => new MathStudioView(), () => shell.MathPlane);
         Both("mathstudio3d", () => new MathStudio3DView(), () => shell.MathPlane3D);
         Both("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null));

@@ -3,7 +3,7 @@ id: authoring/physics-lab
 title: Physics Lab
 aliases: [Physics Lab, System editor]
 category: authoring
-contexts: [form.physics-lab, physics.badges#badges-and-render-states-2258, physics.problems#writing-and-applying, physics.inspector#inspector-2257, physics.symbols#symbols]
+contexts: [form.physics-lab, physics.badges#badges-and-render-states-2258, physics.problems#writing-and-applying, physics.inspector#inspector-2257, physics.symbols#symbols, physics.derived#derived, physics.basins#basins]
 related: [Technical/Physics-DSL-DesignPlan.md]
 types: [UserSystemBasins]
 actions: [physics-lab]
@@ -27,12 +27,21 @@ Its layout follows the window's width, as Math Studio's does:
 
 ```text
   Wide      header across the top; the code | the live render |
-            Inspector / Symbols
+            the inspector
   Medium    "Render: own window · Snap beside me · Dock here", the
-            header, then the code | Inspector / Symbols
-  Narrow    the header and Inspector / Symbols; ✎ Edit… shows the
-            code (‹ Inspector goes back; before #2257 ‹ Symbols)
+            header, then the code | the inspector
+  Narrow    the header and the inspector; ✎ Edit… shows the code
+            (‹ Inspector goes back)
 ```
+
+## The drawer under the code (#2484)
+
+What you only read is in a drawer under the code box, with four
+tabs: Problems, [Symbols](#symbols), [Derived](#derived) and
+[Basins](#basins). Drag the line above the tabs to change its
+height, or press ↑ / ↓ on it. ▾ Hide leaves only the tabs; ▴ Show,
+or a click on a tab, brings it back. Height, tab and hidden or not
+are kept for the next time.
 
 ## Writing and applying
 
@@ -43,8 +52,10 @@ typing stops. A text that compiles is rendered with Apply
 (Ctrl+Enter), or at once with Auto-apply on.
 
 A text with an error never reaches the render. The render keeps the
-last good system, a yellow banner says so, and the Problems strip
-under the code gives the line and column. When the parser has a
+last good system, a yellow banner says so, and the Problems tab
+under the code gives the line and column. While another tab is in
+front, or the drawer is hidden, the first problem shows in a line
+under the tabs. When the parser has a
 suggestion ("Did you mean 'sin'?"), Apply fix (Ctrl+.) puts it in.
 Revert goes back to the text the render shows. The status line reads
 "✓ Compiled" with the counts of state variables, params, lets, fates
@@ -63,17 +74,24 @@ builder and --batch reproduce it (--param UserSysText=...).
 
 ## Inspector (#2257)
 
-The right-hand panel has two tabs, Inspector and Symbols. The
-Inspector shows the same five sections as the User System Params
-form, bound to the same view: Params (sliders, ∿ animate, ♪ audio),
+The right-hand panel holds what you edit: the same five sections
+as the User System Params form, bound to the same view: Params (sliders, ∿ animate, ♪ audio),
 Launch (the pixel axes, their range in the view, the other variables'
 launch values), Outcomes (each fate's colour and share of the last
 frame), Colouring (fate, time to fate, steps or energy drift) and
 Integrator. A change there renders at once, like the form; a launch
 axis change rewrites the launch line in the code box too. The
 sections are described on the User System page. On a view that is
-not a User System the Inspector says so and the Symbols tab still
-works.
+not a User System the inspector says so and the Symbols tab under
+the code still works.
+
+The names above the sections (#2484) follow the scroll: the marked
+one is the section you are in, and its header stays at the top. A
+click on a name goes to that section. A setting that differs from
+the text (a param) or from its default is yellow, and its section
+has a dot. Changed only shows just those settings. A setting you
+put back while it is on stays until you switch it off and on, so
+that nothing moves away under the mouse.
 
 Each section has its own help page (#2168; F1 on a section opens
 it): [Params](physics-lab/params.md), [Launch](physics-lab/launch.md),
@@ -167,10 +185,12 @@ count, so you can see what to name with let or split.
 
 ## Symbols
 
-The Symbols panel shows what the text declares: the kind (equations
+The Symbols tab shows what the text declares: the kind (equations
 or a map, from a potential or a Hamiltonian, whether it reads t),
 the state, the params with their values, the lets, the fates in fate
 order and the monitors (energy).
+
+## Derived
 
 What FF will integrate: the equations after the potential and
 hamiltonian shorthand and the lets are expanded, as FF runs them.
@@ -180,6 +200,14 @@ text otherwise.
 Show Jacobian: the matrix of d(rate)/d(state) by the same exact
 derivative rules as d(f, v), up to 16 × 16. Zero cells are dimmed;
 the non-zero entries are also listed in full under the grid.
+
+## Basins
+
+Figures of the last frame: the share of the launches that reached
+each fate, how mixed and how fractal the basin boundaries are (see
+[Basin measures](../guide/basin-measures.md)), and
+[Reliability](../guide/reliability.md), which says how far to trust
+the picture. The boundaries are measured only while this tab shows.
 
 ## Start, and the way back from Math Studio
 

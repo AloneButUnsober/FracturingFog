@@ -11,8 +11,11 @@
 //
 // Sections: Params · Launch · Outcomes · Colouring · Integrator. Changed values follow the house
 // rule: yellow #FFCC00 for warnings and highlights, never red / green (the user is colour-blind).
+// #2484: each row that is a setting says whether it is changed (from the text for a param, from the
+// default otherwise), for the yellow labels and "Changed only" (SectionScroll in the Physics Lab).
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 
@@ -33,7 +36,7 @@ using AvBindingMode = Avalonia.Data.BindingMode;
 namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>#2257 — the User System inspector sections (board 42), shared by the Params form and the Physics Lab.</summary>
-public sealed class UserSystemSectionsView : UserControl
+public sealed class UserSystemSectionsView : UserControl, IPanelSections
 {
     private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#9B9B9B"));
     private static readonly IBrush Grey = new SolidColorBrush(Color.Parse("#6F6F6F"));
@@ -49,16 +52,40 @@ public sealed class UserSystemSectionsView : UserControl
     private readonly StackPanel _colourings = new() { Spacing = 2 };
     private FractalParamsViewModel? _vm;
 
+    // #2484 — the rows that are settings, and what is hidden by "Changed only".
+    private sealed class Setting(PanelSection section, Control row, TextBlock? label, Func<bool> changed)
+    {
+        public readonly PanelSection Section = section;
+        public readonly Control Row = row;
+        public readonly TextBlock? Label = label;
+        public readonly IBrush? Plain = label?.Foreground;
+        public readonly Func<bool> Changed = changed;
+        /// <summary>Was changed while the filter was on: it stays, also back at its default, so that a row does not vanish under the mouse.</summary>
+        public bool Kept;
+        public IDisposable? Hidden;
+    }
+
+    private static readonly FractalParameters Default = new();
+    private readonly List<PanelSection> _sections = new();
+    private readonly List<Setting> _settings = new();
+    // Beside the settings: notes, what comes from the text, buttons. "Changed only" leaves them out.
+    private readonly List<(Control Row, IDisposable? Hidden)> _others = new();
+    private readonly TextBlock _nothing = Note("Every setting is as the text and the defaults have it.");
+    private PanelSection _building = null!;
+    private bool _changedOnly;
+
     public UserSystemSectionsView()
     {
         var root = new StackPanel { Spacing = 8 };
+        _nothing.IsVisible = false;
+        root.Children.Add(_nothing);
         // #2168 — each section's Help.Topic opens its own page (Docs/Help/authoring/physics-lab/*.md); F1 on any
         // control inside a section resolves to the nearest topic up the tree.
-        root.Children.Add(Section("Params", "--param UserSysP0…P7", ParamsSection(), "physics.section.params"));
-        root.Children.Add(Section("Launch", "--param UserSysText (launch / init) · UserSysMaxTime", LaunchSection(), "physics.section.launch"));
-        root.Children.Add(Section("Outcomes", "--param UserSysFateColors=#4881F2,… · UserSysNoFateColor", OutcomesSection(), "physics.section.outcomes"));
-        root.Children.Add(Section("Colouring", "--param UserSysColourBy · UserSysShadeByTime · UserSysChannelScale", ColouringSection(), "physics.section.colouring"));
-        root.Children.Add(Section("Integrator", "--param UserSysTolerance · UserSysMaxStep · UserSysMaxTime · UserSysStepBudget", IntegratorSection(), "physics.section.integrator"));
+        root.Children.Add(Section("Params", "--param UserSysP0…P7", ParamsSection, "physics.section.params"));
+        root.Children.Add(Section("Launch", "--param UserSysText (launch / init) · UserSysMaxTime", LaunchSection, "physics.section.launch"));
+        root.Children.Add(Section("Outcomes", "--param UserSysFateColors=#4881F2,… · UserSysNoFateColor", OutcomesSection, "physics.section.outcomes"));
+        root.Children.Add(Section("Colouring", "--param UserSysColourBy · UserSysShadeByTime · UserSysChannelScale", ColouringSection, "physics.section.colouring"));
+        root.Children.Add(Section("Integrator", "--param UserSysTolerance · UserSysMaxStep · UserSysMaxTime · UserSysStepBudget", IntegratorSection, "physics.section.integrator"));
         Content = root;
         DataContextChanged += (_, _) => Attach(DataContext as FractalParamsViewModel);
     }
@@ -69,6 +96,8 @@ public sealed class UserSystemSectionsView : UserControl
         _vm = vm;
         if (_vm != null) _vm.PropertyChanged += OnVmChanged;
         SyncColourings();
+        foreach (var s in _settings) s.Kept = false;
+        SyncChanged();
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
@@ -76,23 +105,107 @@ public sealed class UserSystemSectionsView : UserControl
         if (e.PropertyName is nameof(FractalParamsViewModel.UserSysColourBy) or nameof(FractalParamsViewModel.UserSysHasEnergy) or nameof(FractalParamsViewModel.UserSysHasInvariants)
             or nameof(FractalParamsViewModel.UserSysChaosNote) or nameof(FractalParamsViewModel.LagrangianNote))
             SyncColourings();
+        if (e.PropertyName == nameof(FractalParamsViewModel.UserSysHasParams))   // another text
+            foreach (var s in _settings) s.Kept = false;
+        SyncChanged();
+    }
+
+    // ── #2484 — changed settings ────────────────────────────────────────────────────────────────
+
+    public IReadOnlyList<PanelSection> Sections => _sections;
+
+    public event Action? ChangedSettings;
+
+    public bool ChangedOnly
+    {
+        get => _changedOnly;
+        set
+        {
+            if (value == _changedOnly) return;
+            _changedOnly = value;
+            foreach (var s in _settings) s.Kept = false;
+            SyncChanged();
+        }
+    }
+
+    public bool IsChanged(PanelSection section) => _vm != null && _settings.Any(s => s.Section == section && s.Changed());
+
+    // A row that is a setting; hidden rows (another colouring's) do not count.
+    private T Can<T>(T row, Func<FractalParamsViewModel, bool> changed, Func<FractalParamsViewModel, bool>? applies = null) where T : Control
+    {
+        var label = (row as Panel)?.Children.OfType<TextBlock>().FirstOrDefault();
+        _settings.Add(new Setting(_building, row, label, () => _vm is { } vm && (applies?.Invoke(vm) ?? true) && changed(vm)));
+        return row;
+    }
+
+    // The same for a row a list makes and drops.
+    private void CanWhileShown(PanelSection section, Control row, TextBlock label, INotifyPropertyChanged source, Func<bool> changed)
+    {
+        var s = new Setting(section, row, label, changed);
+        void On(object? sender, PropertyChangedEventArgs e) => SyncChanged();
+        row.AttachedToVisualTree += (_, _) => { _settings.Add(s); source.PropertyChanged += On; SyncChanged(); };
+        row.DetachedFromVisualTree += (_, _) => { _settings.Remove(s); source.PropertyChanged -= On; };
+    }
+
+    private void SyncChanged()
+    {
+        foreach (var s in _settings)
+        {
+            bool changed = s.Changed();
+            if (s.Label != null) s.Label.Foreground = changed ? Warn : s.Plain;
+            if (_changedOnly && changed) s.Kept = true;
+            Hide(ref s.Hidden, s.Row, _changedOnly && !s.Kept);
+        }
+        for (int i = 0; i < _others.Count; i++)
+        {
+            var (row, hidden) = _others[i];
+            Hide(ref hidden, row, _changedOnly);
+            _others[i] = (row, hidden);
+        }
+        bool any = false;
+        foreach (var section in _sections)
+        {
+            bool shows = !_changedOnly || _settings.Any(s => s.Section == section && s.Kept);
+            section.Card.IsVisible = shows;
+            any |= shows;
+        }
+        _nothing.IsVisible = !any;
+        ChangedSettings?.Invoke();
+    }
+
+    // Above the row's own binding, which is there again when the filter is off.
+    private static void Hide(ref IDisposable? hidden, Control c, bool hide)
+    {
+        if (hide) hidden ??= c.SetValue(IsVisibleProperty, false, global::Avalonia.Data.BindingPriority.Animation);
+        else { hidden?.Dispose(); hidden = null; }
     }
 
     // ── Shell ───────────────────────────────────────────────────────────────────────────────────
 
-    private static Control Section(string title, string batch, Control body, string helpTopic)
+    private Control Section(string title, string batch, Func<Control> body, string helpTopic)
     {
+        var dot = SectionScroll.Dot();
         var head = new StackPanel { Spacing = 0 };
-        head.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 14, Foreground = Brushes.White });
+        head.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 7,
+            Children = { new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 14, Foreground = Brushes.White }, dot },
+        });
         head.Children.Add(new TextBlock { Text = batch, FontFamily = Mono, FontSize = 10.5, Foreground = Grey, TextWrapping = TextWrapping.Wrap });
-        var stack = new StackPanel { Spacing = 6 };
-        stack.Children.Add(head);
-        stack.Children.Add(body);
+        // Opaque and as wide as the card: the rows go under it while it stays in view.
+        var header = new Border { Child = head, Background = Card, CornerRadius = new CornerRadius(5, 5, 0, 0), Padding = new Thickness(10, 8, 10, 6) };
+        var stack = new StackPanel();
         var card = new Border
         {
-            Background = Card, BorderBrush = Rule, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(10, 8), Child = stack,
+            Background = Card, BorderBrush = Rule, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = stack,
         };
+        _building = new PanelSection(title, card, header, dot);
+        _sections.Add(_building);
+        stack.Children.Add(header);
+        var rows = (StackPanel)body();
+        stack.Children.Add(new Border { Child = rows, Padding = new Thickness(10, 0, 10, 8) });
+        foreach (var c in rows.Children)
+            if (!_settings.Any(s => s.Row == c)) _others.Add((c, null));
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(card, helpTopic);
         return card;
     }
@@ -138,9 +251,10 @@ public sealed class UserSystemSectionsView : UserControl
     private Control ParamsSection()
     {
         var stack = new StackPanel { Spacing = 4 };
-        var sliders = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysSlotRow>((r, _) => SlotRow(r), true) };
+        var section = _building;
+        var sliders = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysSlotRow>((r, _) => SlotRow(r, section), true) };
         sliders.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysSliders)));
-        stack.Children.Add(sliders);
+        stack.Children.Add(Can(sliders, vm => vm.UserSysSliders.Any(r => r.IsChanged)));   // also while its rows are not built
         var none = Note("No param lines: add `param NAME = value [lo, hi]` to the text to get a slider.");
         none.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysHasParams)) { Converter = global::Avalonia.Data.Converters.BoolConverters.Not });
         stack.Children.Add(none);
@@ -175,7 +289,7 @@ public sealed class UserSystemSectionsView : UserControl
         return stack;
     }
 
-    private Control SlotRow(UserSysSlotRow? r)
+    private Control SlotRow(UserSysSlotRow? r, PanelSection section)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*,Auto,Auto,Auto"), Margin = new Thickness(0, 1) };
         if (r == null) return g;
@@ -209,6 +323,7 @@ public sealed class UserSystemSectionsView : UserControl
             new Flyout { Content = body, Placement = PlacementMode.BottomEdgeAlignedRight }.ShowAt(audio);
         };
         Grid.SetColumn(audio, 4); g.Children.Add(audio);
+        CanWhileShown(section, g, name, r, () => r.IsChanged);
         return g;
     }
 
@@ -228,12 +343,14 @@ public sealed class UserSystemSectionsView : UserControl
         var tmax = Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short);
         span.Children.Add(tmax);
         span.Children.Add(new TextBlock { Text = "t units", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
-        stack.Children.Add(Row("Time span", span, "A launch with no fate by the end of the time span is classified (classify) or has no fate yet. Same as Integrator › Max time."));
+        stack.Children.Add(Can(Row("Time span", span, "A launch with no fate by the end of the time span is classified (classify) or has no fate yet. Same as Integrator › Max time."), MaxTimeChanged));
         stack.Children.Add(Row("Section every", Bound(nameof(FractalParamsViewModel.UserSysSectionText), mono: true),
             "From the text's section every line (driven systems: strobe the state once per period)."));
         stack.Children.Add(Note("Axis ranges are the view: pan / zoom the render to change them. Picking an axis rewrites the text's launch line."));
         return stack;
     }
+
+    private static bool MaxTimeChanged(FractalParamsViewModel vm) => vm.UserSysMaxTime != Default.UserSysMaxTime;
 
     // The pick is shown one way from the view model and written back after the ComboBox's own selection
     // change has finished: the write rewrites the launch line, which re-raises this axis, the other one
@@ -267,9 +384,10 @@ public sealed class UserSystemSectionsView : UserControl
     private Control OutcomesSection()
     {
         var stack = new StackPanel { Spacing = 4 };
-        var rows = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysFateRow>((r, _) => FateRow(r), true) };
+        var section = _building;
+        var rows = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysFateRow>((r, _) => FateRow(r, section), true) };
         rows.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysFates)));
-        stack.Children.Add(rows);
+        stack.Children.Add(Can(rows, vm => vm.UserSysFates.Any(r => r.IsCustom)));
         var foot = new DockPanel();
         var reset = new Button { Content = "Reset colours", FontSize = 11, Padding = new Thickness(8, 2) };
         reset.Bind(Button.CommandProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysResetColoursCommand)));
@@ -281,7 +399,7 @@ public sealed class UserSystemSectionsView : UserControl
         return stack;
     }
 
-    private Control FateRow(UserSysFateRow? r)
+    private Control FateRow(UserSysFateRow? r, PanelSection section)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,80,*,Auto"), Margin = new Thickness(0, 1) };
         if (r == null) return g;
@@ -309,6 +427,7 @@ public sealed class UserSystemSectionsView : UserControl
         var share = new TextBlock { FontFamily = Mono, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         share.Bind(TextBlock.TextProperty, new AvBinding(nameof(UserSysFateRow.ShareText)));
         Grid.SetColumn(share, 3); g.Children.Add(share);
+        CanWhileShown(section, g, name, r, () => r.IsCustom);
         return g;
     }
 
@@ -317,7 +436,7 @@ public sealed class UserSystemSectionsView : UserControl
     private Control ColouringSection()
     {
         var stack = new StackPanel { Spacing = 4 };
-        stack.Children.Add(_colourings);
+        stack.Children.Add(Can(_colourings, vm => vm.UserSysColourBy != Default.UserSysColourBy));
         var shade = new Slider { Minimum = 0, Maximum = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
         shade.Bind(RangeBase.ValueProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysShadeByTime)) { Mode = AvBindingMode.TwoWay });
         var shadeNum = Number(nameof(FractalParamsViewModel.UserSysShadeByTime), 0, 1, 0.05, NumKind.Unit, "0.00");
@@ -326,52 +445,52 @@ public sealed class UserSystemSectionsView : UserControl
         Grid.SetColumn(shadeNum, 1); shadeRow.Children.Add(shadeNum);
         var shadeLine = Row("Shade by time", shadeRow, "Fate colouring: how much darker the latest outcomes are (0 = flat fate colours).");
         shadeLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsFate)));
-        stack.Children.Add(shadeLine);
+        stack.Children.Add(Can(shadeLine, vm => vm.UserSysShadeByTime != Default.UserSysShadeByTime, vm => vm.UserSysColourIsFate));
         var scaleLine = Row("Palette scale", Number(nameof(FractalParamsViewModel.UserSysChannelScale), 0.01, 100, 0.1, NumKind.Short),
             "Palette units per unit of the channel (× 24): higher values cycle the active palette faster. FTLE, FLI, MEGNO and exponents: higher values reach the end of the scale sooner.");
         scaleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
-        stack.Children.Add(scaleLine);
+        stack.Children.Add(Can(scaleLine, vm => vm.UserSysChannelScale != Default.UserSysChannelScale, vm => vm.UserSysColourIsChannel));
         // #2262 — the angle variable, and hue = fate with the channel as brightness.
         var angle = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         angle.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsAngleNames)));
         angle.Bind(SelectingItemsControl.SelectedIndexProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsAngleState)) { Mode = AvBindingMode.TwoWay });
         var angleLine = Row("Angle variable", angle, "The state variable read as an angle in radians (one of the first eight). --param PhysicsAngleState counts them from 0.");
         angleLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysPicksAngle)));
-        stack.Children.Add(angleLine);
+        stack.Children.Add(Can(angleLine, vm => vm.PhysicsAngleState != Default.PhysicsAngleState, vm => vm.UserSysPicksAngle));
         // #2234 — which exponent.
         var exponent = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         exponent.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsLyapunovChoices)));
         exponent.Bind(SelectingItemsControl.SelectedIndexProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsLyapunovIndex)) { Mode = AvBindingMode.TwoWay });
         var exponentLine = Row("Exponent", exponent, "Which exponent of the Lyapunov spectrum to draw; a system has one per state variable. The sum is how fast a small volume grows (negative: the motion loses energy). --param PhysicsLyapunovIndex=2 (0 = the sum)");
         exponentLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLyapunov)));
-        stack.Children.Add(exponentLine);
+        stack.Children.Add(Can(exponentLine, vm => vm.PhysicsLyapunovIndex != Default.PhysicsLyapunovIndex, vm => vm.PicksLyapunov));
         // #2263 — the Lagrangian descriptor: window, what is summed, p.
         var windowLine = Row("Window", Number(nameof(FractalParamsViewModel.PhysicsLagrangianWindow), 0.01, 100000, 1, NumKind.Short),
             "How far to follow each orbit, in the system's own time (a map: iterations), after the launch and before it. A longer window shows finer creases; it is never longer than the time limit. --param PhysicsLagrangianWindow=10");
         windowLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangian)));
-        stack.Children.Add(windowLine);
+        stack.Children.Add(Can(windowLine, vm => vm.PhysicsLagrangianWindow != Default.PhysicsLagrangianWindow, vm => vm.PicksLagrangian));
         var norm = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         norm.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsLagrangianNorms)));
         norm.Bind(SelectingItemsControl.SelectedIndexProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsLagrangianNormIndex)) { Mode = AvBindingMode.TwoWay });
         var normLine = Row("Adds up", norm, "Arc length: the length of the orbit in the space of its state variables. p-norm: every variable's speed to the power p, which draws the creases sharper. --param PhysicsLagrangianNorm=PNorm");
         normLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangian)));
-        stack.Children.Add(normLine);
+        stack.Children.Add(Can(normLine, vm => vm.PhysicsLagrangianNormIndex != (int)Default.PhysicsLagrangianNorm, vm => vm.PicksLagrangian));
         var powerLine = Row("p", Number(nameof(FractalParamsViewModel.PhysicsLagrangianPower), 0.05, 1, 0.05, NumKind.Unit), "The power of the p-norm (0.05 to 1). Smaller: sharper creases. --param PhysicsLagrangianPower=0.5");
         powerLine.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.PicksLagrangianPower)));
-        stack.Children.Add(powerLine);
+        stack.Children.Add(Can(powerLine, vm => vm.PhysicsLagrangianPower != Default.PhysicsLagrangianPower, vm => vm.PicksLagrangianPower));
         foreach (var line in new[] { windowLine, normLine, powerLine }) FracturingFog.UI.Avalonia.Controls.Help.SetTopic(line, "params.lagrangian");
         var fates = new CheckBox { Content = "Hue = fate, brightness = this channel" };
         fates.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsShadeFates)) { Mode = AvBindingMode.TwoWay });
         fates.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysColourIsChannel)));
         ToolTip.SetTip(fates, "Keep each fate's colour and draw the channel as brightness stripes on it (FTLE, FLI, MEGNO: from dark to bright). --param PhysicsShadeFates=true");
-        stack.Children.Add(fates);
+        stack.Children.Add(Can(fates, vm => vm.PhysicsShadeFates, vm => vm.UserSysColourIsChannel));
         // #2049 — solid blocks (the 2D view; a launch volume has none).
         var solid = new CheckBox { Content = "Solid blocks (flat colours)" };
         solid.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.PhysicsSolidBlocks)) { Mode = AvBindingMode.TwoWay });
         solid.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.IsUserSystemBasins)));
         ToolTip.SetTip(solid, "With flat fate colours (Shade by time 0), trace only the ring of each 16 x 16 tile and fill tiles whose ring has one fate. Faster on large basins; can miss an island of another fate smaller than a tile. --param PhysicsSolidBlocks=true");
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(solid, "params.solid-blocks");
-        stack.Children.Add(solid);
+        stack.Children.Add(Can(solid, vm => vm.PhysicsSolidBlocks, vm => vm.IsUserSystemBasins));
         var waits = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.Parse("#FFCC00")) };
         waits.Bind(TextBlock.TextProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaitingText)));
         waits.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.SolidBlocksWaiting)));
@@ -449,28 +568,30 @@ public sealed class UserSystemSectionsView : UserControl
         tol.Children.Add(seg);
         var tolNum = Number(nameof(FractalParamsViewModel.UserSysTolerance), 1e-13, 1e-3, 1e-9, NumKind.Sci);
         Grid.SetColumn(tolNum, 1); tol.Children.Add(tolNum);
-        stack.Children.Add(Adaptive(Row("Tolerance", tol, "Relative tolerance per step (absolute = 1e-3 × relative). Pick a preset or type a value.")));
-        stack.Children.Add(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, NumKind.Sci),
-            "Largest integrator step (a maxstep line in the text can lower it further). It also caps the step of a method line."));
-        stack.Children.Add(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short),
-            "Same as Launch › Time span end."));
-        stack.Children.Add(Adaptive(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, NumKind.Sci),
-            "First trial step of each launch.")));
-        stack.Children.Add(Row("Step cap", Number(nameof(FractalParamsViewModel.UserSysStepBudget), 1000, 100000000, 10000, NumKind.Big),
-            "Most steps per launch; a launch that hits it gets \"no fate yet\"."));
+        stack.Children.Add(Can(Adaptive(Row("Tolerance", tol, "Relative tolerance per step (absolute = 1e-3 × relative). Pick a preset or type a value.")),
+            vm => vm.UserSysTolerance != Default.UserSysTolerance));
+        stack.Children.Add(Can(Row("Max step", Number(nameof(FractalParamsViewModel.UserSysMaxStep), 1e-6, 10, 0.05, NumKind.Sci),
+            "Largest integrator step (a maxstep line in the text can lower it further). It also caps the step of a method line."),
+            vm => vm.UserSysMaxStep != Default.UserSysMaxStep));
+        stack.Children.Add(Can(Row("Max time", Number(nameof(FractalParamsViewModel.UserSysMaxTime), 0.001, 100000, 50, NumKind.Short),
+            "Same as Launch › Time span end."), MaxTimeChanged));
+        stack.Children.Add(Can(Adaptive(Row("First step", Number(nameof(FractalParamsViewModel.UserSysInitialStep), 1e-9, 10, 0.01, NumKind.Sci),
+            "First trial step of each launch.")), vm => vm.UserSysInitialStep != Default.UserSysInitialStep));
+        stack.Children.Add(Can(Row("Step cap", Number(nameof(FractalParamsViewModel.UserSysStepBudget), 1000, 100000000, 10000, NumKind.Big),
+            "Most steps per launch; a launch that hits it gets \"no fate yet\"."), vm => vm.UserSysStepBudget != Default.UserSysStepBudget));
         var gpu = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1) };
         gpu.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.BlackHoleGpuPrecisions)));
         gpu.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysGpuPrecision)) { Mode = AvBindingMode.TwoWay });
         var gpuRow = Row("GPU precision", gpu,
             "On the GPU when it is allowed. Double traces in fp64 at the tolerance you set (a card with double support; slower than fp32 on most cards). Single traces in fp32 (tolerance floored at 2e-5, so basin edges can move). Live frames may still use fp32: Control Center > Advanced > Physics live precision.");
         gpuRow.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.IsUserSystemBasins)));
-        stack.Children.Add(gpuRow);
+        stack.Children.Add(Can(gpuRow, vm => vm.UserSysGpuPrecision != Default.UserSysGpuPrecision, vm => vm.IsUserSystemBasins));
         var aa = new CheckBox { Content = "Adaptive anti-aliasing" };
         aa.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(FractalParamsViewModel.AdaptiveAa)) { Mode = AvBindingMode.TwoWay });
         ToolTip.SetTip(aa, "With the High / Ultra / Extreme quality presets, re-run only the pixels that differ from a neighbour. Also used by export and --batch.");
         var aaRow = Row("", aa);
         aaRow.Bind(IsVisibleProperty, new AvBinding(nameof(FractalParamsViewModel.IsUserSystemBasins)));
-        stack.Children.Add(aaRow);
+        stack.Children.Add(Can(aaRow, vm => vm.AdaptiveAa != Default.AdaptiveAa, vm => vm.IsUserSystemBasins));
         return stack;
     }
 }

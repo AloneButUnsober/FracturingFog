@@ -8086,7 +8086,7 @@ AccessText "✎ Open Physics Lab" | 740,220 137x19
 TextBlock "System text:" | 14,222 717x17
 TextBox [2] | 14,250 872x210
 UserSystemSectionsView | 14,470 872x1613
-TextBlock "Params" | 25,479 850x17
+TextBlock "Params" | 25,479 51x17
 TextBlock "--param UserSysP0…P7" | 25,496 850x13
 ItemsControl | 25,515 850x156
 TextBlock "gamma" | 25,532 104x17
@@ -8111,7 +8111,7 @@ AccessText "∿" [3] | 835,635 10x19
 Button "♪" [3] | 852,636 23x19
 AccessText "♪" [3] | 859,637 9x17
 TextBlock "From the text's param lines · ∿ animate .." | 25,675 850x15
-TextBlock "Launch" | 25,716 850x17
+TextBlock "Launch" | 25,716 50x17
 TextBlock "--param UserSysText (launch / init) · Us.." | 25,733 850x13
 TextBlock "X axis ↔" | 25,761 104x17
 ComboBox [2] | 129,754 102x32
@@ -8130,7 +8130,7 @@ TextBlock "t units" | 254,856 41x17
 TextBlock "Section every" | 25,884 104x17
 TextBlock "— (no section every line)" | 129,884 746x17
 TextBlock "Axis ranges are the view: pan / zoom the.." | 25,904 850x14
-TextBlock "Outcomes" | 25,944 850x17
+TextBlock "Outcomes" | 25,944 70x17
 TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,961 850x13
 ItemsControl [2] | 25,980 850x72
 Button | 25,981 22x22
@@ -8148,7 +8148,7 @@ TextBlock "— %" [3] | 851,1031 24x17
 Button "Reset colours" | 786,1060 89x20
 AccessText "Reset colours" | 795,1063 71x14
 TextBlock "Rows come from exit if / attractor / cla.." | 25,1056 761x27
-TextBlock "Colouring" | 25,1109 850x17
+TextBlock "Colouring" | 25,1109 67x17
 TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1126 850x13
 RadioButton "Fate" | 25,1145 58x32
 AccessText "Fate" | 53,1153 30x17
@@ -8198,7 +8198,7 @@ NumericUpDown [5] | 811,1635 64x28
 CheckBox "Solid blocks (flat colours)" | 25,1679 196x32
 AccessText "Solid blocks (flat colours)" | 53,1687 168x17
 TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1715 850x27
-TextBlock "Integrator" | 25,1768 850x17
+TextBlock "Integrator" | 25,1768 68x17
 TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1785 850x13
 TextBlock "Method" | 25,1808 104x17
 TextBlock "Dormand–Prince 5(4)" | 138,1808 141x17
@@ -8288,7 +8288,7 @@ AccessText "✎ Open Physics Lab" | 740,220 137x19
 TextBlock "System text:" | 14,222 717x17
 TextBox [2] | 14,250 872x210
 UserSystemSectionsView | 14,470 872x1503
-TextBlock "Params" | 25,479 850x17
+TextBlock "Params" | 25,479 51x17
 TextBlock "--param UserSysP0…P7" | 25,496 850x13
 ItemsControl | 25,515 850x156
 TextBlock "gamma" | 25,532 104x17
@@ -8313,7 +8313,7 @@ AccessText "∿" [3] | 835,635 10x19
 Button "♪" [3] | 852,636 23x19
 AccessText "♪" [3] | 859,637 9x17
 TextBlock "From the text's param lines · ∿ animate .." | 25,675 850x15
-TextBlock "Launch" | 25,716 850x17
+TextBlock "Launch" | 25,716 50x17
 TextBlock "--param UserSysText (launch / init) · Us.." | 25,733 850x13
 TextBlock "X axis ↔" | 25,761 104x17
 ComboBox [2] | 129,754 102x32
@@ -8332,7 +8332,7 @@ TextBlock "t units" | 254,856 41x17
 TextBlock "Section every" | 25,884 104x17
 TextBlock "— (no section every line)" | 129,884 746x17
 TextBlock "Axis ranges are the view: pan / zoom the.." | 25,904 850x14
-TextBlock "Outcomes" | 25,944 850x17
+TextBlock "Outcomes" | 25,944 70x17
 TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,961 850x13
 ItemsControl [2] | 25,980 850x72
 Button | 25,981 22x22
@@ -8350,7 +8350,7 @@ TextBlock "— %" [3] | 851,1031 24x17
 Button "Reset colours" | 786,1060 89x20
 AccessText "Reset colours" | 795,1063 71x14
 TextBlock "Rows come from exit if / attractor / cla.." | 25,1056 761x27
-TextBlock "Colouring" | 25,1109 850x17
+TextBlock "Colouring" | 25,1109 67x17
 TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1126 850x13
 RadioButton "Fate" | 25,1145 58x32
 AccessText "Fate" | 53,1153 30x17
@@ -8398,7 +8398,7 @@ TextBlock "Shade by time" | 25,1640 104x17
 Slider | 129,1624 676x50
 NumericUpDown [5] | 811,1635 64x28
 TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1679 850x27
-TextBlock "Integrator" | 25,1732 850x17
+TextBlock "Integrator" | 25,1732 68x17
 TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1749 850x13
 TextBlock "Method" | 25,1772 104x17
 TextBlock "Dormand–Prince 5(4)" | 138,1772 141x17
@@ -8736,7 +8736,7 @@ AccessText "✎ Open Physics Lab" | 380,220 137x19
 TextBlock "System text:" | 14,222 357x17
 TextBox [2] | 14,250 512x210
 UserSystemSectionsView | 14,470 512x1700
-TextBlock "Params" | 25,479 490x17
+TextBlock "Params" | 25,479 51x17
 TextBlock "--param UserSysP0…P7" | 25,496 490x13
 ItemsControl | 25,515 490x156
 TextBlock "gamma" | 25,532 104x17
@@ -8761,7 +8761,7 @@ AccessText "∿" [3] | 475,635 10x19
 Button "♪" [3] | 492,636 23x19
 AccessText "♪" [3] | 499,637 9x17
 TextBlock "From the text's param lines · ∿ animate .." | 25,675 490x28
-TextBlock "Launch" | 25,729 490x17
+TextBlock "Launch" | 25,729 50x17
 TextBlock "--param UserSysText (launch / init) · Us.." | 25,746 490x13
 TextBlock "X axis ↔" | 25,774 104x17
 ComboBox [2] | 129,767 102x32
@@ -8780,7 +8780,7 @@ TextBlock "t units" | 254,869 41x17
 TextBlock "Section every" | 25,897 104x17
 TextBlock "— (no section every line)" | 129,897 386x17
 TextBlock "Axis ranges are the view: pan / zoom the.." | 25,917 490x27
-TextBlock "Outcomes" | 25,970 490x17
+TextBlock "Outcomes" | 25,970 70x17
 TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 25,987 490x13
 ItemsControl [2] | 25,1006 490x72
 Button | 25,1007 22x22
@@ -8798,7 +8798,7 @@ TextBlock "— %" [3] | 491,1057 24x17
 Button "Reset colours" | 426,1092 89x20
 AccessText "Reset colours" | 435,1095 71x14
 TextBlock "Rows come from exit if / attractor / cla.." | 25,1082 401x40
-TextBlock "Colouring" | 25,1148 490x17
+TextBlock "Colouring" | 25,1148 67x17
 TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 25,1165 490x13
 RadioButton "Fate" | 25,1184 58x32
 AccessText "Fate" | 53,1192 30x17
@@ -8848,7 +8848,7 @@ NumericUpDown [5] | 451,1682 64x28
 CheckBox "Solid blocks (flat colours)" | 25,1726 196x32
 AccessText "Solid blocks (flat colours)" | 53,1734 168x17
 TextBlock "Time to fate, Steps, the drifts and Path.." | 25,1762 490x40
-TextBlock "Integrator" | 25,1828 490x17
+TextBlock "Integrator" | 25,1828 68x17
 TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 25,1845 490x13
 TextBlock "Method" | 25,1868 104x17
 TextBlock "Dormand–Prince 5(4)" | 138,1868 141x17
@@ -12631,7 +12631,7 @@ Button [2] | 602,0 38x31
 
 == usersystem-sections
 UserSystemSectionsView | 0,32 440x1800
-TextBlock "Params" | 11,41 418x17
+TextBlock "Params" | 11,41 51x17
 TextBlock "--param UserSysP0…P7" | 11,58 418x13
 ItemsControl | 11,77 418x156
 TextBlock "gamma" | 11,94 104x17
@@ -12656,7 +12656,7 @@ AccessText "∿" [3] | 389,197 10x19
 Button "♪" [3] | 406,198 23x19
 AccessText "♪" [3] | 413,199 9x17
 TextBlock "From the text's param lines · ∿ animate .." | 11,237 418x28
-TextBlock "Launch" | 11,291 418x17
+TextBlock "Launch" | 11,291 50x17
 TextBlock "--param UserSysText (launch / init) · Us.." | 11,308 418x13
 TextBlock "X axis ↔" | 11,336 104x17
 ComboBox | 115,329 102x32
@@ -12675,7 +12675,7 @@ TextBlock "t units" | 240,447 41x17
 TextBlock "Section every" | 11,475 104x17
 TextBlock "— (no section every line)" | 115,475 314x17
 TextBlock "Axis ranges are the view: pan / zoom the.." | 11,495 418x27
-TextBlock "Outcomes" | 11,548 418x17
+TextBlock "Outcomes" | 11,548 70x17
 TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 11,565 418x13
 ItemsControl [2] | 11,584 418x72
 Button | 11,585 22x22
@@ -12693,7 +12693,7 @@ TextBlock "— %" [3] | 405,635 24x17
 Button "Reset colours" | 340,670 89x20
 AccessText "Reset colours" | 349,673 71x14
 TextBlock "Rows come from exit if / attractor / cla.." | 11,660 329x40
-TextBlock "Colouring" | 11,726 418x17
+TextBlock "Colouring" | 11,726 67x17
 TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 11,743 418x13
 RadioButton "Fate" | 11,762 58x32
 AccessText "Fate" | 39,770 30x17
@@ -12743,7 +12743,7 @@ NumericUpDown [5] | 365,1322 64x28
 CheckBox "Solid blocks (flat colours)" | 11,1366 196x32
 AccessText "Solid blocks (flat colours)" | 39,1374 168x17
 TextBlock "Time to fate, Steps, the drifts and Path.." | 11,1402 418x54
-TextBlock "Integrator" | 11,1482 418x17
+TextBlock "Integrator" | 11,1482 68x17
 TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 11,1499 418x25
 TextBlock "Method" | 11,1534 104x17
 TextBlock "Dormand–Prince 5(4)" | 124,1534 141x17
@@ -13518,17 +13518,32 @@ Button "Render full" | 235,153 74x18
 AccessText "Render full" | 244,155 56x14
 TextBlock [3] | 20,179 960x13
 TextBlock [4] | 10,774 600x14
-DslCodeEditor | 0,203 620x566
-TextBox [2] | 0,203 620x566
+BottomDrawer | 0,203 620x567
+DslCodeEditor | 0,203 620x345
+TextBox [2] | 0,203 620x345
 ToggleButton "{ }" | 569,205 31x15
 AccessText "{ }" | 575,206 19x13
-ToggleButton "Inspector" | 631,209 85x25
-AccessText "Inspector" | 642,213 63x17
-ToggleButton "Symbols" | 720,209 79x25
-AccessText "Symbols" | 731,213 57x17
-ContentControl "Open or write a system to see its params.." | 621,236 379x556
-ScrollViewer | 621,236 379x556
-TextBlock "Open or write a system to see its params.." | 633,246 355x34
+Thumb | 0,548 620x5
+Button "▾ Hide" | 555,557 59x23
+AccessText "▾ Hide" | 566,561 37x15
+ScrollViewer | 6,556 549x25
+ToggleButton "Problems" | 6,556 72x25
+TextBlock "Problems" | 15,560 54x15
+ToggleButton "Symbols" | 80,556 67x25
+TextBlock "Symbols" | 89,560 49x15
+ToggleButton "Derived" | 149,556 62x25
+TextBlock "Derived" | 158,560 44x15
+ToggleButton "Basins" | 213,556 55x25
+TextBlock "Basins" | 222,560 37x15
+ContentControl | 0,584 620x0
+ContentControl [2] | 0,584 620x0
+ContentControl "No problems." | 0,584 620x186
+ScrollViewer [2] | 0,584 620x186
+TextBlock "No problems." | 12,594 596x17
+ItemsControl | 10,625 600x0
+SectionScroll | 621,203 379x589
+ScrollViewer [3] | 621,203 379x589
+TextBlock "Open or write a system to see its params.." | 633,213 355x34
 TextBlock "physicslab" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -13571,19 +13586,235 @@ AccessText "Render full" | 244,227 56x14
 TextBlock [3] | 20,251 500x13
 Button "✎ Edit…" | 12,279 81x33
 AccessText "✎ Edit…" | 25,286 55x19
-ToggleButton "Inspector" | 10,322 85x25
-AccessText "Inspector" | 21,326 63x17
-ToggleButton "Symbols" | 99,322 79x25
-AccessText "Symbols" | 110,326 57x17
-ContentControl "Open or write a system to see its params.." | 0,349 540x443
-ScrollViewer | 0,349 540x443
-TextBlock "Open or write a system to see its params.." | 12,359 516x34
+SectionScroll | 0,316 540x476
+ScrollViewer | 0,316 540x476
+TextBlock "Open or write a system to see its params.." | 12,326 516x34
 TextBlock "physicslab-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
 TextBlock "F1" | 439,8 12x14
 Button | 464,0 38x31
 Button [2] | 502,0 38x31
+
+== physicslab-system
+PhysicsLabView | 0,32 1000x760
+ContentControl "Render: own window" | 0,32 1000x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 240x32
+Button "Examples ▾" | 260,79 102x31
+AccessText "Examples ▾" | 273,86 76x17
+Button "Save" | 370,79 64x31
+AccessText "Save" | 385,86 33x17
+TextBox | 442,79 170x32
+Button "Save as" | 620,79 78x31
+AccessText "Save as" | 633,86 52x17
+Button "Revert" | 706,79 70x31
+AccessText "Revert" | 719,86 44x17
+Button "Apply" | 784,79 64x31
+AccessText "Apply" | 797,86 38x17
+CheckBox "Auto-apply" | 856,79 102x32
+AccessText "Auto-apply" | 884,87 74x17
+TextBlock | 966,90 0x14
+PhysicsBadgeStrip | 12,121 976x75
+TextBlock [2] | 20,128 0x17
+Button "Cancel" | 28,128 54x18
+AccessText "Cancel" | 37,130 36x14
+Button "Quick look ¼" | 90,128 86x18
+AccessText "Quick look ¼" | 99,130 68x14
+TextBlock "Quick look: a quarter of the size." | 12,153 215x17
+Button "Render full" | 235,153 74x18
+AccessText "Render full" | 244,155 56x14
+TextBlock [3] | 20,179 960x13
+TextBlock [4] | 10,774 600x14
+BottomDrawer | 0,203 620x567
+DslCodeEditor | 0,203 620x345
+TextBox [2] | 0,203 620x345
+ToggleButton "{ }" | 569,205 31x15
+AccessText "{ }" | 575,206 19x13
+Thumb | 0,548 620x5
+Button "▾ Hide" | 555,557 59x23
+AccessText "▾ Hide" | 566,561 37x15
+ScrollViewer | 6,556 549x25
+ToggleButton "Problems" | 6,556 72x25
+TextBlock "Problems" | 15,560 54x15
+ToggleButton "Symbols" | 80,556 67x25
+TextBlock "Symbols" | 89,560 49x15
+ToggleButton "Derived" | 149,556 62x25
+TextBlock "Derived" | 158,560 44x15
+ToggleButton "Basins" | 213,556 55x25
+TextBlock "Basins" | 222,560 37x15
+ContentControl | 0,584 620x0
+ContentControl [2] | 0,584 620x0
+ContentControl "No problems." | 0,584 620x186
+ScrollViewer [2] | 0,584 620x186
+TextBlock "No problems." | 12,594 596x17
+ItemsControl | 10,625 600x0
+SectionScroll | 621,203 379x589
+ToggleButton "Params" | 631,210 63x21
+TextBlock "Params" | 641,213 43x15
+ToggleButton "Launch" | 698,210 62x21
+TextBlock "Launch" | 708,213 42x15
+ToggleButton "Outcomes" | 764,210 78x21
+TextBlock "Outcomes" | 774,213 58x15
+ToggleButton "Colouring" | 846,210 75x21
+TextBlock "Colouring" | 856,213 55x15
+ToggleButton "Integrator" | 631,240 76x21
+TextBlock "Integrator" | 641,243 56x15
+CheckBox "Changed only" | 717,235 105x32
+AccessText "Changed only" | 743,243 79x15
+ScrollViewer [3] | 621,275 379x517
+UserSystemSectionsView | 631,283 359x2045
+TextBlock "Params" [2] | 642,292 51x17
+TextBlock "--param UserSysP0…P7" | 642,309 337x13
+ItemsControl [2] | 642,328 337x156
+TextBlock "gamma" | 642,345 104x17
+UnclampedSlider | 746,329 92x50
+NumericUpDown | 844,340 84x28
+Button "∿" | 932,343 24x21
+AccessText "∿" | 939,344 10x19
+Button "♪" | 956,345 23x19
+AccessText "♪" | 963,346 9x17
+TextBlock "F" | 642,397 104x17
+UnclampedSlider [2] | 746,381 92x50
+NumericUpDown [2] | 844,392 84x28
+Button "∿" [2] | 932,395 24x21
+AccessText "∿" [2] | 939,396 10x19
+Button "♪" [2] | 956,397 23x19
+AccessText "♪" [2] | 963,398 9x17
+TextBlock "w" | 642,449 104x17
+UnclampedSlider [3] | 746,433 92x50
+NumericUpDown [3] | 844,444 84x28
+Button "∿" [3] | 932,447 24x21
+AccessText "∿" [3] | 939,448 10x19
+Button "♪" [3] | 956,449 23x19
+AccessText "♪" [3] | 963,450 9x17
+TextBlock "From the text's param lines · ∿ animate .." | 642,488 337x28
+TextBlock "Launch" [2] | 642,542 50x17
+TextBlock "--param UserSysText (launch / init) · Us.." | 642,559 337x13
+TextBlock "X axis ↔" | 642,595 104x17
+ComboBox [2] | 746,580 102x32
+TextBlock "theta" | 758,587 58x17
+TextBlock "the view (pan / zoom the render)" | 856,579 123x50
+TextBlock "Y axis ↕" | 642,649 104x17
+ComboBox [3] | 746,634 102x32
+TextBlock "omega" | 758,641 58x17
+TextBlock "the view (pan / zoom the render)" [2] | 856,633 123x50
+TextBlock "Others" | 642,695 104x17
+TextBlock "— (every state variable is a launch axis.." | 746,687 233x33
+TextBlock "Time span" | 642,730 104x17
+TextBlock "0 …" | 746,730 29x17
+NumericUpDown [4] | 781,725 84x28
+TextBlock "t units" | 871,730 41x17
+TextBlock "Section every" | 642,758 104x17
+TextBlock "— (no section every line)" | 746,758 233x17
+TextBlock "Axis ranges are the view: pan / zoom the.." | 642,778 337x27
+TextBlock "Outcomes" [2] | 642,831 70x17
+TextBlock "--param UserSysFateColors=#4881F2,… · Us.." | 642,848 337x13
+ItemsControl [3] | 642,867 337x72
+Button | 642,868 22x22
+TextBlock "exit 0" | 672,870 80x17
+TextBlock "exit if theta > 62.83185307179586" | 752,872 195x13
+TextBlock "— %" | 955,870 24x17
+Button [2] | 642,892 22x22
+TextBlock "exit 1" | 672,894 80x17
+TextBlock "exit if theta < -62.83185307179586" | 752,896 195x13
+TextBlock "— %" [2] | 955,894 24x17
+Button [3] | 642,916 22x22
+TextBlock "no fate yet" | 672,918 80x17
+TextBlock "nothing reached by the time or step limi.." | 752,920 195x13
+TextBlock "— %" [3] | 955,918 24x17
+Button "Reset colours" | 890,960 89x20
+AccessText "Reset colours" | 899,963 71x14
+TextBlock "Rows come from exit if / attractor / cla.." | 642,943 248x54
+TextBlock "Colouring" [2] | 642,1023 67x17
+TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 642,1040 337x25
+RadioButton "Fate" | 642,1071 58x32
+AccessText "Fate" | 670,1079 30x17
+TextBlock "which exit or attractor the launch reach.." | 798,1073 181x27
+RadioButton "Time to fate" | 642,1105 108x32
+AccessText "Time to fate" | 670,1113 80x17
+TextBlock "how long it took; boundaries take longes.." | 798,1107 181x27
+RadioButton "Steps" | 642,1139 66x32
+AccessText "Steps" | 670,1147 38x17
+TextBlock "integrator steps used: shows where the s.." | 798,1141 181x27
+RadioButton "Energy drift" | 642,1184 106x32
+AccessText "Energy drift" | 670,1192 78x17
+TextBlock "how far the declared energy moved: an in.." | 798,1173 181x54
+RadioButton "Final angle" | 642,1240 99x32
+AccessText "Final angle" | 670,1248 71x17
+TextBlock "where an angle variable points at the en.." | 798,1229 181x54
+RadioButton "FTLE" | 642,1296 62x32
+AccessText "FTLE" | 670,1304 34x17
+TextBlock "how fast nearby launches separate, avera.." | 798,1285 181x54
+RadioButton "FLI" | 642,1352 48x32
+AccessText "FLI" | 670,1360 20x17
+TextBlock "the largest log separation reached (fast.." | 798,1341 181x54
+RadioButton "MEGNO" | 642,1401 81x32
+AccessText "MEGNO" | 670,1409 53x17
+TextBlock "levels off near 2 on regular orbits (pal.." | 798,1397 181x40
+RadioButton "FTLE, launch plane" | 642,1450 153x32
+AccessText "FTLE, launch plane" | 670,1458 125x17
+TextBlock "the fastest separation over every direct.." | 798,1439 181x54
+RadioButton "Lyapunov exponent" | 642,1506 156x32
+AccessText "Lyapunov exponent" | 670,1514 128x17
+TextBlock "one exponent of the spectrum, or their s.." | 798,1495 181x54
+RadioButton "Invariant drift" | 642,1555 117x32
+AccessText "Invariant drift" | 670,1563 89x17
+TextBlock "how far the declared invariants moved, t.." | 798,1551 181x40
+RadioButton "Path length" | 642,1611 104x32
+AccessText "Path length" | 670,1619 76x17
+TextBlock "how much ground the orbit covers before .." | 798,1593 181x67
+RadioButton "Path length, after" | 642,1666 144x32
+AccessText "Path length, after" | 670,1674 116x17
+TextBlock "the forward part alone: creases along th.." | 798,1662 181x40
+RadioButton "Path length, before" | 642,1708 155x32
+AccessText "Path length, before" | 670,1716 127x17
+TextBlock "the backward part alone: creases along t.." | 798,1704 181x40
+TextBlock "Shade by time" | 642,1765 104x17
+Slider | 746,1749 163x50
+NumericUpDown [5] | 915,1760 64x28
+CheckBox "Solid blocks (flat colours)" | 642,1804 196x32
+AccessText "Solid blocks (flat colours)" | 670,1812 168x17
+TextBlock "Time to fate, Steps, the drifts and Path.." | 642,1840 337x54
+TextBlock "Integrator" [2] | 642,1920 68x17
+TextBlock "--param UserSysTolerance · UserSysMaxSte.." | 642,1937 337x25
+TextBlock "Method" | 642,1972 104x17
+TextBlock "Dormand–Prince 5(4)" | 755,1972 141x17
+TextBlock "Tolerance" | 642,2044 104x17
+SegChoice | 746,1996 123x112
+RadioButton "1e-6" | 749,1999 117x25
+TextBlock "1e-6" | 793,2003 30x17
+RadioButton "1e-8" | 749,2026 117x25
+TextBlock "1e-8" | 793,2030 30x17
+RadioButton "1e-10" | 749,2053 117x25
+TextBlock "1e-10" | 789,2057 37x17
+RadioButton "Custom" | 749,2080 117x25
+TextBlock "Custom" | 781,2084 52x17
+NumericUpDown [6] | 875,2038 104x28
+TextBlock "Max step" | 642,2118 104x17
+NumericUpDown [7] | 746,2113 104x28
+TextBlock "Max time" | 642,2152 104x17
+NumericUpDown [8] | 746,2147 84x28
+TextBlock "First step" | 642,2186 104x17
+NumericUpDown [9] | 746,2181 104x28
+TextBlock "Step cap" | 642,2220 104x17
+NumericUpDown [10] | 746,2215 120x28
+TextBlock "GPU precision" | 642,2256 104x17
+ComboBox [4] | 746,2249 233x32
+TextBlock "Double" | 758,2256 189x17
+TextBlock [5] | 642,2294 104x17
+CheckBox "Adaptive anti-aliasing" | 746,2286 172x32
+AccessText "Adaptive anti-aliasing" | 774,2294 144x17
+TextBlock "physicslab-system" | 12,8 828x15
+ToggleButton | 848,0 38x31
+Button "F1" | 886,0 38x31
+TextBlock "F1" | 899,8 12x14
+Button [4] | 924,0 38x31
+Button [5] | 962,0 38x31
 
 == mathstudio
 MathStudioView | 0,32 1000x760

@@ -45,7 +45,8 @@ Batch: `--param UserSysTolerance`, `UserSysMaxStep`, `UserSysMaxTime`,
 `UserSysInitialStep`, `UserSysStepBudget`, `UserSysGpuPrecision`.
 
 Whether the settings are fine enough for the picture on screen is what
-**Reliability** below these sections answers: it traces a sample of the
+**Reliability** answers (below these sections in the Params form, on the
+Basins tab in the Physics Lab): it traces a sample of the
 launches again, more accurately, and counts the ones that end differently
 ([Reliability](../../guide/reliability.md)).
 

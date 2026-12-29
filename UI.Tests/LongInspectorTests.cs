@@ -1,0 +1,394 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Bradley Brown
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+
+using FracturingFog.Interefaces;
+using FracturingFog.Models;
+using FracturingFog.Rendering;
+using FracturingFog.UI.Avalonia.Controls;
+using FracturingFog.UI.Avalonia.ViewModels;
+using FracturingFog.UI.Avalonia.Views;
+using FracturingFog.ViewState;
+
+using Xunit;
+
+namespace FracturingFog.UI.Tests;
+
+/// <summary>#2484: the drawer under the code, the section names that follow the scroll, and "Changed only".</summary>
+public class LongInspectorTests
+{
+    private static readonly string SavedFile = Path.Combine(FracturingFog.Abstractions.AppDataPaths.Root, "drawers.json");
+
+    private const string Pendulum = "state x v\nparam k = 0.5 [0, 2]\nparam c = 0.2 [0, 1]\nx' = v\nv' = -k*x - c*v\nattractor rest at 0 0 radius 0.1\n";
+
+    private sealed class Lab : IDisposable
+    {
+        public readonly FractalParameters P = new();
+        public readonly PhysicsLabViewModel Vm;
+        public readonly FractalParamsViewModel Sections;
+        public readonly PhysicsLabView View = new();
+        public readonly Window Window;
+
+        public Lab(double width = 1000, double height = 700, bool forget = true)
+        {
+            if (forget) File.Delete(SavedFile);
+            BottomDrawer.Reload();
+            P.UserSysText = Pendulum;
+            P.ResetUserSysSlots();
+            Sections = new FractalParamsViewModel(FractalType.UserSystemBasins, P);
+            Vm = new PhysicsLabViewModel(P, () => FractalType.UserSystemBasins) { SectionsFactory = () => (Sections, () => { }) };
+            Vm.RefreshSections();
+            Vm.Validate();
+            View.DataContext = Vm;
+            Window = new Window { Width = width, Height = height, WindowDecorations = WindowDecorations.None, Content = View };
+            Window.Show();
+            View.ApplyRenderMode(DockedRenderLayout.ModeFor(width, DockPreference.Auto) is var m && m == DockedRenderMode.Docked ? DockedRenderMode.Floating : m);
+            Ui.Pump();
+        }
+
+        public BottomDrawer Drawer => View.GetVisualDescendants().OfType<BottomDrawer>().Single();
+        public SectionScroll Inspector => View.GetVisualDescendants().OfType<SectionScroll>().Single();
+        public UserSystemSectionsView Cards => View.GetVisualDescendants().OfType<UserSystemSectionsView>().Single();
+        public ScrollViewer Scroll => Inspector.GetVisualDescendants().OfType<ScrollViewer>().First();
+        public ToggleButton Chip(string name) => Inspector.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Classes.Contains("chip") && Name(b) == name);
+        public ToggleButton Tab(string name) => Drawer.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Classes.Contains("drawertab") && Name(b) == name);
+        public Button Hide => Drawer.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "▾ Hide" or "▴ Show");
+        public CheckBox Only => Inspector.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Content is "Changed only");
+        public PanelSection Card(string title) => Cards.Sections.Single(s => s.Title == title);
+        private static string? Name(Control c) => global::Avalonia.Automation.AutomationProperties.GetName(c);
+
+        /// <summary>The texts that can be read, in the drawer or the inspector.</summary>
+        public static string[] Texts(Control c)
+            => c.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Bounds.Height > 0).Select(t => t.Text ?? "").ToArray();
+
+        public void Click(Visual v)
+        {
+            var p = v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), Window)!.Value;
+            Window.MouseMove(p); Window.MouseDown(p, MouseButton.Left); Window.MouseUp(p, MouseButton.Left);
+            Ui.Pump();
+        }
+
+        public void ScrollTo(double y) { Scroll.Offset = new Vector(0, y); Ui.Pump(); }
+        public double Y(Control c) => c.TranslatePoint(default, Scroll)!.Value.Y;
+        public void Dispose() { Window.Close(); Ui.Pump(); }
+    }
+
+    [Fact]
+    public void The_Drawer_Holds_What_Is_Only_Read() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        // Symbols and Reliability are no longer in the inspector.
+        Assert.DoesNotContain(lab.Inspector.GetVisualDescendants(), v => v is ReliabilityView);
+        Assert.Contains("No problems.", Lab.Texts(lab.Drawer));
+
+        lab.Click(lab.Tab("Symbols"));
+        Assert.Contains("State", Lab.Texts(lab.Drawer));
+        Assert.DoesNotContain("What FF will integrate", Lab.Texts(lab.Drawer));
+        lab.Click(lab.Tab("Derived"));
+        Assert.Contains("What FF will integrate", Lab.Texts(lab.Drawer));
+        Assert.Contains("x' =", Lab.Texts(lab.Drawer));
+        lab.Click(lab.Tab("Basins"));
+        Assert.Contains("rest", Lab.Texts(lab.Drawer));
+        Assert.Contains("Basin boundaries", Lab.Texts(lab.Drawer));
+        Assert.Contains(lab.Drawer.GetVisualDescendants(), v => v is ReliabilityView);
+        Assert.Equal(["Basins"], lab.Drawer.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("drawertab") && b.IsChecked == true)
+            .Select(b => global::Avalonia.Automation.AutomationProperties.GetName(b)));
+        // A second click on the tab in front changes nothing.
+        lab.Click(lab.Tab("Basins"));
+        Assert.True(lab.Tab("Basins").IsChecked);
+        Assert.True(lab.Drawer.IsOpen);
+    });
+
+    [Fact]
+    public void Hidden_Only_The_Tabs_Are_Left_And_The_Next_Window_Has_It_Alike() => Ui.Run(() =>
+    {
+        double open, share;
+        using (var lab = new Lab())
+        {
+            var box = lab.View.GetVisualDescendants().OfType<DslCodeEditor>().Single();
+            open = box.Bounds.Height;
+            // Dragged up by 100.
+            var split = lab.Drawer.GetVisualDescendants().OfType<Thumb>().Single(t => global::Avalonia.Automation.AutomationProperties.GetName(t) == "Height of the drawer");
+            var at = split.TranslatePoint(new Point(50, 2), lab.Window)!.Value;
+            lab.Window.MouseMove(at); lab.Window.MouseDown(at, MouseButton.Left);
+            lab.Window.MouseMove(at - new Point(0, 100)); lab.Window.MouseUp(at - new Point(0, 100), MouseButton.Left);
+            Ui.Pump();
+            Assert.InRange(box.Bounds.Height, open - 101, open - 99);
+            split.Focus();
+            lab.Window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            Ui.Pump();
+            Assert.InRange(box.Bounds.Height, open - 81, open - 79);
+            // The code keeps some room.
+            at = split.TranslatePoint(new Point(50, 2), lab.Window)!.Value;
+            lab.Window.MouseMove(at); lab.Window.MouseDown(at, MouseButton.Left);
+            lab.Window.MouseMove(at - new Point(0, 900));
+            Ui.Pump();
+            Assert.InRange(box.Bounds.Height, 79, 82);
+            lab.Window.MouseMove(at + new Point(0, 30)); lab.Window.MouseUp(at + new Point(0, 30), MouseButton.Left);
+            Ui.Pump();
+            Assert.InRange(box.Bounds.Height, open - 52, open - 48);
+            share = box.Bounds.Height;
+            lab.Click(lab.Tab("Derived"));
+            Assert.InRange(box.Bounds.Height, share - 1, share + 1);
+        }
+        using (var lab = new Lab(forget: false))
+        {
+            var box = lab.View.GetVisualDescendants().OfType<DslCodeEditor>().Single();
+            Assert.InRange(box.Bounds.Height, share - 1.5, share + 1.5);
+            Assert.True(lab.Drawer.Shows("derived"));
+            lab.Click(lab.Hide);
+            Assert.False(lab.Drawer.IsOpen);
+            Assert.True(box.Bounds.Height > open + 100);
+            Assert.InRange(lab.Tab("Derived").Bounds.Height, 20, 40);
+            Assert.InRange(lab.Hide.Bounds.Height, 15, 40);
+            Assert.DoesNotContain("What FF will integrate", Lab.Texts(lab.Drawer));
+        }
+        using (var lab = new Lab(forget: false))
+        {
+            Assert.False(lab.Drawer.IsOpen);
+            lab.Click(lab.Tab("Symbols"));   // a tab opens it
+            Assert.True(lab.Drawer.Shows("symbols"));
+        }
+    });
+
+    [Fact]
+    public void A_Broken_File_Is_No_Reason_Not_To_Open() => Ui.Run(() =>
+    {
+        foreach (var text in new[] { "{", "null", "{\"PhysicsLab\":null}", "{\"PhysicsLab\":{\"Open\":true,\"Tab\":\"gone\",\"Share\":7}}" })
+        {
+            File.WriteAllText(SavedFile, text);
+            using var lab = new Lab(forget: false);
+            Assert.True(lab.Drawer.Shows("problems"));
+            Assert.InRange(lab.View.GetVisualDescendants().OfType<DslCodeEditor>().Single().Bounds.Height, 200, 500);
+        }
+    });
+
+    [Fact]
+    public void A_Problem_And_Its_Fix_Are_In_View_Wherever_The_Drawer_Is() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        void Text(string t) { lab.Vm.Text = t; lab.Vm.Validate(); Ui.Pump(); }
+        string bad = Pendulum.Replace("-k*x", "-k*sinn(x)");
+        Text(bad);
+        Assert.Single(lab.Vm.Problems);
+        Assert.Contains("1", Lab.Texts(lab.Tab("Problems")));
+        string message = lab.Vm.Problems[0].Message;
+        int Seen() => Lab.Texts(lab.Drawer).Count(t => t == message);
+        Assert.Equal(1, Seen());          // in the tab, and not a second time under the tabs
+        double at = lab.Hide.TranslatePoint(default, lab.Window)!.Value.Y;
+        lab.Click(lab.Tab("Symbols"));
+        Assert.Equal(1, Seen());
+        // The line does not push the tabs away: a second click must not land on "Apply fix".
+        Assert.Equal(at, lab.Hide.TranslatePoint(default, lab.Window)!.Value.Y, 1.0);
+        lab.Click(lab.Hide);
+        Assert.False(lab.Drawer.IsOpen);
+        Assert.Equal(1, Seen());
+        // Each control of the tab row has the room it asked for.
+        foreach (var c in lab.Drawer.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.FindAncestorOfType<Button>(true) is { } b && (b == lab.Hide || b.Classes.Contains("drawertab"))))
+            Assert.True(c.Bounds.Width + 0.5 >= c.DesiredSize.Width - c.Margin.Left - c.Margin.Right, $"{c} has {c.Bounds.Width}, wants {c.DesiredSize.Width}");
+        var fix = lab.Drawer.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content is string s && s.StartsWith("Apply fix"));
+        lab.Click(fix);
+        lab.Vm.Validate(); Ui.Pump();
+        Assert.Empty(lab.Vm.Problems);
+        Assert.Equal(Pendulum.Replace("-k*x", "-k*sin(x)"), lab.Vm.Text);
+        Assert.Equal(0, Seen());
+        Assert.DoesNotContain("1", Lab.Texts(lab.Tab("Problems")));
+    });
+
+    [Fact]
+    public void The_Names_Follow_The_Scroll_And_The_Header_Stays() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        Assert.Equal("Params", lab.Inspector.Current);
+        double end = lab.Scroll.Extent.Height - lab.Scroll.Viewport.Height;
+        Assert.True(end > 300, $"the inspector scrolls only {end}");
+        double top = lab.Y(lab.Scroll);
+        var seen = new List<string>();
+        for (double y = 0; ; y = Math.Min(end, y + 40))
+        {
+            lab.ScrollTo(y);
+            string at = lab.Inspector.Current!;
+            if (seen.LastOrDefault() != at) seen.Add(at);
+            Assert.True(lab.Chip(at).IsChecked);
+            Assert.Equal(1, lab.Cards.Sections.Count(s => lab.Chip(s.Title).IsChecked == true));
+            foreach (var s in lab.Cards.Sections)
+            {
+                double card = lab.Y(s.Card), header = lab.Y(s.Header), h = s.Header.Bounds.Height;
+                // Never above its card, never under its end; on top while the card goes on.
+                Assert.InRange(header, card, card + s.Card.Bounds.Height - h);
+                if (card < top && card + s.Card.Bounds.Height - h > top + 2) Assert.InRange(header, top - 0.5, top + 1);
+            }
+            if (y >= end) break;
+        }
+        Assert.Equal(["Params", "Launch", "Outcomes", "Colouring", "Integrator"], seen);
+
+        // A header that stays is the thing under the mouse, not the row below it.
+        var c = lab.Card("Colouring");
+        lab.ScrollTo(lab.Scroll.Offset.Y + lab.Y(c.Card) + 100);
+        var hit = lab.Window.InputHitTest(c.Header.TranslatePoint(new Point(60, 15), lab.Window)!.Value) as Visual;
+        Assert.True(hit != null && (hit == c.Header || c.Header.IsVisualAncestorOf(hit)), $"{hit}");
+    });
+
+    [Fact]
+    public void A_Name_Jumps_To_Its_Section() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        foreach (var name in new[] { "Colouring", "Launch", "Integrator", "Params" })
+        {
+            lab.Click(lab.Chip(name));
+            Assert.Equal(name, lab.Inspector.Current);
+            Assert.True(lab.Chip(name).IsChecked);
+            double y = lab.Y(lab.Card(name).Card);
+            bool atEnd = lab.Scroll.Offset.Y >= lab.Scroll.Extent.Height - lab.Scroll.Viewport.Height - 1;
+            Assert.True(atEnd || Math.Abs(y) < 1.5, $"{name} is at {y}");
+        }
+    });
+
+    [Fact]
+    public void Tab_To_A_Row_Above_Does_Not_End_Under_The_Header() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        var integrator = lab.Card("Integrator");
+        var c = lab.Card("Colouring");
+        var first = c.Card.GetVisualDescendants().OfType<RadioButton>().First();
+        lab.ScrollTo(lab.Scroll.Offset.Y + lab.Y(c.Card) + 150);
+        first.BringIntoView();
+        Ui.Pump();
+        Assert.True(lab.Y(first) >= lab.Y(c.Header) + c.Header.Bounds.Height - 1, $"row at {lab.Y(first)}, header to {lab.Y(c.Header) + c.Header.Bounds.Height}");
+    });
+
+    [Fact]
+    public void Changed_Only_Leaves_Out_What_Is_At_Its_Default() => Ui.Run(() =>
+    {
+        using var lab = new Lab(height: 900);
+        string[] Shown() => lab.Cards.Sections.Where(s => s.Card.IsVisible).Select(s => s.Title).ToArray();
+        string[] Dots() => lab.Cards.Sections.Where(s => s.Dot.IsVisible).Select(s => s.Title).ToArray();
+        Assert.Empty(Dots());
+
+        lab.Sections.UserSysMaxStep = 0.05;
+        lab.Sections.UserSysSliders.Single(r => r.Name == "c").Value = 0.4;
+        Ui.Pump();
+        Assert.Equal(["Params", "Integrator"], Dots());
+        Assert.Equal(5, Shown().Length);
+
+        lab.Click(lab.Only);
+        Assert.Equal(["Params", "Integrator"], Shown());
+        Assert.False(lab.Chip("Launch").IsVisible);
+        var texts = Lab.Texts(lab.Cards);
+        Assert.Contains("c", texts);
+        Assert.Contains("Max step", texts);
+        foreach (var gone in new[] { "k", "Tolerance", "Method", "Max time" }) Assert.DoesNotContain(gone, texts);
+        Assert.DoesNotContain(texts, t => t.StartsWith("From the text's param lines"));
+
+        // Back at its default it is not marked, and stays while the filter is on: it may be under the mouse.
+        lab.Sections.UserSysMaxStep = new FractalParameters().UserSysMaxStep;
+        Ui.Pump();
+        Assert.Equal(["Params"], Dots());
+        Assert.Contains("Max step", Lab.Texts(lab.Cards));
+        // Another one changed comes in, also in a section that was not there.
+        lab.Sections.UserSysFates[0].SetColour("#123456");
+        Ui.Pump();
+        Assert.Equal(["Params", "Outcomes", "Integrator"], Shown());
+        Assert.Contains("rest", Lab.Texts(lab.Cards));
+
+        lab.Click(lab.Only);
+        Assert.Equal(5, Shown().Length);
+        Assert.Contains("Tolerance", Lab.Texts(lab.Cards));
+        // What the settings themselves hide stays hidden.
+        Assert.DoesNotContain("Palette scale", Lab.Texts(lab.Cards));
+        lab.Click(lab.Only);
+        Assert.Equal(["Params", "Outcomes"], Shown());
+    });
+
+    [Fact]
+    public void With_Nothing_Changed_It_Says_So_And_Another_Text_Starts_Again() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        lab.Click(lab.Only);
+        Assert.Contains("Every setting is as the text and the defaults have it.", Lab.Texts(lab.Cards));
+        lab.Sections.UserSysSliders[0].Value = 1.5;
+        Ui.Pump();
+        Assert.Contains("k", Lab.Texts(lab.Cards));
+        lab.Sections.UserSysText = "state x v\nparam w = 1 [0, 2]\nx' = v\nv' = -w*x\nattractor rest at 0 0 radius 0.1\n";
+        Ui.Pump();
+        Assert.Contains("Every setting is as the text and the defaults have it.", Lab.Texts(lab.Cards));
+        lab.Sections.UserSysSliders[0].Value = 1.5;
+        Ui.Pump();
+        Assert.Contains("w", Lab.Texts(lab.Cards));
+    });
+
+    [Fact]
+    public void Every_Width_Has_The_Drawer_And_The_Inspector() => Ui.Run(() =>
+    {
+        using var lab = new Lab(width: 420);
+        Assert.Contains("Params", Lab.Texts(lab.Inspector));
+        lab.Click(lab.View.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "✎ Edit…"));
+        Assert.Empty(lab.View.GetVisualDescendants().OfType<SectionScroll>());
+        foreach (var t in new[] { "Problems", "Symbols", "Derived", "Basins" }) Assert.True(lab.Tab(t).IsEffectivelyVisible);
+        // "Hide" is in the window also when the tabs are not all.
+        var p = lab.Hide.TranslatePoint(new Point(lab.Hide.Bounds.Width, 0), lab.Window)!.Value;
+        Assert.InRange(p.X, 0, 420);
+        lab.Click(lab.View.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "‹ Inspector"));
+        Assert.Contains("Params", Lab.Texts(lab.Inspector));
+    });
+
+    [Fact]
+    public void Docked_And_Back_Keeps_The_Drawer_The_Filter_And_The_Section() => Ui.Run(() =>
+    {
+        using var lab = new Lab();
+        var vs = new FractalViewState { FractalType = FractalType.UserSystemBasins, Zoom = 1 };
+        using var host = new FractalRenderHost(new PanelWidthTests.NullRenderer(), vs, 64, 36, ColorPalette.BuiltIns[0]);
+        lab.Window.Content = null;
+        var frame = new DockedRenderFrame(lab.View, Guid.NewGuid().ToString("N"), host, null, () => null);
+        lab.Window.Content = frame;
+        lab.Window.Width = 1700;
+        Ui.Pump();
+        Assert.Equal(DockedRenderMode.Docked, frame.Mode);
+        double X(Control c) => c.TranslatePoint(default, lab.Window)!.Value.X;
+        Assert.InRange(lab.Drawer.Bounds.Width, PhysicsLabView.CodeWidth - 2, PhysicsLabView.CodeWidth);
+        Assert.InRange(lab.Inspector.Bounds.Width, PhysicsLabView.InspectorWidth - 2, PhysicsLabView.InspectorWidth);
+        Assert.True(X(frame.Mirror) >= PhysicsLabView.CodeWidth && X(lab.Inspector) >= X(frame.Mirror) + frame.Mirror.Bounds.Width);
+
+        lab.Click(lab.Tab("Derived"));
+        lab.Sections.UserSysMaxStep = 0.05;
+        lab.Click(lab.Chip("Colouring"));
+        foreach (double width in new[] { 420.0, 1000, 1700 })
+        {
+            lab.Window.Width = width;
+            Ui.Pump();
+            if (width > 500) Assert.True(lab.Drawer.Shows("derived"));
+            Assert.Equal("Colouring", lab.Inspector.Current);
+            Assert.True(lab.Card("Integrator").Dot.IsVisible);
+        }
+        lab.Click(lab.Only);
+        lab.Window.Width = 420;
+        Ui.Pump();
+        Assert.Equal(["Integrator"], lab.Cards.Sections.Where(s => s.Card.IsVisible).Select(s => s.Title));
+        lab.Window.Content = null;
+        frame.Content = null;
+    });
+
+    [Fact]
+    public void Picture_For_The_Eye() => Ui.Run(() =>
+    {
+        if (Environment.GetEnvironmentVariable("FF_LAB_PICTURE") is not { Length: > 0 } folder) return;
+        using var lab = new Lab(height: 760);
+        lab.Sections.UserSysMaxStep = 0.05;
+        lab.Click(lab.Tab("Derived"));
+        void Save(string n) { Ui.Pump(); lab.Window.CaptureRenderedFrame()!.Save(Path.Combine(folder, n + ".png")); }
+        Save("lab-derived");
+        lab.Click(lab.Tab("Basins"));
+        lab.ScrollTo(420);
+        Save("lab-basins");
+        lab.Click(lab.Only);
+        lab.Sections.UserSysSliders[0].Value = 1; lab.Vm.Text = Pendulum.Replace("-k*x", "-k*sinn(x)"); lab.Vm.Validate();
+        lab.Click(lab.Hide);
+        Save("lab-changed");
+    });
+}
