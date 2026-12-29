@@ -572,6 +572,15 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         this.RaisePropertyChanged(nameof(IsAcidFogType));
     }
 
+    /// <summary>#2479 — as <see cref="SetFractalTypeSilent"/>, for an entry that may be a promoted equation
+    /// of the current type.</summary>
+    internal void SetFractalEntrySilent(FractalTypeEntry? entry)
+    {
+        if (entry == null || entry.Type != _selectedFractalType || ReferenceEquals(_selectedFractalEntry, entry)) return;
+        _selectedFractalEntry = entry;
+        this.RaisePropertyChanged(nameof(SelectedFractalEntry));
+    }
+
     /// <summary>True when the active fractal type is Acid Fog — gates the
     /// Cycle-adjacent auto-VJ (ambient loop) toolbar affordances.</summary>
     public bool IsAcidFogType => _selectedFractalType == FractalType.AcidWarp;

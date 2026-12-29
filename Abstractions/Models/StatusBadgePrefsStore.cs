@@ -16,6 +16,9 @@ namespace FracturingFog.Models
     {
         /// <summary>Badge id to shown (true) or behind the "more" button (false).</summary>
         public Dictionary<string, bool> Shown { get; set; } = new(StringComparer.Ordinal);
+
+        /// <summary>#2472: the status line and its badges also lie on the picture.</summary>
+        public bool OnPicture { get; set; }
     }
 
     /// <summary>#2272 — loads / saves <see cref="StatusBadgePrefs"/> in

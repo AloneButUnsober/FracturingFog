@@ -2981,7 +2981,7 @@ namespace FracturingFog.Hosting
                         new PanelHostOptions(
                             "Relief 3D",
                             Width: 900, Height: 740, MinWidth: 380, MinHeight: 360,   // #2061 inspector; #2066 compact below 560
-                            SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                            SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                             StartupLocation: WindowStartupLocation.CenterOwner,
                             Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
                     {
@@ -3941,7 +3941,7 @@ namespace FracturingFog.Hosting
                 new PanelHostOptions(
                     "User Bulb (3D)",
                     Width: 1280, Height: 940, MinWidth: 380, MinHeight: 480,
-                    SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                    SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                     StartupLocation: WindowStartupLocation.CenterOwner,
                     Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
             {

@@ -249,8 +249,9 @@ window. It lays itself out by width, like Math Studio for 2D:
 - **Docked** (wide): the live render on the left with the **tool strip** down its edge, the **Move in** bar at
   the top and the **view cube** top right; the tool hint, the pointer read-out and (for a scripted scene) the
   [script strip](#scripts-2217) under it; the four tabs on the right.
-- **Floating:** the render stays in its own window (**Snap beside me** or **Dock here**); the tools and Move in
-  sit above the tabs.
+- **Floating:** the render stays in its own window (**Snap beside me** or **Dock here**), and the tools, Move in,
+  the view cube and the hint lie on it (#2472). They sit above the tabs instead when that window is too small
+  or cannot show them, [as in 2D](MathPlane-Guide.md#math-studio-2087).
 - **Compact** (narrow): the panel only, with the ‹ section › switcher.
 
 The tools:

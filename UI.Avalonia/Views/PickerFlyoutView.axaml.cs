@@ -16,27 +16,17 @@ using FracturingFog.UI.Avalonia.ViewModels;
 namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>
-/// #2056 shared picker flyout content (search, chips, recents, category rail,
-/// grouped rows, detail pane). Hosted in a <see cref="Flyout"/> by
-/// <see cref="PickerFlyoutHost"/>; state lives in <see cref="PickerViewModel"/>.
+/// #2056 shared picker content (search, chips, recents, category rail,
+/// grouped rows, detail pane). Shown by <see cref="PickerPanelHost"/>; state
+/// lives in <see cref="PickerViewModel"/>.
 /// </summary>
-public sealed partial class PickerFlyoutView : UserControl
+public sealed partial class PickerFlyoutView : UserControl, IPickerView
 {
     public PickerFlyoutView()
     {
         AvaloniaXamlLoader.Load(this);
         // Tunnel so ↑ / ↓ / Enter / Ctrl+F reach us before the search TextBox.
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
-        // Escape's KeyDown is swallowed by Avalonia 12 — close on KeyUp.
-        AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
-        // #2112: board 2 (full) is wide with a rail and detail pane; board 4
-        // (Compact, Quick Switch) is one narrower list.
-        DataContextChanged += (_, _) =>
-        {
-            bool compact = Vm?.Compact == true;
-            Width = compact ? 720 : 980;
-            Height = compact ? 520 : 620;
-        };
     }
 
     // Detail-pane buttons ("Regions for this type", "Compatible themes").
@@ -48,7 +38,7 @@ public sealed partial class PickerFlyoutView : UserControl
 
     private PickerViewModel? Vm => DataContext as PickerViewModel;
 
-    /// <summary>Focus the search box (called when the flyout opens).</summary>
+    /// <summary>Focus the search box (called when the panel opens).</summary>
     public void FocusSearch()
     {
         var box = this.FindControl<TextBox>("SearchBox");
@@ -88,22 +78,20 @@ public sealed partial class PickerFlyoutView : UserControl
         }
     }
 
-    private void OnKeyUp(object? sender, KeyEventArgs e)
+    /// <inheritdoc/>
+    public bool ClearSearch()
     {
-        if (e.Key != Key.Escape) return;
-        // First Esc clears a search; the next one closes.
-        if (Vm is { } vm && !string.IsNullOrEmpty(vm.Search)) vm.Search = "";
-        else CloseRequested?.Invoke();
-        e.Handled = true;
+        if (Vm is not { } vm || string.IsNullOrEmpty(vm.Search)) return false;
+        vm.Search = "";
+        return true;
     }
-
-    /// <summary>Raised when Esc asks the host to close.</summary>
-    public event Action? CloseRequested;
 
     private void ScrollHighlightIntoView()
     {
-        var list = this.FindControl<ListBox>(Vm?.Compact == true ? "CompactList" : "RowsList");
-        if (list != null && Vm?.Highlighted is { } row) list.ScrollIntoView(row);
+        if (Vm?.Highlighted is not { } row) return;
+        // Only one of the two is there, by the panel's width; the other one scrolls when it is shown.
+        foreach (var name in new[] { "CompactList", "RowsList" })
+            if (this.FindControl<ListBox>(name) is { IsEffectivelyVisible: true } list) list.ScrollIntoView(row);
     }
 
     // Row click picks it — unless the click was on the row's ★ button.

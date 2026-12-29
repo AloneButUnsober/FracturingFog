@@ -31,17 +31,19 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 |---|---|
 | `G` | Toggle the coordinate **grid** overlay |
 | `K` | Toggle the **watermark** overlay |
+| `B` | Show or hide the **toolbox** on the picture: the Control Center's sections as menus, and your own shortcuts (#2480) |
 | `H` | Toggle the **performance HUD** (frame time, iteration budget, precision tier) |
 | `Shift + H` | **Reset** the performance HUD's rolling averages — do this before timing a fresh region or video capture |
 | `X` | Toggle the **Post-FX HUD** overlay (live brightness / contrast / adaptive readout) |
 | `Ctrl + H` | Toggle the **Post-FX HUD** — a second, discoverable binding for the same overlay as `X` (mnemonic: *H = HUD*) |
 | `P` | Open the **Fractal Parameters** dialog |
 | `O` | **Pin** the math overlay's point under the pointer (View → Math overlay must be on; on a 3D view, the point on the fractal's surface) |
-| `F1` | Help for what you are on: in the main window, the current fractal's page in the **Help Centre** (press again to close it); in a form, the help drawer for the focused control or the one under the pointer |
+| `F1` | Help for what you are on: in the main window, the current fractal's page in the help drawer on the picture, or in the **Help Centre** when that is open or the picture has no room (press again to close it); in a form, the help drawer for the focused control or the one under the pointer |
 | `Shift + F1` | *What's this?* — outline every control with help; click one to read its help (Esc cancels) |
 | `[` / `]` | **Previous / next colour theme** in the toolbar Theme gallery's filtered list |
 | `Ctrl + K` | **Quick Switch** — find any fractal type, colour theme, region, physics system or command (prefixes `t:` `th:` `r:` `sy:` `>`) |
 | `Shift + [` / `Shift + ]` | **Previous / next fractal type** in the toolbar Type picker's filtered list |
+| `↑` / `↓`, `Enter`, `Esc` in a **pinned** picker | Show the next entry at once; keep it; close the picker and put the view back as it was (#2479) |
 
 ---
 
@@ -323,6 +325,7 @@ See [Help where you are](../Help/guide/help-centre.md#help-where-you-are).
 | `Shift + F1` | *What's this?*: outline the controls with help; the next click opens help instead of acting |
 | `Esc` | Cancel *What's this?*; close the help drawer |
 | Right-click | **? Help on '…'** at the top of the control's menu |
+| **F1** button in the title bar of a tool window | Help for the window (#2471) |
 
 ### Server Admin / Client dialog
 

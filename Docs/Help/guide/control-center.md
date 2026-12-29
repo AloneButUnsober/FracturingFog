@@ -24,7 +24,8 @@ saved workspace remembers it (#2111). The tour of the Control Center as a whole 
 The current fractal type, region and colour theme, each with **Change…** to search for
 another (Quick Switch: `t:` types, `r:` regions, `th:` themes), plus the zoom, iteration
 count and quality, beside a small live picture of the view. On a User System view, **Edit system…** beside the type opens the Physics Lab
-(#2256) on its text.
+(#2256) on its text. The search is a panel that can be moved, sized and pinned: see
+[Move, pin and resize the pickers](toolbar.md#move-pin-and-resize-the-pickers).
 
 ### Workspace
 
@@ -34,6 +35,11 @@ arrangement of windows under a name. The Library section manages them.
 To move everything at once, drag with the **right** mouse button anywhere on a tool window: all open
 windows, the render window included, move together. Over a docked render the right button belongs to
 the picture instead (#2468).
+
+The title bar of each tool window has the buttons **Compact**, **Pin**, **F1**, Minimise, Maximise and
+Close, as far as the window has a use for them (#2471). **Compact** goes to the narrow layout and back,
+**Pin** keeps the window above other programs. See
+[the user guide](../../User/Avalonia-UserGuide.md#tool-window-buttons-2471).
 
 Below the cards: **Quick actions** (Surprise me, Zoom to minibrot, Save region, Image,
 Record, Slideshow) and **Recent places**, the regions you visited last, each with its picture.
@@ -217,6 +223,14 @@ and draws the zoom box in 2D. To move all windows together, right-drag on the ed
 **Math overlay**, which draws the orbit of the point under the pointer (**Follow pointer**
 off keeps it on the pinned point; **Pin last point** pins it).
 
+**Status on the picture** (#2472) lays the status line and its badges along the bottom of the
+picture, also while the status bar is off. Only the badges take the mouse; a drag or the wheel
+over the text still moves the view. Screenshots, posters and videos do not contain it. It needs
+the picture drawn by the user interface (see [Who shows the picture](#who-shows-the-picture)).
+
+**Toolbox** (#2480, key **B**) puts the sections of the Control Center on the picture as a column of
+icons with menus: see [Toolbox on the picture](toolbox.md).
+
 ### Trust overlay
 
 Marks the pixels of the shown frame that the render cannot vouch for, in one of three
@@ -310,6 +324,11 @@ the graphics card cannot redraw a window of this size in time, as an old card do
 window. The picture has the same pixels both ways, and exports and batch runs do not depend on it. The window
 title says **Avalonia surface** or **native window**. If the picture stutters or stays black, try
 the other one.
+
+`FF_GLASS_BLUR` is about the controls that lie on the picture: Math Studio's tools, the status
+line, the buttons over a docked render. The picture behind them is blurred, so that they stay
+readable. **auto** (default) stops the blur when the graphics card does not keep up, before the
+native window takes over; **on** keeps it and **off** goes without.
 
 ### Restart
 

@@ -239,7 +239,7 @@ stay on the card). In U6 a docked form gets a second view of the same frame inst
 |---|---|---|---|---|
 | 1 | **U4** #2439 | `RenderSurfaceView` (upload on Avalonia's render thread) | xhigh | Built 2026-12-28, see [Render-Surface-Spike.md](Render-Surface-Spike.md) §9; the description below is the old plan |
 | 2 | ~~**U5**~~ | D3D12 and Vulkan export paths: moved to #1371 | xhigh | Proven in the spike. D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
-| 3 | **U6** #2467 | Docked studios draw the same frame; dock-driven render size; **Minimise render window** while docked | xhigh | Built 2026-12-28, see [Docked-Render-Host-Spike-2067.md](Docked-Render-Host-Spike-2067.md), *How it changed*. The window is minimised, not hidden |
+| 3 | **U6** #2467 | Docked studios draw the same frame; dock-driven render size; **Minimise render window** while docked | xhigh | Done 2026-12-29 (PR #2470), see [Docked-Render-Host-Spike-2067.md](Docked-Render-Host-Spike-2067.md), *How it changed*. The window is minimised, not hidden |
 
 **U4 description (before the spike):**
 
@@ -293,18 +293,81 @@ state first. The surface changes the Present path they measure.
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U11** | `PanelHostWindow` v2: drawn decorations + `TitleBarDecorations` (Compact / Pin / F1 / Minimise / Close), `WindowCornerPreference` for minis; fold #825 (keep grip-resize across a UI-scale change) | high | F-S. Board 74 |
-| 2 | **U12** | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
-| 3 | **U13** | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
-| 4 | **U14** | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
-| 5 | **U15** | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey to choose (T is taken) | high | Board 55. Open questions: default on? which workspaces? |
+| 1 | **U11** #2471 | `PanelHostWindow` v2: drawn decorations + `TitleBarDecorations` (Compact / Pin / F1 / Minimise / Close), `WindowCornerPreference` for minis; fold #825 (keep grip-resize across a UI-scale change) | high | F-S. Board 74 |
+| 2 | **U12** #2472 | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
+| 3 | **U13** #2475 | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
+| 4 | **U14** #2479 | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
+| 5 | **U15** #2480 | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey **B** | high | Board 55. Off at first; the same in every workspace |
+
+**U11 result (2026-12-29, #2471).** `ToolTitleBar` lies in `PanelHostWindow` over the panel, marked for the system with
+`WindowDecorationProperties.ElementRole`; `TitleBarDecorations` is `None`, so Avalonia adds no buttons of its own. Windows takes
+the bar, the edges and each button for what they are at 80 % to 200 % UI scale (`--toolwindowprobe`). What to know for U12 to U15:
+
+- `PanelHostOptions` heights are the panel's. `PanelHostWindow.TitleBarHeight` comes on top; sizes are saved without it.
+- `Content` of the window is the UI scale, then the bar with the panel. For the panel itself use `PanelHostWindow.Panel`.
+- Do not set `Topmost` on a tool window; use `Pinned`. Windows takes a window that stops being topmost, its owner and the owner's
+  other windows together, and Avalonia is not told. `StayOnTop.Refresh` puts all of them right.
+- A change of `Width` or `Height` is a wish only when no `Resized` follows in the same call. Limits of the screen, maximising and
+  opening write the same properties. `WindowService.AttachUiScale` keeps them apart for #825.
+- Measured on Windows only. Linux and macOS keep the system's bar until someone tries `FF_TOOL_TITLE_BAR=own` there.
+- Camera Path, Zoom Path and ASCII FX are windows of their own, not panels, and still have the system's bar.
+
+**U12 result (2026-12-29, #2472).** `RenderOverlay` lies over the input area of the main window and is transparent for the
+pointer, so only controls take it. Math Studio 2D and 3D put their tools there (`DockedRenderFrame.OnRenderWindow`, a
+`RenderLayer`), and the status line can lie at the bottom (`StatusPill`). `Glass` is the one look for all of it, docked studios
+included, with Avalonia's `BackdropEffect`; it sees the picture through the compositor and follows every frame. What to know for
+U13 to U15:
+
+- Ask `RenderLayer.IsShown`, not the settings: the overlay leaves with the native window, in Mini, Toy, Span and ASCII modes, and
+  when the picture is smaller than `Needs`. A form needs its other place for that (Math Studio: the row in the panel).
+- `RenderOverlay.KeyboardFree` gives the keyboard back to the picture after a click with the pointer. A panel with text boxes
+  (U13, U14) must not go through that way.
+- What has to lie exactly over the picture uses `RenderSurfaceView.BesidePicture`. `Bounds` is the old size while `PictureMoved`
+  is raised; that was #2473.
+- Blur costs by the size of the window more than by that of the glass. GT 710, 3440x1288, frames a second in a drag: 31 without,
+  16 with. At 1280x719 no difference (the remote screen there turns over 32 times a second, so smaller costs do not show).
+  `auto` gives the blur up first and then judges again, before the native window takes over: 29 a second, still drawn by Avalonia.
+  Docked views are not judged; there the choice made for the render window holds, or `FF_GLASS_BLUR`.
+
+**U13 result (2026-12-29, #2475).** F1 in the main window opens the help drawer on the right of the picture
+(`RenderHelpDrawer`, `RenderOverlay.Side`). Before, it opened the Help Centre there, not a drawer. The Help Centre stays a window,
+docked too: a workspace saves it as one, and docked it stands beside the picture without covering it. So `HelpDockTether` stays, for it
+and for the drawers of forms. For U14 and U15:
+
+- `RenderOverlay.Side` holds one panel; the layers and the status line get the width that is left. A picker there has to share it
+  with help or move it away.
+- A `ReactiveCommand` turns its button off while it runs, and the button loses the keyboard. `RenderOverlay` gives it back to the
+  button, or to the picture when the button is gone.
+- `UI.Tests` sees the internals of `UI.Avalonia` now.
+
+**U14 result (2026-12-29, #2479).** `PickerPanelHost` holds the Type picker, Quick Switch and the Theme gallery, on the picture
+(`RenderOverlay.Floats`) or in a borderless window; `PickerFlyoutHost` is gone. What to know for U15:
+
+- `Floats` holds any number of panels, above the layers and beside the help drawer. `FloatRoom` is what they have at 100 % UI
+  scale, and `FloatRoomChanged` also tells when the overlay goes on or off. `PickerFrame` is not tied to a picker.
+- The host drags by hand: the layer catches the pointer, since the panel may leave the main window during the drag.
+- A panel that changes its window builds all of its controls again. The Theme gallery had 5400, and the smoke test on the
+  RTX 5080 found the application frozen (GT 710: 9.5 s out, 7 s back). It now builds only the rows in view, 400 controls and
+  0.2 s. Long lists in a panel must do the same; the pickers' part of the app probe measures each panel.
+- A picker model says how to browse (`IPickerModel`), and `ShellViewModel.NewBrowseUndo` puts the whole view back.
+- The pointer hits what was drawn last. A probe that clicks must wait for drawn frames (`Pickers.Drawn`), above all in a
+  disconnected remote session, where Windows gives the app about three frames a second.
+
+**U15 result (2026-12-29, #2480).** The toolbox is a control on the picture, or a small owned window with the native one
+(`ToolboxHost`). `ShellViewModel.Actions` is the list of actions for it and for Quick Switch. What to know for later:
+
+- A new command gets one line in `BuildActions`, with its section, and is then in both places. Its key is saved with the user's
+  shortcuts and must not change.
+- `PickerPanels.Section(...)` shows any Control Center section in a panel on the picture.
+- A menu takes the keyboard when it opens; `ToolboxHost.GiveBackKeyboard` returns it unless what was picked has taken it.
+- In a probe, never call the blocking `Ui(...)` from inside another: it waits for the thread it runs on.
 
 ### 4U-D — Long inspectors and numeric rollout (high; 1 suite)
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **U10** | Bottom drawer (DrawerPage or a resizable pane) for read-only material: Problems · Derived · Symbols · Basins; sticky section headers; rail that follows the scroll; *Changed only* filter | high | Board 73. First host: Physics Lab |
-| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks. The narrow layouts of the Scene and Animation Editors are #2462, with the timeline drag bug #2463 |
+| 2 | **U9** | Apply Num.Kind and container queries to the narrow-field forms from the audit: Color Theme Editor (9), User Bulb (7), Animation (6), Math Plane 2D (6), Scene (5), Raymarch3D (72 px spinners), Look / Audio / Poster (3 each), Billiards / Discover / Slideshow / VideoZoom / Math Plane 3D (2 each), Advanced (1) | medium | Board 53. Absorbs #1214's field part; Command recipes (board 31 extra) only if the user asks. The narrow layouts of the Scene and Animation Editors are #2462, with the timeline drag bug #2463. Also #2482, the arrow keys in the theme gallery, from the 4U-C smoke test |
 | 3 | — | #2270 slices 1–4 (sections collapsible, summarised, host-aware; Launch / Outcomes edits) | high | Already designed (board 52). File them as U9a–U9d, or close #2270 if the built `UserSystemSectionsView` already covers them (check first) |
 
 ### 4U-E — Code-editor shell and the group 1 editors (high; 2 suites: shell + editors)

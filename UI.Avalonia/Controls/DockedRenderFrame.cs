@@ -82,7 +82,7 @@ public sealed class DockedRenderFrame : UserControl
         _mirror = new RenderMirrorView(host, input, PictureMailbox.Rank.Docked)
         {
             TopOverlay = PillBar(),
-            CornerOverlay = new Border { Classes = { "overlayPill" }, Child = _stats },
+            CornerOverlay = Glass.Pill(_stats),
         };
         _mirror.FrameShown += (_, _) => UpdateStats();
 
@@ -125,10 +125,11 @@ public sealed class DockedRenderFrame : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _top = TopLevel.GetTopLevel(this);
-        if (_top != null) _top.SizeChanged += OnTopSized;
+        if (_top != null) { _top.SizeChanged += OnTopSized; _top.PropertyChanged += OnTopChanged; }
         OnTopSized(null, null);
         _stage = RenderStage.Of(_renderWindow());
         _stage?.Enter(this);
+        PlaceLayer();
         ShowAwayChoice();
         RenderStage.ChoiceChanged += OnAwayChoice;
     }
@@ -136,9 +137,10 @@ public sealed class DockedRenderFrame : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        if (_top != null) _top.SizeChanged -= OnTopSized;
+        if (_top != null) { _top.SizeChanged -= OnTopSized; _top.PropertyChanged -= OnTopChanged; }
         RenderStage.ChoiceChanged -= OnAwayChoice;
         var window = Window;
+        PlaceLayer(leaving: true);
         _top = null;
         _stage?.Leave(this, window);
         _stage = null;
@@ -159,7 +161,7 @@ public sealed class DockedRenderFrame : UserControl
         Help.SetTopic(_away, "render.docked");
         ToolTip.SetTip(_away, "Keep the render window minimised while the render is docked in an editor. It comes back when you float the render, close the editor or press F7, and by its taskbar button. Open tool windows stay open.");
         _away.IsCheckedChanged += (_, _) => { if (_away.IsChecked is { } on && on != RenderStage.PutAwayWhileDocked) _stage?.Choose(on); };
-        _mirror.TopRightOverlay = new Border { Classes = { "overlayPill" }, Child = _away };
+        _mirror.TopRightOverlay = Glass.Pill(_away);
     }
 
     private void OnAwayChoice(object? s, EventArgs e) { if (_away != null) _away.IsChecked = RenderStage.PutAwayWhileDocked; }
@@ -222,6 +224,7 @@ public sealed class DockedRenderFrame : UserControl
             _strip.IsVisible = false;
             Grid.SetColumnSpan(_editor, 3);
             _client.ApplyRenderMode(mode);
+            PlaceLayer();
             _stage?.Update();
             return;
         }
@@ -241,6 +244,34 @@ public sealed class DockedRenderFrame : UserControl
         _stage?.Update();
     }
 
+    // ── On the render window's picture (#2472) ──────────────────────────────
+
+    private RenderLayer? _layer;
+
+    /// <summary>What the editor lays on the picture of the render window while the render is not docked
+    /// here; it is there while the editor is open and the picture has room (<see cref="RenderLayer.IsShown"/>).
+    /// Null: nothing.</summary>
+    public RenderLayer? OnRenderWindow
+    {
+        get => _layer;
+        set
+        {
+            if (ReferenceEquals(_layer, value)) return;
+            PlaceLayer(leaving: true);
+            _layer = value;
+            PlaceLayer();
+        }
+    }
+
+    private void OnTopChanged(object? s, AvaloniaPropertyChangedEventArgs e) { if (e.Property == IsVisibleProperty) PlaceLayer(); }
+
+    private void PlaceLayer(bool leaving = false)
+    {
+        if (_layer == null || _stage?.Overlay is not { } on) return;
+        if (!leaving && _mode != DockedRenderMode.Docked && _top is { IsVisible: true }) on.Add(_layer);
+        else on.Remove(_layer);
+    }
+
     // ── Overlays ────────────────────────────────────────────────────────────
 
     private Control PillBar()
@@ -252,11 +283,7 @@ public sealed class DockedRenderFrame : UserControl
         var renderBtn = new Button { Content = "Render window", Classes = { "pill" }, Padding = new Thickness(8, 1) };
         ToolTip.SetTip(renderBtn, "Bring the render window to the front (toolbar, status bar, recording)");
         renderBtn.Click += (_, _) => ShowRenderWindow();
-        return new Border
-        {
-            Classes = { "overlayPill" },
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { live, floatBtn, renderBtn } },
-        };
+        return Glass.Pill(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { live, floatBtn, renderBtn } });
     }
 
     private Border FloatingStrip()

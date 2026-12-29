@@ -3,8 +3,8 @@
 
 // FrameBadgeStrip.cs (#2272)
 //
-// The status bar's badges for every fractal type (FrameBadgesViewModel). It sits in the bar, not over the
-// render: the render surface is a native window that covers any Avalonia overlay. In a narrow bar the badges
+// The status bar's badges for every fractal type (FrameBadgesViewModel). It sits in the bar, and since #2472
+// also on the picture when the user wants it there (StatusPill). In a narrow bar the badges
 // fold away by priority, warnings last (ToolbarOverflowPanel, as the toolbar). The button at the end lists the
 // ones folded or turned off and holds the switches that choose what the bar shows.
 

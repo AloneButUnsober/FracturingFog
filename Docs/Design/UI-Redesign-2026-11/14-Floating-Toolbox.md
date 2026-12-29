@@ -1,6 +1,6 @@
 # Floating toolbox over the main render
 
-This comes from a user request; no issue has been filed yet. Board 55 is on the design
+This comes from a user request, filed as #2480. Board 55 is on the design
 canvas. Back to the [pack README](README.md).
 
 ![Board 55](images/55-Toolbox.png)
@@ -60,6 +60,16 @@ needed.
 1. Should the toolbox be on by default, or turned on in Settings / Windows?
 2. Should it be offered in all workspaces, or only where the Control Center is closed?
 3. Shortcuts: per workspace, or global?
+
+## As built (#2480)
+
+- **Place.** Since #2472 controls can lie on the picture, so the toolbox is one (`ToolboxView` in `RenderOverlay.Floats`).
+  Only while the native window shows the picture is it an owned window; both are `ToolboxHost`'s.
+- **Actions.** `ShellViewModel.Actions` is the one list, with a section and an optional nested menu for each. Quick Switch's `>`
+  scope reads it too and grew from 20 commands to all of them. A new command goes there, not into a menu.
+- **Panels.** The section views in the panel of #2479 (`PickerKind.Section`), pinned at first.
+- **Open questions, as decided:** off at first; offered in every workspace; place and shortcuts are global. The key is **B**.
+- Not built: menu items that change with a selection (a list of regions or themes); those lead to the pickers.
 
 ## Suggested issue
 

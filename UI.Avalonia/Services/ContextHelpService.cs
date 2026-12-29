@@ -192,6 +192,7 @@ internal static class ContextHelpService
         for (int guard = 0; v != null && guard < 1024; guard++)
         {
             if (v is Control ctl) yield return ctl;
+            if (v is Window) yield break;   // its host in Avalonia 12 names the window as its parent again
             v = (v as Visual)?.GetVisualParent() as StyledElement
                 ?? v.Parent
                 ?? v.TemplatedParent as StyledElement;
@@ -297,13 +298,27 @@ internal static class ContextHelpService
 
     /// <summary>
     /// Shows help for <paramref name="info"/>: in a form window, the drawer
-    /// beside it; in the main window, the help windows, or when only Help home
-    /// matched, the Help Centre.
+    /// beside it; in the main window, the drawer on its picture; in the help windows,
+    /// without room on the picture, or when only Help home matched, the Help Centre.
     /// </summary>
     public static void Open(HelpContextInfo info, bool toggleInMainWindow = false)
     {
         var win = info.Top as Window ?? (info.Top as PopupRoot)?.ParentTopLevel as Window;
         bool main = win != null && ReferenceEquals(win, WindowService.ActiveMainWindow);
+        // #2475: in the main window on the picture, when it has room and the Help Centre is not open.
+        // F1 for the page shown, or on the drawer, closes it.
+        if (main && HelpDrawer.InMain is { } drawer)
+        {
+            if (drawer.CanShow && info.Resolution.Step != HelpResolveStep.Home)
+            {
+                if (toggleInMainWindow && drawer.IsShown
+                    && (drawer.Holds(info.Source) || HelpDrawer.Current is { } now && now.Label == info.Label && now.Target == info.Target))
+                    drawer.Close();
+                else HelpDrawer.Show(win!, info);
+                return;
+            }
+            drawer.Close();
+        }
         if (win == null || main || IsHelpWindow(win) || info.Resolution.Step == HelpResolveStep.Home)
         {
             if (main && toggleInMainWindow) HelpViewerLauncher.Toggle(win, info.Target.DocId, info.Target.Anchor);
@@ -319,7 +334,7 @@ internal static class ContextHelpService
     /// <summary>The Help Centre and the help drawer.</summary>
     public static bool IsHelpWindow(TopLevel? w)
         => w is HelpDrawer.DrawerWindow
-           || (w as Window)?.Content is HelpCentreView;
+           || w is PanelHostWindow { Panel: HelpCentreView };
 
     // ── Right-click ──────────────────────────────────────────────────────
 
@@ -416,7 +431,7 @@ internal static class ContextHelpService
     private static void OnGotFocus(TopLevel top, RoutedEventArgs e)
     {
         if (FocusChanged == null || IsHelpWindow(top) || top is PopupRoot) return;
-        if (e.Source is not Control c) return;
+        if (e.Source is not Control c || HelpDrawer.InMain?.Holds(c) == true) return;
         s_focusPending = c;
         if (s_focusPosted) return;
         s_focusPosted = true;

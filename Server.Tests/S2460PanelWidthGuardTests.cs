@@ -22,12 +22,15 @@ public class S2460PanelWidthGuardTests
         ["Controls/MathPlaneStudioVisuals.cs"] = "drawing: handles placed on the plane",
         ["Controls/PictureView.cs"] = "drawing: the picture is calculated for the screen pixels it covers",
         ["Controls/RenderMirrorView.cs"] = "docked render: picture fitted by its aspect",
+        ["Controls/RenderOverlay.cs"] = "controls on the picture: an editor in another window takes its tools back when the picture has no room",
         ["Controls/SceneTimeline/SceneTimelineCanvas.cs"] = "drawing: time axis",
+        ["Services/PanelHostWindow.cs"] = "the title bar's Compact button shows whether the window is that narrow",
         ["Views/ControlCenterSections/NavigateSectionView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",
         ["Views/HelpDockTether.cs"] = "follows the main window",
         ["Views/LibraryView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",
         ["Views/MiniWindowTether.cs"] = "follows the main window",
         ["Views/SceneEditorView.axaml.cs"] = "scroll bar of the drawn time axis",
+        ["Views/ToolboxHost.cs"] = "place of the toolbox: at an edge of the picture, and with the main window",
     };
 
     private static string Root()

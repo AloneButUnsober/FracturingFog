@@ -41,8 +41,6 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
     public const double PanelWidth = 480;
 
     private static readonly IBrush Rule = new SolidColorBrush(Color.Parse("#2E2E2E"));
-    private static readonly IBrush Glass = new SolidColorBrush(Color.FromArgb(0xE0, 0x1C, 0x1C, 0x1C));
-    private static readonly IBrush GlassEdge = new SolidColorBrush(Color.Parse("#3A3A3A"));
 
     private readonly ContentControl _host = new();
     private readonly MathPlane3DPanel _panel = new();
@@ -53,7 +51,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
     private readonly TextBlock _hint = new() { FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#9A9A9A")), TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _readout = new() { FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#B4B4B4")), FontFamily = new FontFamily("Consolas, Menlo, monospace") };
     private readonly ScrollViewer _panelScroll;
-    private Border? _toolsGlass, _moveInGlass, _cubeGlass;
+    private Glass? _toolsGlass, _moveInGlass, _cubeGlass;
     private DockedRenderFrame? _frame;
     private DockedRenderMode _mode = (DockedRenderMode)(-1);
     private MathPlane3DSectionViewModel? _vm;
@@ -70,7 +68,13 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
         Content = _host;
         _hint.Bind(TextBlock.TextProperty, new global::Avalonia.Data.Binding(nameof(MathPlane3DSectionViewModel.ToolHint)));
         _readout.Bind(TextBlock.TextProperty, new global::Avalonia.Data.Binding(nameof(MathPlane3DSectionViewModel.PointerReadout)));
-        DataContextChanged += (_, _) => _vm = DataContext as MathPlane3DSectionViewModel;
+        DataContextChanged += (_, _) =>
+        {
+            if (_vm != null) _vm.PropertyChanged -= OnVm;
+            _vm = DataContext as MathPlane3DSectionViewModel;
+            if (_vm != null) _vm.PropertyChanged += OnVm;
+            Follow();
+        };
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
         Loaded += (_, _) =>
@@ -94,10 +98,13 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
             DockedRenderMode.Compact => BuildCompact(),
             _ => BuildFloating(),
         };
+        LayOnRender();
     }
 
     private void DetachAll()
     {
+        _onRender = null;
+        if (_frame != null) _frame.OnRenderWindow = null;
         foreach (var c in new Control?[] { _panelScroll, _script, _hint, _readout, _toolsGlass, _moveInGlass, _cubeGlass })
             if (c != null) Detach(c);
         foreach (var c in new Control[] { _tools, _moveIn, _cube }) Detach(c);
@@ -115,12 +122,50 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
         }
     }
 
-    private static Border GlassBox(Control child, HorizontalAlignment h, VerticalAlignment v, Thickness margin) => new()
+    private static Glass GlassBox(Control child, HorizontalAlignment h, VerticalAlignment v, Thickness margin) => new()
     {
-        Child = child, Background = Glass, BorderBrush = GlassEdge, BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(8), Padding = new Thickness(4),
-        HorizontalAlignment = h, VerticalAlignment = v, Margin = margin,
+        Child = child, HorizontalAlignment = h, VerticalAlignment = v, Margin = margin,
     };
+
+    private void MakeGlass()
+    {
+        _toolsGlass = GlassBox(_tools, HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(10, 10, 0, 0));
+        _moveInGlass = GlassBox(_moveIn, HorizontalAlignment.Center, VerticalAlignment.Top, new Thickness(0, 10, 0, 0));
+        _cubeGlass = GlassBox(_cube, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, 10, 10, 0));
+    }
+
+    // #2472 — with the render in its own window the same tools lie there, and the panel goes without its row.
+    private void LayOnRender()
+    {
+        if (_frame == null || _mode == DockedRenderMode.Docked) return;
+        MakeGlass();
+        var words = new StackPanel { Spacing = 2, Children = { _hint, _readout } };
+        var controls = new Panel { Children = { _toolsGlass!, _moveInGlass!, _cubeGlass! } };
+        controls.Bind(DataContextProperty, new global::Avalonia.Data.Binding(nameof(DataContext)) { Source = this });
+        controls.Children.Add(new Glass
+        {
+            Child = words, Padding = new Thickness(8, 3), IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10),
+        });
+        _onRender = new RenderLayer { Controls = controls, Needs = new Size(740, 400) };
+        _onRender.ShownChanged += (_, _) => Follow();
+        Follow();
+    }
+
+    private RenderLayer? _onRender;
+
+    private void OnVm(object? s, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MathPlane3DSectionViewModel.IsActive)) Follow();
+    }
+
+    // The tools are for the Math Plane 3D only; the studio stays open when another type is chosen.
+    private void Follow()
+    {
+        if (_frame == null || _mode == DockedRenderMode.Docked) return;
+        _frame.OnRenderWindow = _vm?.IsActive == true ? _onRender : null;
+        _panel.ShowToolRow = _onRender is not { IsShown: true };
+    }
 
     private Control BuildDocked()
     {
@@ -137,12 +182,10 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
             m.IsVisible = true;
             stage.Children.Add(m);
         }
-        _toolsGlass = GlassBox(_tools, HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(10, 10, 0, 0));
-        _moveInGlass = GlassBox(_moveIn, HorizontalAlignment.Center, VerticalAlignment.Top, new Thickness(0, 10, 0, 0));
-        _cubeGlass = GlassBox(_cube, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, 10, 10, 0));
-        stage.Children.Add(_toolsGlass);
-        stage.Children.Add(_moveInGlass);
-        stage.Children.Add(_cubeGlass);
+        MakeGlass();
+        stage.Children.Add(_toolsGlass!);
+        stage.Children.Add(_moveInGlass!);
+        stage.Children.Add(_cubeGlass!);
         if (_frame != null) _frame.Mirror.TopRightTaken = _cubeGlass;
         left.Children.Add(stage);
         var under = new StackPanel { Spacing = 2 };

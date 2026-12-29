@@ -76,6 +76,9 @@ public sealed class RenderStage
     /// shortcuts.</summary>
     public Action<KeyEventArgs>? LeftOverKey { get; init; }
 
+    /// <summary>What lies on the render window's picture (#2472).</summary>
+    public RenderOverlay? Overlay { get; init; }
+
     /// <summary>The shortcut that puts the render window away and fetches it back, in any window.</summary>
     public const Key AwayKey = Key.F7;
 

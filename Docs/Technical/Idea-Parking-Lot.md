@@ -487,6 +487,32 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** under one batch · medium.
 - **Kill criterion:** none for the smallest slice. Drop the form-wide value if the per-step delays turn out to be enough.
 
+### Theme gallery: turn off the automatic colour change, and know about deep zoom
+- **Added:** 2026-12-29 · **Last touched:** 2026-12-29 · **Session:** smoke test of batch 4U-C, at the user's request
+- **Hook:** the Color Theme gallery changes the picture's colours on its own: under the pointer, and with the arrow keys while it is
+  pinned. At deep zoom that gets in the way. A checkbox turns it off, so that only a click or `Enter` sets a theme.
+- **Why it hurts at deep zoom:** `FractalRenderHost.ApplyColorMap` recolours a Mandelbrot frame from its buffers, which is quick, but
+  when the edits stop it starts a full render for the final quality (`ColorSettleTick`). Themes that need orbit or interior data or a
+  pass over the whole frame, and most other fractal types, start a full render at once. Going back to the old theme does the same
+  again. So each card the pointer rests on can restart a render that takes minutes.
+- **Attaches to:** follow-up to #2479 (pinned pickers) and #2058 (the gallery). #2482 (arrow keys) touches the same view. No open issue
+  covers it.
+- **Smallest slice:** a checkbox in the gallery, "Show colours at once", on at first and remembered. Off: pointer and arrow keys only
+  move the highlight. The footer and the hint text say what applies.
+- **Then, optional, deep zoom aware:** a third choice, "Auto", that shows at once while it is cheap and waits for a click when the last
+  full render of this view took longer than some time. The measured time is a better sign than the zoom depth, since shallow views of
+  some types are slow and deep ones can be quick.
+- **Then, optional:** while previewing, only recolour from the buffers and leave out the full render until a theme is set. That keeps
+  the preview at any depth, for the themes that can do it.
+- **To settle:**
+  - One switch for the gallery, or also for the pinned Type picker and Quick Switch, which show types and regions at once?
+  - What a card shows when its theme cannot be previewed cheaply: nothing, or a mark on the card?
+  - Does `Esc` start a full render when only recolouring was done? The finished frame could be kept and put back.
+- **Sources to read first:** none needed.
+- **Prior art:** not checked. A switch for live preview is ordinary, so nothing here is new.
+- **Cost guess:** checkbox alone well under one batch · medium. Auto and recolour-only previews · high (render host).
+- **Kill criterion:** none for the checkbox. Drop Auto if recolour-only previews make it unnecessary.
+
 ### Landing-point finder: deep basin views that are not stripes
 - **Added:** 2026-12-27 · **Last touched:** 2026-12-27 · **Session:** after spike #2133, the user's idea (a root finder for the
   places of interest)

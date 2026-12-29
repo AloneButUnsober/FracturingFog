@@ -86,7 +86,7 @@ namespace FracturingFog.UI.Avalonia.Services
                     X = win.Position.X,
                     Y = win.Position.Y,
                     Width = (int)Math.Round(win.Bounds.Width),
-                    Height = (int)Math.Round(win.Bounds.Height),
+                    Height = (int)Math.Round(win.Bounds.Height - WindowService.TitleBarHeightOf(win)),
                     Monitor = WindowService.CaptureMonitor(win),
                 });
             }
@@ -345,7 +345,7 @@ namespace FracturingFog.UI.Avalonia.Services
                 win.WindowStartupLocation = WindowStartupLocation.Manual;
                 if (s.CardKey != null) win.SizeToContent = SizeToContent.Manual;   // a card opens as tall as it needs
                 if (s.Width > 0) win.Width = s.Width;
-                if (s.Height > 0) win.Height = s.Height;
+                if (s.Height > 0) win.Height = s.Height + WindowService.TitleBarHeightOf(win);
                 if (s.X != 0 || s.Y != 0)
                     win.Position = new PixelPoint(s.X, s.Y);
                 WindowService.EnsureOnScreen(win);

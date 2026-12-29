@@ -103,6 +103,25 @@ or one of the modeless dialogs.
   Help             Open this Help window.
 ```
 
+## Move, pin and resize the pickers
+
+The Type picker, Quick Switch and the Theme gallery are panels on the picture (#2479).
+
+- **Move**: drag the header. A picker dragged well beyond the edge of the picture becomes a small window of
+  its own, also on another screen. Drop it on the picture again to put it back.
+- **Size**: drag the corner at the bottom right, or click ⤢ in the header for the narrow list or the full
+  picker. Below about 640 wide there is one column: without the category rail and the pane on the right. A
+  picker opens narrow when the full one would cover more than half of the picture.
+- **Pin**: click **pin** in the header (the border turns yellow). A pinned picker stays open, so you can browse:
+  the arrow keys or a click show an entry at once, `Enter` keeps it, and `Esc` closes the picker and puts the
+  whole view back as it was before you began. Closing it with × keeps what is shown. Commands and physics
+  systems in Quick Switch run only on `Enter` or a click. While the pointer is over the picture a pinned
+  picker turns see-through.
+- Not pinned, it closes when you pick something or click beside it. That click does nothing else.
+
+FF remembers place, size and pin for each picker. In Mini, Toy, Span and the ASCII modes, and when the picture
+is in the native window, a picker is always a window of its own.
+
 ## Status bar (bottom)
 
 - Live: CX, CY, Zoom, Iter, active precision (SP / DD / QD), render-time / progress hint.

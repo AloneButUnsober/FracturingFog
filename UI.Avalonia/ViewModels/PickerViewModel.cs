@@ -15,6 +15,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive;
 
+using Avalonia.Threading;
+
 using FracturingFog.Pickers;
 
 using ReactiveUI;
@@ -71,7 +73,9 @@ public sealed class PickerRowViewModel : ViewModelBase
     public bool IsHeader => Entry == null;
     public string Title => Entry?.Title ?? Header ?? "";
     public string? Subtitle => Entry?.Subtitle;
-    public bool IsCurrent { get; }
+
+    private bool _isCurrent;
+    public bool IsCurrent { get => _isCurrent; set => this.RaiseAndSetIfChanged(ref _isCurrent, value); }
 
     private bool _isFavourite;
     public bool IsFavourite { get => _isFavourite; set => this.RaiseAndSetIfChanged(ref _isFavourite, value); }
@@ -139,7 +143,7 @@ public sealed class PickerStarConverter : global::Avalonia.Data.Converters.IValu
 }
 
 /// <summary>Shared picker state (#2056).</summary>
-public sealed class PickerViewModel : ViewModelBase
+public sealed class PickerViewModel : ViewModelBase, IPickerModel
 {
     private readonly string _pickerId;
     private readonly IReadOnlyList<string> _groupOrder;
@@ -180,7 +184,7 @@ public sealed class PickerViewModel : ViewModelBase
     /// <summary>Raised when the user picks an entry (click, Enter, stepper, recent chip).</summary>
     public event Action<PickerEntry>? Chosen;
 
-    /// <summary>Raised after a pick so the host can close the flyout.</summary>
+    /// <summary>Raised after a pick so the host can close the panel; not while <see cref="Browsing"/>.</summary>
     public event Action? CloseRequested;
 
     public ObservableCollection<PickerChipViewModel> Chips { get; }
@@ -225,7 +229,10 @@ public sealed class PickerViewModel : ViewModelBase
             if (this.RaiseAndSetIfChangedReturnsChanged(ref _currentKey, value))
             {
                 RaiseCurrent();
-                Refresh();
+                // Not a new list: that would lose the place it is scrolled to (#2479).
+                foreach (var r in Rows) if (r.Entry != null) r.IsCurrent = r.Entry.Key == value;
+                if (_highlighted == null) Highlighted = Rows.FirstOrDefault(r => r.IsCurrent);
+                RaiseDetail();
             }
         }
     }
@@ -293,12 +300,12 @@ public sealed class PickerViewModel : ViewModelBase
     /// <summary>Raised when a <see cref="DetailActions"/> button is pressed, with the detail entry.</summary>
     public event Action<string, PickerEntry>? DetailActionRequested;
 
-    /// <summary>Run a detail action on the shown entry, then close the flyout.</summary>
+    /// <summary>Run a detail action on the shown entry, then close the panel.</summary>
     public void RunDetailAction(string id)
     {
         if (Detail is not { } e) return;
         DetailActionRequested?.Invoke(id, e);
-        CloseRequested?.Invoke();
+        if (!_browsing) CloseRequested?.Invoke();
     }
 
     public string DetailMetaText => Detail == null ? "" : DetailMeta?.Invoke(Detail) ?? "";
@@ -323,7 +330,10 @@ public sealed class PickerViewModel : ViewModelBase
     public string? ChipHint { get; init; }
 
     /// <summary>Footer key hints (left).</summary>
-    public string FooterKeys { get; init; } = "↑ ↓ move    Enter pick    Ctrl+F favourite    Tab categories    Esc close";
+    public string FooterKeys { get; init; } = "↑ ↓ move    Enter pick    Ctrl+F favourite    Esc close";
+
+    /// <summary>The footer's keys as they work now.</summary>
+    public string FooterText => _browsing ? "↑ ↓ show at once    Enter keep    Esc back to before" : FooterKeys;
 
     /// <summary>Footer note (right).</summary>
     public string? FooterNote { get; init; }
@@ -406,6 +416,7 @@ public sealed class PickerViewModel : ViewModelBase
         for (int i = 0; i < Chips.Count; i++) Chips[i].IsSelected = i == 0;
         _selectedRail = null;
         this.RaisePropertyChanged(nameof(SelectedRail));
+        _highlighted = null;   // starts on the current value, not where it was left
         Refresh();
     }
 
@@ -471,7 +482,11 @@ public sealed class PickerViewModel : ViewModelBase
         // keep the previous highlight, falling back to the current value.
         Highlighted = !string.IsNullOrWhiteSpace(_search) ? (toHighlight ?? firstRow) : (toHighlight ?? currentRow ?? firstRow);
         RaiseDetail();
+        RefreshRecents();
+    }
 
+    private void RefreshRecents()
+    {
         RecentEntries.Clear();
         var recentKeys = _store?.Recents(_pickerId) ?? (IReadOnlyList<string>)_localRecents;
         foreach (var k in recentKeys)
@@ -492,12 +507,15 @@ public sealed class PickerViewModel : ViewModelBase
         int idx = _highlighted == null ? -1 : items.IndexOf(_highlighted);
         int next = idx < 0 ? (delta >= 0 ? 0 : items.Count - 1) : Math.Clamp(idx + delta, 0, items.Count - 1);
         Highlighted = items[next];
+        if (_browsing) ShowSoon();
     }
 
-    /// <summary>Picks the highlighted row (Enter).</summary>
+    /// <summary>Picks the highlighted row (Enter). While browsing it is kept, and the panel stays.</summary>
     public void ChooseHighlighted()
     {
-        if (_highlighted?.Entry != null) Choose(_highlighted.Entry);
+        if (_highlighted?.Entry is not { } e) return;
+        Choose(e);
+        if (_browsing) Keep();
     }
 
     /// <summary>Toggles ★ on the highlighted row (Ctrl+F).</summary>
@@ -523,12 +541,103 @@ public sealed class PickerViewModel : ViewModelBase
     /// <see cref="Chosen"/>, and asks the host to close.</summary>
     public void Choose(PickerEntry e)
     {
-        if (_store != null) _store.AddRecent(_pickerId, e.Key);
-        else { _localRecents.Remove(e.Key); _localRecents.Insert(0, e.Key); }
+        if (_browsing && CanBrowse(e)) { Show(e); return; }
+        _settle?.Stop();
+        AddRecent(e);
         CurrentKey = e.Key;
         Chosen?.Invoke(e);
-        CloseRequested?.Invoke();
+        if (!_browsing) CloseRequested?.Invoke();
     }
+
+    private void AddRecent(PickerEntry e)
+    {
+        if (_store != null) _store.AddRecent(_pickerId, e.Key);
+        else { _localRecents.Remove(e.Key); _localRecents.Insert(0, e.Key); }
+        RefreshRecents();
+    }
+
+    // ── Browsing (#2479, a pinned panel) ──────────────────────────────────
+
+    private bool _browsing;
+    private PickerEntry? _shown;      // by browsing, and not kept yet
+    private string? _keyBefore;
+    private DispatcherTimer? _settle;
+
+    /// <inheritdoc/>
+    public bool Browsing
+    {
+        get => _browsing;
+        set
+        {
+            if (_browsing == value) return;
+            if (!value) Keep();
+            _browsing = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(FooterText));
+        }
+    }
+
+    /// <summary>False for an entry that does something (a command); browsing passes over it, and Enter or
+    /// a click runs it.</summary>
+    public Func<PickerEntry, bool> CanBrowse { get; init; } = _ => true;
+
+    /// <inheritdoc/>
+    public IBrowseUndo? Undo { get; set; }
+
+    /// <summary>How long the highlight has to rest before its entry is shown.</summary>
+    internal static TimeSpan SettleTime { get; set; } = TimeSpan.FromMilliseconds(180);
+
+    private void ShowSoon()
+    {
+        if (_settle == null)
+        {
+            _settle = new DispatcherTimer();
+            _settle.Tick += (_, _) => { _settle.Stop(); if (_browsing && _highlighted?.Entry is { } e && CanBrowse(e)) Show(e); };
+        }
+        _settle.Stop();
+        _settle.Interval = SettleTime;
+        _settle.Start();
+    }
+
+    private void Show(PickerEntry e)
+    {
+        _settle?.Stop();
+        if (_shown?.Key == e.Key && _currentKey == e.Key) return;
+        if (_shown == null) _keyBefore = _currentKey;
+        Undo?.Before(e);
+        _shown = e;
+        CurrentKey = e.Key;
+        Chosen?.Invoke(e);
+    }
+
+    /// <inheritdoc/>
+    public void Opening() => ResetFilters();
+
+    /// <inheritdoc/>
+    public void Keep()
+    {
+        _settle?.Stop();
+        if (_shown is not { } e) return;
+        _shown = null;
+        Undo?.Forget();
+        AddRecent(e);
+    }
+
+    /// <inheritdoc/>
+    public void Revert()
+    {
+        _settle?.Stop();
+        if (_shown == null) return;
+        _shown = null;
+        Undo?.Restore();
+        CurrentKey = _keyBefore;
+    }
+
+    /// <inheritdoc/>
+    public void Closed() => _settle?.Stop();
+
+    /// <inheritdoc/>
+    public void PointerLeft() { }
 
     /// <summary>‹ › / wheel / [ ] stepping: picks the entry
     /// <paramref name="delta"/> rows away in the *filtered* list (wrapping).

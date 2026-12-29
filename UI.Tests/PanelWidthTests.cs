@@ -28,7 +28,7 @@ namespace FracturingFog.UI.Tests;
 /// once, stays, and depends on the width alone, not on the side it was reached from.</summary>
 public class PanelWidthTests
 {
-    private sealed class NullRenderer : IFractalRenderer
+    internal sealed class NullRenderer : IFractalRenderer
     {
         public void UpdateTexture(uint[] b, int w, int h) { }
         public void Render() { }

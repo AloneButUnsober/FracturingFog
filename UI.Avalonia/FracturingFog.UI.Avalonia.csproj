@@ -20,6 +20,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FracturingFog.UI.Tests" />
+    <InternalsVisibleTo Include="FracturingFog" />
+    <InternalsVisibleTo Include="FracturingFog.FormRegression" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!--
       Avalonia 11.2 is the current LTS line as of 2026-05.
       Avalonia.Desktop pulls in Win32 / X11 / macOS backends so this single

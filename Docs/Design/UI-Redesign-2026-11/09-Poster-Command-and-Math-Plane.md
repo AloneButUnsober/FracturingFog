@@ -184,7 +184,9 @@ Source: `source/MathEasy.dc.html`
 - **Deviations.**
   - The tool strip is not drawn on the main render window (its surface is a native
     child window that cannot carry Avalonia overlays, see #2067); outside the docked
-    studio the tools sit above the panel's tabs.
+    studio the tools sit above the panel's tabs. *Closed by #2472 (2026-12-29): since
+    #2439 Avalonia draws the render, and the tools lie on it while the studio is open.
+    Above the tabs only with the native window or no room.*
   - There is no built-in "Math Studio" workspace preset (the library holds user
     layouts only); the studio window is workspace-aware instead.
   - Scripted editing at the playhead (a drag at t > 0 adds a step) is not built:
@@ -237,7 +239,7 @@ Source: `source/MathEasy.dc.html`
     script`, Scene Editor shots, and the shared `MathPlaneScriptStrip` (bound
     through `IMathPlaneScriptStrip`), under the render when docked.
   - As in 2D, the tools are not drawn on the main render window (#2067); outside the
-    docked studio they sit above the panel's tabs.
+    docked studio they sit above the panel's tabs. *Closed by #2472, as in 2D.*
   - Curve and Surface ▸ centre their starting object on the click (the formula is
     shifted); a fractal mesh always sits at the origin, so Fractal ignores where you
     click.

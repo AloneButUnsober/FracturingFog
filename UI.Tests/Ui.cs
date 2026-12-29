@@ -22,6 +22,8 @@ internal static class Ui
 
     static Ui()
     {
+        // Tool windows with their own title bar on every system (#2471).
+        Environment.SetEnvironmentVariable("FF_TOOL_TITLE_BAR", "own");
         // The user's settings are neither read nor written.
         string data = Path.Combine(Path.GetTempPath(), "ff-ui-tests-" + Environment.ProcessId);
         Directory.CreateDirectory(data);

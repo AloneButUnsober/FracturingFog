@@ -394,8 +394,9 @@ public sealed class S2256PhysicsLabTests
         Assert.Contains("OpenPhysicsLabCommand", R("UI.Avalonia", "Views", "ParamForms", "PhysicsBasinsForm.axaml"));
         Assert.Contains("ShowPhysicsLabCommand", R("UI.Avalonia", "Views", "ControlCenterSections", "HomeSectionView.axaml"));
         string qs = R("UI.Avalonia", "ViewModels", "ShellViewModel.QuickSwitch.cs");
-        Assert.Contains("ShowPhysicsLabCommand", qs);
         Assert.Contains("SystemPick", qs);
+        Assert.Contains("Actions.Where(a => a.InQuickSwitch)", R("UI.Avalonia", "ViewModels", "ShellViewModel.Actions.cs"));   // #2480: its commands
+        Assert.Matches("A\\(\"physics-lab\".*ShowPhysicsLabCommand", R("UI.Avalonia", "ViewModels", "ShellViewModel.Actions.cs"));
         string studio = R("UI.Avalonia", "Views", "MathStudioView.cs");
         Assert.Contains("BackToLabChip", studio);
         Assert.Contains("RequestReturn", studio);

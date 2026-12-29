@@ -26,8 +26,7 @@ public sealed partial class ToolbarWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
         EscapeCloseBehavior.Attach(this);
-        // Global UI scale (#821). Same manual-resize edge as StatusPanelWindow: a
-        // scale change after a grip-resize resets to (designWidth × scale).
+        // Global UI scale (#821); a size given by the grip goes with it (#825).
         Services.WindowService.AttachUiScale(this);
 
         var move = this.FindControl<Border>("MoveHandle");

@@ -154,16 +154,24 @@ public sealed partial class MainWindow : Window
         ApplyChromeScale(UiScaleService.Scale);
         UiScaleService.ScaleChanged += ApplyChromeScale;
 
+        _overlay = this.FindControl<RenderOverlay>("Overlay")!;
         DataContextChanged += OnDataContextChanged;
         Closed += OnClosed;
         // #2467 — this window and the editors that have the render docked. After OnClosed, which lets
         // their Closing handlers through.
         _stage = new FracturingFog.UI.Avalonia.Services.RenderStage(this, surface)
         {
+            Overlay = _overlay,
             MainFills = () => _shell?.IsSpanning == true,
             LeftOverKey = e => HandleKey(e, elsewhere: true),
         };
-        if (surface != null) surface.PictureMoved += (_, _) => FitSponge(surface);
+        if (surface != null)
+        {
+            surface.PictureMoved += (_, _) => FitSponge(surface);
+            surface.DrawsPicturesChanged += (_, _) => SyncOverlay();
+            surface.DrawLess = () => _overlay.HasSomething && Glass.GiveUpBlur();
+        }
+        _overlay.KeyboardFree += (_, _) => FocusSponge();
 
         // Workspace registry (#433 slice 2): the render window is role 0. Register
         // once here so capture/restore (slice 3) can find its geometry + monitor.
@@ -198,6 +206,9 @@ public sealed partial class MainWindow : Window
         // without first focusing one. Same handler dialogs use; the render
         // surface itself is unaffected.
         FracturingFog.UI.Avalonia.Services.WindowService.AttachUiScaleShortcuts(this);
+
+        // #2471 — On Top, Mini, Toy and Span: the tool windows go with it, the pinned ones stay.
+        PropertyChanged += (_, e) => { if (e.Property == TopmostProperty) FracturingFog.UI.Avalonia.Services.WindowService.RefreshOnTop(); };
     }
 
     private void OnOpened(object? sender, EventArgs e)
@@ -473,6 +484,12 @@ public sealed partial class MainWindow : Window
     private void HandleKey(KeyEventArgs e, bool elsewhere)
     {
         if (_shell == null || e.Handled) return;
+        if (!elsewhere && HelpDrawer.InMain?.HasKeyboard == true) return;   // #2475: the page scrolls and copies
+        if (!elsewhere && _overlay.FloatHasKeyboard)   // #2479: a picker; Ctrl+K also closes Quick Switch again
+        {
+            if (e.Key == Key.K && e.KeyModifiers == KeyModifiers.Control) { _shell.RequestQuickSwitch(); e.Handled = true; }
+            return;
+        }
 
         // NOTE: Escape is NOT handled here — Avalonia 12.0.4 never raises its
         // KeyDown. Context-menu close + exit-span / stop-run live in
@@ -639,6 +656,10 @@ public sealed partial class MainWindow : Window
             //   J  = send the launch under the pointer to Math Plane (#2000; scattering views)
             switch (e.Key)
             {
+                case Key.B:
+                    _shell.Toolbox.IsVisible = !_shell.Toolbox.IsVisible;   // #2480
+                    e.Handled = true;
+                    return;
                 case Key.G:
                     _shell.Main.ShowGrid = !_shell.Main.ShowGrid;
                     e.Handled = true;
@@ -689,20 +710,34 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
     }
 
-    // #2059 Quick Switch: the shared picker flyout, centred over the window.
-    private global::Avalonia.Controls.Flyout? _quickSwitchFlyout;
-    private Control? _quickSwitchRoot;
+    // #2479 — the Type picker, Quick Switch and the Theme gallery, on the picture or in windows of their own.
+    private PickerPanels? _pickers;
+    private ToolboxHost? _toolbox;
 
     private void OnQuickSwitchRequested(object? sender, EventArgs e)
     {
-        // #2467 — over the editor that has the render while this window is minimised.
-        if (_shell == null || _stage.Owner.Content is not Control root) return;
-        if (_quickSwitchFlyout == null || _quickSwitchRoot != root)
-            _quickSwitchFlyout = PickerFlyoutHost.CreatePicker(root, () => _shell?.QuickSwitch,
-                global::Avalonia.Controls.PlacementMode.Center).Flyout;
-        _quickSwitchRoot = root;
-        if (_quickSwitchFlyout.IsOpen) _quickSwitchFlyout.Hide();
-        else _quickSwitchFlyout.ShowAt(root);
+        if (_shell == null || _pickers == null) return;
+        // Open and asked for something else ("t: "): it stays, with the new search.
+        if (_pickers.Quick.IsOpen && _shell.QuickSwitch.PendingSearch != null) { _shell.QuickSwitch.ResetFilters(); _pickers.Quick.Open(); }
+        else _pickers.Quick.Toggle();
+    }
+
+    private void AttachPickers(ShellViewModel shell)
+    {
+        _pickers?.Dispose();
+        PickerPanels.Current = _pickers = new PickerPanels(this, _overlay,
+            () => { var p = shell.Main.TypePicker; p.Undo ??= shell.NewBrowseUndo(); return p; },
+            () => shell.QuickSwitch,
+            () => shell.ThemeGallery,
+            () => new SectionPanelModel(shell.EnsureControlCenter()));
+        _toolbox?.Dispose();
+        _toolbox = new ToolboxHost(shell, _pickers, this, _overlay);   // #2480
+    }
+
+    // The native window's moves; it may not be the UI thread.
+    private void OnPickerHover(FracturingFog.Input.PointerInput _)
+    {
+        if (_pickers is { WantsHover: true } p) global::Avalonia.Threading.Dispatcher.UIThread.Post(p.OnPictureHover);
     }
 
     // Escape-only handler. Avalonia 12.0.4 swallows the Escape KeyDown before
@@ -722,6 +757,17 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (_pickers?.OnEscape() == true) { e.Handled = true; return; }            // #2479
+        if (HelpDrawer.InMain?.OnEscape() == true) { e.Handled = true; return; }   // #2475
+
+        // #2472 — with Math Studio's tools on this picture Esc is Select, as in the studio.
+        if (!IsEditableFocused() && ((_shell.IsMathStudioVisible && _shell.MathPlane is { IsActive: true } m2 && m2.OnEscape())
+            || (_shell.IsMathStudio3DVisible && _shell.MathPlane3D is { IsActive: true } m3 && m3.OnEscape())))
+        {
+            e.Handled = true;
+            return;
+        }
+
         // Otherwise route to the shell (exit span / stop run). Allowed even
         // when an editable control has focus so the user doesn't have to click
         // the surface first.
@@ -734,7 +780,29 @@ public sealed partial class MainWindow : Window
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (_sponge == null) return;
         _sponge.Margin = surface.BesidePicture;
+        if (this.FindControl<LayoutTransformControl>("OverlayScale") is { } over) over.Margin = surface.BesidePicture;
     }
+
+    // #2472 — controls on the picture. Not with the native window, which would cover them, and not in the
+    // modes that are for the picture alone or for its text form.
+    private readonly RenderOverlay _overlay;
+
+    private void SyncOverlay()
+    {
+        var surface = this.FindControl<RenderSurfaceView>("GpuSurface");
+        bool whole = _shell is { IsMiniMode: false, IsToyMode: false, IsSpanning: false, IsAsciiVisible: false };
+        _overlay.Usable = whole && surface is { DrawsPictures: true };
+        if (_toolbox != null) _toolbox.Allowed = whole;
+        bool status = _overlay.Usable && _shell?.StatusBadges.OnPicture == true;
+        if (status != _overlay.Bottom is not null) _overlay.Bottom = status ? new StatusPill { DataContext = _shell } : null;
+    }
+
+    private void OnBadgesChanged(object? s, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FrameBadgesViewModel.OnPicture)) SyncOverlay();
+    }
+
+    private void OnSpanForOverlay(object? s, bool on) => SyncOverlay();
 
     private bool IsEditableFocused()
     {
@@ -777,6 +845,10 @@ public sealed partial class MainWindow : Window
         };
         ContextHelpService.CurrentFractalType = () => shell.Main.SelectedFractalType.ToString();
         ContextHelpService.Install();
+        HelpDrawer.InMain?.Close();
+        HelpDrawer.InMain = new RenderHelpDrawer(this, _overlay) { HelpCentreOpen = () => shell.IsHelpVisible };   // #2475
+        AttachPickers(shell);
+        shell.Main.Input.HoverObserver += OnPickerHover;
         ContextHelpService.FocusChanged -= OnHelpFocusChanged;
         ContextHelpService.FocusChanged += OnHelpFocusChanged;
 
@@ -817,7 +889,11 @@ public sealed partial class MainWindow : Window
         shell.AsciiFxPanelRequested += OnAsciiFxPanelRequested;
         shell.FxPanel.SettingsChanged += OnAsciiFxPanelChanged;
 
+        shell.StatusBadges.PropertyChanged += OnBadgesChanged;   // #2472
+        shell.SpanToggleRequested += OnSpanForOverlay;
+
         // Initial sync in case the shell already has flags set.
+        SyncOverlay();
         SyncMenu();
         SyncEditor();
         SyncHelp();
@@ -838,6 +914,13 @@ public sealed partial class MainWindow : Window
             _shell.TerminalModeToggleRequested -= OnTerminalModeToggleRequested;
             _shell.SideBySideModeToggleRequested -= OnSideBySideModeToggleRequested;
             _shell.AsciiFxPanelRequested -= OnAsciiFxPanelRequested;
+            _shell.StatusBadges.PropertyChanged -= OnBadgesChanged;
+            _shell.Main.Input.HoverObserver -= OnPickerHover;
+            _toolbox?.Dispose();
+            _toolbox = null;
+            _pickers?.Dispose();
+            PickerPanels.Current = _pickers = null;
+            _shell.SpanToggleRequested -= OnSpanForOverlay;
             _shell.FxPanel.SettingsChanged -= OnAsciiFxPanelChanged;
             StopAsciiPump();
 
@@ -992,6 +1075,11 @@ public sealed partial class MainWindow : Window
             case nameof(ShellViewModel.IsSceneEditorVisible):
             case nameof(ShellViewModel.SceneEditor):
                 SyncSceneEditor();
+                break;
+            case nameof(ShellViewModel.IsMiniMode):
+            case nameof(ShellViewModel.IsToyMode):
+            case nameof(ShellViewModel.IsAsciiVisible):
+                SyncOverlay();   // #2472
                 break;
             case nameof(ShellViewModel.IsMathStudioVisible):
                 SyncMathStudio();
@@ -1901,7 +1989,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Color Theme Editor",
                         Width: 1140, Height: 900, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2040,7 +2128,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Math Studio",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2081,7 +2169,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Physics Lab",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2125,7 +2213,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Math Studio 3D",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2164,7 +2252,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Scene Editor",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2656,6 +2744,7 @@ public sealed partial class MainWindow : Window
     {
         if (_toolbarScale != null) _toolbarScale.LayoutTransform = new ScaleTransform(scale, scale);
         if (_statusScale != null) _statusScale.LayoutTransform = new ScaleTransform(scale, scale);
+        if (this.FindControl<LayoutTransformControl>("OverlayScale") is { } over) over.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
     /// <summary>#1670 — close for an app restart. Owned windows whose Closing handler

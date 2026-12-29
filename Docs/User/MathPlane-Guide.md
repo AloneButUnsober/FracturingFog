@@ -29,12 +29,13 @@ with the render docked beside the panel:
 - **Beside it:** the panel, with the tabs **Start · Objects · Transform · Explore · Display**. The scene's name
   and **Save** are at the top; **⋯** holds **Edit scene text**, **Fit scene** and **Undo open**.
 - **Narrower window:** the render goes back to its own window (**Snap beside me** / **Dock here** at the top),
-  and the tools and the script strip move above the tabs. Below 560 px the tabs become a **‹ section ›**
-  switcher.
+  and the tools, the pills and the hint line go with it: they lie on the picture there too (#2472). The script
+  strip moves above the tabs. Below 560 px the tabs become a **‹ section ›** switcher.
 
 The Control Center section shows the same panel, with the tools and the script strip above the tabs. Both edit
-the same scene. The tool strip is not drawn on the main render window itself; use the tools in the panel, or
-Math Studio.
+the same scene. The tools lie on the render window while Math Studio is open and Math Plane is showing. They
+stay above the tabs when the render window is too small for them, in Mini, Toy, Span, Terminal and side-by-side
+mode, and when `FF_RENDER_SURFACE` has the native window show the picture.
 
 **Keys in Math Studio** (when no text box has the keyboard): **Esc** returns to the Select tool, **Delete**
 removes the selected object, **Ctrl+Z** brings back the scene the last open replaced.

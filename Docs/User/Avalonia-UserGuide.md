@@ -149,6 +149,10 @@ size on the screen.
 
 Quick Switch also lists physics systems (#2256: the built-in examples and your saved ones; prefix `sy:`), which open in the Physics Lab, and the command *Physics Lab…*.
 
+**Move, pin and resize a picker (#2479)** — the Type picker, Quick Switch and the Theme gallery lie on the picture as panels with a header. Drag the header to move one, also out of the window, where it becomes a window of its own; drop it on the picture to put it back. Drag the corner, or click ⤢ for the narrow list or the full picker; it opens narrow when the full one would cover more than half of the picture. **Pin** it to browse: the arrow keys or a click show an entry at once, `Enter` keeps it, `Esc` closes the picker and puts the view back as it was, × keeps what is shown. A pinned picker turns see-through while the pointer is over the picture. Place, size and pin are remembered for each.
+
+**Toolbox (#2480)** — `B` puts a column of icons on the picture: the sections of the Control Center as menus, with nested lists, and what the current type cannot do dimmed. Right-click a menu item to keep it in the toolbox as a shortcut. **Open … panel** shows a whole section beside it. Drag the dots to move it; ‹ folds it. It is off at first. See [Toolbox on the picture](../Help/guide/toolbox.md). Quick Switch now lists all of these actions under `>`.
+
 ### Number fields (#2436)
 
 The number fields of **Lighting & FX**, **Relief 3D** and the **User System** sections (Params form and Physics Lab) follow one
@@ -175,8 +179,8 @@ guide, technical note and the release notes (#2092; full tour in
 [Using Help](../Help/guide/help-centre.md)). Help also knows where you are (#2093): `F1`
 shows help for the focused control or the one under the pointer (over the render, the
 current fractal's page), `Shift+F1` outlines every control with help so you can click one,
-and right-click adds **? Help on '…'** to a control's menu. In a form, that help opens in a
-**drawer** beside the form, with the control's range, default, batch flag and shortcut; a
+and right-click adds **? Help on '…'** to a control's menu. That help opens in a
+**drawer**: in the main window on the right of the picture (#2475), in a form beside the form, with the control's range, default, batch flag and shortcut; a
 form's `?` button opens the drawer on that form's guide (see
 [Help where you are](../Help/guide/help-centre.md#help-where-you-are)). The **whole guide**
 loads and scrolls to the relevant section, which flashes yellow for a moment. The guide's
@@ -419,6 +423,26 @@ open windows, the render window included, move together and keep their places to
 click without a drag still opens the control's menu. The drag does not start on the render window or
 on a render docked in an editor, where the right button orbits the camera (3D) or draws the zoom box
 (2D); start it on the editor's own controls there (#2468).
+
+<a id="tool-window-buttons-2471"></a>**The buttons in the title bar (#2471).** Every tool window and editor has
+these, as far as it has a use for them:
+
+- **Compact** makes the window narrow, so that it shows its compact layout, and brings back the size from
+  before. The Color Theme, Scene and User Bulb editors, Math Studio 2D and 3D, the Physics Lab, Lighting & FX
+  and Relief 3D have it. The button is yellow while the window is compact, also when you made it narrow by hand.
+- **Pin** keeps the window above other programs. The button is yellow while it is on. It does not depend on the
+  render window's **On Top**: with On Top all tool windows stay above other programs, without it the pinned ones do.
+- **F1** opens the help for the window.
+- **Minimise**, **Maximise** and **Close** work as in other programs, and so do dragging the bar, a double click on
+  it and Windows' own snapping. **Tab** reaches the buttons after the last control of the window.
+
+Dialogs that wait for an answer have **Close** only. The small editors for camera paths, zoom paths and ASCII FX, the
+help drawer, and all windows on Linux and macOS keep the title bar of the system. `FF_TOOL_TITLE_BAR` in Control Center →
+System → **Environment** chooses (`own` or `system`).
+
+**Window sizes and the UI scale (#825).** A window you made larger or smaller by hand, the toolbar and status
+panels included, grows and shrinks with the UI scale from that size. Before, it went back to the size it was
+first opened with.
 
 Rows of choice buttons (light type, transfer, tolerance…) go on in a second row where a panel is too narrow for
 them, so every choice stays in view (#2460).
@@ -1442,6 +1466,14 @@ whichever you use, the other reflects the change.
   zoom 100 and switches to Metropolis past it; Dual Buddhabrot switches past
   zoom 1.2. Metropolis costs far more per frame (seconds rather than tens of
   milliseconds), so tick it only when you want its look.
+- <a id="controls-on-the-picture-2472"></a>**Controls on the picture** (#2472). With the Avalonia surface, controls can lie on the
+  render: Math Studio's tools while the render is in its own window, and the status line with its badges
+  (Control Center → Windows → Overlays → **Status on the picture**, off at first). Everything beside a control
+  still pans, zooms and opens the menu, and the keyboard goes back to the picture after a click. Screenshots,
+  posters, videos and batch runs never contain them. They are left out in Mini, Toy, Span, Terminal and
+  side-by-side mode. The picture behind them is blurred. On a GeForce GT 710 that halves the frame rate of
+  a drag in a 3440x1288 window and costs nothing at 1280x720. `FF_GLASS_BLUR` = `auto` therefore stops the blur by
+  itself when the card does not keep up.
 - <a id="who-shows-the-picture-2439"></a>**Who shows the picture** (#2439). The finished frame reaches the screen in one of two
   ways. The user interface can draw it like any other control (*Avalonia surface*), or
   Direct3D shows it in a window of its own inside the main window (*native window*, the only

@@ -1934,6 +1934,13 @@ static class Program
             args = [];
         }
 
+        // #2471 — the tool windows' own title bar, asked of Windows itself; same way.
+        if (args.Length > 0 && args[0] == "--toolwindowprobe")
+        {
+            ToolWindowProbe.Arm(args);
+            args = [];
+        }
+
         // #1669 — the interactive shell applies the FF_* switches saved in the Control
         // Center's Environment panel, before anything below reads one. Headless paths
         // (--batch, --server, probes) returned above: they stay reproducible from their

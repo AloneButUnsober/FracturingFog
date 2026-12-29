@@ -410,7 +410,7 @@ public class DockedStudioTests
         {
             f.Dock(); w.Width = width; Ui.Pump(); Ui.Pump();
             Assert.Equal(DockedRenderMode.Docked, f.Mode);
-            var me = Assert.IsType<Border>(f.Mirror.TopRightOverlay);
+            var me = Assert.IsType<Glass>(f.Mirror.TopRightOverlay);
             Rect On(Control c) => new Rect(c.Bounds.Size).TransformToAABB(c.TransformToVisual(w)!.Value);
             var at = On(me);
             Assert.True(On(f.Mirror).Contains(at), $"{at} outside of {On(f.Mirror)}");

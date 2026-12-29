@@ -50,12 +50,12 @@ public static class WindowSizeMemory
         if (Sizes.TryGetValue(key, out var s) && s.Width > 200 && s.Height > 150)
         {
             win.Width = Math.Max(s.Width, double.IsNaN(win.MinWidth) ? 0 : win.MinWidth);
-            win.Height = Math.Max(s.Height, double.IsNaN(win.MinHeight) ? 0 : win.MinHeight);
+            win.Height = Math.Max(s.Height + WindowService.TitleBarHeightOf(win), double.IsNaN(win.MinHeight) ? 0 : win.MinHeight);
         }
         win.Closing += (_, _) =>
         {
             if (win.Bounds.Width < 200 || win.Bounds.Height < 150) return;
-            Sizes[key] = new Size(Math.Round(win.Bounds.Width), Math.Round(win.Bounds.Height));
+            Sizes[key] = new Size(Math.Round(win.Bounds.Width), Math.Round(win.Bounds.Height - WindowService.TitleBarHeightOf(win)));
             try { AtomicFile.WriteAllText(AppDataPaths.Combine(FileName), JsonSerializer.Serialize(Sizes)); }
             catch (Exception ex) { Console.Error.WriteLine($"[WindowSize] Save failed: {ex.Message}"); }
         };

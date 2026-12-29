@@ -165,6 +165,13 @@ Batch: every setting is a --param (MathPlaneScene=@file keeps the
 quotes from cmd / PowerShell); --math-overlay RE,IM[,STEPS].
 Sources: Docs/Resources-Bibliography.md.
 
+On the render window (#2472): while Math Studio is open with the
+render in its own window, the same tools lie on that picture, and
+Esc there is the Select tool too. They go back above the tabs when
+the picture is too small for them, in Mini, Toy, Span, Terminal and
+side-by-side mode, and with the native window (FF_RENDER_SURFACE).
+No picture, poster or video contains them.
+
 ## See also
 
 - [MathPlane Guide](../../../User/MathPlane-Guide.md)
