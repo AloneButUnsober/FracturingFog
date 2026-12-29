@@ -21,6 +21,7 @@ Sources: [Resources-Bibliography.md](../Resources-Bibliography.md#eow-branes), *
 - **δ means something.** The sum over images that builds a light field's correlator grows by the same operator's eigenvalue per reflection. It converges
   for weights above δ and not below.
 - **Mirror balls do the same.** The Wada photograph of 1999 and the branes share outlines and the order of the images, not their sizes (section 7).
+- **Tension takes the Wada property away** from four touching holes and lowers the dimension; three separate holes keep theirs (section 8).
 - **In 3D the shipped Kleinian type shows the outer hemispheres only.** The images sit inside them. They need a cut.
 
 Next slice: #2419, presets only. A defect found on the way: #2418 (ripples on Kleinian spheres).
@@ -174,8 +175,13 @@ touching. Right: tension −0.3 without images; the caps reach over their circle
 *Added 2026-12-29. The author of FF noticed that `nested.jpg` looks like the reflections in the first three balls of a Wada stack, the ones that rest on the
 table. Probe: `--eowbranesprobe mirrors`; pictures: `view`.*
 
-A brane without tension is a mirror, so a stack of mirror balls ([Sweet, Ott & Yorke 1999](../Resources-Bibliography.md#sweet-ott-yorke-1999)) and a set of branes do the same thing: a ray goes from
+A brane without tension is a mirror, so a stack of mirror balls ([Sweet, Ott & Yorke 1999](../Resources-Bibliography.md#sweet-ott-yorke-1999)) and a set of branes do the same thing: a line goes from
 mirror to mirror, never twice in a row to the same one, until it finds an opening. We compared both from the middle of the stack.
+
+**Only the balls show light.** The branes are drawn in hyperbolic space, the form of the model without time. Their lines are its straightest lines (geodesics), not paths of light. In
+physics such lines, also those reflected at a brane, serve to estimate correlators of heavy fields; the angles at the brane are equal, as with a mirror
+([Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022), one brane). (Clarified
+2026-12-29: a comment in the probe called them light rays.)
 
 ![Branes above, mirror balls below](EowBranes/mirror-balls.jpg)
 
@@ -208,7 +214,7 @@ through which the ray leaves; darker is more reflections.*
 
 **The Wada property.** It needs three openings or more, with one common boundary.
 
-- **Four touching holes have it.** The plane between them falls into four openings. The reflections keep the gasket and no smaller closed set, and the rest of the plane is the images of
+- **Four touching holes have it**, as long as the branes have no tension (section 8). The plane between them falls into four openings. The reflections keep the gasket and no smaller closed set, and the rest of the plane is the images of
   four discs ([Lodge, Lyubich, Merenkov & Mukherjee 2023](../Resources-Bibliography.md#lodge-2023)), here one per opening. The edges of one disc's images, with their limit points, are a closed set that the
   reflections keep, so they are the whole gasket, for each of the four. That step is ours and short. The probe agrees: all four openings lie within 10⁻⁵ of 200 of 200 boundary points, for branes and for balls.
   Colouring by the first mirror instead, a control that has to fail, gives 0 of 200.
@@ -217,8 +223,8 @@ through which the ray leaves; darker is more reflections.*
 - **`nested.jpg` does not have it.** Its holes are apart, so the black plane is one opening.
 
 **Is the link known?** On 2026-12-29 we found no paper that connects branes with the Wada property, or that compares the mirror balls with branes. arXiv has no abstract with "Wada" and "brane",
-"holographic", "anti-de Sitter" or "Kleinian". Full-text searches in INSPIRE gave nothing on the subject; how complete they are is not known, and the lists of papers citing Rossetto et al. could not be
-read. So: none found, not none exists. The nearest:
+"holographic", "anti-de Sitter" or "Kleinian". Full-text searches in INSPIRE gave nothing on the subject; how complete they are is not known. OpenAlex lists two papers that cite Rossetto et al.; by their titles
+neither is about branes. So: none found, not none exists. The nearest:
 
 | Paper | Has | We saw nothing on |
 |---|---|---|
@@ -231,16 +237,109 @@ read. So: none found, not none exists. The nearest:
 The second and third together come nearest to a link between branes and Wada. It is indirect, and D-branes are not end-of-the-world branes. Not all of these papers were read in full; the
 bibliography says how far.
 
-## 8. Slices
+## 8. Tension and the basins
+
+*Spike #2478, 2026-12-29. Probe: `--eowbranesprobe bentfour bentcontact bentopenings bentthree`, about two and a half minutes; picture: `bentview`.*
+
+Section 7 has branes without tension. Tension T moves a brane to the distance artanh T behind its hemisphere and bends it; its edge on the plane stays. Paths start in the middle and
+bounce at equal angles ([Kastikainen & Shashi 2022](../Resources-Bibliography.md#kastikainen-shashi-2022)). A direction gets the colour of the opening through which its path leaves. **What happens to the boundary between the
+colours as T grows?**
+
+**Answer.**
+
+- **Four touching holes lose the Wada property as soon as T > 0.** Beside every contact point only two openings meet. This kind of loss is known; it is not our discovery (see below).
+- **The dimension goes down without a jump**, from the gasket's 1.3057 towards 1.
+- **Three separate holes keep both**: a dimension that falls steadily, and all three openings at every boundary point.
+
+![Four touching holes at three tensions](EowBranes/bent-openings.jpg)
+
+*Four touching holes from the middle, looking at a contact point (the centre of each picture). One colour per opening; darker is more bounces. Left T = 0, middle 0.1, right 0.5. Without
+tension small discs of all colours crowd every contact point. With tension two colours meet there along a smooth line, and the discs draw back.*
+
+### Four touching holes
+
+| T | Dimension along arcs | the same, smooth curves taken apart | from pairs | two openings only, share of boundary points |
+|---|---|---|---|---|
+| 0 | 1.306 ± 0.002 | 1.303 ± 0.002 | 1.307 | 0 % |
+| 0.01 | 1.292 ± 0.002 | 1.293 ± 0.001 | 1.295 | 11 % |
+| 0.03 | 1.276 ± 0.002 | 1.273 ± 0.001 | 1.277 | |
+| 0.1 | 1.215 ± 0.002 | 1.219 ± 0.002 | 1.222 | 63 % |
+| 0.2 | 1.163 ± 0.002 | 1.155 ± 0.003 | 1.171 | |
+| 0.3 | 1.121 ± 0.002 | 1.113 ± 0.003 | 1.139 | 89 % |
+| 0.5 | 1.070 ± 0.001 | 1.053 ± 0.004 | 1.101 | 86 % |
+| 0.7 | 1.044 ± 0.001 | 1.019 ± 0.008 | 1.074 | |
+| 0.9 | 1.030 ± 0.001 | 1.007 ± 0.010 | 1.064 | 94 % |
+
+- **Arcs:** random arcs are halved down to 2⁻²⁸ where neighbours part. The number of pieces grows as 2^((D − 1) k). **Pairs:** the uncertainty exponent of
+  [Grebogi, McDonald, Ott & Yorke 1983](../Resources-Bibliography.md#grebogi-1983-final-state), 60 million pairs, distances 2⁻⁸ to 2⁻²⁰. The errors are the spread over the arcs, not the
+  whole error: the columns differ by up to 0.06 at T = 0.9; the two plain fits differ by 0.034 at most, inside the 0.05 the spike allowed.
+- **Above T ≈ 0.5 one number says too much.** The dimension found falls with the scale. At T = 0.9 an arc has 2.4, 2.8 and 3.3 pieces at 2⁻⁸, 2⁻¹⁶ and 2⁻²⁴, nearly the same
+  amount added each time, as a logarithm does. That cannot be told from dimension 1. A dimension that shrinks with the scale is what
+  [Chen, Nishikawa & Motter 2017](../Resources-Bibliography.md#chen-2017-slim-fractals) call a slim fractal.
+- **The last column** counts openings within 10⁻⁸ of 100 boundary points. It grows as one looks closer: at T = 0.1 it is 12 % within 10⁻², 33 % within 10⁻⁴ and 52 % within 10⁻⁶. Controls: at T = 0 all four
+  openings lie next to 99 to 100 % of the points at every distance; coloured by the first hole instead, none of 100 points has all four.
+
+**Why the Wada property goes.** Holes 1 and 2 touch at a point p. With T = 0 their branes meet there at angle zero, and a path that climbs towards p comes back down. With T > 0 the branes lean
+apart. A path that climbs high enough runs off into p. Take the plane that mirrors holes 3 and 4 into each other: it also mirrors their openings, and it holds an arc of directions
+that run off into p. So on that arc only openings 3 and 4 can meet. We worked this out after the predictions were written and before the first run, and then measured it:
+
+| T | 0.003 | 0.01 | 0.03 | 0.1 | 0.3 | 0.5 | 0.9 |
+|---|---|---|---|---|---|---|---|
+| the arc ends at an angle of | 0.23° | 0.76° | 2.2° | 6.3° | 14.6° | 20.1° | 26.9° |
+
+Inside that angle around p we looked at 144,000 directions per tension. They show the two openings and no other (at most 258 stay undecided). The next opening starts right behind the end of the arc. At T = 0 a third opening is found as near as we looked (0.06°).
+So the four openings no longer have one common boundary. Parts of the finely folded rest still touch all four.
+
+**Known before us.** [Lai, de Moura & Grebogi 2000](../Resources-Bibliography.md#lai-de-moura-grebogi-2000) found that the exit basins of particles in three-dimensional potentials change from separate to connected at a critical energy, and that this has no
+counterpart in two dimensions. [Fernández, Seoane & Sanjuán 2022](../Resources-Bibliography.md#fernandez-seoane-sanjuan-2022) say it in our terms, for four hills at the corners of a tetrahedron: while the hills touch, the four exits have one common
+boundary; once they part, a path can leave over the edge between two exits, and only those two meet. Tension does the same to branes: the holes still touch, the branes no longer do.
+[De Moura & Grebogi 2002](../Resources-Bibliography.md#de-moura-grebogi-2002) describe the mixture of a fractal part and single crossings that our second column fits. What we did not find is anyone who does this with branes or with tension.
+We searched arXiv, OpenAlex and the web briefly, and read the titles of the papers that cite Rossetto et al. (2), Kastikainen & Shashi (41) and Gutkin et al. (35).
+
+### Three separate holes
+
+Holes of 110°, in the plane of their centres. Below T = −0.3245 the branes would cut each other.
+
+| T | −0.3 | −0.25 | −0.2 | −0.18 | −0.15 | −0.1 | −0.05 | 0 | 0.05 | 0.1 | 0.3 | 0.6 | 0.9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| arcs | 0.957 | 0.879 | 0.827 | 0.809 | 0.784 | 0.750 | 0.721 | 0.696 | 0.674 | 0.655 | 0.593 | 0.532 | 0.490 |
+| closed paths | | | 0.835 | 0.8170 | 0.7923 | 0.75669 | 0.72655 | 0.70055 | 0.67781 | 0.65769 | 0.59534 | 0.53349 | 0.49129 |
+
+- **Closed paths** are a second method that shares nothing with the first: 567,970 paths that repeat, found with Newton's method, and the zero of a determinant built from how much each spreads its
+  neighbours ([Jenkinson & Pollicott 2002](../Resources-Bibliography.md#jenkinson-pollicott-2002); that the dimension is such a zero is [McCluskey & Manning 1983](../Resources-Bibliography.md#mccluskey-manning-1983)). It gives McMullen's 0.70055063 at T = 0 to six digits.
+  At T = −0.25 and −0.3 it had not settled with 17 bounces.
+- **The arcs come out low**, by 0.009 at most. Trust the closed paths.
+- **No kink near T = −0.18.** From there on the third brane cuts some straight paths between the other two. It cuts none of the closed ones, down to −0.3, so the fractal does not notice.
+- **All three openings** lie next to every one of 100 boundary points at all 13 tensions, down to 10⁻⁸.
+
+### The predictions
+
+Written on 2026-12-29 before any measurement, in the card [*Branes with tension*](Idea-Parking-Lot.md).
+
+| Prediction | Outcome |
+|---|---|
+| 1. T = 0 gives 0.7006 and 1.3057, each within 0.02 | held: 0.7006 and 0.696; 1.306 and 1.307 |
+| 2. Three holes: the dimension falls steadily, no jump at T = 0 | held at 13 tensions |
+| 3. Three holes: all three openings at every boundary point | held |
+| 4. Four touching: Wada stays for T > 0; the dimension drops below 1.3057 | **first half wrong**; second half held |
+| 5. Four touching never come near 1.6 | held: 1.3057 at T = 0 is the largest |
+
+**How far to trust it.** Numbers and an argument, not a proof. The paths were compared with the circle reflections of section 7 (T = 0, 400,000 paths, no difference) and, in a throwaway script, with 160 digits at
+1,800 directions 10⁻⁵ to 10⁻¹² from a boundary: 1,782 agree, and in the other 18, all at T ≥ 0.5, the probe says "undecided", never a wrong opening. The first version ran in ordinary doubles and gave false
+boundaries below 10⁻⁷; the control at T = 0 caught it.
+
+**Consequence for FF: none now.** No slice, as the spike's own rule allows one at most and nothing here needs one.
+
+## 9. Slices
 
 1. **#2419 presets**: three User Equation presets with regions, one Kleinian region, help and batch. Medium.
 2. **Not filed: circles as mirrors, a family of its own.** Place holes with the mouse; colour by first hole, parity, number of reflections or the sum over images; GPU and
    deep zoom.
 3. **Not filed: δ as a readout** from the operator, with the idea card attached to #2238.
 4. **Not filed: a cut plane for the Kleinian type**, so that images inside show.
-5. **Not filed: tension** as a setting of the 3D view.
+5. **Not filed: tension** as a setting of the 3D view. What tension does to the basins of section 7 is in section 8 (spike #2478, done).
 
-## 9. Predictions, written before measuring
+## 10. Predictions, written before measuring
 
 | Prediction | Outcome |
 |---|---|
