@@ -145,6 +145,9 @@ internal static class RenderSurfaceAppProbe
         var (r, _) = ViewRect();
         Ok(w == s_view.PixelWidth && h == s_view.PixelHeight && Math.Abs(r.W - w) <= 1 && Math.Abs(r.H - h) <= 1,
             $"{when}: calculated {w}x{h}, the view says {s_view.PixelWidth}x{s_view.PixelHeight} and covers {r.W}x{r.H} screen pixels");
+        // Where the mouse works, in the window's units.
+        var (hands, eyes) = Ui(() => { var g = s_win.FindControl<Border>("InputSponge")!; return (g.Bounds, s_view.PictureBounds.Translate((Vector)s_view.Bounds.Position)); });
+        Ok(Math.Abs(hands.X - eyes.X) + Math.Abs(hands.Y - eyes.Y) + Math.Abs(hands.Right - eyes.Right) + Math.Abs(hands.Bottom - eyes.Bottom) < 1, $"{when}: the pointer works on all of the picture ({hands.Width:0}x{hands.Height:0} of {eyes.Width:0}x{eyes.Height:0})");
         bool native = IsWindowVisible(s_view.Handle);
         Ok(native == !draws, $"{when}: the native window is {(native ? "visible" : "hidden")}");
     }
@@ -254,18 +257,23 @@ internal static class RenderSurfaceAppProbe
     private static void Modes(bool draws, bool screen, Func<int> landed)
     {
         var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
-        void After(string what)
+        void After(string what, bool look = true)
         {
             Settle();
             Size(draws, what);
             if (draws) Inspect(what);
-            if (screen) Screen(what, $"{(draws ? "avalonia" : "native")}-{what.Replace(' ', '-')}");
+            if (screen && look) Screen(what, $"{(draws ? "avalonia" : "native")}-{what.Replace(' ', '-')}");
         }
         double w0 = Ui(() => s_win.Width), h0 = Ui(() => s_win.Height);
         Ui(() => { s_win.Width = w0 - 213; s_win.Height = h0 - 101; });
         After("a smaller window");
         Ui(() => { s_win.Width = w0; s_win.Height = h0; });
         After("the old size");
+
+        Ui(() => s_win.WindowState = WindowState.Maximized);
+        After("maximised", look: false);   // other programs' shadows and notices can lie over the edges of the screen
+        Ui(() => s_win.WindowState = WindowState.Normal);
+        After("from maximised");
 
         Ui(() => shell.IsSideBySideMode = true);
         After("side by side");

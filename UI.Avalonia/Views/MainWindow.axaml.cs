@@ -733,8 +733,7 @@ public sealed partial class MainWindow : Window
     {
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (_sponge == null) return;
-        var at = surface.PictureBounds;
-        _sponge.Margin = new global::Avalonia.Thickness(at.X, at.Y, Math.Max(0, surface.Bounds.Width - at.Right), Math.Max(0, surface.Bounds.Height - at.Bottom));
+        _sponge.Margin = surface.BesidePicture;
     }
 
     private bool IsEditableFocused()
