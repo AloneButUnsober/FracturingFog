@@ -155,8 +155,10 @@ Quick Switch also lists physics systems (#2256: the built-in examples and your s
 
 ### Number fields (#2436)
 
-The number fields of **Lighting & FX**, **Relief 3D** and the **User System** sections (Params form and Physics Lab) follow one
-rule; the other forms get it later.
+The number fields of most forms follow one rule: **Lighting & FX**, **Relief 3D**, the **User System** sections (Params form and
+Physics Lab), and since #2485 the Color Theme, User Bulb, Animation and Scene editors, both Math Plane panels, Poster, Audio,
+Slideshow and Video zoom settings, the Look, Discover and Advanced sections of the Control Center, and the Params forms of the 3D
+fractals and the billiards. The remaining forms get it later.
 
 - **Typing.** `0.5`, `1e-8`, `2e5` and `200 000` are all read. A point is always the decimal point. A comma is one too where your
   system writes numbers that way; otherwise `1,234` is one thousand two hundred thirty-four.

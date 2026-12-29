@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.Raymarch3DAaPanel"
              x:DataType="vm:FractalParamsViewModel">
@@ -20,12 +21,12 @@
             <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto" IsEnabled="{Binding AdaptiveAa}">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Edge threshold:" VerticalAlignment="Center"
                            ToolTip.Tip="Colour difference to a neighbour (0–255 per channel) that marks a pixel for supersampling. Lower samples more pixels (closer to full anti-aliasing, slower)." />
-                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Count" Grid.Row="0" Grid.Column="1"
                                Minimum="0" Maximum="255" Increment="1" FormatString="F0"
                                Value="{Binding AdaptiveAaThreshold, Mode=TwoWay}" Margin="0,2" />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Stop tolerance:" VerticalAlignment="Center"
                            ToolTip.Tip="A marked pixel stops taking samples once its average colour is settled to within this many levels (after 4 samples; matters with 4×4). 0 = every marked pixel takes every sample." />
-                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Short" Grid.Row="1" Grid.Column="1"
                                Minimum="0" Maximum="64" Increment="0.5" FormatString="F1"
                                Value="{Binding AdaptiveAaTolerance, Mode=TwoWay}" Margin="0,2" />
             </Grid>

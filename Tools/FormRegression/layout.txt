@@ -613,8 +613,8 @@ AccessText "⧉ Detach section" | 807,53 118x19
 HelpButton "?" | 950,48 26x30
 AccessText "?" | 959,54 8x17
 ScrollViewer#ContentScroll | 230,94 770x698
-TransitioningContentControl#SectionHost "COLOUR THEME" | 230,94 770x1356
-LookSectionView | 254,112 722x1320
+TransitioningContentControl#SectionHost "COLOUR THEME" | 230,94 770x1352
+LookSectionView | 254,112 722x1316
 TextBlock "COLOUR THEME" | 271,127 426x14
 TextBlock "Phong Stone" | 271,179 426x17
 TextBlock "3D Relief · 3D" | 271,202 426x14
@@ -706,20 +706,24 @@ CheckBox "Auto Relief 3d On/Off" | 271,1241 170x32
 AccessText "Auto Relief 3d On/Off" | 299,1249 142x17
 Button "HE Sweep" | 271,1285 110x31
 AccessText "HE Sweep" | 292,1292 68x17
-NumericUpDown | 387,1283 120x36
-TextBlock "s" | 513,1293 12x17
-CheckBox "Loop" | 533,1287 62x32
-AccessText "Loop" | 561,1295 34x17
-TextBlock "Sweep range" | 302,1337 84x17
-NumericUpDown [2] | 386,1329 110x32
-TextBlock "to" | 502,1337 84x17
-NumericUpDown [3] | 592,1329 110x32
-RadioButton "Forward" | 271,1365 83x32
-AccessText "Forward" | 299,1373 55x17
-RadioButton "Reverse" | 361,1365 82x32
-AccessText "Reverse" | 389,1373 54x17
-RadioButton "Ping-Pong" | 450,1365 98x32
-AccessText "Ping-Pong" | 478,1373 70x17
+NumericUpDown | 387,1287 84x28
+TextBlock "s" | 477,1293 12x17
+CheckBox "Loop" | 497,1287 62x32
+AccessText "Loop" | 525,1295 34x17
+TextBlock "Sweep range" | 303,1335 84x17
+NumericUpDown [2] | 387,1329 96x28
+RepeatButton#PART_NumUp | 464,1330 18x13
+RepeatButton#PART_NumDown | 464,1343 18x13
+TextBlock "to" | 491,1335 84x17
+NumericUpDown [3] | 581,1329 96x28
+RepeatButton#PART_NumUp [2] | 658,1330 18x13
+RepeatButton#PART_NumDown [2] | 658,1343 18x13
+RadioButton "Forward" | 271,1361 83x32
+AccessText "Forward" | 299,1369 55x17
+RadioButton "Reverse" | 361,1361 82x32
+AccessText "Reverse" | 389,1369 54x17
+RadioButton "Ping-Pong" | 450,1361 98x32
+AccessText "Ping-Pong" | 478,1369 70x17
 Button "⧉" [4] | 694,880 18x15
 AccessText "⧉" [4] | 697,880 12x15
 TextBlock "cc-Look" | 12,8 828x15
@@ -783,8 +787,8 @@ AccessText "⧉ Detach section" | 347,53 118x19
 HelpButton "?" | 490,48 26x30
 AccessText "?" | 499,54 8x17
 ScrollViewer#ContentScroll | 52,94 488x698
-TransitioningContentControl#SectionHost "COLOUR THEME" | 52,94 488x1356
-LookSectionView | 76,112 440x1320
+TransitioningContentControl#SectionHost "COLOUR THEME" | 52,94 488x1352
+LookSectionView | 76,112 440x1316
 TextBlock "COLOUR THEME" | 78,127 426x14
 TextBlock "Phong Stone" | 78,179 426x17
 TextBlock "3D Relief · 3D" | 78,202 426x14
@@ -876,20 +880,24 @@ CheckBox "Auto Relief 3d On/Off" | 78,1241 170x32
 AccessText "Auto Relief 3d On/Off" | 106,1249 142x17
 Button "HE Sweep" | 78,1285 110x31
 AccessText "HE Sweep" | 99,1292 68x17
-NumericUpDown | 194,1283 120x36
-TextBlock "s" | 320,1293 12x17
-CheckBox "Loop" | 340,1287 62x32
-AccessText "Loop" | 368,1295 34x17
-TextBlock "Sweep range" | 109,1337 84x17
-NumericUpDown [2] | 193,1329 110x32
-TextBlock "to" | 309,1337 84x17
-NumericUpDown [3] | 399,1329 110x32
-RadioButton "Forward" | 78,1365 83x32
-AccessText "Forward" | 106,1373 55x17
-RadioButton "Reverse" | 168,1365 82x32
-AccessText "Reverse" | 196,1373 54x17
-RadioButton "Ping-Pong" | 257,1365 98x32
-AccessText "Ping-Pong" | 285,1373 70x17
+NumericUpDown | 194,1287 84x28
+TextBlock "s" | 284,1293 12x17
+CheckBox "Loop" | 304,1287 62x32
+AccessText "Loop" | 332,1295 34x17
+TextBlock "Sweep range" | 110,1335 84x17
+NumericUpDown [2] | 194,1329 96x28
+RepeatButton#PART_NumUp | 271,1330 18x13
+RepeatButton#PART_NumDown | 271,1343 18x13
+TextBlock "to" | 298,1335 84x17
+NumericUpDown [3] | 388,1329 96x28
+RepeatButton#PART_NumUp [2] | 465,1330 18x13
+RepeatButton#PART_NumDown [2] | 465,1343 18x13
+RadioButton "Forward" | 78,1361 83x32
+AccessText "Forward" | 106,1369 55x17
+RadioButton "Reverse" | 168,1361 82x32
+AccessText "Reverse" | 196,1369 54x17
+RadioButton "Ping-Pong" | 257,1361 98x32
+AccessText "Ping-Pong" | 285,1369 70x17
 Button "⧉" [4] | 501,880 18x15
 AccessText "⧉" [4] | 504,880 12x15
 TextBlock "cc-Look-narrow" | 12,8 368x15
@@ -2200,7 +2208,9 @@ Button "Reset" | 615,401 344x31
 AccessText "Reset" | 768,408 38x17
 CheckBox "Dynamic preview resolution" | 271,438 211x32
 AccessText "Dynamic preview resolution" | 299,446 183x17
-NumericUpDown | 761,438 110x32
+NumericUpDown | 775,440 96x28
+RepeatButton#PART_NumUp | 852,441 18x13
+RepeatButton#PART_NumDown | 852,454 18x13
 TextBlock "ms" | 875,446 84x17
 CheckBox "Temporal 3D lighting" | 271,476 165x32
 AccessText "Temporal 3D lighting" | 299,484 137x17
@@ -2320,8 +2330,10 @@ Button "Reset" | 296,401 203x31
 AccessText "Reset" | 379,408 38x17
 CheckBox "Dynamic preview resolution" | 93,438 211x32
 AccessText "Dynamic preview resolution" | 121,446 183x17
-NumericUpDown | 304,438 110x32
-TextBlock "ms" | 418,446 84x17
+NumericUpDown | 315,440 96x28
+RepeatButton#PART_NumUp | 392,441 18x13
+RepeatButton#PART_NumDown | 392,454 18x13
+TextBlock "ms" | 415,446 84x17
 CheckBox "Temporal 3D lighting" | 93,476 165x32
 AccessText "Temporal 3D lighting" | 121,484 137x17
 CheckBox "Distance-field cache for 3D camera moves" | 93,514 311x32
@@ -3793,23 +3805,27 @@ TextBlock "Random detail-rich view from this family.." | 424,614 534x15
 Button "Descend" | 254,643 160x31
 AccessText "Descend" | 305,650 59x17
 TextBlock "Depth" | 424,651 42x17
-NumericUpDown | 470,643 96x32
+NumericUpDown | 470,645 96x28
+RepeatButton#PART_NumUp | 547,646 18x13
+RepeatButton#PART_NumDown | 547,659 18x13
 TextBlock "Beam" | 576,651 39x17
-NumericUpDown [2] | 619,643 96x32
+NumericUpDown [2] | 619,645 96x28
+RepeatButton#PART_NumUp [2] | 696,646 18x13
+RepeatButton#PART_NumDown [2] | 696,659 18x13
 CheckBox "Heatmap" | 725,643 89x32
 AccessText "Heatmap" | 753,651 61x17
 TextBlock "Boundary weight" | 254,700 160x17
-Slider | 422,684 448x50
-NumericUpDown [3] | 878,693 90x32
+Slider | 422,684 474x50
+NumericUpDown [3] | 904,695 64x28
 TextBlock "Entropy weight" | 254,750 160x17
-Slider [2] | 422,734 448x50
-NumericUpDown [4] | 878,743 90x32
+Slider [2] | 422,734 474x50
+NumericUpDown [4] | 904,745 64x28
 TextBlock "Dimension weight" | 254,800 160x17
-Slider [3] | 422,784 448x50
-NumericUpDown [5] | 878,793 90x32
+Slider [3] | 422,784 474x50
+NumericUpDown [5] | 904,795 64x28
 TextBlock "Preferred dimension" | 254,850 160x17
-Slider [4] | 422,834 448x50
-NumericUpDown [6] | 878,843 90x32
+Slider [4] | 422,834 474x50
+NumericUpDown [6] | 904,845 64x28
 Button "Reset weights" | 254,888 120x31
 AccessText "Reset weights" | 267,895 94x17
 TextBlock "cc-Discover" | 12,8 828x15
@@ -3911,23 +3927,27 @@ TextBlock "Random detail-rich view from this family.." | 246,634 252x30
 Button "Descend" | 76,671 160x31
 AccessText "Descend" | 127,678 59x17
 TextBlock "Depth" | 246,679 42x17
-NumericUpDown | 292,671 96x32
+NumericUpDown | 292,673 96x28
+RepeatButton#PART_NumUp | 369,674 18x13
+RepeatButton#PART_NumDown | 369,687 18x13
 TextBlock "Beam" | 398,679 39x17
-NumericUpDown [2] | 441,671 96x32
+NumericUpDown [2] | 441,673 96x28
+RepeatButton#PART_NumUp [2] | 518,674 18x13
+RepeatButton#PART_NumDown [2] | 518,687 18x13
 CheckBox "Heatmap" | 547,671 89x32
 AccessText "Heatmap" | 575,679 61x17
 TextBlock "Boundary weight" | 76,728 160x17
-Slider | 244,712 166x50
-NumericUpDown [3] | 418,721 90x32
+Slider | 244,712 192x50
+NumericUpDown [3] | 444,723 64x28
 TextBlock "Entropy weight" | 76,778 160x17
-Slider [2] | 244,762 166x50
-NumericUpDown [4] | 418,771 90x32
+Slider [2] | 244,762 192x50
+NumericUpDown [4] | 444,773 64x28
 TextBlock "Dimension weight" | 76,828 160x17
-Slider [3] | 244,812 166x50
-NumericUpDown [5] | 418,821 90x32
+Slider [3] | 244,812 192x50
+NumericUpDown [5] | 444,823 64x28
 TextBlock "Preferred dimension" | 76,878 160x17
-Slider [4] | 244,862 166x50
-NumericUpDown [6] | 418,871 90x32
+Slider [4] | 244,862 192x50
+NumericUpDown [6] | 444,873 64x28
 Button "Reset weights" | 76,916 120x31
 AccessText "Reset weights" | 89,923 94x17
 TextBlock "cc-Discover-narrow" | 12,8 368x15
@@ -5021,23 +5041,23 @@ AccessText "Quality" | 84,88 47x17
 ToggleButton "Mesh export" | 143,82 104x31
 AccessText "Mesh export" | 153,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Power N:" | 14,124 872x175
-ContentControl#FormHost "Power N:" | 14,124 872x175
-Raymarch3DForm | 14,124 872x175
-StackPanel#ShapePage "Power N:" | 14,124 872x175
-TextBlock "Power N:" | 14,134 160x17
-NumericUpDown | 174,126 712x32
-TextBlock "Camera" | 14,172 872x17
-TextBlock "Cam θ (azim):" | 14,200 160x17
-NumericUpDown [2] | 174,193 712x32
-TextBlock "Cam φ (elev):" | 14,236 160x17
-NumericUpDown [3] | 174,229 712x32
-TextBlock "Cam dist:" | 14,272 160x17
-NumericUpDown [4] | 174,265 712x32
-CategoryLegendView#CategoryLegend | 14,299 872x0
-BasinMeasuresView | 14,299 872x0
-LyapunovReadoutView | 14,299 872x0
-ReliabilityView | 14,299 872x0
+StackPanel#SettingsPage "Power N:" | 14,124 872x159
+ContentControl#FormHost "Power N:" | 14,124 872x159
+Raymarch3DForm | 14,124 872x159
+StackPanel#ShapePage "Power N:" | 14,124 872x159
+TextBlock "Power N:" | 14,132 160x17
+NumericUpDown | 174,126 84x28
+TextBlock "Camera" | 14,168 872x17
+TextBlock "Cam θ (azim):" | 14,194 160x17
+NumericUpDown [2] | 174,189 84x28
+TextBlock "Cam φ (elev):" | 14,226 160x17
+NumericUpDown [3] | 174,221 64x28
+TextBlock "Cam dist:" | 14,258 160x17
+NumericUpDown [4] | 174,253 84x28
+CategoryLegendView#CategoryLegend | 14,283 872x0
+BasinMeasuresView | 14,283 872x0
+LyapunovReadoutView | 14,283 872x0
+ReliabilityView | 14,283 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -5126,23 +5146,25 @@ StackPanel#FormTabs "Quality" | 10,82 67x31
 ToggleButton "Quality" | 10,82 67x31
 AccessText "Quality" | 20,88 47x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Anti-aliasing" | 14,124 872x185
-ContentControl#FormHost "Anti-aliasing" | 14,124 872x146
-Raymarch3DForm | 14,124 872x146
-StackPanel#QualityPage "Anti-aliasing" | 14,124 872x146
-Raymarch3DAaPanel | 14,124 872x146
+StackPanel#SettingsPage "Anti-aliasing" | 14,124 872x177
+ContentControl#FormHost "Anti-aliasing" | 14,124 872x138
+Raymarch3DForm | 14,124 872x138
+StackPanel#QualityPage "Anti-aliasing" | 14,124 872x138
+Raymarch3DAaPanel | 14,124 872x138
 TextBlock "Anti-aliasing" | 14,137 872x17
 CheckBox "Adaptive anti-aliasing" | 14,160 172x32
 AccessText "Adaptive anti-aliasing" | 42,168 144x17
-TextBlock "Edge threshold:" | 14,208 160x17
-NumericUpDown | 174,200 712x32
-TextBlock "Stop tolerance:" | 14,244 160x17
-NumericUpDown [2] | 174,236 712x32
-TextBlock "UserBulb has no tunable parameters." | 14,284 872x17
-CategoryLegendView#CategoryLegend | 14,309 872x0
-BasinMeasuresView | 14,309 872x0
-LyapunovReadoutView | 14,309 872x0
-ReliabilityView | 14,309 872x0
+TextBlock "Edge threshold:" | 14,206 160x17
+NumericUpDown | 174,200 96x28
+RepeatButton#PART_NumUp | 251,201 18x13
+RepeatButton#PART_NumDown | 251,214 18x13
+TextBlock "Stop tolerance:" | 14,238 160x17
+NumericUpDown [2] | 174,232 84x28
+TextBlock "UserBulb has no tunable parameters." | 14,276 872x17
+CategoryLegendView#CategoryLegend | 14,301 872x0
+BasinMeasuresView | 14,301 872x0
+LyapunovReadoutView | 14,301 872x0
+ReliabilityView | 14,301 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6035,27 +6057,27 @@ AccessText "Quality" | 84,88 47x17
 ToggleButton "Mesh export" | 143,82 104x31
 AccessText "Mesh export" | 153,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Scale:" | 14,124 872x247
-ContentControl#FormHost "Scale:" | 14,124 872x247
-Raymarch3DForm | 14,124 872x247
-StackPanel#ShapePage "Scale:" | 14,124 872x247
-TextBlock "Scale:" | 14,134 160x17
-NumericUpDown | 174,126 712x32
-TextBlock "Fixed radius:" | 14,170 160x17
-NumericUpDown [2] | 174,162 712x32
-TextBlock "Min radius:" | 14,206 160x17
-NumericUpDown [3] | 174,198 712x32
-TextBlock "Camera" | 14,244 872x17
-TextBlock "Cam θ (azim):" | 14,272 160x17
-NumericUpDown [4] | 174,265 712x32
-TextBlock "Cam φ (elev):" | 14,308 160x17
-NumericUpDown [5] | 174,301 712x32
-TextBlock "Cam dist:" | 14,344 160x17
-NumericUpDown [6] | 174,337 712x32
-CategoryLegendView#CategoryLegend | 14,371 872x0
-BasinMeasuresView | 14,371 872x0
-LyapunovReadoutView | 14,371 872x0
-ReliabilityView | 14,371 872x0
+StackPanel#SettingsPage "Scale:" | 14,124 872x223
+ContentControl#FormHost "Scale:" | 14,124 872x223
+Raymarch3DForm | 14,124 872x223
+StackPanel#ShapePage "Scale:" | 14,124 872x223
+TextBlock "Scale:" | 14,132 160x17
+NumericUpDown | 174,126 64x28
+TextBlock "Fixed radius:" | 14,164 160x17
+NumericUpDown [2] | 174,158 64x28
+TextBlock "Min radius:" | 14,196 160x17
+NumericUpDown [3] | 174,190 64x28
+TextBlock "Camera" | 14,232 872x17
+TextBlock "Cam θ (azim):" | 14,258 160x17
+NumericUpDown [4] | 174,253 84x28
+TextBlock "Cam φ (elev):" | 14,290 160x17
+NumericUpDown [5] | 174,285 64x28
+TextBlock "Cam dist:" | 14,322 160x17
+NumericUpDown [6] | 174,317 84x28
+CategoryLegendView#CategoryLegend | 14,347 872x0
+BasinMeasuresView | 14,347 872x0
+LyapunovReadoutView | 14,347 872x0
+ReliabilityView | 14,347 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6090,32 +6112,32 @@ AccessText "Quality" | 84,88 47x17
 ToggleButton "Mesh export" | 143,82 104x31
 AccessText "Mesh export" | 153,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Fold:" | 14,124 872x319
-ContentControl#FormHost "Fold:" | 14,124 872x319
-Raymarch3DForm | 14,124 872x319
-StackPanel#ShapePage "Fold:" | 14,124 872x319
+StackPanel#SettingsPage "Fold:" | 14,124 872x291
+ContentControl#FormHost "Fold:" | 14,124 872x291
+Raymarch3DForm | 14,124 872x291
+StackPanel#ShapePage "Fold:" | 14,124 872x291
 TextBlock "Fold:" | 14,134 160x17
 ComboBox | 174,126 95x32
 TextBlock "Menger" | 186,133 51x17
-TextBlock "Scale (0=auto):" | 14,170 160x17
-NumericUpDown | 174,162 712x32
-TextBlock "Offset X:" | 14,206 160x17
-NumericUpDown [2] | 174,198 712x32
-TextBlock "Offset Y:" | 14,242 160x17
-NumericUpDown [3] | 174,234 712x32
-TextBlock "Offset Z:" | 14,278 160x17
-NumericUpDown [4] | 174,270 712x32
-TextBlock "Camera" | 14,316 872x17
-TextBlock "Cam θ (azim):" | 14,344 160x17
-NumericUpDown [5] | 174,337 712x32
-TextBlock "Cam φ (elev):" | 14,380 160x17
-NumericUpDown [6] | 174,373 712x32
-TextBlock "Cam dist:" | 14,416 160x17
-NumericUpDown [7] | 174,409 712x32
-CategoryLegendView#CategoryLegend | 14,443 872x0
-BasinMeasuresView | 14,443 872x0
-LyapunovReadoutView | 14,443 872x0
-ReliabilityView | 14,443 872x0
+TextBlock "Scale (0=auto):" | 14,168 160x17
+NumericUpDown | 174,162 64x28
+TextBlock "Offset X:" | 14,200 160x17
+NumericUpDown [2] | 174,194 64x28
+TextBlock "Offset Y:" | 14,232 160x17
+NumericUpDown [3] | 174,226 64x28
+TextBlock "Offset Z:" | 14,264 160x17
+NumericUpDown [4] | 174,258 64x28
+TextBlock "Camera" | 14,300 872x17
+TextBlock "Cam θ (azim):" | 14,326 160x17
+NumericUpDown [5] | 174,321 84x28
+TextBlock "Cam φ (elev):" | 14,358 160x17
+NumericUpDown [6] | 174,353 64x28
+TextBlock "Cam dist:" | 14,390 160x17
+NumericUpDown [7] | 174,385 84x28
+CategoryLegendView#CategoryLegend | 14,415 872x0
+BasinMeasuresView | 14,415 872x0
+LyapunovReadoutView | 14,415 872x0
+ReliabilityView | 14,415 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6152,29 +6174,29 @@ AccessText "Quality" | 159,88 47x17
 ToggleButton "Mesh export" | 218,82 104x31
 AccessText "Mesh export" | 228,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "c.X:" | 14,124 872x283
-ContentControl#FormHost "c.X:" | 14,124 872x283
-Raymarch3DForm | 14,124 872x283
-StackPanel#ShapePage "c.X:" | 14,124 872x283
-TextBlock "c.X:" | 14,134 160x17
-NumericUpDown | 174,126 712x32
-TextBlock "c.Y:" | 14,170 160x17
-NumericUpDown [2] | 174,162 712x32
-TextBlock "c.Z:" | 14,206 160x17
-NumericUpDown [3] | 174,198 712x32
-TextBlock "c.W:" | 14,242 160x17
-NumericUpDown [4] | 174,234 712x32
-TextBlock "Camera" | 14,280 872x17
-TextBlock "Cam θ (azim):" | 14,308 160x17
-NumericUpDown [5] | 174,301 712x32
-TextBlock "Cam φ (elev):" | 14,344 160x17
-NumericUpDown [6] | 174,337 712x32
-TextBlock "Cam dist:" | 14,380 160x17
-NumericUpDown [7] | 174,373 712x32
-CategoryLegendView#CategoryLegend | 14,407 872x0
-BasinMeasuresView | 14,407 872x0
-LyapunovReadoutView | 14,407 872x0
-ReliabilityView | 14,407 872x0
+StackPanel#SettingsPage "c.X:" | 14,124 872x255
+ContentControl#FormHost "c.X:" | 14,124 872x255
+Raymarch3DForm | 14,124 872x255
+StackPanel#ShapePage "c.X:" | 14,124 872x255
+TextBlock "c.X:" | 14,132 160x17
+NumericUpDown | 174,126 64x28
+TextBlock "c.Y:" | 14,164 160x17
+NumericUpDown [2] | 174,158 64x28
+TextBlock "c.Z:" | 14,196 160x17
+NumericUpDown [3] | 174,190 64x28
+TextBlock "c.W:" | 14,228 160x17
+NumericUpDown [4] | 174,222 64x28
+TextBlock "Camera" | 14,264 872x17
+TextBlock "Cam θ (azim):" | 14,290 160x17
+NumericUpDown [5] | 174,285 84x28
+TextBlock "Cam φ (elev):" | 14,322 160x17
+NumericUpDown [6] | 174,317 64x28
+TextBlock "Cam dist:" | 14,354 160x17
+NumericUpDown [7] | 174,349 84x28
+CategoryLegendView#CategoryLegend | 14,379 872x0
+BasinMeasuresView | 14,379 872x0
+LyapunovReadoutView | 14,379 872x0
+ReliabilityView | 14,379 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6211,23 +6233,23 @@ AccessText "Quality" | 159,88 47x17
 ToggleButton "Mesh export" | 218,82 104x31
 AccessText "Mesh export" | 228,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Camera" | 14,124 872x175
-ContentControl#FormHost "Camera" | 14,124 872x175
-Raymarch3DForm | 14,124 872x175
-StackPanel#ShapePage "Camera" | 14,124 872x175
+StackPanel#SettingsPage "Camera" | 14,124 872x163
+ContentControl#FormHost "Camera" | 14,124 872x163
+Raymarch3DForm | 14,124 872x163
+StackPanel#ShapePage "Camera" | 14,124 872x163
 TextBlock "Camera" | 14,130 872x17
-TextBlock "Cam θ (azim):" | 14,158 160x17
-NumericUpDown | 174,151 712x32
-TextBlock "Cam φ (elev):" | 14,194 160x17
-NumericUpDown [2] | 174,187 712x32
-TextBlock "Cam dist:" | 14,230 160x17
-NumericUpDown [3] | 174,223 712x32
-TextBlock "Dual-orbit colour:" | 14,273 160x17
-CheckBox | 174,265 28x32
-CategoryLegendView#CategoryLegend | 14,299 872x0
-BasinMeasuresView | 14,299 872x0
-LyapunovReadoutView | 14,299 872x0
-ReliabilityView | 14,299 872x0
+TextBlock "Cam θ (azim):" | 14,156 160x17
+NumericUpDown | 174,151 84x28
+TextBlock "Cam φ (elev):" | 14,188 160x17
+NumericUpDown [2] | 174,183 64x28
+TextBlock "Cam dist:" | 14,220 160x17
+NumericUpDown [3] | 174,215 84x28
+TextBlock "Dual-orbit colour:" | 14,261 160x17
+CheckBox | 174,253 28x32
+CategoryLegendView#CategoryLegend | 14,287 872x0
+BasinMeasuresView | 14,287 872x0
+LyapunovReadoutView | 14,287 872x0
+ReliabilityView | 14,287 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6442,35 +6464,35 @@ AccessText "Quality" | 84,88 47x17
 ToggleButton "Mesh export" | 143,82 104x31
 AccessText "Mesh export" | 153,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Group preset:" | 14,124 872x319
-ContentControl#FormHost "Group preset:" | 14,124 872x319
-Raymarch3DForm | 14,124 872x319
-StackPanel#ShapePage "Group preset:" | 14,124 872x319
+StackPanel#SettingsPage "Group preset:" | 14,124 872x295
+ContentControl#FormHost "Group preset:" | 14,124 872x295
+Raymarch3DForm | 14,124 872x295
+StackPanel#ShapePage "Group preset:" | 14,124 872x295
 TextBlock "Group preset:" | 14,134 160x17
 ComboBox | 174,126 712x32
 TextBlock "Tetrahedral" | 186,133 668x17
-TextBlock "Sphere scale:" | 14,170 160x17
-NumericUpDown | 174,162 712x32
-TextBlock "Rotate fold (°):" | 14,206 160x17
-NumericUpDown [2] | 174,198 712x32
-TextBlock "Rot axis (x,y,z):" | 14,242 160x17
-NumericUpDown [3] | 174,234 72x32
-NumericUpDown [4] | 250,234 72x32
-NumericUpDown [5] | 326,234 72x32
-TextBlock "Colour by:" | 14,278 160x17
-ComboBox [2] | 174,270 712x32
-TextBlock "Smooth" | 186,277 668x17
-TextBlock "Camera" | 14,316 872x17
-TextBlock "Cam θ (azim):" | 14,344 160x17
-NumericUpDown [6] | 174,337 712x32
-TextBlock "Cam φ (elev):" | 14,380 160x17
-NumericUpDown [7] | 174,373 712x32
-TextBlock "Cam dist:" | 14,416 160x17
-NumericUpDown [8] | 174,409 712x32
-CategoryLegendView#CategoryLegend | 14,443 872x0
-BasinMeasuresView | 14,443 872x0
-LyapunovReadoutView | 14,443 872x0
-ReliabilityView | 14,443 872x0
+TextBlock "Sphere scale:" | 14,168 160x17
+NumericUpDown | 174,162 64x28
+TextBlock "Rotate fold (°):" | 14,200 160x17
+NumericUpDown [2] | 174,194 84x28
+TextBlock "Rot axis (x,y,z):" | 14,232 160x17
+NumericUpDown [3] | 174,226 64x28
+NumericUpDown [4] | 242,226 64x28
+NumericUpDown [5] | 310,226 64x28
+TextBlock "Colour by:" | 14,266 160x17
+ComboBox [2] | 174,258 712x32
+TextBlock "Smooth" | 186,265 668x17
+TextBlock "Camera" | 14,304 872x17
+TextBlock "Cam θ (azim):" | 14,330 160x17
+NumericUpDown [6] | 174,325 84x28
+TextBlock "Cam φ (elev):" | 14,362 160x17
+NumericUpDown [7] | 174,357 64x28
+TextBlock "Cam dist:" | 14,394 160x17
+NumericUpDown [8] | 174,389 84x28
+CategoryLegendView#CategoryLegend | 14,419 872x0
+BasinMeasuresView | 14,419 872x0
+LyapunovReadoutView | 14,419 872x0
+ReliabilityView | 14,419 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6507,21 +6529,21 @@ AccessText "Quality" | 159,88 47x17
 ToggleButton "Mesh export" | 218,82 104x31
 AccessText "Mesh export" | 228,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Camera" | 14,124 872x133
-ContentControl#FormHost "Camera" | 14,124 872x133
-Raymarch3DForm | 14,124 872x133
-StackPanel#ShapePage "Camera" | 14,124 872x133
+StackPanel#SettingsPage "Camera" | 14,124 872x121
+ContentControl#FormHost "Camera" | 14,124 872x121
+Raymarch3DForm | 14,124 872x121
+StackPanel#ShapePage "Camera" | 14,124 872x121
 TextBlock "Camera" | 14,130 872x17
-TextBlock "Cam θ (azim):" | 14,158 160x17
-NumericUpDown | 174,151 712x32
-TextBlock "Cam φ (elev):" | 14,194 160x17
-NumericUpDown [2] | 174,187 712x32
-TextBlock "Cam dist:" | 14,230 160x17
-NumericUpDown [3] | 174,223 712x32
-CategoryLegendView#CategoryLegend | 14,257 872x0
-BasinMeasuresView | 14,257 872x0
-LyapunovReadoutView | 14,257 872x0
-ReliabilityView | 14,257 872x0
+TextBlock "Cam θ (azim):" | 14,156 160x17
+NumericUpDown | 174,151 84x28
+TextBlock "Cam φ (elev):" | 14,188 160x17
+NumericUpDown [2] | 174,183 64x28
+TextBlock "Cam dist:" | 14,220 160x17
+NumericUpDown [3] | 174,215 84x28
+CategoryLegendView#CategoryLegend | 14,245 872x0
+BasinMeasuresView | 14,245 872x0
+LyapunovReadoutView | 14,245 872x0
+ReliabilityView | 14,245 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6558,21 +6580,21 @@ AccessText "Quality" | 159,88 47x17
 ToggleButton "Mesh export" | 218,82 104x31
 AccessText "Mesh export" | 228,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Camera" | 14,124 872x133
-ContentControl#FormHost "Camera" | 14,124 872x133
-Raymarch3DForm | 14,124 872x133
-StackPanel#ShapePage "Camera" | 14,124 872x133
+StackPanel#SettingsPage "Camera" | 14,124 872x121
+ContentControl#FormHost "Camera" | 14,124 872x121
+Raymarch3DForm | 14,124 872x121
+StackPanel#ShapePage "Camera" | 14,124 872x121
 TextBlock "Camera" | 14,130 872x17
-TextBlock "Cam θ (azim):" | 14,158 160x17
-NumericUpDown | 174,151 712x32
-TextBlock "Cam φ (elev):" | 14,194 160x17
-NumericUpDown [2] | 174,187 712x32
-TextBlock "Cam dist:" | 14,230 160x17
-NumericUpDown [3] | 174,223 712x32
-CategoryLegendView#CategoryLegend | 14,257 872x0
-BasinMeasuresView | 14,257 872x0
-LyapunovReadoutView | 14,257 872x0
-ReliabilityView | 14,257 872x0
+TextBlock "Cam θ (azim):" | 14,156 160x17
+NumericUpDown | 174,151 84x28
+TextBlock "Cam φ (elev):" | 14,188 160x17
+NumericUpDown [2] | 174,183 64x28
+TextBlock "Cam dist:" | 14,220 160x17
+NumericUpDown [3] | 174,215 84x28
+CategoryLegendView#CategoryLegend | 14,245 872x0
+BasinMeasuresView | 14,245 872x0
+LyapunovReadoutView | 14,245 872x0
+ReliabilityView | 14,245 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6698,37 +6720,39 @@ AccessText "Launch / sweep" | 79,88 105x17
 ToggleButton "Colour" | 196,82 64x31
 AccessText "Colour" | 206,88 44x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Drag a disk to move it, wheel to resize,.." | 14,124 872x536
-ContentControl#FormHost "Drag a disk to move it, wheel to resize,.." | 14,124 872x536
-BilliardsForm | 14,124 872x536
-StackPanel#TablePage "Drag a disk to move it, wheel to resize,.." | 14,124 872x536
+StackPanel#SettingsPage "Drag a disk to move it, wheel to resize,.." | 14,124 872x518
+ContentControl#FormHost "Drag a disk to move it, wheel to resize,.." | 14,124 872x518
+BilliardsForm | 14,124 872x518
+StackPanel#TablePage "Drag a disk to move it, wheel to resize,.." | 14,124 872x518
 TextBlock "Drag a disk to move it, wheel to resize,.." | 14,368 872x14
 TextBlock "Geometry:" | 14,396 160x17
 ComboBox | 174,388 111x32
 TextBlock "ThreeDisk" | 186,395 67x17
-TextBlock "Disk count:" | 14,432 160x17
-NumericUpDown | 174,424 712x32
-TextBlock "Disk radius:" | 14,468 160x17
-NumericUpDown [2] | 174,460 712x32
-TextBlock "Separation:" | 14,504 160x17
-NumericUpDown [3] | 174,496 712x32
-TextBlock "Seed:" | 14,540 160x17
-NumericUpDown [4] | 174,532 712x32
-Button "Undo" | 14,573 54x30
-AccessText "Undo" | 23,579 36x17
-Button "Redo" | 72,573 53x30
-AccessText "Redo" | 81,579 35x17
-CheckBox "Snap to grid" | 137,572 109x32
-AccessText "Snap to grid" | 165,580 81x17
-NumericUpDown [5] | 254,572 140x32
-Expander "Disk positions" | 14,610 872x48
-TextBlock "Disk positions" | 31,625 794x17
-CategoryLegendView#CategoryLegend | 14,660 872x0
-BasinMeasuresView | 14,660 872x56
-Expander "Basin boundaries" | 14,668 872x48
-TextBlock "Basin boundaries" | 31,683 794x17
-LyapunovReadoutView | 14,716 872x0
-ReliabilityView | 14,716 872x0
+TextBlock "Disk count:" | 14,430 160x17
+NumericUpDown | 174,424 96x28
+RepeatButton#PART_NumUp | 251,425 18x13
+RepeatButton#PART_NumDown | 251,438 18x13
+TextBlock "Disk radius:" | 14,462 160x17
+NumericUpDown [2] | 174,456 64x28
+TextBlock "Separation:" | 14,494 160x17
+NumericUpDown [3] | 174,488 64x28
+TextBlock "Seed:" | 14,526 160x17
+NumericUpDown [4] | 174,520 120x28
+Button "Undo" | 14,556 54x30
+AccessText "Undo" | 23,562 36x17
+Button "Redo" | 72,556 53x30
+AccessText "Redo" | 81,562 35x17
+CheckBox "Snap to grid" | 137,555 109x32
+AccessText "Snap to grid" | 165,563 81x17
+NumericUpDown [5] | 254,557 64x28
+Expander "Disk positions" | 14,592 872x48
+TextBlock "Disk positions" | 31,607 794x17
+CategoryLegendView#CategoryLegend | 14,642 872x0
+BasinMeasuresView | 14,642 872x56
+Expander "Basin boundaries" | 14,650 872x48
+TextBlock "Basin boundaries" | 31,665 794x17
+LyapunovReadoutView | 14,698 872x0
+ReliabilityView | 14,698 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -6975,24 +6999,24 @@ AccessText "Quality" | 159,88 47x17
 ToggleButton "Mesh export" | 218,82 104x31
 AccessText "Mesh export" | 228,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Colour:" | 14,124 872x175
-ContentControl#FormHost "Colour:" | 14,124 872x175
-Raymarch3DForm | 14,124 872x175
-StackPanel#ShapePage "Colour:" | 14,124 872x175
+StackPanel#SettingsPage "Colour:" | 14,124 872x163
+ContentControl#FormHost "Colour:" | 14,124 872x163
+Raymarch3DForm | 14,124 872x163
+StackPanel#ShapePage "Colour:" | 14,124 872x163
 TextBlock "Colour:" | 14,134 160x17
 ComboBox | 174,126 136x32
 TextBlock "ExternalAngle" | 186,133 92x17
 TextBlock "Camera" | 14,172 872x17
-TextBlock "Cam θ (azim):" | 14,200 160x17
-NumericUpDown | 174,193 712x32
-TextBlock "Cam φ (elev):" | 14,236 160x17
-NumericUpDown [2] | 174,229 712x32
-TextBlock "Cam dist:" | 14,272 160x17
-NumericUpDown [3] | 174,265 712x32
-CategoryLegendView#CategoryLegend | 14,299 872x0
-BasinMeasuresView | 14,299 872x0
-LyapunovReadoutView | 14,299 872x0
-ReliabilityView | 14,299 872x0
+TextBlock "Cam θ (azim):" | 14,198 160x17
+NumericUpDown | 174,193 84x28
+TextBlock "Cam φ (elev):" | 14,230 160x17
+NumericUpDown [2] | 174,225 64x28
+TextBlock "Cam dist:" | 14,262 160x17
+NumericUpDown [3] | 174,257 84x28
+CategoryLegendView#CategoryLegend | 14,287 872x0
+BasinMeasuresView | 14,287 872x0
+LyapunovReadoutView | 14,287 872x0
+ReliabilityView | 14,287 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -7093,36 +7117,36 @@ AccessText "Shape" | 20,88 42x17
 ToggleButton "Quality" | 74,82 67x31
 AccessText "Quality" | 84,88 47x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Ball radius:" | 14,124 872x337
-ContentControl#FormHost "Ball radius:" | 14,124 872x337
-Raymarch3DForm | 14,124 872x337
-StackPanel#ShapePage "Ball radius:" | 14,124 872x337
-TextBlock "Ball radius:" | 14,134 160x17
-NumericUpDown | 174,126 712x32
-TextBlock "Reflectance:" | 14,170 160x17
-NumericUpDown [2] | 174,162 712x32
-CheckBox "Mute direct misses" | 174,198 154x32
-AccessText "Mute direct misses" | 202,206 126x17
-TextBlock "Colours are the four exit openings. In B.." | 14,236 872x14
-TextBlock "Mode:" | 14,260 160x17
-ComboBox | 174,252 712x32
-TextBlock "Basins" | 186,259 668x17
-TextBlock "Orientation:" | 14,296 160x17
-ComboBox [2] | 174,288 712x32
-TextBlock "CubeCorners" | 186,295 668x17
-TextBlock "Camera" | 14,334 872x17
-TextBlock "Cam θ (azim):" | 14,362 160x17
-NumericUpDown [3] | 174,355 712x32
-TextBlock "Cam φ (elev):" | 14,398 160x17
-NumericUpDown [4] | 174,391 712x32
-TextBlock "Cam dist:" | 14,434 160x17
-NumericUpDown [5] | 174,427 712x32
-CategoryLegendView#CategoryLegend | 14,461 872x0
-BasinMeasuresView | 14,461 872x56
-Expander "Basin boundaries" | 14,469 872x48
-TextBlock "Basin boundaries" | 31,484 794x17
-LyapunovReadoutView | 14,517 872x0
-ReliabilityView | 14,517 872x0
+StackPanel#SettingsPage "Ball radius:" | 14,124 872x317
+ContentControl#FormHost "Ball radius:" | 14,124 872x317
+Raymarch3DForm | 14,124 872x317
+StackPanel#ShapePage "Ball radius:" | 14,124 872x317
+TextBlock "Ball radius:" | 14,132 160x17
+NumericUpDown | 174,126 64x28
+TextBlock "Reflectance:" | 14,164 160x17
+NumericUpDown [2] | 174,158 64x28
+CheckBox "Mute direct misses" | 174,190 154x32
+AccessText "Mute direct misses" | 202,198 126x17
+TextBlock "Colours are the four exit openings. In B.." | 14,228 872x14
+TextBlock "Mode:" | 14,252 160x17
+ComboBox | 174,244 712x32
+TextBlock "Basins" | 186,251 668x17
+TextBlock "Orientation:" | 14,288 160x17
+ComboBox [2] | 174,280 712x32
+TextBlock "CubeCorners" | 186,287 668x17
+TextBlock "Camera" | 14,326 872x17
+TextBlock "Cam θ (azim):" | 14,352 160x17
+NumericUpDown [3] | 174,347 84x28
+TextBlock "Cam φ (elev):" | 14,384 160x17
+NumericUpDown [4] | 174,379 64x28
+TextBlock "Cam dist:" | 14,416 160x17
+NumericUpDown [5] | 174,411 84x28
+CategoryLegendView#CategoryLegend | 14,441 872x0
+BasinMeasuresView | 14,441 872x56
+Expander "Basin boundaries" | 14,449 872x48
+TextBlock "Basin boundaries" | 31,464 794x17
+LyapunovReadoutView | 14,497 872x0
+ReliabilityView | 14,497 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -7155,35 +7179,37 @@ AccessText "Launch / sweep" | 79,88 105x17
 ToggleButton "Colour" | 196,82 64x31
 AccessText "Colour" | 206,88 44x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Drag a disk to move it, wheel to resize,.." | 14,124 872x536
-ContentControl#FormHost "Drag a disk to move it, wheel to resize,.." | 14,124 872x536
-BilliardsForm | 14,124 872x536
-StackPanel#TablePage "Drag a disk to move it, wheel to resize,.." | 14,124 872x536
+StackPanel#SettingsPage "Drag a disk to move it, wheel to resize,.." | 14,124 872x518
+ContentControl#FormHost "Drag a disk to move it, wheel to resize,.." | 14,124 872x518
+BilliardsForm | 14,124 872x518
+StackPanel#TablePage "Drag a disk to move it, wheel to resize,.." | 14,124 872x518
 TextBlock "Drag a disk to move it, wheel to resize,.." | 14,368 872x14
 TextBlock "Geometry:" | 14,396 160x17
 ComboBox | 174,388 111x32
 TextBlock "ThreeDisk" | 186,395 67x17
-TextBlock "Disk count:" | 14,432 160x17
-NumericUpDown | 174,424 712x32
-TextBlock "Disk radius:" | 14,468 160x17
-NumericUpDown [2] | 174,460 712x32
-TextBlock "Separation:" | 14,504 160x17
-NumericUpDown [3] | 174,496 712x32
-TextBlock "Seed:" | 14,540 160x17
-NumericUpDown [4] | 174,532 712x32
-Button "Undo" | 14,573 54x30
-AccessText "Undo" | 23,579 36x17
-Button "Redo" | 72,573 53x30
-AccessText "Redo" | 81,579 35x17
-CheckBox "Snap to grid" | 137,572 109x32
-AccessText "Snap to grid" | 165,580 81x17
-NumericUpDown [5] | 254,572 140x32
-Expander "Disk positions" | 14,610 872x48
-TextBlock "Disk positions" | 31,625 794x17
-CategoryLegendView#CategoryLegend | 14,660 872x0
-BasinMeasuresView | 14,660 872x0
-LyapunovReadoutView | 14,660 872x0
-ReliabilityView | 14,660 872x0
+TextBlock "Disk count:" | 14,430 160x17
+NumericUpDown | 174,424 96x28
+RepeatButton#PART_NumUp | 251,425 18x13
+RepeatButton#PART_NumDown | 251,438 18x13
+TextBlock "Disk radius:" | 14,462 160x17
+NumericUpDown [2] | 174,456 64x28
+TextBlock "Separation:" | 14,494 160x17
+NumericUpDown [3] | 174,488 64x28
+TextBlock "Seed:" | 14,526 160x17
+NumericUpDown [4] | 174,520 120x28
+Button "Undo" | 14,556 54x30
+AccessText "Undo" | 23,562 36x17
+Button "Redo" | 72,556 53x30
+AccessText "Redo" | 81,562 35x17
+CheckBox "Snap to grid" | 137,555 109x32
+AccessText "Snap to grid" | 165,563 81x17
+NumericUpDown [5] | 254,557 64x28
+Expander "Disk positions" | 14,592 872x48
+TextBlock "Disk positions" | 31,607 794x17
+CategoryLegendView#CategoryLegend | 14,642 872x0
+BasinMeasuresView | 14,642 872x0
+LyapunovReadoutView | 14,642 872x0
+ReliabilityView | 14,642 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -8458,38 +8484,40 @@ AccessText "Quality" | 84,88 47x17
 ToggleButton "Mesh export" | 143,82 104x31
 AccessText "Mesh export" | 153,88 84x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Scale:" | 14,124 872x427
-ContentControl#FormHost "Scale:" | 14,124 872x427
-Raymarch3DForm | 14,124 872x427
-StackPanel#ShapePage "Scale:" | 14,124 872x427
-TextBlock "Scale:" | 14,134 160x17
-NumericUpDown | 174,126 712x32
-TextBlock "Fold:" | 14,170 160x17
-NumericUpDown [2] | 174,162 712x32
-TextBlock "Inversion radius:" | 14,206 160x17
-NumericUpDown [3] | 174,198 712x32
-TextBlock "Inner radius:" | 14,242 160x17
-NumericUpDown [4] | 174,234 712x32
-TextBlock "Shell radius:" | 14,278 160x17
-NumericUpDown [5] | 174,270 712x32
-CheckBox "Julia mode" | 174,306 100x32
-AccessText "Julia mode" | 202,314 72x17
-TextBlock "Colour by:" | 14,350 160x17
-ComboBox | 174,342 712x32
-TextBlock "TrapRadius" | 186,349 668x17
-TextBlock "Colour iterations:" | 14,386 160x17
-NumericUpDown [6] | 174,378 712x32
-TextBlock "Camera" | 14,424 872x17
-TextBlock "Cam θ (azim):" | 14,452 160x17
-NumericUpDown [7] | 174,445 712x32
-TextBlock "Cam φ (elev):" | 14,488 160x17
-NumericUpDown [8] | 174,481 712x32
-TextBlock "Cam dist:" | 14,524 160x17
-NumericUpDown [9] | 174,517 712x32
-CategoryLegendView#CategoryLegend | 14,551 872x0
-BasinMeasuresView | 14,551 872x0
-LyapunovReadoutView | 14,551 872x0
-ReliabilityView | 14,551 872x0
+StackPanel#SettingsPage "Scale:" | 14,124 872x391
+ContentControl#FormHost "Scale:" | 14,124 872x391
+Raymarch3DForm | 14,124 872x391
+StackPanel#ShapePage "Scale:" | 14,124 872x391
+TextBlock "Scale:" | 14,132 160x17
+NumericUpDown | 174,126 64x28
+TextBlock "Fold:" | 14,164 160x17
+NumericUpDown [2] | 174,158 64x28
+TextBlock "Inversion radius:" | 14,196 160x17
+NumericUpDown [3] | 174,190 64x28
+TextBlock "Inner radius:" | 14,228 160x17
+NumericUpDown [4] | 174,222 64x28
+TextBlock "Shell radius:" | 14,260 160x17
+NumericUpDown [5] | 174,254 64x28
+CheckBox "Julia mode" | 174,286 100x32
+AccessText "Julia mode" | 202,294 72x17
+TextBlock "Colour by:" | 14,330 160x17
+ComboBox | 174,322 712x32
+TextBlock "TrapRadius" | 186,329 668x17
+TextBlock "Colour iterations:" | 14,364 160x17
+NumericUpDown [6] | 174,358 96x28
+RepeatButton#PART_NumUp | 251,359 18x13
+RepeatButton#PART_NumDown | 251,372 18x13
+TextBlock "Camera" | 14,400 872x17
+TextBlock "Cam θ (azim):" | 14,426 160x17
+NumericUpDown [7] | 174,421 84x28
+TextBlock "Cam φ (elev):" | 14,458 160x17
+NumericUpDown [8] | 174,453 64x28
+TextBlock "Cam dist:" | 14,490 160x17
+NumericUpDown [9] | 174,485 84x28
+CategoryLegendView#CategoryLegend | 14,515 872x0
+BasinMeasuresView | 14,515 872x0
+LyapunovReadoutView | 14,515 872x0
+ReliabilityView | 14,515 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -8578,23 +8606,23 @@ AccessText "Quality" | 84,88 47x17
 ToggleButton "Mesh export" | 143,82 104x31
 AccessText "Mesh export" | 153,88 84x17
 ScrollViewer#BodyScroll | 0,114 540x637
-StackPanel#SettingsPage "Power N:" | 14,124 512x175
-ContentControl#FormHost "Power N:" | 14,124 512x175
-Raymarch3DForm | 14,124 512x175
-StackPanel#ShapePage "Power N:" | 14,124 512x175
-TextBlock "Power N:" | 14,134 160x17
-NumericUpDown | 174,126 352x32
-TextBlock "Camera" | 14,172 512x17
-TextBlock "Cam θ (azim):" | 14,200 160x17
-NumericUpDown [2] | 174,193 352x32
-TextBlock "Cam φ (elev):" | 14,236 160x17
-NumericUpDown [3] | 174,229 352x32
-TextBlock "Cam dist:" | 14,272 160x17
-NumericUpDown [4] | 174,265 352x32
-CategoryLegendView#CategoryLegend | 14,299 512x0
-BasinMeasuresView | 14,299 512x0
-LyapunovReadoutView | 14,299 512x0
-ReliabilityView | 14,299 512x0
+StackPanel#SettingsPage "Power N:" | 14,124 512x159
+ContentControl#FormHost "Power N:" | 14,124 512x159
+Raymarch3DForm | 14,124 512x159
+StackPanel#ShapePage "Power N:" | 14,124 512x159
+TextBlock "Power N:" | 14,132 160x17
+NumericUpDown | 174,126 84x28
+TextBlock "Camera" | 14,168 512x17
+TextBlock "Cam θ (azim):" | 14,194 160x17
+NumericUpDown [2] | 174,189 84x28
+TextBlock "Cam φ (elev):" | 14,226 160x17
+NumericUpDown [3] | 174,221 64x28
+TextBlock "Cam dist:" | 14,258 160x17
+NumericUpDown [4] | 174,253 84x28
+CategoryLegendView#CategoryLegend | 14,283 512x0
+BasinMeasuresView | 14,283 512x0
+LyapunovReadoutView | 14,283 512x0
+ReliabilityView | 14,283 512x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 382x13
 Button "Copy" | 471,760 53x27
@@ -12629,6 +12657,125 @@ TextBlock "F1" | 539,8 12x14
 Button | 564,0 38x31
 Button [2] | 602,0 38x31
 
+== params-Kleinian-custom
+FractalParamsView | 0,32 420x800
+TextBlock "Kleinian Limit Set (3D)" | 30,47 162x19
+TextBlock "3D raymarched" | 200,49 80x14
+Button#PresetButton "Preset ▾" | 267,43 73x27
+AccessText "Preset ▾" | 276,48 55x17
+Button "↺" | 340,43 32x27
+AccessText "↺" | 349,48 14x17
+Button#MoreButton "⋯" | 372,42 32x29
+AccessText "⋯" | 381,47 14x19
+StackPanel#FormTabs "Shape" | 10,82 237x31
+ToggleButton "Shape" | 10,82 62x31
+AccessText "Shape" | 20,88 42x17
+ToggleButton "Quality" | 74,82 67x31
+AccessText "Quality" | 84,88 47x17
+ToggleButton "Mesh export" | 143,82 104x31
+AccessText "Mesh export" | 153,88 84x17
+ScrollViewer#BodyScroll | 0,114 420x637
+StackPanel#SettingsPage "Group preset:" | 14,124 392x614
+ContentControl#FormHost "Group preset:" | 14,124 392x614
+Raymarch3DForm | 14,124 392x614
+StackPanel#ShapePage "Group preset:" | 14,124 392x614
+TextBlock "Group preset:" | 14,134 160x17
+ComboBox | 174,126 232x32
+TextBlock "Custom" | 186,133 188x17
+TextBlock "Sphere scale:" | 14,168 160x17
+NumericUpDown | 174,162 64x28
+TextBlock "Rotate fold (°):" | 14,200 160x17
+NumericUpDown [2] | 174,194 84x28
+TextBlock "Rot axis (x,y,z):" | 14,232 160x17
+NumericUpDown [3] | 174,226 64x28
+NumericUpDown [4] | 242,226 64x28
+NumericUpDown [5] | 310,226 64x28
+TextBlock "Colour by:" | 14,266 160x17
+ComboBox [2] | 174,258 232x32
+TextBlock "Smooth" | 186,265 188x17
+TextBlock "Camera" | 14,304 392x17
+TextBlock "Cam θ (azim):" | 14,330 160x17
+NumericUpDown [6] | 174,325 84x28
+TextBlock "Cam φ (elev):" | 14,362 160x17
+NumericUpDown [7] | 174,357 64x28
+TextBlock "Cam dist:" | 14,394 160x17
+NumericUpDown [8] | 174,389 84x28
+TextBlock "Custom inversion spheres (centre x,y,z +.." | 14,429 392x17
+TextBlock "centre x" | 26,450 85x14
+TextBlock "centre y" | 126,450 84x14
+TextBlock "centre z" | 225,450 84x14
+TextBlock "radius" | 322,450 84x14
+ItemsControl | 14,469 392x120
+TextBlock "x" | 14,476 8x17
+NumericUpDown [9] | 25,470 84x28
+TextBlock "y" | 113,476 8x17
+NumericUpDown [10] | 124,470 84x28
+TextBlock "z" | 212,476 8x17
+NumericUpDown [11] | 223,470 84x28
+TextBlock "r" | 311,476 6x17
+NumericUpDown [12] | 320,470 84x28
+Button "✕" | 408,474 26x21
+AccessText "✕" | 415,475 12x19
+TextBlock "x" [2] | 14,506 8x17
+NumericUpDown [13] | 25,500 84x28
+TextBlock "y" [2] | 113,506 8x17
+NumericUpDown [14] | 124,500 84x28
+TextBlock "z" [2] | 212,506 8x17
+NumericUpDown [15] | 223,500 84x28
+TextBlock "r" [2] | 311,506 6x17
+NumericUpDown [16] | 320,500 84x28
+Button "✕" [2] | 408,504 26x21
+AccessText "✕" [2] | 415,505 12x19
+TextBlock "x" [3] | 14,536 8x17
+NumericUpDown [17] | 25,530 84x28
+TextBlock "y" [3] | 113,536 8x17
+NumericUpDown [18] | 124,530 84x28
+TextBlock "z" [3] | 212,536 8x17
+NumericUpDown [19] | 223,530 84x28
+TextBlock "r" [3] | 311,536 6x17
+NumericUpDown [20] | 320,530 84x28
+Button "✕" [3] | 408,534 26x21
+AccessText "✕" [3] | 415,535 12x19
+TextBlock "x" [4] | 14,566 8x17
+NumericUpDown [21] | 25,560 84x28
+TextBlock "y" [4] | 113,566 8x17
+NumericUpDown [22] | 124,560 84x28
+TextBlock "z" [4] | 212,566 8x17
+NumericUpDown [23] | 223,560 84x28
+TextBlock "r" [4] | 311,566 6x17
+NumericUpDown [24] | 320,560 84x28
+Button "✕" [4] | 408,564 26x21
+AccessText "✕" [4] | 415,565 12x19
+Button "Add sphere" | 14,593 95x30
+AccessText "Add sphere" | 23,599 77x17
+Button "Load from preset" | 115,593 132x30
+AccessText "Load from preset" | 124,599 114x17
+TextBlock "Import (one sphere per line: x y z r):" | 14,631 392x17
+TextBox "1 1 1 1.414 1 -1 -1 1.414" | 14,652 392x52
+Button "Import spheres" | 14,708 119x30
+AccessText "Import spheres" | 23,714 101x17
+CategoryLegendView#CategoryLegend | 14,738 392x0
+BasinMeasuresView | 14,738 392x0
+LyapunovReadoutView | 14,738 392x0
+ReliabilityView | 14,738 392x0
+TextBlock "No changes" | 16,766 63x14
+TextBlock | 89,767 262x13
+Button "Copy" | 351,760 53x27
+AccessText "Copy" | 360,765 35x17
+Button "Lighting & FX…" | 16,795 117x27
+AccessText "Lighting & FX…" | 25,800 99x17
+TextBlock#Toast | 288,801 0x14
+Button "?" | 296,795 26x27
+AccessText "?" | 305,800 8x17
+Button "Close" | 328,793 76x31
+AccessText "Close" | 347,800 38x17
+TextBlock "params-Kleinian-custom" | 12,8 248x15
+ToggleButton | 268,0 38x31
+Button "F1" | 306,0 38x31
+TextBlock "F1" | 319,8 12x14
+Button | 344,0 38x31
+Button [2] | 382,0 38x31
+
 == usersystem-sections
 UserSystemSectionsView | 0,32 440x1800
 TextBlock "Params" | 11,41 51x17
@@ -13355,17 +13502,17 @@ DslCodeEditor#SourceEditor | 0,159 549x603
 TextBox | 0,159 549x603
 ToggleButton "{ }" | 498,161 31x15
 AccessText "{ }" | 504,162 19x13
-TextBlock "Animation (t)" | 562,682 426x17
-Grid#AnimPart "▶" | 562,705 426x50
-Button "▶" | 562,719 36x23
-AccessText "▶" | 573,723 14x15
-TextBlock "t" | 604,723 5x15
-UnclampedSlider | 615,705 77x50
-NumericUpDown | 698,705 70x50
-TextBlock "Speed" | 774,723 37x15
-NumericUpDown [2] | 815,705 64x50
-TextBlock "Loop s" | 883,723 39x15
-NumericUpDown [3] | 926,705 64x50
+TextBlock "Animation (t)" | 562,650 426x17
+Grid#AnimPart "▶" | 562,673 426x82
+Button "▶" | 562,687 36x23
+AccessText "▶" | 573,691 14x15
+TextBlock "t" | 604,691 5x15
+UnclampedSlider | 615,673 283x50
+NumericUpDown | 904,684 84x28
+TextBlock "Speed" | 746,733 37x15
+NumericUpDown [2] | 789,727 64x28
+TextBlock "Loop s" | 859,733 39x15
+NumericUpDown [3] | 904,727 84x28
 Button "Snap render window beside me" | 562,761 201x23
 AccessText "Snap render window beside me" | 573,765 179x15
 Button "Dock render here" | 771,761 121x23
@@ -13382,9 +13529,9 @@ ToggleButton "Colour & light" | 844,127 115x33
 AccessText "Colour & light" | 857,135 89x17
 ToggleButton "Export" | 560,162 70x33
 AccessText "Export" | 573,170 44x17
-ScrollViewer | 550,202 450x471
-ContentControl "Your params" | 564,212 422x451
-StackPanel#ParamsPart "Your params" | 564,212 422x451
+ScrollViewer | 550,202 450x439
+ContentControl "Your params" | 564,212 422x419
+StackPanel#ParamsPart "Your params" | 564,212 422x419
 TextBlock "Your params" | 564,216 79x16
 TextBlock "they come from your source" | 651,217 147x14
 ItemsControl | 564,244 422x0
@@ -14657,11 +14804,11 @@ TextBlock "Log" | 566,494 25x17
 RadioButton "Sine" | 613,490 69x25
 TextBlock "Sine" | 633,494 29x17
 TextBlock "Strength" | 266,543 70x15
-Slider | 336,526 270x50
-NumericUpDown | 614,526 70x50
+Slider | 336,526 276x50
+NumericUpDown | 620,537 64x28
 TextBlock "Gamma" | 266,601 70x15
-Slider [2] | 336,584 270x50
-NumericUpDown [2] | 614,584 70x50
+Slider [2] | 336,584 276x50
+NumericUpDown [2] | 620,595 64x28
 TextBlock "In-set & surround" | 266,646 418x16
 StackPanel#InSetSection "In-set colour" | 266,670 418x130
 TextBlock "In-set colour" | 266,678 120x15
@@ -14669,8 +14816,8 @@ ColorPicker | 394,670 64x32
 CheckBox "Override" | 466,670 85x32
 AccessText "Override" | 494,678 57x17
 TextBlock "In-set alpha" | 266,728 120x15
-Slider [3] | 394,710 212x50
-NumericUpDown [3] | 614,710 70x50
+Slider [3] | 394,710 198x50
+NumericUpDown [3] | 600,721 84x28
 TextBlock "Surround colour" | 266,776 120x15
 ColorPicker [2] | 394,768 64x32
 CheckBox "Override" [2] | 466,768 85x32
@@ -14781,11 +14928,11 @@ TextBlock "Log" | 381,368 25x17
 RadioButton "Sine" | 437,364 88x25
 TextBlock "Sine" | 467,368 29x17
 TextBlock "Strength" | 12,417 70x15
-Slider | 82,400 368x50
-NumericUpDown | 458,400 70x50
+Slider | 82,400 374x50
+NumericUpDown | 464,411 64x28
 TextBlock "Gamma" | 12,475 70x15
-Slider [2] | 82,458 368x50
-NumericUpDown [2] | 458,458 70x50
+Slider [2] | 82,458 374x50
+NumericUpDown [2] | 464,469 64x28
 TextBlock "themeeditor-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
@@ -15040,7 +15187,7 @@ AccessText "Camera key" | 756,107 72x16
 TabItem "Scene" | 840,91 63x48
 AccessText "Scene" | 852,107 39x16
 ScrollViewer [3] | 691,149 299x637
-ContentControl "Region" | 691,149 293x694
+ContentControl "Region" | 691,149 293x686
 TextBox | 691,149 293x32
 TextBlock "Region" | 691,197 92x15
 ComboBox [2] | 793,189 191x32
@@ -15064,48 +15211,48 @@ AccessText "Edit…" [2] | 941,349 32x15
 TextBlock "Tone-map" | 691,387 92x15
 ComboBox [7] | 793,379 191x32
 TextBlock "(region default)" [2] | 805,386 147x17
-TextBlock "Duration (s)" | 691,425 92x15
-NumericUpDown | 793,417 130x32
-TextBlock "Transition" | 691,487 92x15
-ListBox | 793,455 191x78
-ListBoxItem "Cut" | 793,455 40x23
-TextBlock "Cut" | 801,458 24x17
-ListBoxItem "Crossfade" | 836,455 84x23
-TextBlock "Crossfade" | 844,458 68x17
-ListBoxItem "LightSweep" | 793,481 94x23
-TextBlock "LightSweep" | 801,484 78x17
-ListBoxItem "ParamMorph" | 793,507 101x23
-TextBlock "ParamMorph" | 801,510 85x17
-TextBlock "over (s)" | 691,547 92x15
-NumericUpDown [2] | 793,539 130x32
-CheckBox "Rotate region themes" | 691,579 171x32
-AccessText "Rotate region themes" | 719,587 143x17
-TextBlock "every (s)" | 868,587 50x15
-NumericUpDown [3] | 924,579 95x32
-TextBlock "Camera (2D)" | 691,627 293x17
-TextBlock "Keys zoom at a constant rate and keep th.." | 691,650 293x54
-ComboBox [8] | 691,710 110x32
-TextBlock "Linear" | 703,717 66x17
-Button "Capture view as key" | 807,714 137x23
-AccessText "Capture view as key" | 818,718 115x15
-Button "+ Key" | 691,748 55x23
-AccessText "+ Key" | 702,752 33x15
-Button "Edit zoom path…" | 752,748 118x23
-AccessText "Edit zoom path…" | 763,752 96x15
-ItemsControl [2] | 691,777 293x0
-Button "Preview" | 691,791 67x23
-AccessText "Preview" | 702,795 45x15
-Button "◀ Earlier" | 764,791 72x23
-AccessText "◀ Earlier" | 775,795 50x15
-Button "Later ▶" | 842,791 66x23
-AccessText "Later ▶" | 853,795 44x15
-Button "Remove shot" | 691,820 96x23
-AccessText "Remove shot" | 702,824 74x15
-TextBlock "No 2D keys: the shot holds its region's .." | 691,853 293x27
-Button "+ Add shot" | 691,890 85x23
-AccessText "+ Add shot" | 702,894 63x15
-Button "Duplicate shot" | 782,890 104x23
-AccessText "Duplicate shot" | 793,894 82x15
+TextBlock "Duration (s)" | 691,423 92x15
+NumericUpDown | 793,417 84x28
+TextBlock "Transition" | 691,483 92x15
+ListBox | 793,451 191x78
+ListBoxItem "Cut" | 793,451 40x23
+TextBlock "Cut" | 801,454 24x17
+ListBoxItem "Crossfade" | 836,451 84x23
+TextBlock "Crossfade" | 844,454 68x17
+ListBoxItem "LightSweep" | 793,477 94x23
+TextBlock "LightSweep" | 801,480 78x17
+ListBoxItem "ParamMorph" | 793,503 101x23
+TextBlock "ParamMorph" | 801,506 85x17
+TextBlock "over (s)" | 691,541 92x15
+NumericUpDown [2] | 793,535 84x28
+CheckBox "Rotate region themes" | 691,571 171x32
+AccessText "Rotate region themes" | 719,579 143x17
+TextBlock "every (s)" | 868,579 50x15
+NumericUpDown [3] | 924,573 84x28
+TextBlock "Camera (2D)" | 691,619 293x17
+TextBlock "Keys zoom at a constant rate and keep th.." | 691,642 293x54
+ComboBox [8] | 691,702 110x32
+TextBlock "Linear" | 703,709 66x17
+Button "Capture view as key" | 807,706 137x23
+AccessText "Capture view as key" | 818,710 115x15
+Button "+ Key" | 691,740 55x23
+AccessText "+ Key" | 702,744 33x15
+Button "Edit zoom path…" | 752,740 118x23
+AccessText "Edit zoom path…" | 763,744 96x15
+ItemsControl [2] | 691,769 293x0
+Button "Preview" | 691,783 67x23
+AccessText "Preview" | 702,787 45x15
+Button "◀ Earlier" | 764,783 72x23
+AccessText "◀ Earlier" | 775,787 50x15
+Button "Later ▶" | 842,783 66x23
+AccessText "Later ▶" | 853,787 44x15
+Button "Remove shot" | 691,812 96x23
+AccessText "Remove shot" | 702,816 74x15
+TextBlock "No 2D keys: the shot holds its region's .." | 691,845 293x27
+Button "+ Add shot" | 691,882 85x23
+AccessText "+ Add shot" | 702,886 63x15
+Button "Duplicate shot" | 782,882 104x23
+AccessText "Duplicate shot" | 793,886 82x15
 TextBlock "scene" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -15170,7 +15317,7 @@ AccessText "Camera key" | 75,416 72x16
 TabItem "Scene" | 159,400 63x48
 AccessText "Scene" | 171,416 39x16
 ScrollViewer [2] | 10,458 520x330
-ContentControl "Region" | 10,458 514x557
+ContentControl "Region" | 10,458 514x549
 TextBox | 10,458 514x32
 TextBlock "Region" | 10,506 92x15
 ComboBox [2] | 112,498 412x32
@@ -15194,54 +15341,1016 @@ AccessText "Edit…" [2] | 481,658 32x15
 TextBlock "Tone-map" | 10,696 92x15
 ComboBox [7] | 112,688 412x32
 TextBlock "(region default)" [2] | 124,695 368x17
-TextBlock "Duration (s)" | 10,734 92x15
-NumericUpDown | 112,726 130x32
-TextBlock "Transition" | 10,770 92x15
-ListBox | 112,764 412x26
-ListBoxItem "Cut" | 112,764 40x23
-TextBlock "Cut" | 120,767 24x17
-ListBoxItem "Crossfade" | 155,764 84x23
-TextBlock "Crossfade" | 163,767 68x17
-ListBoxItem "LightSweep" | 242,764 94x23
-TextBlock "LightSweep" | 250,767 78x17
-ListBoxItem "ParamMorph" | 339,764 101x23
-TextBlock "ParamMorph" | 347,767 85x17
-TextBlock "over (s)" | 10,804 92x15
-NumericUpDown [2] | 112,796 130x32
-CheckBox "Rotate region themes" | 10,836 171x32
-AccessText "Rotate region themes" | 38,844 143x17
-TextBlock "every (s)" | 187,844 50x15
-NumericUpDown [3] | 243,836 95x32
-TextBlock "Camera (2D)" | 10,884 514x17
-TextBlock "Keys zoom at a constant rate and keep th.." | 10,907 514x27
-ComboBox [8] | 10,940 110x32
-TextBlock "Linear" | 22,947 66x17
-Button "Capture view as key" | 126,944 137x23
-AccessText "Capture view as key" | 137,948 115x15
-Button "+ Key" | 269,944 55x23
-AccessText "+ Key" | 280,948 33x15
-Button "Edit zoom path…" | 330,944 118x23
-AccessText "Edit zoom path…" | 341,948 96x15
-ItemsControl [2] | 10,978 514x0
-Button "Preview" | 10,992 67x23
-AccessText "Preview" | 21,996 45x15
-Button "◀ Earlier" | 83,992 72x23
-AccessText "◀ Earlier" | 94,996 50x15
-Button "Later ▶" | 161,992 66x23
-AccessText "Later ▶" | 172,996 44x15
-Button "Remove shot" | 233,992 96x23
-AccessText "Remove shot" | 244,996 74x15
-TextBlock "No 2D keys: the shot holds its region's .." | 10,1025 514x14
-Button "+ Add shot" | 10,1049 85x23
-AccessText "+ Add shot" | 21,1053 63x15
-Button "Duplicate shot" | 101,1049 104x23
-AccessText "Duplicate shot" | 112,1053 82x15
+TextBlock "Duration (s)" | 10,732 92x15
+NumericUpDown | 112,726 84x28
+TextBlock "Transition" | 10,766 92x15
+ListBox | 112,760 412x26
+ListBoxItem "Cut" | 112,760 40x23
+TextBlock "Cut" | 120,763 24x17
+ListBoxItem "Crossfade" | 155,760 84x23
+TextBlock "Crossfade" | 163,763 68x17
+ListBoxItem "LightSweep" | 242,760 94x23
+TextBlock "LightSweep" | 250,763 78x17
+ListBoxItem "ParamMorph" | 339,760 101x23
+TextBlock "ParamMorph" | 347,763 85x17
+TextBlock "over (s)" | 10,798 92x15
+NumericUpDown [2] | 112,792 84x28
+CheckBox "Rotate region themes" | 10,828 171x32
+AccessText "Rotate region themes" | 38,836 143x17
+TextBlock "every (s)" | 187,836 50x15
+NumericUpDown [3] | 243,830 84x28
+TextBlock "Camera (2D)" | 10,876 514x17
+TextBlock "Keys zoom at a constant rate and keep th.." | 10,899 514x27
+ComboBox [8] | 10,932 110x32
+TextBlock "Linear" | 22,939 66x17
+Button "Capture view as key" | 126,936 137x23
+AccessText "Capture view as key" | 137,940 115x15
+Button "+ Key" | 269,936 55x23
+AccessText "+ Key" | 280,940 33x15
+Button "Edit zoom path…" | 330,936 118x23
+AccessText "Edit zoom path…" | 341,940 96x15
+ItemsControl [2] | 10,970 514x0
+Button "Preview" | 10,984 67x23
+AccessText "Preview" | 21,988 45x15
+Button "◀ Earlier" | 83,984 72x23
+AccessText "◀ Earlier" | 94,988 50x15
+Button "Later ▶" | 161,984 66x23
+AccessText "Later ▶" | 172,988 44x15
+Button "Remove shot" | 233,984 96x23
+AccessText "Remove shot" | 244,988 74x15
+TextBlock "No 2D keys: the shot holds its region's .." | 10,1017 514x14
+Button "+ Add shot" | 10,1041 85x23
+AccessText "+ Add shot" | 21,1045 63x15
+Button "Duplicate shot" | 101,1041 104x23
+AccessText "Duplicate shot" | 112,1045 82x15
 TextBlock "scene-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
 TextBlock "F1" | 439,8 12x14
 Button | 464,0 38x31
 Button [2] | 502,0 38x31
+
+== scene-560
+SceneEditorView | 0,32 560x760
+ContentControl#LayoutHost "(new scene)" | 0,32 560x760
+Border#HeaderBar "(new scene)" | 0,32 560x53
+ComboBox | 14,42 240x32
+Button "Revert" | 266,46 60x23
+AccessText "Revert" | 277,50 38x15
+Button "Save" | 334,42 64x31
+AccessText "Save" | 349,49 33x17
+Button "···" | 406,46 32x23
+AccessText "···" | 417,50 10x15
+TextBlock "5 s · 1 shot" | 452,51 0x14
+Button "Render video…" | 438,42 126x31
+AccessText "Render video…" | 451,49 100x17
+HelpButton "?" | 572,43 26x30
+AccessText "?" | 581,49 8x17
+DockPanel#LibraryPanel "Add to timeline" | 10,95 189x687
+TextBlock "Add to timeline" | 10,97 189x17
+RadioButton "Regions" | 10,128 73x23
+TextBlock "Regions" | 23,132 47x15
+RadioButton "Themes" | 87,128 72x23
+TextBlock "Themes" | 100,132 46x15
+RadioButton "Anims" | 163,128 61x23
+TextBlock "Anims" | 176,132 35x15
+TextBox "Search" | 10,159 189x32
+TextBlock "Drag a region onto the Shots lane to add.." | 10,742 189x40
+ScrollViewer | 10,199 189x535
+ItemsControl#LibraryCards | 10,199 189x12948
+TextBlock "Acid Fog - Classic" | 16,255 92x13
+TextBlock "Acid Fog - Rings" | 16,333 92x13
+TextBlock "Amazing Octahedron - Canonical" | 16,411 92x13
+TextBlock "Amazing Octahedron - Julia Coral" | 16,489 92x13
+TextBlock "Amazing Octahedron - Julia Cube" | 16,567 92x13
+TextBlock "Amazing Octahedron - Pearls" | 16,645 92x13
+TextBlock "Amazing Octahedron - Spined Edges" | 16,723 92x13
+TextBlock "Apollonian - (-1, 2, 2, 3) Gasket" | 16,801 92x13
+TextBlock "Apollonian - L/R Kissing Cusp" | 16,879 92x13
+TextBlock "Bicomplex Mandelbrot - Slice k = 0" | 16,957 92x13
+TextBlock "Bicomplex Mandelbrot - Slice k = 0.4" | 16,1035 92x13
+TextBlock "Billiard Rays - Custom Five-Disk Diverge.." | 16,1113 92x13
+TextBlock "Billiard Rays - Hexagonal Lorentz Gas" | 16,1191 92x13
+TextBlock "Billiard Rays - Ring Crossings" | 16,1269 92x13
+TextBlock "Billiard Rays - Three-Disk Gate Flow" | 16,1347 92x13
+TextBlock "Black Hole + Ring - Chaotic Sea" | 16,1425 92x13
+TextBlock "Black Hole + Ring - Fates" | 16,1503 92x13
+TextBlock "Black Hole + Ring - Heavy Ring" | 16,1581 92x13
+TextBlock "Black Hole + Ring - Poincare Section" | 16,1659 92x13
+TextBlock "Black Hole + Ring - Section Density" | 16,1737 92x13
+TextBlock "Black Hole + Ring - Without the Ring" | 16,1815 92x13
+TextBlock "Black Hole Shadow - Equal-Mass Pair" | 16,1893 92x13
+TextBlock "Black Hole Shadow - Eyebrow Hierarchy" | 16,1971 92x13
+TextBlock "Black Hole Shadow - Inclined Camera" | 16,2049 92x13
+TextBlock "Black Hole Shadow - Lensed Starfield" | 16,2127 92x13
+TextBlock "Black Hole Shadow - Smooth Lens" | 16,2205 92x13
+TextBlock "Black Hole Shadow - Triangle of Three" | 16,2283 92x13
+TextBlock "Black Hole Shadow - Unequal Masses" | 16,2361 92x13
+TextBlock "Black Hole Shadow - User Lens Pair" | 16,2439 92x13
+TextBlock "Black Hole Shadow - User Lens Ring" | 16,2517 92x13
+TextBlock "Classic Full View" | 16,2595 92x13
+TextBlock "Cosmic Web - Compare: Soneira-Peebles" | 16,2673 92x13
+TextBlock "Cosmic Web - Compare: Voronoi" | 16,2751 92x13
+TextBlock "Cosmic Web - Compare: Zeldovich" | 16,2829 92x13
+TextBlock "Cosmic Web - Measured D(r)" | 16,2907 92x13
+TextBlock "Cosmic Web - Rich Clumps" | 16,2985 92x13
+TextBlock "Cosmic Web - Soneira-Peebles Final Model" | 16,3063 92x13
+TextBlock "Cosmic Web - Uniform Sphere Clumps (D = .." | 16,3141 92x13
+TextBlock "Cosmic Web - Voronoi Two Regimes" | 16,3219 92x13
+TextBlock "Cosmic Web - Zeldovich Mature Web" | 16,3297 92x13
+TextBlock "Cosmic Web - Zeldovich Volume" | 16,3375 92x13
+TextBlock "Cosmic Web - Zeldovich Web Forming" | 16,3453 92x13
+TextBlock "DLA - Default Brownian Tree" | 16,3531 92x13
+TextBlock "Double Slit - Angular Momentum Spirals" | 16,3609 92x13
+TextBlock "Double Slit - Beat Collapse" | 16,3687 92x13
+TextBlock "Double Slit - Opposite Winding Rays" | 16,3765 92x13
+TextBlock "Double Slit - Orbit Grating" | 16,3843 92x13
+TextBlock "Double Slit - Spiral Beat" | 16,3921 92x13
+TextBlock "Double Slit - Which-Path Collapse" | 16,3999 92x13
+TextBlock "Double Spiral" | 16,4077 92x13
+TextBlock "Elephant Valley" | 16,4155 92x13
+TextBlock "Feigenbaum Point" | 16,4233 92x13
+TextBlock "Flame - Default Chaos" | 16,4311 92x13
+TextBlock "Galaxy Spiral" | 16,4389 92x13
+TextBlock "Glynn - Canonical" | 16,4467 92x13
+TextBlock "Halley - z3 - 1 basins" | 16,4545 92x13
+TextBlock "Henon-Heiles - Escape Time" | 16,4623 92x13
+TextBlock "Henon-Heiles - Exit Basins" | 16,4701 92x13
+TextBlock "Henon-Heiles - High Energy" | 16,4779 92x13
+TextBlock "Henon-Heiles - MEGNO Section" | 16,4857 92x13
+TextBlock "Henon-Heiles - Near Escape Energy" | 16,4935 92x13
+TextBlock "Henon-Heiles - Parallel Launch" | 16,5013 92x13
+TextBlock "Henon-Heiles - Path Length Section" | 16,5091 92x13
+TextBlock "Henon-Heiles - Poincare Section" | 16,5169 92x13
+TextBlock "KIFS - Menger sponge" | 16,5247 92x13
+TextBlock "KIFS - Sierpinski tetra" | 16,5325 92x13
+TextBlock "Kleinian - Tetrahedral 4-Sphere" | 16,5403 92x13
+TextBlock "Lightning Storm" | 16,5481 92x13
+TextBlock "Logistic - Full Cascade" | 16,5559 92x13
+TextBlock "Logistic - r in [2.9, 4.0]" | 16,5637 92x13
+TextBlock "Magnet 1 - Main Body" | 16,5715 92x13
+TextBlock "Magnet 2 - Triple Lobe" | 16,5793 92x13
+TextBlock "Magnetised Black Hole - Kick Basins" | 16,5871 92x13
+TextBlock "Magnetised Black Hole - Kick Close-Up" | 16,5949 92x13
+TextBlock "Magnetised Black Hole - Meridional Upwar.." | 16,6027 92x13
+TextBlock "Magnetised Black Hole - Meridional, High.." | 16,6105 92x13
+TextBlock "Magnetised Black Hole - Minus Branch" | 16,6183 92x13
+TextBlock "Magnetised Black Hole - Strong Field" | 16,6261 92x13
+TextBlock "Mandelbox - Canonical (scale 2)" | 16,6339 92x13
+TextBlock "Mandelbox - Inverse (scale -1.5)" | 16,6417 92x13
+TextBlock "Mandelbox - Open Pore (scale 3)" | 16,6495 92x13
+TextBlock "Mandelbulb - Power 8" | 16,6573 92x13
+TextBlock "Microlensing - Caustic Crossing" | 16,6651 92x13
+TextBlock "Microlensing - Caustic Network" | 16,6729 92x13
+TextBlock "Microlensing - Mixed Masses" | 16,6807 92x13
+TextBlock "Microlensing - Single Lens" | 16,6885 92x13
+TextBlock "Microlensing - Single Lens Light Curve" | 16,6963 92x13
+TextBlock "Microlensing - Single Lens with Shear" | 16,7041 92x13
+TextBlock "Mini Mandelbrot" | 16,7119 92x13
+TextBlock "Mixmaster - Anisotropy Plane" | 16,7197 92x13
+TextBlock "Mixmaster - Kasner Basins" | 16,7275 92x13
+TextBlock "Mixmaster - Kasner Close-Up" | 16,7353 92x13
+TextBlock "Mixmaster - Late Exit" | 16,7431 92x13
+TextBlock "Needle Tip" | 16,7509 92x13
+TextBlock "Parabolic Bifurcation" | 16,7587 92x13
+TextBlock "Parabolic c = -0.125+0.6495i (1/3 bulb r.." | 16,7665 92x13
+TextBlock "Parabolic c = -3/4 (period-2 root)" | 16,7743 92x13
+TextBlock "Parabolic c = 1/4 (cardioid root)" | 16,7821 92x13
+TextBlock "Parabolic implosion — deep nesting (peri.." | 16,7899 92x13
+TextBlock "Parabolic implosion — pick p/q" | 16,7977 92x13
+TextBlock "Parabolic implosion — satellite (period-.." | 16,8055 92x13
+TextBlock "Parabolic implosion 1/3 bulb" | 16,8133 92x13
+TextBlock "Parabolic implosion 1/4 bulb" | 16,8211 92x13
+TextBlock "Parabolic implosion 2/5 bulb" | 16,8289 92x13
+TextBlock "Parabolic implosion c = -3/4" | 16,8367 92x13
+TextBlock "Parabolic implosion c = 1/4" | 16,8445 92x13
+TextBlock "Plasma - Default" | 16,8523 92x13
+TextBlock "Quat Julia - Classic Norton (-0.2, 0.4, .." | 16,8601 92x13
+TextBlock "Quat Julia - Dendrite (0.0, 1.0, 0.0, 0..." | 16,8679 92x13
+TextBlock "Quat Julia - Spheroid (-1.0, 0.2, 0.0, 0.." | 16,8757 92x13
+TextBlock "Quat Mandelbrot - Slice W = 0" | 16,8835 92x13
+TextBlock "Quat Mandelbrot - Slice W = 0.5" | 16,8913 92x13
+TextBlock "Random Tiling - Bourke Fill" | 16,8991 92x13
+TextBlock "Seahorse Julia Morph" | 16,9069 92x13
+TextBlock "Seahorse Valley" | 16,9147 92x13
+TextBlock "Secant - z3 - 1 basins" | 16,9225 92x13
+TextBlock "Slit Cascade - Music Breathing" | 16,9303 92x13
+TextBlock "Slit Cascade - Particle Build-Up" | 16,9381 92x13
+TextBlock "Slit Cascade - Probability Sets Dimensio.." | 16,9459 92x13
+TextBlock "Slit Cascade - Ring Diffraction" | 16,9537 92x13
+TextBlock "Slit Cascade - Vortex Constellation" | 16,9615 92x13
+TextBlock "Slit Cascade - Vortex Core" | 16,9693 92x13
+TextBlock "Slit Cascade - Vortex Wells" | 16,9771 92x13
+TextBlock "Spider - Canonical" | 16,9849 92x13
+TextBlock "Spinning Binary - Conservative Close-Up" | 16,9927 92x13
+TextBlock "Spinning Binary - Levin Conservative" | 16,10005 92x13
+TextBlock "Spinning Binary - Merger Side (Dissipati.." | 16,10083 92x13
+TextBlock "Spinning Binary - No Spins" | 16,10161 92x13
+TextBlock "Spinning Binary - Radiation Reaction On" | 16,10239 92x13
+TextBlock "Star Cluster" | 16,10317 92x13
+TextBlock "Talbot Carpet - Cascade Grating" | 16,10395 92x13
+TextBlock "Talbot Carpet - Fractal Comb" | 16,10473 92x13
+TextBlock "Talbot Carpet - Profile Walk" | 16,10551 92x13
+TextBlock "Talbot Carpet - Relief" | 16,10629 92x13
+TextBlock "Talbot Carpet - Ronchi Grating" | 16,10707 92x13
+TextBlock "TearDrop - Default" | 16,10785 92x13
+TextBlock "Three-Body - Copenhagen Fates" | 16,10863 92x13
+TextBlock "Three-Body - Copenhagen Trapped Zone" | 16,10941 92x13
+TextBlock "Three-Body - Lagrange Basins" | 16,11019 92x13
+TextBlock "Three-Body - Lagrange Basins, Unequal" | 16,11097 92x13
+TextBlock "Three-Body - Retrograde Launch" | 16,11175 92x13
+TextBlock "Three-Body - Unequal Masses" | 16,11253 92x13
+TextBlock "Triple Spiral" | 16,11331 92x13
+TextBlock "User Equation - Lagrange Basins (Newton .." | 16,11409 92x13
+TextBlock "User Equation - Manev Copenhagen, 11 Poi.." | 16,11487 92x13
+TextBlock "User Equation - Manev Copenhagen, 13 Poi.." | 16,11565 92x13
+TextBlock "User Equation - Manev Copenhagen, 5 Poin.." | 16,11643 92x13
+TextBlock "User Equation - Manev Copenhagen, 7 Poin.." | 16,11721 92x13
+TextBlock "User Equation - Manev Copenhagen, 9 Poin.." | 16,11799 92x13
+TextBlock "User Equation - Manev Copenhagen, 9 Poin.." [2] | 16,11877 92x13
+TextBlock "User Hamiltonian - Copenhagen Canonical" | 16,11955 92x13
+TextBlock "User Hamiltonian - Henon-Heiles Section" | 16,12033 92x13
+TextBlock "User Hamiltonian - Three Degrees of Free.." | 16,12111 92x13
+TextBlock "User Potential - Copenhagen Problem" | 16,12189 92x13
+TextBlock "User Potential - Four Exits" | 16,12267 92x13
+TextBlock "User Potential - Henon-Heiles" | 16,12345 92x13
+TextBlock "User System - Damped Pendulum Wells" | 16,12423 92x13
+TextBlock "User System - Driven Duffing Sections" | 16,12501 92x13
+TextBlock "User System - Driven Pendulum" | 16,12579 92x13
+TextBlock "User System - Duffing Tangle" | 16,12657 92x13
+TextBlock "User System - Duffing Wells" | 16,12735 92x13
+TextBlock "User System - Henon Map" | 16,12813 92x13
+TextBlock "User System - Henon-Heiles Twin" | 16,12891 92x13
+TextBlock "User System - Three-Body Twin" | 16,12969 92x13
+TextBlock "User System Volume - Duffing over Dampin.." | 16,13047 92x13
+TextBlock "Wada Mirror Spheres - 1999 Photograph" | 16,13125 92x13
+TextBlock "The render is in its own window; this is.." | 127,93 210x40
+Button "Snap render window beside me" | 127,141 210x31
+AccessText "Snap render window beside me" | 140,148 184x17
+Button "Dock render here" | 127,180 210x23
+AccessText "Dock render here" | 182,184 99x15
+Grid#PreviewToolbar "Preview: Shot 1 · Mandelbrot" | 222,93 0x23
+TextBlock "Preview: Shot 1 · Mandelbrot" | 231,97 162x15
+ToggleButton "Camera path overlay" | 408,93 144x23
+AccessText "Camera path overlay" | 421,97 118x15
+ToggleButton "Safe frame" | 558,93 88x23
+AccessText "Safe frame" | 571,97 62x15
+Button "Edit camera path…" | 646,93 129x23
+AccessText "Edit camera path…" | 657,97 107x15
+Border#TransportBar "▶" | 210,211 30x46
+Button "▶" | 222,218 40x31
+AccessText "▶" | 235,225 13x17
+Button "■" | 268,222 33x23
+AccessText "■" | 279,226 11x15
+TextBlock "00:00.0 / 00:05.0" | 313,226 122x16
+CheckBox "Loop shot" | 449,218 95x32
+AccessText "Loop shot" | 477,226 67x17
+TextBlock "Preview quality" | 544,226 87x15
+RadioButton "Draft" | 640,221 58x25
+TextBlock "Draft" | 652,225 34x17
+RadioButton "Full" | 698,221 47x25
+TextBlock "Full" | 710,225 23x17
+CheckBox "Debug overlay" | 762,218 124x32
+AccessText "Debug overlay" | 790,226 96x17
+Button "Fit" | 896,222 37x23
+AccessText "Fit" | 907,226 15x15
+Grid#TimelineArea "time" | 210,257 30x535
+ScrollViewer [2] | 210,257 30x504
+ItemsControl | 210,257 168x504
+TextBlock "time" | 220,260 152x15
+TextBlock | 220,275 152x12
+TextBlock "Shots" | 220,296 152x15
+TextBlock "drag to reorder · edges set duration · s.." | 220,311 152x12
+TextBlock "Camera" | 220,344 152x15
+TextBlock "keys of the selected shot" | 220,359 152x12
+Button "+ Global track" | 220,376 91x18
+AccessText "+ Global track" | 229,378 73x14
+TextBlock "Audio" | 220,405 152x15
+TextBlock "no audio file" | 220,420 152x12
+SceneTimelineCanvas#Timeline | 378,257 0x182
+TextBlock "Double-click a lane to add a key" | 220,763 148x27
+ScrollBar#TimelineScroll | 370,769 16x16
+TabControl#Inspector | 251,91 299x695
+TabItem "Shot" | 251,91 53x48
+AccessText "Shot" | 263,107 29x16
+TabItem "Camera key" | 304,91 96x48
+AccessText "Camera key" | 316,107 72x16
+TabItem "Scene" | 400,91 63x48
+AccessText "Scene" | 412,107 39x16
+ScrollViewer [3] | 251,149 299x637
+ContentControl "Region" | 251,149 293x686
+TextBox | 251,149 293x32
+TextBlock "Region" | 251,197 92x15
+ComboBox [2] | 353,189 191x32
+TextBlock "(default params)" | 365,196 147x17
+TextBlock "Fractal" | 251,235 92x15
+ComboBox [3] | 353,227 191x32
+TextBlock "Mandelbrot" | 365,234 147x17
+TextBlock "Theme" | 251,273 92x15
+ComboBox [4] | 353,265 191x32
+TextBlock "(region default)" | 365,272 147x17
+TextBlock "Animation" | 251,311 92x15
+ComboBox [5] | 353,303 131x32
+TextBlock "(none)" | 365,310 87x17
+Button "Edit…" | 490,307 54x23
+AccessText "Edit…" | 501,311 32x15
+TextBlock "Lighting" | 251,349 92x15
+ComboBox [6] | 353,341 131x32
+TextBlock "(use shot's region)" | 365,348 87x17
+Button "Edit…" [2] | 490,345 54x23
+AccessText "Edit…" [2] | 501,349 32x15
+TextBlock "Tone-map" | 251,387 92x15
+ComboBox [7] | 353,379 191x32
+TextBlock "(region default)" [2] | 365,386 147x17
+TextBlock "Duration (s)" | 251,423 92x15
+NumericUpDown | 353,417 84x28
+TextBlock "Transition" | 251,483 92x15
+ListBox | 353,451 191x78
+ListBoxItem "Cut" | 353,451 40x23
+TextBlock "Cut" | 361,454 24x17
+ListBoxItem "Crossfade" | 396,451 84x23
+TextBlock "Crossfade" | 404,454 68x17
+ListBoxItem "LightSweep" | 353,477 94x23
+TextBlock "LightSweep" | 361,480 78x17
+ListBoxItem "ParamMorph" | 353,503 101x23
+TextBlock "ParamMorph" | 361,506 85x17
+TextBlock "over (s)" | 251,541 92x15
+NumericUpDown [2] | 353,535 84x28
+CheckBox "Rotate region themes" | 251,571 171x32
+AccessText "Rotate region themes" | 279,579 143x17
+TextBlock "every (s)" | 428,579 50x15
+NumericUpDown [3] | 484,573 84x28
+TextBlock "Camera (2D)" | 251,619 293x17
+TextBlock "Keys zoom at a constant rate and keep th.." | 251,642 293x54
+ComboBox [8] | 251,702 110x32
+TextBlock "Linear" | 263,709 66x17
+Button "Capture view as key" | 367,706 137x23
+AccessText "Capture view as key" | 378,710 115x15
+Button "+ Key" | 251,740 55x23
+AccessText "+ Key" | 262,744 33x15
+Button "Edit zoom path…" | 312,740 118x23
+AccessText "Edit zoom path…" | 323,744 96x15
+ItemsControl [2] | 251,769 293x0
+Button "Preview" | 251,783 67x23
+AccessText "Preview" | 262,787 45x15
+Button "◀ Earlier" | 324,783 72x23
+AccessText "◀ Earlier" | 335,787 50x15
+Button "Later ▶" | 402,783 66x23
+AccessText "Later ▶" | 413,787 44x15
+Button "Remove shot" | 251,812 96x23
+AccessText "Remove shot" | 262,816 74x15
+TextBlock "No 2D keys: the shot holds its region's .." | 251,845 293x27
+Button "+ Add shot" | 251,882 85x23
+AccessText "+ Add shot" | 262,886 63x15
+Button "Duplicate shot" | 342,882 104x23
+AccessText "Duplicate shot" | 353,886 82x15
+TextBlock "scene-560" | 12,8 388x15
+ToggleButton | 408,0 38x31
+Button "F1" | 446,0 38x31
+TextBlock "F1" | 459,8 12x14
+Button | 484,0 38x31
+Button [2] | 522,0 38x31
+
+== scene-640
+SceneEditorView | 0,32 640x760
+ContentControl#LayoutHost "(new scene)" | 0,32 640x760
+Border#HeaderBar "(new scene)" | 0,32 640x88
+ComboBox | 14,42 240x32
+Button "Revert" | 266,64 60x23
+AccessText "Revert" | 277,68 38x15
+Button "Save" | 334,60 64x31
+AccessText "Save" | 349,67 33x17
+Button "···" | 406,64 32x23
+AccessText "···" | 417,68 10x15
+TextBlock "5 s · 1 shot" | 452,42 14x67
+Button "Render video…" | 466,60 126x31
+AccessText "Render video…" | 479,67 100x17
+HelpButton "?" | 600,60 26x30
+AccessText "?" | 609,66 8x17
+DockPanel#LibraryPanel "Add to timeline" | 10,130 189x652
+TextBlock "Add to timeline" | 10,132 189x17
+RadioButton "Regions" | 10,163 73x23
+TextBlock "Regions" | 23,167 47x15
+RadioButton "Themes" | 87,163 72x23
+TextBlock "Themes" | 100,167 46x15
+RadioButton "Anims" | 163,163 61x23
+TextBlock "Anims" | 176,167 35x15
+TextBox "Search" | 10,194 189x32
+TextBlock "Drag a region onto the Shots lane to add.." | 10,742 189x40
+ScrollViewer | 10,234 189x500
+ItemsControl#LibraryCards | 10,234 189x12948
+TextBlock "Acid Fog - Classic" | 16,290 92x13
+TextBlock "Acid Fog - Rings" | 16,368 92x13
+TextBlock "Amazing Octahedron - Canonical" | 16,446 92x13
+TextBlock "Amazing Octahedron - Julia Coral" | 16,524 92x13
+TextBlock "Amazing Octahedron - Julia Cube" | 16,602 92x13
+TextBlock "Amazing Octahedron - Pearls" | 16,680 92x13
+TextBlock "Amazing Octahedron - Spined Edges" | 16,758 92x13
+TextBlock "Apollonian - (-1, 2, 2, 3) Gasket" | 16,836 92x13
+TextBlock "Apollonian - L/R Kissing Cusp" | 16,914 92x13
+TextBlock "Bicomplex Mandelbrot - Slice k = 0" | 16,992 92x13
+TextBlock "Bicomplex Mandelbrot - Slice k = 0.4" | 16,1070 92x13
+TextBlock "Billiard Rays - Custom Five-Disk Diverge.." | 16,1148 92x13
+TextBlock "Billiard Rays - Hexagonal Lorentz Gas" | 16,1226 92x13
+TextBlock "Billiard Rays - Ring Crossings" | 16,1304 92x13
+TextBlock "Billiard Rays - Three-Disk Gate Flow" | 16,1382 92x13
+TextBlock "Black Hole + Ring - Chaotic Sea" | 16,1460 92x13
+TextBlock "Black Hole + Ring - Fates" | 16,1538 92x13
+TextBlock "Black Hole + Ring - Heavy Ring" | 16,1616 92x13
+TextBlock "Black Hole + Ring - Poincare Section" | 16,1694 92x13
+TextBlock "Black Hole + Ring - Section Density" | 16,1772 92x13
+TextBlock "Black Hole + Ring - Without the Ring" | 16,1850 92x13
+TextBlock "Black Hole Shadow - Equal-Mass Pair" | 16,1928 92x13
+TextBlock "Black Hole Shadow - Eyebrow Hierarchy" | 16,2006 92x13
+TextBlock "Black Hole Shadow - Inclined Camera" | 16,2084 92x13
+TextBlock "Black Hole Shadow - Lensed Starfield" | 16,2162 92x13
+TextBlock "Black Hole Shadow - Smooth Lens" | 16,2240 92x13
+TextBlock "Black Hole Shadow - Triangle of Three" | 16,2318 92x13
+TextBlock "Black Hole Shadow - Unequal Masses" | 16,2396 92x13
+TextBlock "Black Hole Shadow - User Lens Pair" | 16,2474 92x13
+TextBlock "Black Hole Shadow - User Lens Ring" | 16,2552 92x13
+TextBlock "Classic Full View" | 16,2630 92x13
+TextBlock "Cosmic Web - Compare: Soneira-Peebles" | 16,2708 92x13
+TextBlock "Cosmic Web - Compare: Voronoi" | 16,2786 92x13
+TextBlock "Cosmic Web - Compare: Zeldovich" | 16,2864 92x13
+TextBlock "Cosmic Web - Measured D(r)" | 16,2942 92x13
+TextBlock "Cosmic Web - Rich Clumps" | 16,3020 92x13
+TextBlock "Cosmic Web - Soneira-Peebles Final Model" | 16,3098 92x13
+TextBlock "Cosmic Web - Uniform Sphere Clumps (D = .." | 16,3176 92x13
+TextBlock "Cosmic Web - Voronoi Two Regimes" | 16,3254 92x13
+TextBlock "Cosmic Web - Zeldovich Mature Web" | 16,3332 92x13
+TextBlock "Cosmic Web - Zeldovich Volume" | 16,3410 92x13
+TextBlock "Cosmic Web - Zeldovich Web Forming" | 16,3488 92x13
+TextBlock "DLA - Default Brownian Tree" | 16,3566 92x13
+TextBlock "Double Slit - Angular Momentum Spirals" | 16,3644 92x13
+TextBlock "Double Slit - Beat Collapse" | 16,3722 92x13
+TextBlock "Double Slit - Opposite Winding Rays" | 16,3800 92x13
+TextBlock "Double Slit - Orbit Grating" | 16,3878 92x13
+TextBlock "Double Slit - Spiral Beat" | 16,3956 92x13
+TextBlock "Double Slit - Which-Path Collapse" | 16,4034 92x13
+TextBlock "Double Spiral" | 16,4112 92x13
+TextBlock "Elephant Valley" | 16,4190 92x13
+TextBlock "Feigenbaum Point" | 16,4268 92x13
+TextBlock "Flame - Default Chaos" | 16,4346 92x13
+TextBlock "Galaxy Spiral" | 16,4424 92x13
+TextBlock "Glynn - Canonical" | 16,4502 92x13
+TextBlock "Halley - z3 - 1 basins" | 16,4580 92x13
+TextBlock "Henon-Heiles - Escape Time" | 16,4658 92x13
+TextBlock "Henon-Heiles - Exit Basins" | 16,4736 92x13
+TextBlock "Henon-Heiles - High Energy" | 16,4814 92x13
+TextBlock "Henon-Heiles - MEGNO Section" | 16,4892 92x13
+TextBlock "Henon-Heiles - Near Escape Energy" | 16,4970 92x13
+TextBlock "Henon-Heiles - Parallel Launch" | 16,5048 92x13
+TextBlock "Henon-Heiles - Path Length Section" | 16,5126 92x13
+TextBlock "Henon-Heiles - Poincare Section" | 16,5204 92x13
+TextBlock "KIFS - Menger sponge" | 16,5282 92x13
+TextBlock "KIFS - Sierpinski tetra" | 16,5360 92x13
+TextBlock "Kleinian - Tetrahedral 4-Sphere" | 16,5438 92x13
+TextBlock "Lightning Storm" | 16,5516 92x13
+TextBlock "Logistic - Full Cascade" | 16,5594 92x13
+TextBlock "Logistic - r in [2.9, 4.0]" | 16,5672 92x13
+TextBlock "Magnet 1 - Main Body" | 16,5750 92x13
+TextBlock "Magnet 2 - Triple Lobe" | 16,5828 92x13
+TextBlock "Magnetised Black Hole - Kick Basins" | 16,5906 92x13
+TextBlock "Magnetised Black Hole - Kick Close-Up" | 16,5984 92x13
+TextBlock "Magnetised Black Hole - Meridional Upwar.." | 16,6062 92x13
+TextBlock "Magnetised Black Hole - Meridional, High.." | 16,6140 92x13
+TextBlock "Magnetised Black Hole - Minus Branch" | 16,6218 92x13
+TextBlock "Magnetised Black Hole - Strong Field" | 16,6296 92x13
+TextBlock "Mandelbox - Canonical (scale 2)" | 16,6374 92x13
+TextBlock "Mandelbox - Inverse (scale -1.5)" | 16,6452 92x13
+TextBlock "Mandelbox - Open Pore (scale 3)" | 16,6530 92x13
+TextBlock "Mandelbulb - Power 8" | 16,6608 92x13
+TextBlock "Microlensing - Caustic Crossing" | 16,6686 92x13
+TextBlock "Microlensing - Caustic Network" | 16,6764 92x13
+TextBlock "Microlensing - Mixed Masses" | 16,6842 92x13
+TextBlock "Microlensing - Single Lens" | 16,6920 92x13
+TextBlock "Microlensing - Single Lens Light Curve" | 16,6998 92x13
+TextBlock "Microlensing - Single Lens with Shear" | 16,7076 92x13
+TextBlock "Mini Mandelbrot" | 16,7154 92x13
+TextBlock "Mixmaster - Anisotropy Plane" | 16,7232 92x13
+TextBlock "Mixmaster - Kasner Basins" | 16,7310 92x13
+TextBlock "Mixmaster - Kasner Close-Up" | 16,7388 92x13
+TextBlock "Mixmaster - Late Exit" | 16,7466 92x13
+TextBlock "Needle Tip" | 16,7544 92x13
+TextBlock "Parabolic Bifurcation" | 16,7622 92x13
+TextBlock "Parabolic c = -0.125+0.6495i (1/3 bulb r.." | 16,7700 92x13
+TextBlock "Parabolic c = -3/4 (period-2 root)" | 16,7778 92x13
+TextBlock "Parabolic c = 1/4 (cardioid root)" | 16,7856 92x13
+TextBlock "Parabolic implosion — deep nesting (peri.." | 16,7934 92x13
+TextBlock "Parabolic implosion — pick p/q" | 16,8012 92x13
+TextBlock "Parabolic implosion — satellite (period-.." | 16,8090 92x13
+TextBlock "Parabolic implosion 1/3 bulb" | 16,8168 92x13
+TextBlock "Parabolic implosion 1/4 bulb" | 16,8246 92x13
+TextBlock "Parabolic implosion 2/5 bulb" | 16,8324 92x13
+TextBlock "Parabolic implosion c = -3/4" | 16,8402 92x13
+TextBlock "Parabolic implosion c = 1/4" | 16,8480 92x13
+TextBlock "Plasma - Default" | 16,8558 92x13
+TextBlock "Quat Julia - Classic Norton (-0.2, 0.4, .." | 16,8636 92x13
+TextBlock "Quat Julia - Dendrite (0.0, 1.0, 0.0, 0..." | 16,8714 92x13
+TextBlock "Quat Julia - Spheroid (-1.0, 0.2, 0.0, 0.." | 16,8792 92x13
+TextBlock "Quat Mandelbrot - Slice W = 0" | 16,8870 92x13
+TextBlock "Quat Mandelbrot - Slice W = 0.5" | 16,8948 92x13
+TextBlock "Random Tiling - Bourke Fill" | 16,9026 92x13
+TextBlock "Seahorse Julia Morph" | 16,9104 92x13
+TextBlock "Seahorse Valley" | 16,9182 92x13
+TextBlock "Secant - z3 - 1 basins" | 16,9260 92x13
+TextBlock "Slit Cascade - Music Breathing" | 16,9338 92x13
+TextBlock "Slit Cascade - Particle Build-Up" | 16,9416 92x13
+TextBlock "Slit Cascade - Probability Sets Dimensio.." | 16,9494 92x13
+TextBlock "Slit Cascade - Ring Diffraction" | 16,9572 92x13
+TextBlock "Slit Cascade - Vortex Constellation" | 16,9650 92x13
+TextBlock "Slit Cascade - Vortex Core" | 16,9728 92x13
+TextBlock "Slit Cascade - Vortex Wells" | 16,9806 92x13
+TextBlock "Spider - Canonical" | 16,9884 92x13
+TextBlock "Spinning Binary - Conservative Close-Up" | 16,9962 92x13
+TextBlock "Spinning Binary - Levin Conservative" | 16,10040 92x13
+TextBlock "Spinning Binary - Merger Side (Dissipati.." | 16,10118 92x13
+TextBlock "Spinning Binary - No Spins" | 16,10196 92x13
+TextBlock "Spinning Binary - Radiation Reaction On" | 16,10274 92x13
+TextBlock "Star Cluster" | 16,10352 92x13
+TextBlock "Talbot Carpet - Cascade Grating" | 16,10430 92x13
+TextBlock "Talbot Carpet - Fractal Comb" | 16,10508 92x13
+TextBlock "Talbot Carpet - Profile Walk" | 16,10586 92x13
+TextBlock "Talbot Carpet - Relief" | 16,10664 92x13
+TextBlock "Talbot Carpet - Ronchi Grating" | 16,10742 92x13
+TextBlock "TearDrop - Default" | 16,10820 92x13
+TextBlock "Three-Body - Copenhagen Fates" | 16,10898 92x13
+TextBlock "Three-Body - Copenhagen Trapped Zone" | 16,10976 92x13
+TextBlock "Three-Body - Lagrange Basins" | 16,11054 92x13
+TextBlock "Three-Body - Lagrange Basins, Unequal" | 16,11132 92x13
+TextBlock "Three-Body - Retrograde Launch" | 16,11210 92x13
+TextBlock "Three-Body - Unequal Masses" | 16,11288 92x13
+TextBlock "Triple Spiral" | 16,11366 92x13
+TextBlock "User Equation - Lagrange Basins (Newton .." | 16,11444 92x13
+TextBlock "User Equation - Manev Copenhagen, 11 Poi.." | 16,11522 92x13
+TextBlock "User Equation - Manev Copenhagen, 13 Poi.." | 16,11600 92x13
+TextBlock "User Equation - Manev Copenhagen, 5 Poin.." | 16,11678 92x13
+TextBlock "User Equation - Manev Copenhagen, 7 Poin.." | 16,11756 92x13
+TextBlock "User Equation - Manev Copenhagen, 9 Poin.." | 16,11834 92x13
+TextBlock "User Equation - Manev Copenhagen, 9 Poin.." [2] | 16,11912 92x13
+TextBlock "User Hamiltonian - Copenhagen Canonical" | 16,11990 92x13
+TextBlock "User Hamiltonian - Henon-Heiles Section" | 16,12068 92x13
+TextBlock "User Hamiltonian - Three Degrees of Free.." | 16,12146 92x13
+TextBlock "User Potential - Copenhagen Problem" | 16,12224 92x13
+TextBlock "User Potential - Four Exits" | 16,12302 92x13
+TextBlock "User Potential - Henon-Heiles" | 16,12380 92x13
+TextBlock "User System - Damped Pendulum Wells" | 16,12458 92x13
+TextBlock "User System - Driven Duffing Sections" | 16,12536 92x13
+TextBlock "User System - Driven Pendulum" | 16,12614 92x13
+TextBlock "User System - Duffing Tangle" | 16,12692 92x13
+TextBlock "User System - Duffing Wells" | 16,12770 92x13
+TextBlock "User System - Henon Map" | 16,12848 92x13
+TextBlock "User System - Henon-Heiles Twin" | 16,12926 92x13
+TextBlock "User System - Three-Body Twin" | 16,13004 92x13
+TextBlock "User System Volume - Duffing over Dampin.." | 16,13082 92x13
+TextBlock "Wada Mirror Spheres - 1999 Photograph" | 16,13160 92x13
+TextBlock "The render is in its own window; this is.." | 165,128 210x40
+Button "Snap render window beside me" | 165,176 210x31
+AccessText "Snap render window beside me" | 178,183 184x17
+Button "Dock render here" | 165,215 210x23
+AccessText "Dock render here" | 220,219 99x15
+Grid#PreviewToolbar "Preview: Shot 1 · Mandelbrot" | 222,128 0x23
+TextBlock "Preview: Shot 1 · Mandelbrot" | 231,132 162x15
+ToggleButton "Camera path overlay" | 408,128 144x23
+AccessText "Camera path overlay" | 421,132 118x15
+ToggleButton "Safe frame" | 558,128 88x23
+AccessText "Safe frame" | 571,132 62x15
+Button "Edit camera path…" | 646,128 129x23
+AccessText "Edit camera path…" | 657,132 107x15
+Border#TransportBar "▶" | 210,246 110x46
+Button "▶" | 222,253 40x31
+AccessText "▶" | 235,260 13x17
+Button "■" | 268,257 33x23
+AccessText "■" | 279,261 11x15
+TextBlock "00:00.0 / 00:05.0" | 313,261 122x16
+CheckBox "Loop shot" | 449,253 95x32
+AccessText "Loop shot" | 477,261 67x17
+TextBlock "Preview quality" | 544,261 87x15
+RadioButton "Draft" | 640,256 58x25
+TextBlock "Draft" | 652,260 34x17
+RadioButton "Full" | 698,256 47x25
+TextBlock "Full" | 710,260 23x17
+CheckBox "Debug overlay" | 762,253 124x32
+AccessText "Debug overlay" | 790,261 96x17
+Button "Fit" | 896,257 37x23
+AccessText "Fit" | 907,261 15x15
+Grid#TimelineArea "time" | 210,292 110x500
+ScrollViewer [2] | 210,292 110x469
+ItemsControl | 210,292 168x469
+TextBlock "time" | 220,295 152x15
+TextBlock | 220,310 152x12
+TextBlock "Shots" | 220,331 152x15
+TextBlock "drag to reorder · edges set duration · s.." | 220,346 152x12
+TextBlock "Camera" | 220,379 152x15
+TextBlock "keys of the selected shot" | 220,394 152x12
+Button "+ Global track" | 220,411 91x18
+AccessText "+ Global track" | 229,413 73x14
+TextBlock "Audio" | 220,440 152x15
+TextBlock "no audio file" | 220,455 152x12
+SceneTimelineCanvas#Timeline | 378,292 0x182
+TextBlock "Double-click a lane to add a key" | 220,763 148x27
+ScrollBar#TimelineScroll | 370,769 16x16
+TabControl#Inspector | 331,126 299x660
+TabItem "Shot" | 331,126 53x48
+AccessText "Shot" | 343,142 29x16
+TabItem "Camera key" | 384,126 96x48
+AccessText "Camera key" | 396,142 72x16
+TabItem "Scene" | 480,126 63x48
+AccessText "Scene" | 492,142 39x16
+ScrollViewer [3] | 331,184 299x602
+ContentControl "Region" | 331,184 293x686
+TextBox | 331,184 293x32
+TextBlock "Region" | 331,232 92x15
+ComboBox [2] | 433,224 191x32
+TextBlock "(default params)" | 445,231 147x17
+TextBlock "Fractal" | 331,270 92x15
+ComboBox [3] | 433,262 191x32
+TextBlock "Mandelbrot" | 445,269 147x17
+TextBlock "Theme" | 331,308 92x15
+ComboBox [4] | 433,300 191x32
+TextBlock "(region default)" | 445,307 147x17
+TextBlock "Animation" | 331,346 92x15
+ComboBox [5] | 433,338 131x32
+TextBlock "(none)" | 445,345 87x17
+Button "Edit…" | 570,342 54x23
+AccessText "Edit…" | 581,346 32x15
+TextBlock "Lighting" | 331,384 92x15
+ComboBox [6] | 433,376 131x32
+TextBlock "(use shot's region)" | 445,383 87x17
+Button "Edit…" [2] | 570,380 54x23
+AccessText "Edit…" [2] | 581,384 32x15
+TextBlock "Tone-map" | 331,422 92x15
+ComboBox [7] | 433,414 191x32
+TextBlock "(region default)" [2] | 445,421 147x17
+TextBlock "Duration (s)" | 331,458 92x15
+NumericUpDown | 433,452 84x28
+TextBlock "Transition" | 331,518 92x15
+ListBox | 433,486 191x78
+ListBoxItem "Cut" | 433,486 40x23
+TextBlock "Cut" | 441,489 24x17
+ListBoxItem "Crossfade" | 476,486 84x23
+TextBlock "Crossfade" | 484,489 68x17
+ListBoxItem "LightSweep" | 433,512 94x23
+TextBlock "LightSweep" | 441,515 78x17
+ListBoxItem "ParamMorph" | 433,538 101x23
+TextBlock "ParamMorph" | 441,541 85x17
+TextBlock "over (s)" | 331,576 92x15
+NumericUpDown [2] | 433,570 84x28
+CheckBox "Rotate region themes" | 331,606 171x32
+AccessText "Rotate region themes" | 359,614 143x17
+TextBlock "every (s)" | 508,614 50x15
+NumericUpDown [3] | 564,608 84x28
+TextBlock "Camera (2D)" | 331,654 293x17
+TextBlock "Keys zoom at a constant rate and keep th.." | 331,677 293x54
+ComboBox [8] | 331,737 110x32
+TextBlock "Linear" | 343,744 66x17
+Button "Capture view as key" | 447,741 137x23
+AccessText "Capture view as key" | 458,745 115x15
+Button "+ Key" | 331,775 55x23
+AccessText "+ Key" | 342,779 33x15
+Button "Edit zoom path…" | 392,775 118x23
+AccessText "Edit zoom path…" | 403,779 96x15
+ItemsControl [2] | 331,804 293x0
+Button "Preview" | 331,818 67x23
+AccessText "Preview" | 342,822 45x15
+Button "◀ Earlier" | 404,818 72x23
+AccessText "◀ Earlier" | 415,822 50x15
+Button "Later ▶" | 482,818 66x23
+AccessText "Later ▶" | 493,822 44x15
+Button "Remove shot" | 331,847 96x23
+AccessText "Remove shot" | 342,851 74x15
+TextBlock "No 2D keys: the shot holds its region's .." | 331,880 293x27
+Button "+ Add shot" | 331,917 85x23
+AccessText "+ Add shot" | 342,921 63x15
+Button "Duplicate shot" | 422,917 104x23
+AccessText "Duplicate shot" | 433,921 82x15
+TextBlock "scene-640" | 12,8 468x15
+ToggleButton | 488,0 38x31
+Button "F1" | 526,0 38x31
+TextBlock "F1" | 539,8 12x14
+Button | 564,0 38x31
+Button [2] | 602,0 38x31
+
+== scene-900
+SceneEditorView | 0,32 900x760
+ContentControl#LayoutHost "(new scene)" | 0,32 900x760
+Border#HeaderBar "(new scene)" | 0,32 900x53
+ComboBox | 14,42 240x32
+Button "Revert" | 266,46 60x23
+AccessText "Revert" | 277,50 38x15
+Button "Save" | 334,42 64x31
+AccessText "Save" | 349,49 33x17
+Button "···" | 406,46 32x23
+AccessText "···" | 417,50 10x15
+TextBlock "5 s · 1 shot" | 452,51 274x14
+Button "Render video…" | 726,42 126x31
+AccessText "Render video…" | 739,49 100x17
+HelpButton "?" | 860,43 26x30
+AccessText "?" | 869,49 8x17
+DockPanel#LibraryPanel "Add to timeline" | 10,95 189x687
+TextBlock "Add to timeline" | 10,97 189x17
+RadioButton "Regions" | 10,128 73x23
+TextBlock "Regions" | 23,132 47x15
+RadioButton "Themes" | 87,128 72x23
+TextBlock "Themes" | 100,132 46x15
+RadioButton "Anims" | 163,128 61x23
+TextBlock "Anims" | 176,132 35x15
+TextBox "Search" | 10,159 189x32
+TextBlock "Drag a region onto the Shots lane to add.." | 10,742 189x40
+ScrollViewer | 10,199 189x535
+ItemsControl#LibraryCards | 10,199 189x12948
+TextBlock "Acid Fog - Classic" | 16,255 92x13
+TextBlock "Acid Fog - Rings" | 16,333 92x13
+TextBlock "Amazing Octahedron - Canonical" | 16,411 92x13
+TextBlock "Amazing Octahedron - Julia Coral" | 16,489 92x13
+TextBlock "Amazing Octahedron - Julia Cube" | 16,567 92x13
+TextBlock "Amazing Octahedron - Pearls" | 16,645 92x13
+TextBlock "Amazing Octahedron - Spined Edges" | 16,723 92x13
+TextBlock "Apollonian - (-1, 2, 2, 3) Gasket" | 16,801 92x13
+TextBlock "Apollonian - L/R Kissing Cusp" | 16,879 92x13
+TextBlock "Bicomplex Mandelbrot - Slice k = 0" | 16,957 92x13
+TextBlock "Bicomplex Mandelbrot - Slice k = 0.4" | 16,1035 92x13
+TextBlock "Billiard Rays - Custom Five-Disk Diverge.." | 16,1113 92x13
+TextBlock "Billiard Rays - Hexagonal Lorentz Gas" | 16,1191 92x13
+TextBlock "Billiard Rays - Ring Crossings" | 16,1269 92x13
+TextBlock "Billiard Rays - Three-Disk Gate Flow" | 16,1347 92x13
+TextBlock "Black Hole + Ring - Chaotic Sea" | 16,1425 92x13
+TextBlock "Black Hole + Ring - Fates" | 16,1503 92x13
+TextBlock "Black Hole + Ring - Heavy Ring" | 16,1581 92x13
+TextBlock "Black Hole + Ring - Poincare Section" | 16,1659 92x13
+TextBlock "Black Hole + Ring - Section Density" | 16,1737 92x13
+TextBlock "Black Hole + Ring - Without the Ring" | 16,1815 92x13
+TextBlock "Black Hole Shadow - Equal-Mass Pair" | 16,1893 92x13
+TextBlock "Black Hole Shadow - Eyebrow Hierarchy" | 16,1971 92x13
+TextBlock "Black Hole Shadow - Inclined Camera" | 16,2049 92x13
+TextBlock "Black Hole Shadow - Lensed Starfield" | 16,2127 92x13
+TextBlock "Black Hole Shadow - Smooth Lens" | 16,2205 92x13
+TextBlock "Black Hole Shadow - Triangle of Three" | 16,2283 92x13
+TextBlock "Black Hole Shadow - Unequal Masses" | 16,2361 92x13
+TextBlock "Black Hole Shadow - User Lens Pair" | 16,2439 92x13
+TextBlock "Black Hole Shadow - User Lens Ring" | 16,2517 92x13
+TextBlock "Classic Full View" | 16,2595 92x13
+TextBlock "Cosmic Web - Compare: Soneira-Peebles" | 16,2673 92x13
+TextBlock "Cosmic Web - Compare: Voronoi" | 16,2751 92x13
+TextBlock "Cosmic Web - Compare: Zeldovich" | 16,2829 92x13
+TextBlock "Cosmic Web - Measured D(r)" | 16,2907 92x13
+TextBlock "Cosmic Web - Rich Clumps" | 16,2985 92x13
+TextBlock "Cosmic Web - Soneira-Peebles Final Model" | 16,3063 92x13
+TextBlock "Cosmic Web - Uniform Sphere Clumps (D = .." | 16,3141 92x13
+TextBlock "Cosmic Web - Voronoi Two Regimes" | 16,3219 92x13
+TextBlock "Cosmic Web - Zeldovich Mature Web" | 16,3297 92x13
+TextBlock "Cosmic Web - Zeldovich Volume" | 16,3375 92x13
+TextBlock "Cosmic Web - Zeldovich Web Forming" | 16,3453 92x13
+TextBlock "DLA - Default Brownian Tree" | 16,3531 92x13
+TextBlock "Double Slit - Angular Momentum Spirals" | 16,3609 92x13
+TextBlock "Double Slit - Beat Collapse" | 16,3687 92x13
+TextBlock "Double Slit - Opposite Winding Rays" | 16,3765 92x13
+TextBlock "Double Slit - Orbit Grating" | 16,3843 92x13
+TextBlock "Double Slit - Spiral Beat" | 16,3921 92x13
+TextBlock "Double Slit - Which-Path Collapse" | 16,3999 92x13
+TextBlock "Double Spiral" | 16,4077 92x13
+TextBlock "Elephant Valley" | 16,4155 92x13
+TextBlock "Feigenbaum Point" | 16,4233 92x13
+TextBlock "Flame - Default Chaos" | 16,4311 92x13
+TextBlock "Galaxy Spiral" | 16,4389 92x13
+TextBlock "Glynn - Canonical" | 16,4467 92x13
+TextBlock "Halley - z3 - 1 basins" | 16,4545 92x13
+TextBlock "Henon-Heiles - Escape Time" | 16,4623 92x13
+TextBlock "Henon-Heiles - Exit Basins" | 16,4701 92x13
+TextBlock "Henon-Heiles - High Energy" | 16,4779 92x13
+TextBlock "Henon-Heiles - MEGNO Section" | 16,4857 92x13
+TextBlock "Henon-Heiles - Near Escape Energy" | 16,4935 92x13
+TextBlock "Henon-Heiles - Parallel Launch" | 16,5013 92x13
+TextBlock "Henon-Heiles - Path Length Section" | 16,5091 92x13
+TextBlock "Henon-Heiles - Poincare Section" | 16,5169 92x13
+TextBlock "KIFS - Menger sponge" | 16,5247 92x13
+TextBlock "KIFS - Sierpinski tetra" | 16,5325 92x13
+TextBlock "Kleinian - Tetrahedral 4-Sphere" | 16,5403 92x13
+TextBlock "Lightning Storm" | 16,5481 92x13
+TextBlock "Logistic - Full Cascade" | 16,5559 92x13
+TextBlock "Logistic - r in [2.9, 4.0]" | 16,5637 92x13
+TextBlock "Magnet 1 - Main Body" | 16,5715 92x13
+TextBlock "Magnet 2 - Triple Lobe" | 16,5793 92x13
+TextBlock "Magnetised Black Hole - Kick Basins" | 16,5871 92x13
+TextBlock "Magnetised Black Hole - Kick Close-Up" | 16,5949 92x13
+TextBlock "Magnetised Black Hole - Meridional Upwar.." | 16,6027 92x13
+TextBlock "Magnetised Black Hole - Meridional, High.." | 16,6105 92x13
+TextBlock "Magnetised Black Hole - Minus Branch" | 16,6183 92x13
+TextBlock "Magnetised Black Hole - Strong Field" | 16,6261 92x13
+TextBlock "Mandelbox - Canonical (scale 2)" | 16,6339 92x13
+TextBlock "Mandelbox - Inverse (scale -1.5)" | 16,6417 92x13
+TextBlock "Mandelbox - Open Pore (scale 3)" | 16,6495 92x13
+TextBlock "Mandelbulb - Power 8" | 16,6573 92x13
+TextBlock "Microlensing - Caustic Crossing" | 16,6651 92x13
+TextBlock "Microlensing - Caustic Network" | 16,6729 92x13
+TextBlock "Microlensing - Mixed Masses" | 16,6807 92x13
+TextBlock "Microlensing - Single Lens" | 16,6885 92x13
+TextBlock "Microlensing - Single Lens Light Curve" | 16,6963 92x13
+TextBlock "Microlensing - Single Lens with Shear" | 16,7041 92x13
+TextBlock "Mini Mandelbrot" | 16,7119 92x13
+TextBlock "Mixmaster - Anisotropy Plane" | 16,7197 92x13
+TextBlock "Mixmaster - Kasner Basins" | 16,7275 92x13
+TextBlock "Mixmaster - Kasner Close-Up" | 16,7353 92x13
+TextBlock "Mixmaster - Late Exit" | 16,7431 92x13
+TextBlock "Needle Tip" | 16,7509 92x13
+TextBlock "Parabolic Bifurcation" | 16,7587 92x13
+TextBlock "Parabolic c = -0.125+0.6495i (1/3 bulb r.." | 16,7665 92x13
+TextBlock "Parabolic c = -3/4 (period-2 root)" | 16,7743 92x13
+TextBlock "Parabolic c = 1/4 (cardioid root)" | 16,7821 92x13
+TextBlock "Parabolic implosion — deep nesting (peri.." | 16,7899 92x13
+TextBlock "Parabolic implosion — pick p/q" | 16,7977 92x13
+TextBlock "Parabolic implosion — satellite (period-.." | 16,8055 92x13
+TextBlock "Parabolic implosion 1/3 bulb" | 16,8133 92x13
+TextBlock "Parabolic implosion 1/4 bulb" | 16,8211 92x13
+TextBlock "Parabolic implosion 2/5 bulb" | 16,8289 92x13
+TextBlock "Parabolic implosion c = -3/4" | 16,8367 92x13
+TextBlock "Parabolic implosion c = 1/4" | 16,8445 92x13
+TextBlock "Plasma - Default" | 16,8523 92x13
+TextBlock "Quat Julia - Classic Norton (-0.2, 0.4, .." | 16,8601 92x13
+TextBlock "Quat Julia - Dendrite (0.0, 1.0, 0.0, 0..." | 16,8679 92x13
+TextBlock "Quat Julia - Spheroid (-1.0, 0.2, 0.0, 0.." | 16,8757 92x13
+TextBlock "Quat Mandelbrot - Slice W = 0" | 16,8835 92x13
+TextBlock "Quat Mandelbrot - Slice W = 0.5" | 16,8913 92x13
+TextBlock "Random Tiling - Bourke Fill" | 16,8991 92x13
+TextBlock "Seahorse Julia Morph" | 16,9069 92x13
+TextBlock "Seahorse Valley" | 16,9147 92x13
+TextBlock "Secant - z3 - 1 basins" | 16,9225 92x13
+TextBlock "Slit Cascade - Music Breathing" | 16,9303 92x13
+TextBlock "Slit Cascade - Particle Build-Up" | 16,9381 92x13
+TextBlock "Slit Cascade - Probability Sets Dimensio.." | 16,9459 92x13
+TextBlock "Slit Cascade - Ring Diffraction" | 16,9537 92x13
+TextBlock "Slit Cascade - Vortex Constellation" | 16,9615 92x13
+TextBlock "Slit Cascade - Vortex Core" | 16,9693 92x13
+TextBlock "Slit Cascade - Vortex Wells" | 16,9771 92x13
+TextBlock "Spider - Canonical" | 16,9849 92x13
+TextBlock "Spinning Binary - Conservative Close-Up" | 16,9927 92x13
+TextBlock "Spinning Binary - Levin Conservative" | 16,10005 92x13
+TextBlock "Spinning Binary - Merger Side (Dissipati.." | 16,10083 92x13
+TextBlock "Spinning Binary - No Spins" | 16,10161 92x13
+TextBlock "Spinning Binary - Radiation Reaction On" | 16,10239 92x13
+TextBlock "Star Cluster" | 16,10317 92x13
+TextBlock "Talbot Carpet - Cascade Grating" | 16,10395 92x13
+TextBlock "Talbot Carpet - Fractal Comb" | 16,10473 92x13
+TextBlock "Talbot Carpet - Profile Walk" | 16,10551 92x13
+TextBlock "Talbot Carpet - Relief" | 16,10629 92x13
+TextBlock "Talbot Carpet - Ronchi Grating" | 16,10707 92x13
+TextBlock "TearDrop - Default" | 16,10785 92x13
+TextBlock "Three-Body - Copenhagen Fates" | 16,10863 92x13
+TextBlock "Three-Body - Copenhagen Trapped Zone" | 16,10941 92x13
+TextBlock "Three-Body - Lagrange Basins" | 16,11019 92x13
+TextBlock "Three-Body - Lagrange Basins, Unequal" | 16,11097 92x13
+TextBlock "Three-Body - Retrograde Launch" | 16,11175 92x13
+TextBlock "Three-Body - Unequal Masses" | 16,11253 92x13
+TextBlock "Triple Spiral" | 16,11331 92x13
+TextBlock "User Equation - Lagrange Basins (Newton .." | 16,11409 92x13
+TextBlock "User Equation - Manev Copenhagen, 11 Poi.." | 16,11487 92x13
+TextBlock "User Equation - Manev Copenhagen, 13 Poi.." | 16,11565 92x13
+TextBlock "User Equation - Manev Copenhagen, 5 Poin.." | 16,11643 92x13
+TextBlock "User Equation - Manev Copenhagen, 7 Poin.." | 16,11721 92x13
+TextBlock "User Equation - Manev Copenhagen, 9 Poin.." | 16,11799 92x13
+TextBlock "User Equation - Manev Copenhagen, 9 Poin.." [2] | 16,11877 92x13
+TextBlock "User Hamiltonian - Copenhagen Canonical" | 16,11955 92x13
+TextBlock "User Hamiltonian - Henon-Heiles Section" | 16,12033 92x13
+TextBlock "User Hamiltonian - Three Degrees of Free.." | 16,12111 92x13
+TextBlock "User Potential - Copenhagen Problem" | 16,12189 92x13
+TextBlock "User Potential - Four Exits" | 16,12267 92x13
+TextBlock "User Potential - Henon-Heiles" | 16,12345 92x13
+TextBlock "User System - Damped Pendulum Wells" | 16,12423 92x13
+TextBlock "User System - Driven Duffing Sections" | 16,12501 92x13
+TextBlock "User System - Driven Pendulum" | 16,12579 92x13
+TextBlock "User System - Duffing Tangle" | 16,12657 92x13
+TextBlock "User System - Duffing Wells" | 16,12735 92x13
+TextBlock "User System - Henon Map" | 16,12813 92x13
+TextBlock "User System - Henon-Heiles Twin" | 16,12891 92x13
+TextBlock "User System - Three-Body Twin" | 16,12969 92x13
+TextBlock "User System Volume - Duffing over Dampin.." | 16,13047 92x13
+TextBlock "Wada Mirror Spheres - 1999 Photograph" | 16,13125 92x13
+TextBlock "The render is in its own window; this is.." | 358,93 210x40
+Button "Snap render window beside me" | 358,141 210x31
+AccessText "Snap render window beside me" | 371,148 184x17
+Button "Dock render here" | 358,180 210x23
+AccessText "Dock render here" | 413,184 99x15
+Grid#PreviewToolbar "Preview: Shot 1 · Mandelbrot" | 222,93 126x23
+TextBlock "Preview: Shot 1 · Mandelbrot" | 231,97 162x15
+ToggleButton "Camera path overlay" | 408,93 144x23
+AccessText "Camera path overlay" | 421,97 118x15
+ToggleButton "Safe frame" | 558,93 88x23
+AccessText "Safe frame" | 571,97 62x15
+Button "Edit camera path…" | 646,93 129x23
+AccessText "Edit camera path…" | 657,97 107x15
+Border#TransportBar "▶" | 210,211 370x46
+Button "▶" | 222,218 40x31
+AccessText "▶" | 235,225 13x17
+Button "■" | 268,222 33x23
+AccessText "■" | 279,226 11x15
+TextBlock "00:00.0 / 00:05.0" | 313,226 122x16
+CheckBox "Loop shot" | 449,218 95x32
+AccessText "Loop shot" | 477,226 67x17
+TextBlock "Preview quality" | 544,226 87x15
+RadioButton "Draft" | 640,221 58x25
+TextBlock "Draft" | 652,225 34x17
+RadioButton "Full" | 698,221 47x25
+TextBlock "Full" | 710,225 23x17
+CheckBox "Debug overlay" | 762,218 124x32
+AccessText "Debug overlay" | 790,226 96x17
+Button "Fit" | 896,222 37x23
+AccessText "Fit" | 907,226 15x15
+Grid#TimelineArea "time" | 210,257 370x535
+ScrollViewer [2] | 210,257 370x504
+ItemsControl | 210,257 168x504
+TextBlock "time" | 220,260 152x15
+TextBlock | 220,275 152x12
+TextBlock "Shots" | 220,296 152x15
+TextBlock "drag to reorder · edges set duration · s.." | 220,311 152x12
+TextBlock "Camera" | 220,344 152x15
+TextBlock "keys of the selected shot" | 220,359 152x12
+Button "+ Global track" | 220,376 91x18
+AccessText "+ Global track" | 229,378 73x14
+TextBlock "Audio" | 220,405 152x15
+TextBlock "no audio file" | 220,420 152x12
+SceneTimelineCanvas#Timeline | 378,257 202x182
+TextBlock "Double-click a lane to add a key" | 220,763 148x27
+TabControl#Inspector | 591,91 299x695
+TabItem "Shot" | 591,91 53x48
+AccessText "Shot" | 603,107 29x16
+TabItem "Camera key" | 644,91 96x48
+AccessText "Camera key" | 656,107 72x16
+TabItem "Scene" | 740,91 63x48
+AccessText "Scene" | 752,107 39x16
+ScrollViewer [3] | 591,149 299x637
+ContentControl "Region" | 591,149 293x686
+TextBox | 591,149 293x32
+TextBlock "Region" | 591,197 92x15
+ComboBox [2] | 693,189 191x32
+TextBlock "(default params)" | 705,196 147x17
+TextBlock "Fractal" | 591,235 92x15
+ComboBox [3] | 693,227 191x32
+TextBlock "Mandelbrot" | 705,234 147x17
+TextBlock "Theme" | 591,273 92x15
+ComboBox [4] | 693,265 191x32
+TextBlock "(region default)" | 705,272 147x17
+TextBlock "Animation" | 591,311 92x15
+ComboBox [5] | 693,303 131x32
+TextBlock "(none)" | 705,310 87x17
+Button "Edit…" | 830,307 54x23
+AccessText "Edit…" | 841,311 32x15
+TextBlock "Lighting" | 591,349 92x15
+ComboBox [6] | 693,341 131x32
+TextBlock "(use shot's region)" | 705,348 87x17
+Button "Edit…" [2] | 830,345 54x23
+AccessText "Edit…" [2] | 841,349 32x15
+TextBlock "Tone-map" | 591,387 92x15
+ComboBox [7] | 693,379 191x32
+TextBlock "(region default)" [2] | 705,386 147x17
+TextBlock "Duration (s)" | 591,423 92x15
+NumericUpDown | 693,417 84x28
+TextBlock "Transition" | 591,483 92x15
+ListBox | 693,451 191x78
+ListBoxItem "Cut" | 693,451 40x23
+TextBlock "Cut" | 701,454 24x17
+ListBoxItem "Crossfade" | 736,451 84x23
+TextBlock "Crossfade" | 744,454 68x17
+ListBoxItem "LightSweep" | 693,477 94x23
+TextBlock "LightSweep" | 701,480 78x17
+ListBoxItem "ParamMorph" | 693,503 101x23
+TextBlock "ParamMorph" | 701,506 85x17
+TextBlock "over (s)" | 591,541 92x15
+NumericUpDown [2] | 693,535 84x28
+CheckBox "Rotate region themes" | 591,571 171x32
+AccessText "Rotate region themes" | 619,579 143x17
+TextBlock "every (s)" | 768,579 50x15
+NumericUpDown [3] | 824,573 84x28
+TextBlock "Camera (2D)" | 591,619 293x17
+TextBlock "Keys zoom at a constant rate and keep th.." | 591,642 293x54
+ComboBox [8] | 591,702 110x32
+TextBlock "Linear" | 603,709 66x17
+Button "Capture view as key" | 707,706 137x23
+AccessText "Capture view as key" | 718,710 115x15
+Button "+ Key" | 591,740 55x23
+AccessText "+ Key" | 602,744 33x15
+Button "Edit zoom path…" | 652,740 118x23
+AccessText "Edit zoom path…" | 663,744 96x15
+ItemsControl [2] | 591,769 293x0
+Button "Preview" | 591,783 67x23
+AccessText "Preview" | 602,787 45x15
+Button "◀ Earlier" | 664,783 72x23
+AccessText "◀ Earlier" | 675,787 50x15
+Button "Later ▶" | 742,783 66x23
+AccessText "Later ▶" | 753,787 44x15
+Button "Remove shot" | 591,812 96x23
+AccessText "Remove shot" | 602,816 74x15
+TextBlock "No 2D keys: the shot holds its region's .." | 591,845 293x27
+Button "+ Add shot" | 591,882 85x23
+AccessText "+ Add shot" | 602,886 63x15
+Button "Duplicate shot" | 682,882 104x23
+AccessText "Duplicate shot" | 693,886 82x15
+TextBlock "scene-900" | 12,8 728x15
+ToggleButton | 748,0 38x31
+Button "F1" | 786,0 38x31
+TextBlock "F1" | 799,8 12x14
+Button | 824,0 38x31
+Button [2] | 862,0 38x31
 
 == colorgen
 ColorGenEditorView | 0,32 1000x760
@@ -16344,18 +17453,18 @@ ToggleButton "8K UHD" | 537,171 71x30
 AccessText "8K UHD" | 546,177 53x17
 ToggleButton "Custom" | 614,171 70x30
 AccessText "Custom" | 623,177 52x17
-NumericUpDown | 537,209 104x32
-TextBlock "×" | 647,217 10x17
-NumericUpDown [2] | 663,209 104x32
-ItemsControl [3] | 773,209 132x32
-RadioButton "in" | 773,209 40x32
-AccessText "in" | 801,217 12x17
-RadioButton "cm" | 813,209 48x32
-AccessText "cm" | 841,217 20x17
-RadioButton "px" | 861,209 44x32
-AccessText "px" | 889,217 16x17
-ToggleButton "⛓" | 911,209 38x32
-AccessText "⛓" | 920,215 20x19
+NumericUpDown | 537,211 84x28
+TextBlock "×" | 627,217 10x17
+NumericUpDown [2] | 643,211 84x28
+ItemsControl [3] | 733,209 132x32
+RadioButton "in" | 733,209 40x32
+AccessText "in" | 761,217 12x17
+RadioButton "cm" | 773,209 48x32
+AccessText "cm" | 801,217 20x17
+RadioButton "px" | 821,209 44x32
+AccessText "px" | 849,217 16x17
+ToggleButton "⛓" | 871,209 38x32
+AccessText "⛓" | 880,215 20x19
 ItemsControl [4] | 537,249 203x32
 RadioButton "▯ Portrait" | 537,249 90x32
 AccessText "▯ Portrait" | 565,257 62x17
@@ -16374,8 +17483,10 @@ RadioButton "600" | 644,342 55x32
 AccessText "600" | 672,350 27x17
 RadioButton "Custom" | 699,342 80x32
 AccessText "Custom" [2] | 727,350 52x17
-NumericUpDown [3] | 787,342 90x32
-TextBlock "DPI" | 885,350 23x17
+NumericUpDown [3] | 787,344 96x28
+RepeatButton#PART_NumUp | 864,345 18x13
+RepeatButton#PART_NumDown | 864,358 18x13
+TextBlock "DPI" | 891,350 23x17
 TextBlock "WHEN THE SHAPES DIFFER" | 537,388 188x17
 TextBlock "was Aspect / View / Letterbox" | 733,388 157x17
 ItemsControl [6] | 537,413 447x234
@@ -16477,18 +17588,18 @@ ToggleButton "8K UHD" | 77,171 71x30
 AccessText "8K UHD" | 86,177 53x17
 ToggleButton "Custom" | 154,171 70x30
 AccessText "Custom" | 163,177 52x17
-NumericUpDown | 77,209 104x32
-TextBlock "×" | 187,217 10x17
-NumericUpDown [2] | 203,209 104x32
-ItemsControl [3] | 313,209 132x32
-RadioButton "in" | 313,209 40x32
-AccessText "in" | 341,217 12x17
-RadioButton "cm" | 353,209 48x32
-AccessText "cm" | 381,217 20x17
-RadioButton "px" | 401,209 44x32
-AccessText "px" | 429,217 16x17
-ToggleButton "⛓" | 451,209 38x32
-AccessText "⛓" | 460,215 20x19
+NumericUpDown | 77,211 84x28
+TextBlock "×" | 167,217 10x17
+NumericUpDown [2] | 183,211 84x28
+ItemsControl [3] | 273,209 132x32
+RadioButton "in" | 273,209 40x32
+AccessText "in" | 301,217 12x17
+RadioButton "cm" | 313,209 48x32
+AccessText "cm" | 341,217 20x17
+RadioButton "px" | 361,209 44x32
+AccessText "px" | 389,217 16x17
+ToggleButton "⛓" | 411,209 38x32
+AccessText "⛓" | 420,215 20x19
 ItemsControl [4] | 77,249 203x32
 RadioButton "▯ Portrait" | 77,249 90x32
 AccessText "▯ Portrait" | 105,257 62x17
@@ -16507,8 +17618,10 @@ RadioButton "600" | 184,342 55x32
 AccessText "600" | 212,350 27x17
 RadioButton "Custom" | 239,342 80x32
 AccessText "Custom" [2] | 267,350 52x17
-NumericUpDown [3] | 327,342 90x32
-TextBlock "DPI" | 425,350 23x17
+NumericUpDown [3] | 327,344 96x28
+RepeatButton#PART_NumUp | 404,345 18x13
+RepeatButton#PART_NumDown | 404,358 18x13
+TextBlock "DPI" | 431,350 23x17
 TextBlock "WHEN THE SHAPES DIFFER" | 77,388 188x17
 TextBlock "was Aspect / View / Letterbox" | 273,388 157x17
 ItemsControl [6] | 77,413 447x234
@@ -16601,42 +17714,42 @@ TextBlock "Only parameters you animate are listed a.." | 10,373 229x27
 TextBlock "Frame cost" | 21,711 207x15
 ProgressBar | 21,732 207x6
 TextBlock "1 cheap track · under the animated-param.." | 21,744 207x27
-TextBlock "Motion over time" | 264,100 116x17
-TextBlock "each track between its Min and Max (comp.." | 390,94 335x27
-TextBlock "Length (s)" | 735,100 59x15
-NumericUpDown "loops" | 800,92 122x32
-TextBlock "0.00 s" | 932,100 56x15
-AnimationCurvesView#Curves | 265,131 722x380
-TextBlock [5] | 264,524 724x17
-TextBlock "Shape" | 264,549 724x15
-ItemsControl [3] | 264,572 724x53
-Button "Hold" | 264,572 92x53
-TextBlock "Hold" | 299,607 22x13
-Button "Triangle" | 362,572 92x53
-TextBlock "Triangle" | 389,607 38x13
-Button "Sine" | 460,572 92x53
-TextBlock "Sine" | 496,607 21x13
-Button "Linear" | 558,572 92x53
-TextBlock "Linear" | 589,607 30x13
-Button "Lissajous" | 656,572 92x53
-TextBlock "Lissajous" | 680,607 44x13
-Button "CardioidApproach" | 754,572 100x53
-TextBlock "CardioidApproach" | 761,607 86x13
-TextBlock "Sine sweeps Min → Max → Min, easing at b.." | 264,633 724x14
-TextBlock [6] | 264,655 724x17
-TextBlock "Min" | 264,718 21x15
-NumericUpDown | 293,710 110x32
-TextBlock "Max" | 411,718 24x15
-NumericUpDown [2] | 443,710 110x32
-TextBlock "Speed" | 264,758 37x15
-RadioButton "one cycle every" | 309,754 118x23
-TextBlock "one cycle every" | 322,758 92x15
-RadioButton "Hz" | 435,754 42x23
-TextBlock "Hz" | 448,758 16x15
-NumericUpDown [3] | 485,750 110x32
-TextBlock "s" | 603,758 7x15
-TextBlock "Phase (°)" | 628,758 53x15
-NumericUpDown [4] | 689,750 95x32
+TextBlock "Motion over time" | 264,98 116x17
+TextBlock "each track between its Min and Max (comp.." | 390,92 373x27
+TextBlock "Length (s)" | 773,98 59x15
+NumericUpDown "loops" | 838,92 84x28
+TextBlock "0.00 s" | 932,98 56x15
+AnimationCurvesView#Curves | 265,127 722x392
+TextBlock [5] | 264,532 724x17
+TextBlock "Shape" | 264,557 724x15
+ItemsControl [3] | 264,580 724x53
+Button "Hold" | 264,580 92x53
+TextBlock "Hold" | 299,615 22x13
+Button "Triangle" | 362,580 92x53
+TextBlock "Triangle" | 389,615 38x13
+Button "Sine" | 460,580 92x53
+TextBlock "Sine" | 496,615 21x13
+Button "Linear" | 558,580 92x53
+TextBlock "Linear" | 589,615 30x13
+Button "Lissajous" | 656,580 92x53
+TextBlock "Lissajous" | 680,615 44x13
+Button "CardioidApproach" | 754,580 100x53
+TextBlock "CardioidApproach" | 761,615 86x13
+TextBlock "Sine sweeps Min → Max → Min, easing at b.." | 264,641 724x14
+TextBlock [6] | 264,663 724x17
+TextBlock "Min" | 264,724 21x15
+NumericUpDown | 293,718 104x28
+TextBlock "Max" | 405,724 24x15
+NumericUpDown [2] | 437,718 104x28
+TextBlock "Speed" | 264,760 37x15
+RadioButton "one cycle every" | 309,756 118x23
+TextBlock "one cycle every" | 322,760 92x15
+RadioButton "Hz" | 435,756 42x23
+TextBlock "Hz" | 448,760 16x15
+NumericUpDown [3] | 485,754 84x28
+TextBlock "s" | 577,760 7x15
+TextBlock "Phase (°)" | 602,760 53x15
+NumericUpDown [4] | 663,754 84x28
 TextBlock "animation" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -16691,42 +17804,42 @@ TextBlock "Only parameters you animate are listed a.." | 10,373 229x27
 TextBlock "Frame cost" | 21,711 207x15
 ProgressBar | 21,732 207x6
 TextBlock "1 cheap track · under the animated-param.." | 21,744 207x27
-TextBlock "Motion over time" | 264,100 116x17
-TextBlock "each track between its Min and Max (comp.." | 390,101 0x14
-TextBlock "Length (s)" | 380,100 59x15
-NumericUpDown "loops" | 445,92 122x32
-TextBlock "0.00 s" | 577,100 56x15
-AnimationCurvesView#Curves | 265,114 262x178
-TextBlock [5] | 264,288 264x17
-TextBlock "Shape" | 264,313 264x15
-ItemsControl [3] | 264,336 264x171
-Button "Hold" | 264,336 92x53
-TextBlock "Hold" | 299,371 22x13
-Button "Triangle" | 362,336 92x53
-TextBlock "Triangle" | 389,371 38x13
-Button "Sine" | 264,395 92x53
-TextBlock "Sine" | 300,430 21x13
-Button "Linear" | 362,395 92x53
-TextBlock "Linear" | 393,430 30x13
-Button "Lissajous" | 264,454 92x53
-TextBlock "Lissajous" | 288,489 44x13
-Button "CardioidApproach" | 362,454 100x53
-TextBlock "CardioidApproach" | 369,489 86x13
-TextBlock "Sine sweeps Min → Max → Min, easing at b.." | 264,515 264x27
-TextBlock [6] | 264,550 264x17
-TextBlock "Min" | 264,613 21x15
-NumericUpDown | 293,605 110x32
-TextBlock "Max" | 411,613 24x15
-NumericUpDown [2] | 264,643 110x32
-TextBlock "Speed" | 264,687 37x15
-RadioButton "one cycle every" | 309,683 118x23
-TextBlock "one cycle every" | 322,687 92x15
-RadioButton "Hz" | 435,683 42x23
-TextBlock "Hz" | 448,687 16x15
-NumericUpDown [3] | 264,712 110x32
-TextBlock "s" | 382,721 7x15
-TextBlock "Phase (°)" | 407,721 53x15
-NumericUpDown [4] | 264,750 95x32
+TextBlock "Motion over time" | 264,98 116x17
+TextBlock "each track between its Min and Max (comp.." | 390,99 0x14
+TextBlock "Length (s)" | 380,98 59x15
+NumericUpDown "loops" | 445,92 84x28
+TextBlock "0.00 s" | 539,98 56x15
+AnimationCurvesView#Curves | 265,127 262x198
+TextBlock [5] | 264,338 264x17
+TextBlock "Shape" | 264,363 264x15
+ItemsControl [3] | 264,386 264x171
+Button "Hold" | 264,386 92x53
+TextBlock "Hold" | 299,421 22x13
+Button "Triangle" | 362,386 92x53
+TextBlock "Triangle" | 389,421 38x13
+Button "Sine" | 264,445 92x53
+TextBlock "Sine" | 300,480 21x13
+Button "Linear" | 362,445 92x53
+TextBlock "Linear" | 393,480 30x13
+Button "Lissajous" | 264,504 92x53
+TextBlock "Lissajous" | 288,539 44x13
+Button "CardioidApproach" | 362,504 100x53
+TextBlock "CardioidApproach" | 369,539 86x13
+TextBlock "Sine sweeps Min → Max → Min, easing at b.." | 264,565 264x27
+TextBlock [6] | 264,600 264x17
+TextBlock "Min" | 264,661 21x15
+NumericUpDown | 293,655 104x28
+TextBlock "Max" | 405,661 24x15
+NumericUpDown [2] | 264,689 104x28
+TextBlock "Speed" | 264,729 37x15
+RadioButton "one cycle every" | 309,725 118x23
+TextBlock "one cycle every" | 322,729 92x15
+RadioButton "Hz" | 435,725 42x23
+TextBlock "Hz" | 448,729 16x15
+NumericUpDown [3] | 264,754 84x28
+TextBlock "s" | 356,761 7x15
+TextBlock "Phase (°)" | 381,761 53x15
+NumericUpDown [4] | 442,754 84x28
 TextBlock "animation-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
@@ -17033,13 +18146,17 @@ TextBlock "Level" | 832,234 150x17
 TextBlock "Beat detector: the line is the music's s.." | 12,281 861x17
 TextBlock "Sensitivity 50%" | 881,281 101x17
 Slider | 12,300 970x50
-TextBlock "Beats per theme" | 12,366 110x17
-NumericUpDown | 128,358 110x32
-TextBlock "Beats per region" | 252,366 109x17
-NumericUpDown [2] | 367,358 110x32
-TextBlock "Fade × beat" | 12,414 80x17
-Slider [2] | 98,398 798x50
-TextBlock "0.75× beat" | 902,414 80x17
+TextBlock "Beats per theme" | 12,364 110x17
+NumericUpDown | 128,358 96x28
+RepeatButton#PART_NumUp | 205,359 18x13
+RepeatButton#PART_NumDown | 205,372 18x13
+TextBlock "Beats per region" | 238,364 109x17
+NumericUpDown [2] | 353,358 96x28
+RepeatButton#PART_NumUp [2] | 430,359 18x13
+RepeatButton#PART_NumDown [2] | 430,372 18x13
+TextBlock "Fade × beat" | 12,410 80x17
+Slider [2] | 98,394 798x50
+TextBlock "0.75× beat" | 902,410 80x17
 Button "?" | 18,749 30x31
 AccessText "?" | 29,756 8x17
 Button "OK" | 848,749 58x31
@@ -17080,13 +18197,17 @@ TextBlock "Level" | 372,234 150x17
 TextBlock "Beat detector: the line is the music's s.." | 12,281 401x27
 TextBlock "Sensitivity 50%" | 421,291 101x17
 Slider | 12,310 510x50
-TextBlock "Beats per theme" | 12,376 110x17
-NumericUpDown | 128,368 110x32
-TextBlock "Beats per region" | 252,376 109x17
-NumericUpDown [2] | 367,368 110x32
-TextBlock "Fade × beat" | 12,424 80x17
-Slider [2] | 98,408 338x50
-TextBlock "0.75× beat" | 442,424 80x17
+TextBlock "Beats per theme" | 12,374 110x17
+NumericUpDown | 128,368 96x28
+RepeatButton#PART_NumUp | 205,369 18x13
+RepeatButton#PART_NumDown | 205,382 18x13
+TextBlock "Beats per region" | 238,374 109x17
+NumericUpDown [2] | 353,368 96x28
+RepeatButton#PART_NumUp [2] | 430,369 18x13
+RepeatButton#PART_NumDown [2] | 430,382 18x13
+TextBlock "Fade × beat" | 12,420 80x17
+Slider [2] | 98,404 338x50
+TextBlock "0.75× beat" | 442,420 80x17
 Button "?" | 18,749 30x31
 AccessText "?" | 29,756 8x17
 Button "OK" | 388,749 58x31
@@ -17124,14 +18245,18 @@ TextBlock "Medium (8 s)" | 26,366 106x17
 CheckBox "Constant rate (slideshow): scale each le.." | 14,395 384x32
 AccessText "Constant rate (slideshow): scale each le.." | 42,403 356x17
 TextBlock "Motion" | 14,437 972x17
-ComboBox [4] | 14,458 782x32
-TextBlock "Auto (per fractal family)" | 26,465 738x17
-TextBlock "3D orbit °" | 804,466 64x17
-NumericUpDown | 876,458 110x32
+ComboBox [4] | 14,458 796x32
+TextBlock "Auto (per fractal family)" | 26,465 752x17
+TextBlock "3D orbit °" | 818,466 64x17
+NumericUpDown | 890,460 96x28
+RepeatButton#PART_NumUp | 967,461 18x13
+RepeatButton#PART_NumDown | 967,474 18x13
 TextBlock "Themes" | 14,500 972x17
 CheckBox "Cycle colour themes during the zoom" | 14,521 276x32
 AccessText "Cycle colour themes during the zoom" | 42,529 248x17
-NumericUpDown [2] | 298,521 100x32
+NumericUpDown [2] | 298,523 96x28
+RepeatButton#PART_NumUp [2] | 375,524 18x13
+RepeatButton#PART_NumDown [2] | 375,537 18x13
 CheckBox "Use each region's embedded watermark (sl.." | 14,557 376x32
 AccessText "Use each region's embedded watermark (sl.." | 42,565 348x17
 OutputProfileLine | 14,599 972x68
@@ -17181,14 +18306,18 @@ TextBlock "Medium (8 s)" | 26,366 106x17
 CheckBox "Constant rate (slideshow): scale each le.." | 14,395 384x32
 AccessText "Constant rate (slideshow): scale each le.." | 42,403 356x17
 TextBlock "Motion" | 14,437 512x17
-ComboBox [4] | 14,458 322x32
-TextBlock "Auto (per fractal family)" | 26,465 278x17
-TextBlock "3D orbit °" | 344,466 64x17
-NumericUpDown | 416,458 110x32
+ComboBox [4] | 14,458 336x32
+TextBlock "Auto (per fractal family)" | 26,465 292x17
+TextBlock "3D orbit °" | 358,466 64x17
+NumericUpDown | 430,460 96x28
+RepeatButton#PART_NumUp | 507,461 18x13
+RepeatButton#PART_NumDown | 507,474 18x13
 TextBlock "Themes" | 14,500 512x17
 CheckBox "Cycle colour themes during the zoom" | 14,521 276x32
 AccessText "Cycle colour themes during the zoom" | 42,529 248x17
-NumericUpDown [2] | 298,521 100x32
+NumericUpDown [2] | 298,523 96x28
+RepeatButton#PART_NumUp [2] | 375,524 18x13
+RepeatButton#PART_NumDown [2] | 375,537 18x13
 CheckBox "Use each region's embedded watermark (sl.." | 14,557 376x32
 AccessText "Use each region's embedded watermark (sl.." | 42,565 348x17
 OutputProfileLine | 14,599 512x68
@@ -18654,23 +19783,27 @@ TextBlock "Random detail-rich view from this family.." | 183,586 186x30
 Button "Descend" | 13,623 160x31
 AccessText "Descend" | 64,630 59x17
 TextBlock "Depth" | 183,631 42x17
-NumericUpDown | 229,623 96x32
+NumericUpDown | 229,625 96x28
+RepeatButton#PART_NumUp | 306,626 18x13
+RepeatButton#PART_NumDown | 306,639 18x13
 TextBlock "Beam" | 335,631 39x17
-NumericUpDown [2] | 378,623 96x32
+NumericUpDown [2] | 378,625 96x28
+RepeatButton#PART_NumUp [2] | 455,626 18x13
+RepeatButton#PART_NumDown [2] | 455,639 18x13
 CheckBox "Heatmap" | 484,623 89x32
 AccessText "Heatmap" | 512,631 61x17
 TextBlock "Boundary weight" | 13,680 160x17
-Slider | 181,664 100x50
-NumericUpDown [3] | 289,673 90x32
+Slider | 181,664 126x50
+NumericUpDown [3] | 315,675 64x28
 TextBlock "Entropy weight" | 13,730 160x17
-Slider [2] | 181,714 100x50
-NumericUpDown [4] | 289,723 90x32
+Slider [2] | 181,714 126x50
+NumericUpDown [4] | 315,725 64x28
 TextBlock "Dimension weight" | 13,780 160x17
-Slider [3] | 181,764 100x50
-NumericUpDown [5] | 289,773 90x32
+Slider [3] | 181,764 126x50
+NumericUpDown [5] | 315,775 64x28
 TextBlock "Preferred dimension" | 13,830 160x17
-Slider [4] | 181,814 100x50
-NumericUpDown [6] | 289,823 90x32
+Slider [4] | 181,814 126x50
+NumericUpDown [6] | 315,825 64x28
 Button "Reset weights" | 13,868 120x31
 AccessText "Reset weights" | 26,875 94x17
 Border#PickerHeader "Discover" | 1,1 398x26

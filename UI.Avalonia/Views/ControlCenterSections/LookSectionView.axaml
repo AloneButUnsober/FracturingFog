@@ -186,11 +186,11 @@
                             HorizontalAlignment="Stretch"
                             Margin="0,0,6,0"
                             ToolTip.Tip="Sweep Adaptive across the given duration in the selected mode" />
-                    <NumericUpDown Grid.Column="1"
+                    <NumericUpDown ctl:Num.Kind="Short" Grid.Column="1"
                                    Value="{Binding Menu.AdaptiveSweepDurationSeconds}"
                                    Minimum="0.25" Maximum="600" Increment="0.5"
                                    FormatString="0.##"
-                                   Width="120"
+
                                    IsEnabled="{Binding Menu.AdaptiveEnabled}"
                                    ToolTip.Tip="Sweep duration in seconds (default 5)" />
                     <TextBlock Grid.Column="2" Classes="fxLabel" Text="s" VerticalAlignment="Center" Margin="4,0,8,0" Width="12" />
@@ -206,19 +206,19 @@
                 <Grid ColumnDefinitions="115,Auto,Auto,Auto" Margin="0,6,0,0">
                     <TextBlock Grid.Column="0" Classes="fxLabel" Text="Sweep range" VerticalAlignment="Center"
                                IsEnabled="{Binding Menu.AdaptiveEnabled}" />
-                    <NumericUpDown Grid.Column="1"
+                    <NumericUpDown ctl:Num.Kind="Count" Grid.Column="1"
                                    Value="{Binding Menu.AdaptiveSweepStart, Mode=TwoWay}"
                                    Minimum="0" Maximum="100" Increment="1"
                                    FormatString="0"
-                                   Width="110"
+
                                    IsEnabled="{Binding Menu.AdaptiveEnabled}"
                                    ToolTip.Tip="Start value of the HE sweep (0..100, default 0)" />
                     <TextBlock Grid.Column="2" Classes="fxLabel" Text="to" VerticalAlignment="Center" Margin="6,0,6,0" />
-                    <NumericUpDown Grid.Column="3"
+                    <NumericUpDown ctl:Num.Kind="Count" Grid.Column="3"
                                    Value="{Binding Menu.AdaptiveSweepEnd, Mode=TwoWay}"
                                    Minimum="0" Maximum="100" Increment="1"
                                    FormatString="0"
-                                   Width="110"
+
                                    IsEnabled="{Binding Menu.AdaptiveEnabled}"
                                    ToolTip.Tip="End value of the HE sweep (0..100, default 100)" />
                 </Grid>

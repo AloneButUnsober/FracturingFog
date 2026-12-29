@@ -199,8 +199,8 @@
                     <TextBlock Grid.Column="1" Classes="dim" VerticalAlignment="Center" Margin="10,0"
                                Text="each track between its Min and Max (complex: real part solid, imaginary dashed) · drag to scrub, click a curve to select" />
                     <TextBlock Grid.Column="2" Classes="lbl" Text="Length (s)" Margin="0,0,6,0" />
-                    <NumericUpDown Grid.Column="3" Value="{Binding Duration}" Minimum="0" Maximum="3600" Increment="1"
-                                   FormatString="0.#" MinWidth="110" PlaceholderText="loops"
+                    <NumericUpDown controls:Num.Kind="Short" Grid.Column="3" Value="{Binding Duration}" Minimum="0" Maximum="3600" Increment="1"
+                                   FormatString="0.#" PlaceholderText="loops"
                                    ToolTip.Tip="Total length; empty loops forever (the chart then spans the longest track's cycle)" />
                     <TextBlock Grid.Column="4" Classes="lbl" Text="{Binding PlayheadText}" Margin="10,0,0,0" MinWidth="56" />
                 </Grid>
@@ -251,27 +251,27 @@
 
                         <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
                             <TextBlock Classes="lbl" Text="{Binding SelectedTrack.MinLabel, FallbackValue='Min'}" />
-                            <NumericUpDown Value="{Binding SelectedTrack.Min, FallbackValue=0}" Minimum="-1000000" Maximum="1000000"
-                                           Increment="0.01" FormatString="0.####" MinWidth="110" />
+                            <NumericUpDown controls:Num.Kind="Sci" Value="{Binding SelectedTrack.Min, FallbackValue=0}" Minimum="-1000000" Maximum="1000000"
+                                           Increment="0.01" FormatString="0.####" />
                             <TextBlock Classes="lbl" Text="Max" />
-                            <NumericUpDown Value="{Binding SelectedTrack.Max, FallbackValue=0}" Minimum="-1000000" Maximum="1000000"
-                                           Increment="0.01" FormatString="0.####" MinWidth="110" />
+                            <NumericUpDown controls:Num.Kind="Sci" Value="{Binding SelectedTrack.Max, FallbackValue=0}" Minimum="-1000000" Maximum="1000000"
+                                           Increment="0.01" FormatString="0.####" />
                         </WrapPanel>
 
                         <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
                             <TextBlock Classes="lbl" Text="Speed" />
                             <RadioButton Classes="chip" GroupName="aeSpeed" Content="one cycle every" IsChecked="{Binding SpeedAsPeriod}" />
                             <RadioButton Classes="chip" GroupName="aeSpeed" Content="Hz" IsChecked="{Binding SpeedAsHz}" />
-                            <NumericUpDown Value="{Binding SelectedTrack.PeriodSeconds, FallbackValue=0}" IsVisible="{Binding SpeedAsPeriod}"
-                                           Minimum="0" Maximum="36000" Increment="1" FormatString="0.##" MinWidth="110"
+                            <NumericUpDown controls:Num.Kind="Short" Value="{Binding SelectedTrack.PeriodSeconds, FallbackValue=0}" IsVisible="{Binding SpeedAsPeriod}"
+                                           Minimum="0" Maximum="36000" Increment="1" FormatString="0.##"
                                            ToolTip.Tip="Seconds per cycle (0 = not moving)" />
                             <TextBlock Classes="lbl" Text="s" IsVisible="{Binding SpeedAsPeriod}" />
-                            <NumericUpDown Value="{Binding SelectedTrack.FrequencyHz, FallbackValue=0}" IsVisible="{Binding SpeedAsHz}"
-                                           Minimum="0" Maximum="60" Increment="0.05" FormatString="0.###" MinWidth="110"
+                            <NumericUpDown controls:Num.Kind="Short" Value="{Binding SelectedTrack.FrequencyHz, FallbackValue=0}" IsVisible="{Binding SpeedAsHz}"
+                                           Minimum="0" Maximum="60" Increment="0.05" FormatString="0.###"
                                            ToolTip.Tip="Cycles per second" />
                             <TextBlock Classes="lbl" Text="Phase (°)" Margin="10,0,0,0" />
-                            <NumericUpDown Value="{Binding SelectedTrack.PhaseDegrees, FallbackValue=0}" Minimum="-3600" Maximum="3600"
-                                           Increment="15" FormatString="0.#" MinWidth="90"
+                            <NumericUpDown controls:Num.Kind="Short" Value="{Binding SelectedTrack.PhaseDegrees, FallbackValue=0}" Minimum="-3600" Maximum="3600"
+                                           Increment="15" FormatString="0.#"
                                            ToolTip.Tip="Where in its cycle the track starts" />
                         </WrapPanel>
                         <TextBlock Classes="dim" Text="{Binding SelectedTrack.Notes, FallbackValue=''}"

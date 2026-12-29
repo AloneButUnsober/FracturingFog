@@ -179,11 +179,11 @@
                 <Button Classes="action go" Content="Descend" Command="{Binding DescendCommand}"
                         ToolTip.Tip="Search downward from the current view for the most detail-rich view and go there. Backspace returns." />
                 <TextBlock Grid.Column="1" Classes="label" Text="Depth" VerticalAlignment="Center" Margin="10,0,4,0" />
-                <NumericUpDown Grid.Column="2" Value="{Binding ExploreDepth}" Minimum="1" Maximum="16" Increment="1"
-                               FormatString="0" Width="96" ToolTip.Tip="Levels to descend; each level zooms in 4x." />
+                <NumericUpDown ctl:Num.Kind="Count" Grid.Column="2" Value="{Binding ExploreDepth}" Minimum="1" Maximum="16" Increment="1"
+                               FormatString="0" ToolTip.Tip="Levels to descend; each level zooms in 4x." />
                 <TextBlock Grid.Column="3" Classes="label" Text="Beam" VerticalAlignment="Center" Margin="10,0,4,0" />
-                <NumericUpDown Grid.Column="4" Value="{Binding ExploreBeam}" Minimum="1" Maximum="8" Increment="1"
-                               FormatString="0" Width="96" ToolTip.Tip="Views kept per level. Wider searches more but takes longer." />
+                <NumericUpDown ctl:Num.Kind="Count" Grid.Column="4" Value="{Binding ExploreBeam}" Minimum="1" Maximum="8" Increment="1"
+                               FormatString="0" ToolTip.Tip="Views kept per level. Wider searches more but takes longer." />
                 <CheckBox Grid.Column="5" Content="Heatmap" IsChecked="{Binding ShowHeatmap}" Foreground="#B4B4B4" Margin="10,0,0,0"
                           ToolTip.Tip="Overlay the interest score of each part of the view (the score Auto-explore descends on): blue = dull, yellow = detail-rich. Diagnostic only — never exported." />
             </Grid>
@@ -191,19 +191,19 @@
                       IsVisible="{Binding ShowHeatmap}" MinWidth="160" Margin="170,4,0,0"
                       ToolTip.Tip="Show the total score or one of its terms (boundary density, band entropy, fractal-dimension fit, penalty keep)." />
             <!-- Interest weights: typeable slider rows with reset (#1240). -->
-            <Grid ColumnDefinitions="160,*,90" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Stretch">
+            <Grid ColumnDefinitions="160,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Stretch">
                 <TextBlock Grid.Row="0" Text="Boundary weight" Foreground="#B4B4B4" VerticalAlignment="Center" />
                 <Slider    Grid.Row="0" Grid.Column="1" Value="{Binding WeightBoundary}" Minimum="0" Maximum="1" ToolTip.Tip="How much edge / filament density counts." />
-                <NumericUpDown Grid.Row="0" Grid.Column="2" Value="{Binding WeightBoundary}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" VerticalAlignment="Center" />
+                <NumericUpDown ctl:Num.Kind="Unit" Grid.Row="0" Grid.Column="2" Value="{Binding WeightBoundary}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" VerticalAlignment="Center" />
                 <TextBlock Grid.Row="1" Text="Entropy weight" Foreground="#B4B4B4" VerticalAlignment="Center" />
                 <Slider    Grid.Row="1" Grid.Column="1" Value="{Binding WeightEntropy}" Minimum="0" Maximum="1" ToolTip.Tip="How much colour-band variety counts." />
-                <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding WeightEntropy}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" VerticalAlignment="Center" />
+                <NumericUpDown ctl:Num.Kind="Unit" Grid.Row="1" Grid.Column="2" Value="{Binding WeightEntropy}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" VerticalAlignment="Center" />
                 <TextBlock Grid.Row="2" Text="Dimension weight" Foreground="#B4B4B4" VerticalAlignment="Center" />
                 <Slider    Grid.Row="2" Grid.Column="1" Value="{Binding WeightDimension}" Minimum="0" Maximum="1" ToolTip.Tip="How much a fractal-looking edge (dimension near the preferred value) counts." />
-                <NumericUpDown Grid.Row="2" Grid.Column="2" Value="{Binding WeightDimension}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" VerticalAlignment="Center" />
+                <NumericUpDown ctl:Num.Kind="Unit" Grid.Row="2" Grid.Column="2" Value="{Binding WeightDimension}" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.00" VerticalAlignment="Center" />
                 <TextBlock Grid.Row="3" Text="Preferred dimension" Foreground="#B4B4B4" VerticalAlignment="Center" />
                 <Slider    Grid.Row="3" Grid.Column="1" Value="{Binding DimensionCentre}" Minimum="1" Maximum="2" ToolTip.Tip="Box-count dimension that scores best: 1 = smooth curves, 2 = space-filling noise (default 1.7)." />
-                <NumericUpDown Grid.Row="3" Grid.Column="2" Value="{Binding DimensionCentre}" Minimum="1" Maximum="2" Increment="0.05" FormatString="0.00" ShowButtonSpinner="False" VerticalAlignment="Center" />
+                <NumericUpDown ctl:Num.Kind="Unit" Grid.Row="3" Grid.Column="2" Value="{Binding DimensionCentre}" Minimum="1" Maximum="2" Increment="0.05" FormatString="0.00" VerticalAlignment="Center" />
                 <Button    Grid.Row="4" Grid.ColumnSpan="2" Classes="action neutral" Content="Reset weights"
                            Command="{Binding ResetWeightsCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"
                            ToolTip.Tip="Back to the default interest weights." />

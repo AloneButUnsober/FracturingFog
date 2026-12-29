@@ -88,6 +88,8 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
             Panel($"params-IndrasPearls-{w:0}", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.IndrasPearls, new FractalParameters()), w, 800);
 
         // All of it: in the Params form most sections are below the fold.
+        // The table of custom inversion spheres (#1214).
+        Panel("params-Kleinian-custom", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.Kleinian, new FractalParameters()) { KleinianPreset = KleinianPreset.Custom }, 420, 800);
         Panel("usersystem-sections", () => new UserSystemSectionsView(), () => new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()), 440, 1800);
         Both("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()));
         Both("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()));
@@ -108,6 +110,9 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("mathstudio3d", () => new MathStudio3DView(), () => shell.MathPlane3D);
         Both("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null));
         Both("scene", () => new SceneEditorView(), () => new SceneEditorViewModel(themes));
+        // Where three columns had no room for the timeline (#2462).
+        foreach (int w in new[] { 560, 640, 900 })
+            Panel("scene-" + w, () => new SceneEditorView(), () => new SceneEditorViewModel(themes), w, 760);
         Panel("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
         Panel("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
         Panel("cookbook", () => new CookbookView(), () => new CookbookViewModel());

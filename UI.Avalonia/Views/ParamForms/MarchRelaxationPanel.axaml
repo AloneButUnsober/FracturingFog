@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.MarchRelaxationPanel"
              x:DataType="vm:FractalParamsViewModel">
@@ -12,7 +13,7 @@
     <!-- #1335: over-relaxed sphere tracing, shared by the DE raymarchers. -->
     <Grid ColumnDefinitions="160,*">
         <TextBlock Grid.Column="0" Text="March relaxation:" VerticalAlignment="Center" />
-        <NumericUpDown Grid.Column="1"
+        <NumericUpDown c:Num.Kind="Unit" Grid.Column="1"
                        Minimum="1.0" Maximum="2.0" Increment="0.05" FormatString="F2"
                        Value="{Binding MarchRelaxation, Mode=TwoWay}" Margin="0,2"
                        ToolTip.Tip="Over-relaxed sphere tracing: each ray step is up to this × the distance estimate, backing off to a plain step where it would overshoot. Same shape in fewer steps: 5–35% faster on most of these fractals (least on Mandelbulb and KIFS). 1 = plain march; 1.3 is a good start. Gradient themes colour the surface by step count, so their hue changes above 1." />
