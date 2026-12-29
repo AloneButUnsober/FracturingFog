@@ -13078,91 +13078,108 @@ Button [2] | 502,0 38x31
 
 == userequation
 UserEquationView | 0,32 1000x760
-ScrollViewer#RootScroll | 0,32 1000x760
-TextBlock "Saved:" | 12,52 45x17
-ComboBox | 65,44 652x32
-Button "Save…" | 725,46 74x27
-AccessText "Save…" | 740,51 44x17
-Button "Import…" | 805,46 86x27
-AccessText "Import…" | 820,51 56x17
-Button "Delete" | 897,46 73x27
-AccessText "Delete" | 912,51 43x17
-CheckBox "Promote to fractal list" | 12,82 171x32
-AccessText "Promote to fractal list" | 40,90 143x17
-Button "Cookbook…" | 190,84 102x27
-AccessText "Cookbook…" | 201,89 80x17
-Button "Morph…" | 299,84 77x27
-AccessText "Morph…" | 310,89 55x17
-Button "Equation Guide" | 383,84 123x27
-AccessText "Equation Guide" | 394,89 101x17
-Button "CalcGen Help" | 513,84 113x27
-AccessText "CalcGen Help" | 524,89 91x17
-TextBlock "Rotation°:" | 12,148 66x17
-NumericUpDown | 86,140 150x32
-Button "+90°" | 242,142 52x27
-AccessText "+90°" | 251,147 34x17
-Button "-90°" | 298,142 49x27
-AccessText "-90°" | 307,147 31x17
-Button "Reset" | 351,142 56x27
-AccessText "Reset" | 360,147 38x17
-TextBlock "Escape r:" | 423,148 62x17
-NumericUpDown [2] | 493,140 150x32
-CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 84,172 255x32
-AccessText "Skip Jacobian (≈2× faster, flat 3D)" | 112,180 227x17
-CheckBox "Colour interior (orbit)" | 356,172 167x32
-AccessText "Colour interior (orbit)" | 384,180 139x17
-TextBlock "Smoothing:" | 540,180 76x17
-ComboBox [2] | 624,172 160x32
-TextBlock "Auto" | 636,179 116x17
-TextBlock "z₀ seed:" | 21,218 54x17
-TextBox "blank = Mandelbrot (z₀=0); c = Julia (z₀.." | 83,210 700x32
-TextBlock "Bail if:" | 35,256 70x17
-TextBox "blank = escape only; abs(z - prev) < 0.0.." | 114,248 700x32
-CheckBox "Bailout replaces modulus (non-modulus / .." | 114,284 407x32
-AccessText "Bailout replaces modulus (non-modulus / .." | 142,292 379x17
-CheckBox "Chaos early-out" | 114,360 135x32
-AccessText "Chaos early-out" | 142,368 107x17
-TextBlock "Threshold (log10):" | 265,368 120x17
-NumericUpDown [3] | 393,360 150x32
-TextBlock "Newton Φ:" | 35,330 70x17
-TextBox "blank = escape time; a real potential in.." | 114,322 700x32
-CheckBox#CalcGenToggle "CalcGen" | 12,400 84x32
-AccessText "CalcGen" | 40,408 56x17
-CheckBox "Tidy brackets" | 565,400 119x32
-AccessText "Tidy brackets" | 593,408 91x17
-Button "Paste LaTeX…" | 692,402 115x27
-AccessText "Paste LaTeX…" | 703,407 93x17
-Button "Paste MathML…" | 815,402 129x27
-AccessText "Paste MathML…" | 826,407 107x17
-Button "?" | 952,402 28x28
-AccessText "?" | 961,408 10x15
-DslCodeEditor#EquationEditor | 13,439 958x140
-TextBox | 13,439 958x140
-ToggleButton "{ }" | 920,441 31x15
-AccessText "{ }" | 926,442 19x13
-Expander "Live preview (AST / dz/dc / SA / Perturb.." | 23,588 425x318
-TextBlock "Live preview (AST / dz/dc / SA / Perturb.." | 40,603 347x17
-TextBlock "AST:" | 46,725 92x17
-SelectableTextBlock "z*z + c" | 146,725 279x19
-TextBlock "LaTeX:" | 46,744 92x21
-SelectableTextBlock "z \cdot z + c" | 146,744 101x23
-Button "Copy" | 255,744 53x23
-AccessText "Copy" | 264,747 35x17
-Button "Copy MathML" | 314,744 111x23
-AccessText "Copy MathML" | 323,747 93x17
-TextBlock "dz/dc:" | 46,767 92x17
-SelectableTextBlock "1" | 146,767 279x19
-TextBlock "dz/dz:" | 46,786 92x17
-SelectableTextBlock "z + z" | 146,786 279x19
-TextBlock "SA:" | 46,809 92x17
-SelectableTextBlock "on (fast, z^2+c)" | 146,805 279x23
-TextBlock "Perturbation:" | 46,828 92x17
-SelectableTextBlock "on" | 146,828 279x19
-TextBlock "DE / normals:" | 46,847 92x17
-SelectableTextBlock "on" [2] | 146,847 279x19
-TextBlock "Flags:" | 46,866 92x17
-SelectableTextBlock "(plain polynomial)" | 146,866 279x17
-TextBlock "✓ Equation parses" | 12,914 976x17
+CodeEditorShell | 0,32 1000x760
+ContentControl "Render: own window" | 0,32 1000x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Examples…" | 240,80 101x31
+AccessText "Examples…" | 253,87 75x17
+Button "Save" | 349,80 64x31
+AccessText "Save" | 364,87 33x17
+Button "Save as…" | 421,80 89x31
+AccessText "Save as…" | 434,87 63x17
+Button "Revert" | 518,80 70x31
+AccessText "Revert" | 531,87 44x17
+Button "Morph…" | 596,80 81x31
+AccessText "Morph…" | 609,87 55x17
+Button "⋯" | 685,79 64x33
+AccessText "⋯" | 710,86 14x19
+CheckBox "In fractal list" | 757,79 110x32
+AccessText "In fractal list" | 785,87 82x17
+CheckBox "CalcGen" | 875,79 84x32
+AccessText "CalcGen" | 903,87 56x17
+CheckBox "Auto-apply" | 12,116 102x32
+AccessText "Auto-apply" | 40,124 74x17
+Button "Apply" | 122,117 64x31
+AccessText "Apply" | 135,124 38x17
+TextBlock "✓ Equation parses" | 10,774 600x14
+BottomDrawer | 0,159 620x611
+DslCodeEditor | 0,159 620x374
+TextBox | 0,159 620x374
+ToggleButton "{ }" | 569,161 31x15
+AccessText "{ }" | 575,162 19x13
+Thumb | 0,533 620x5
+Button "▾ Hide" | 555,542 59x23
+AccessText "▾ Hide" | 566,546 37x15
+ScrollViewer | 6,541 549x25
+ToggleButton "Problems" | 6,541 72x25
+TextBlock "Problems" | 15,545 54x15
+ToggleButton "Derived" | 80,541 62x25
+TextBlock "Derived" | 89,545 44x15
+ContentControl | 0,569 620x0
+ContentControl [2] | 0,569 620x0
+ContentControl "No problems." | 0,569 620x201
+ScrollViewer [2] | 0,569 620x201
+TextBlock "No problems." | 12,579 596x17
+ItemsControl | 10,610 600x0
+SectionScroll | 621,159 379x633
+ToggleButton "Iteration" | 631,166 68x21
+TextBlock "Iteration" | 641,169 48x15
+ToggleButton "View" | 703,166 48x21
+TextBlock "View" | 713,169 28x15
+ToggleButton "Rendering" | 755,166 78x21
+TextBlock "Rendering" | 765,169 58x15
+ToggleButton "Newton" | 837,166 65x21
+TextBlock "Newton" | 847,169 45x15
+CheckBox "Changed only" | 637,191 105x32
+AccessText "Changed only" | 663,199 79x15
+ScrollViewer [3] | 621,231 379x561
+EquationSectionsView | 631,239 359x659
+SectionHeader "▾" | 632,240 357x33
+TextBlock "▾" | 641,248 15x16
+TextBlock "Iteration" [2] | 656,248 57x17
+TextBlock "Escape radius" | 642,282 104x17
+NumericUpDown | 746,277 84x28
+TextBlock "z₀ seed" | 642,320 104x17
+TextBox "0; c = Julia" | 746,313 233x32
+TextBlock "Bail if" | 642,360 104x17
+TextBox "blank = escape only" | 746,353 233x32
+CheckBox "Replaces the radius (non-modulus / trans.." | 642,391 268x34
+TextBlock "Replaces the radius (non-modulus / trans.." | 670,391 240x34
+CheckBox "Chaos early-out" | 642,429 135x32
+TextBlock "Chaos early-out" | 670,437 107x17
+TextBlock "--param UserEquationEscapeRadius · UserE.." | 642,469 337x50
+SectionHeader "▾" [2] | 632,537 357x33
+TextBlock "▾" [2] | 641,545 15x16
+TextBlock "View" [2] | 656,545 34x17
+TextBlock "Rotation" | 642,593 104x17
+NumericUpDown [2] | 746,574 84x28
+Button "-90°" | 836,577 48x23
+AccessText "-90°" | 847,581 26x15
+Button "+90°" | 890,577 51x23
+AccessText "+90°" | 901,581 29x15
+Button "Reset" | 746,607 55x23
+AccessText "Reset" | 757,611 33x15
+TextBlock "--param UserEquationRotationDegrees" | 642,639 337x13
+SectionHeader "▾" [3] | 632,670 357x33
+TextBlock "▾" [3] | 641,678 15x16
+TextBlock "Rendering" [2] | 656,678 70x17
+TextBlock "Smoothing" | 642,714 104x17
+ComboBox [2] | 746,707 233x32
+TextBlock "Auto" | 758,714 189x17
+CheckBox "Colour interior (orbit)" | 642,745 167x32
+TextBlock "Colour interior (orbit)" | 670,753 139x17
+CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 642,781 255x32
+TextBlock "Skip Jacobian (≈2× faster, flat 3D)" | 670,789 227x17
+TextBlock "--param UserEquationSmoothing · UserEqua.." | 642,821 337x25
+SectionHeader "▸" | 632,864 357x33
+TextBlock "▸" | 641,872 15x16
+TextBlock "Newton" [2] | 656,872 53x17
+TextBlock | 718,874 261x13
 TextBlock "userequation" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -13172,97 +13189,179 @@ Button [2] | 962,0 38x31
 
 == userequation-narrow
 UserEquationView | 0,32 540x760
-ScrollViewer#RootScroll | 0,32 540x760
-TextBlock "Saved:" | 12,52 45x17
-ComboBox | 65,44 192x32
-Button "Save…" | 265,46 74x27
-AccessText "Save…" | 280,51 44x17
-Button "Import…" | 345,46 86x27
-AccessText "Import…" | 360,51 56x17
-Button "Delete" | 437,46 73x27
-AccessText "Delete" | 452,51 43x17
-CheckBox "Promote to fractal list" | 12,82 171x32
-AccessText "Promote to fractal list" | 40,90 143x17
-Button "Cookbook…" | 189,84 102x27
-AccessText "Cookbook…" | 200,89 80x17
-Button "Morph…" | 297,84 77x27
-AccessText "Morph…" | 308,89 55x17
-Button "Equation Guide" | 380,84 123x27
-AccessText "Equation Guide" | 391,89 101x17
-Button "CalcGen Help" | 509,84 113x27
-AccessText "CalcGen Help" | 520,89 91x17
-TextBlock "Rotation°:" | 12,148 66x17
-NumericUpDown | 86,140 150x32
-Button "+90°" | 242,142 52x27
-AccessText "+90°" | 251,147 34x17
-Button "-90°" | 298,142 49x27
-AccessText "-90°" | 307,147 31x17
-Button "Reset" | 351,142 56x27
-AccessText "Reset" | 360,147 38x17
-TextBlock "Escape r:" | 423,148 62x17
-NumericUpDown [2] | 493,140 150x32
-CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 84,172 255x32
-AccessText "Skip Jacobian (≈2× faster, flat 3D)" | 112,180 227x17
-CheckBox "Colour interior (orbit)" | 355,172 167x32
-AccessText "Colour interior (orbit)" | 383,180 139x17
-TextBlock "Smoothing:" | 538,180 76x17
-ComboBox [2] | 622,172 160x32
-TextBlock "Auto" | 634,179 116x17
-TextBlock "z₀ seed:" | 21,218 54x17
-TextBox "blank = Mandelbrot (z₀=0); c = Julia (z₀.." | 83,210 700x32
-TextBlock "Bail if:" | 35,256 70x17
-TextBox "blank = escape only; abs(z - prev) < 0.0.." | 114,248 700x32
-CheckBox "Bailout replaces modulus (non-modulus / .." | 114,284 407x32
-AccessText "Bailout replaces modulus (non-modulus / .." | 142,292 379x17
-CheckBox "Chaos early-out" | 114,360 135x32
-AccessText "Chaos early-out" | 142,368 107x17
-TextBlock "Threshold (log10):" | 265,368 120x17
-NumericUpDown [3] | 393,360 150x32
-TextBlock "Newton Φ:" | 35,330 70x17
-TextBox "blank = escape time; a real potential in.." | 114,322 700x32
-CheckBox#CalcGenToggle "CalcGen" | 12,400 84x32
-AccessText "CalcGen" | 40,408 56x17
-CheckBox "Tidy brackets" | 105,400 119x32
-AccessText "Tidy brackets" | 133,408 91x17
-Button "Paste LaTeX…" | 232,402 115x27
-AccessText "Paste LaTeX…" | 243,407 93x17
-Button "Paste MathML…" | 355,402 129x27
-AccessText "Paste MathML…" | 366,407 107x17
-Button "?" | 492,402 28x28
-AccessText "?" | 501,408 10x15
-DslCodeEditor#EquationEditor | 13,439 498x140
-TextBox | 13,439 498x140
-ToggleButton "{ }" | 460,441 31x15
-AccessText "{ }" | 466,442 19x13
-Expander "Live preview (AST / dz/dc / SA / Perturb.." | 23,588 425x318
-TextBlock "Live preview (AST / dz/dc / SA / Perturb.." | 40,603 347x17
-TextBlock "AST:" | 46,725 92x17
-SelectableTextBlock "z*z + c" | 146,725 279x19
-TextBlock "LaTeX:" | 46,744 92x21
-SelectableTextBlock "z \cdot z + c" | 146,744 101x23
-Button "Copy" | 255,744 53x23
-AccessText "Copy" | 264,747 35x17
-Button "Copy MathML" | 314,744 111x23
-AccessText "Copy MathML" | 323,747 93x17
-TextBlock "dz/dc:" | 46,767 92x17
-SelectableTextBlock "1" | 146,767 279x19
-TextBlock "dz/dz:" | 46,786 92x17
-SelectableTextBlock "z + z" | 146,786 279x19
-TextBlock "SA:" | 46,809 92x17
-SelectableTextBlock "on (fast, z^2+c)" | 146,805 279x23
-TextBlock "Perturbation:" | 46,828 92x17
-SelectableTextBlock "on" | 146,828 279x19
-TextBlock "DE / normals:" | 46,847 92x17
-SelectableTextBlock "on" [2] | 146,847 279x19
-TextBlock "Flags:" | 46,866 92x17
-SelectableTextBlock "(plain polynomial)" | 146,866 279x17
-TextBlock "✓ Equation parses" | 12,914 516x17
+CodeEditorShell | 0,32 540x760
+ContentControl "Render: own window" | 0,32 540x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Examples…" | 240,79 101x31
+AccessText "Examples…" | 253,86 75x17
+Button "Save" | 349,79 64x31
+AccessText "Save" | 364,86 33x17
+Button "Save as…" | 421,79 89x31
+AccessText "Save as…" | 434,86 63x17
+Button "Revert" | 12,116 70x31
+AccessText "Revert" | 25,123 44x17
+Button "Morph…" | 90,116 81x31
+AccessText "Morph…" | 103,123 55x17
+Button "⋯" | 179,115 64x33
+AccessText "⋯" | 204,122 14x19
+CheckBox "In fractal list" | 251,115 110x32
+AccessText "In fractal list" | 279,123 82x17
+CheckBox "CalcGen" | 369,115 84x32
+AccessText "CalcGen" | 397,123 56x17
+CheckBox "Auto-apply" | 12,152 102x32
+AccessText "Auto-apply" | 40,160 74x17
+Button "Apply" | 122,153 64x31
+AccessText "Apply" | 135,160 38x17
+Button "‹ Inspector" | 12,199 98x31
+AccessText "‹ Inspector" | 25,206 72x17
+TextBlock "✓ Equation parses" | 10,774 520x14
+BottomDrawer | 0,234 540x536
+DslCodeEditor | 0,234 540x325
+TextBox | 0,234 540x325
+ToggleButton "{ }" | 489,236 31x15
+AccessText "{ }" | 495,237 19x13
+Thumb | 0,559 540x5
+Button "▾ Hide" | 475,568 59x23
+AccessText "▾ Hide" | 486,572 37x15
+ScrollViewer | 6,567 469x25
+ToggleButton "Problems" | 6,567 72x25
+TextBlock "Problems" | 15,571 54x15
+ToggleButton "Derived" | 80,567 62x25
+TextBlock "Derived" | 89,571 44x15
+ContentControl | 0,595 540x0
+ContentControl [2] | 0,595 540x0
+ContentControl "No problems." | 0,595 540x175
+ScrollViewer [2] | 0,595 540x175
+TextBlock "No problems." | 12,605 516x17
+ItemsControl | 10,636 520x0
 TextBlock "userequation-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
 TextBlock "F1" | 439,8 12x14
 Button | 464,0 38x31
 Button [2] | 502,0 38x31
+
+== userequation-busy
+UserEquationView | 0,32 1280x1000
+CodeEditorShell | 0,32 1280x1000
+ContentControl "Render: own window" | 0,32 1280x1000
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Examples…" | 240,80 101x31
+AccessText "Examples…" | 253,87 75x17
+Button "Save" | 349,80 64x31
+AccessText "Save" | 364,87 33x17
+Button "Save as…" | 421,80 89x31
+AccessText "Save as…" | 434,87 63x17
+Button "Revert" | 518,80 70x31
+AccessText "Revert" | 531,87 44x17
+Button "Morph…" | 596,80 81x31
+AccessText "Morph…" | 609,87 55x17
+Button "⋯" | 685,79 64x33
+AccessText "⋯" | 710,86 14x19
+CheckBox "In fractal list" | 757,79 110x32
+AccessText "In fractal list" | 785,87 82x17
+CheckBox "CalcGen" | 875,79 84x32
+AccessText "CalcGen" | 903,87 56x17
+CheckBox "Auto-apply" | 967,79 102x32
+AccessText "Auto-apply" | 995,87 74x17
+Button "Apply" | 1077,80 64x31
+AccessText "Apply" | 1090,87 38x17
+TextBlock "Unknown function 'sni' at line 1, col 15.." | 10,1014 880x14
+BottomDrawer | 0,123 900x887
+DslCodeEditor | 0,123 900x553
+TextBox | 0,123 900x553
+ToggleButton "{ }" | 849,125 31x15
+AccessText "{ }" | 855,126 19x13
+Thumb | 0,676 900x5
+Button "▾ Hide" | 835,685 59x23
+AccessText "▾ Hide" | 846,689 37x15
+ScrollViewer | 6,684 829x25
+ToggleButton "Problems" | 6,684 84x25
+TextBlock "Problems" | 15,688 54x15
+TextBlock "1" | 75,688 6x15
+ToggleButton "Derived" | 92,684 62x25
+TextBlock "Derived" | 101,688 44x15
+ContentControl | 0,712 900x0
+ContentControl [2] | 0,712 900x0
+ContentControl "1:15" | 0,712 900x298
+ScrollViewer [2] | 0,712 900x298
+ItemsControl | 10,716 880x31
+TextBlock "1:15" | 10,716 54x17
+Button "Apply fix: sin" | 779,716 111x31
+AccessText "Apply fix: sin" | 792,723 85x17
+SelectableTextBlock "Unknown function 'sni' at line 1, col 15.." | 64,716 707x31
+SectionScroll | 901,123 379x909
+ToggleButton "Iteration" | 911,130 79x21
+TextBlock "Iteration" | 921,133 48x15
+ToggleButton "View" | 994,130 48x21
+TextBlock "View" | 1004,133 28x15
+ToggleButton "Rendering" | 1046,130 78x21
+TextBlock "Rendering" | 1056,133 58x15
+ToggleButton "Newton" | 1128,130 65x21
+TextBlock "Newton" | 1138,133 45x15
+CheckBox "Changed only" | 917,155 105x32
+AccessText "Changed only" | 943,163 79x15
+ScrollViewer [3] | 901,195 379x837
+EquationSectionsView | 911,203 359x821
+SectionHeader "▾" | 912,204 357x33
+TextBlock "▾" | 921,212 15x16
+TextBlock "Iteration" [2] | 936,212 57x17
+TextBlock "Escape radius" | 922,246 104x17
+NumericUpDown | 1026,241 84x28
+TextBlock "z₀ seed" | 922,284 104x17
+TextBox [2] | 1026,277 233x32
+TextBlock "Bail if" | 922,324 104x17
+TextBox [3] | 1026,317 233x32
+CheckBox "Replaces the radius (non-modulus / trans.." | 922,355 268x34
+TextBlock "Replaces the radius (non-modulus / trans.." | 950,355 240x34
+CheckBox "Chaos early-out" | 922,393 135x32
+TextBlock "Chaos early-out" | 950,401 107x17
+TextBlock "Threshold" | 922,436 104x17
+NumericUpDown [2] | 1026,431 84x28
+TextBlock "--param UserEquationEscapeRadius · UserE.." | 922,469 337x50
+SectionHeader "▾" [2] | 912,537 357x33
+TextBlock "▾" [2] | 921,545 15x16
+TextBlock "View" [2] | 936,545 34x17
+TextBlock "Rotation" | 922,593 104x17
+NumericUpDown [3] | 1026,574 84x28
+Button "-90°" | 1116,577 48x23
+AccessText "-90°" | 1127,581 26x15
+Button "+90°" | 1170,577 51x23
+AccessText "+90°" | 1181,581 29x15
+Button "Reset" | 1026,607 55x23
+AccessText "Reset" | 1037,611 33x15
+TextBlock "--param UserEquationRotationDegrees" | 922,639 337x13
+SectionHeader "▾" [3] | 912,670 357x33
+TextBlock "▾" [3] | 921,678 15x16
+TextBlock "Rendering" [2] | 936,678 70x17
+TextBlock "Smoothing" | 922,714 104x17
+ComboBox [2] | 1026,707 233x32
+TextBlock "Auto" | 1038,714 189x17
+CheckBox "Colour interior (orbit)" | 922,745 167x32
+TextBlock "Colour interior (orbit)" | 950,753 139x17
+CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 922,781 255x32
+TextBlock "Skip Jacobian (≈2× faster, flat 3D)" | 950,789 227x17
+TextBlock "--param UserEquationSmoothing · UserEqua.." | 922,821 337x25
+SectionHeader "▸" | 912,864 357x33
+TextBlock "▸" | 921,872 15x16
+TextBlock "Newton" [2] | 936,872 53x17
+TextBlock | 998,874 261x13
+TextBlock "userequation-busy" | 12,8 1108x15
+ToggleButton | 1128,0 38x31
+Button "F1" | 1166,0 38x31
+TextBlock "F1" | 1179,8 12x14
+Button | 1204,0 38x31
+Button [2] | 1242,0 38x31
 
 == userbulb
 UserBulbView | 0,32 1000x760

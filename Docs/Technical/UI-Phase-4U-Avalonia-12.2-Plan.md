@@ -421,6 +421,25 @@ and looks as before; its status line shows from the start now and not only after
 - `Start` puts one page in place of everything, the header too.
 - Not in the shell yet: language tabs above the code (U18) and a strip above the render (the gradient of U22).
 
+**U17 result (2026-12-29, #2492).** `UserEquationView` is the Equation Studio, built in C# on the shell. The cards with their
+one-line summaries, yellow labels and *Changed only* are a shared base, `Controls/SectionsPanel`; the User System sections and
+`EquationSectionsView` derive from it. Every command of the old window has a place, and a test compares the list. Where it
+differs from boards 63 and 64:
+
+- *Compile + Save* stays a command of its own in the ⋯ menu. It writes a calculator that every later start loads, which a
+  plain Save must not do.
+- Edits still render by themselves, as before. *Auto-apply* turns that off, and then only Apply renders.
+- The Newton section is always there, closed and marked *not used*, because Φ is entered in it. Roots and basin measures show
+  only with a Φ.
+- Derived maths is a tab of the drawer under the code, where there is room for the typeset equation, and not in the inspector.
+- The name list has no *Open from Library…* and no recent ones on top yet.
+- Below 560 px, the width at which every studio changes, the code and the inspector take turns. The code is in front at first.
+
+Save writes over the selected equation without a question, so whatever puts another equation into the box has to clear the
+selection, as the examples do now. Batch: all settings of the inspector were rendered headless with and without their
+`--param` key, and each changes the picture. Skip Jacobian had no key; `UserEquationSkipJacobian` is new and a saved region
+keeps it too.
+
 ### 4U-F — Phase 3 panels: Advanced, Environment, Remote, Server / Cluster (high; 1 suite)
 
 | Order | ID | Issue | Effort | Notes |

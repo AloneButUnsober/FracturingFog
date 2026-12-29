@@ -89,7 +89,7 @@ starts or stops the picture show (the slideshow). Opening it closes the Control 
 
 ## Equation Morph
 
-In the User Equation editor, **Morph…** renders a PNG sequence that blends one equation
+In the Equation Studio (the editor of the User Equation type), **Morph…** renders a PNG sequence that blends one equation
 into another. Pick **Equation A** and **Equation B** (from the cookbook or typed in), the
 number of **Frames** and an **Output dir**, then **Start**. Each frame renders
 `(1 − t)·(A) + t·(B)` with t going from 0 to 1; **Stop** ends after the current frame.

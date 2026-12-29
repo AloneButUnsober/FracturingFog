@@ -39,110 +39,43 @@ using AvBindingMode = Avalonia.Data.BindingMode;
 namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>#2257 — the User System inspector sections (board 42), shared by the Params form and the Physics Lab.</summary>
-public sealed class UserSystemSectionsView : UserControl, IPanelSections
+public sealed class UserSystemSectionsView : SectionsPanel
 {
-    private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#9B9B9B"));
-    private static readonly IBrush Grey = new SolidColorBrush(Color.Parse("#6F6F6F"));
-    private static readonly IBrush Card = new SolidColorBrush(Color.Parse("#1F1F1F"));
-    private static readonly IBrush Rule = new SolidColorBrush(Color.Parse("#2E2E2E"));
-    private static readonly IBrush Warn = new SolidColorBrush(Color.Parse("#FFCC00"));
     private static readonly IBrush WarnBack = new SolidColorBrush(Color.Parse("#2A2610"));
-    private static readonly FontFamily Mono = new("Consolas,Menlo,monospace");
-
-    /// <summary>Label column width.</summary>
-    public const double LabelWidth = 104;
-
     private readonly WrapPanel _colourings = new() { ItemSpacing = 5, LineSpacing = 5, Margin = new Thickness(0, 0, 0, 2) };
     private readonly List<(UserSysColouring Colouring, RadioButton Chip)> _chips = new();
     private readonly TextBlock _colouringText = Note("");
     private readonly StackPanel _colouringWarnings = new() { Spacing = 2 };
     private FractalParamsViewModel? _vm;
 
-    // #2484 — the rows that are settings, and what is hidden by "Changed only".
-    private sealed class Setting(PanelSection section, Control row, TextBlock? label, Func<bool> changed)
-    {
-        public readonly PanelSection Section = section;
-        public readonly Control Row = row;
-        public readonly TextBlock? Label = label;
-        public readonly IBrush? Plain = label?.Foreground;
-        public readonly Func<bool> Changed = changed;
-        /// <summary>Was changed while the filter was on: it stays, also back at its default, so that a row does not vanish under the mouse.</summary>
-        public bool Kept;
-        public IDisposable? Hidden;
-    }
-
     private static readonly FractalParameters Default = new();
-    private readonly List<PanelSection> _sections = new();
-    private readonly List<Setting> _settings = new();
-    // Beside the settings: notes, what comes from the text, buttons. "Changed only" leaves them out.
-    private readonly List<(Control Row, IDisposable? Hidden)> _others = new();
-    private readonly TextBlock _nothing = Note("Every setting is as the text and the defaults have it.");
-    private PanelSection _building = null!;
-    private bool _changedOnly;
-
-    // #2486 — open or closed.
-    private static readonly SavedLayout<Dictionary<string, bool>> s_open = new("sections.json");
-    private readonly Dictionary<PanelSection, StackPanel> _bodies = new();
-    private readonly StackPanel _all = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
     private readonly List<INotifyPropertyChanged> _rows = new();
-    private string _host = "params";
-    private bool _setting;
     private Control _maxTime = null!;
-
-    /// <summary>The host this one is in: which sections are open is kept for each. The Params form ("params") has buttons for all of them.</summary>
-    public string Host
-    {
-        get => _host;
-        set { _host = value; _all.IsVisible = value == "params"; RestoreOpen(); }
-    }
 
     /// <summary>#2487 — the sections shown here, with commas; the others are in another part of the form. With Launch
     /// beside it, Integrator leaves out the time limit, which is Launch's Time span.</summary>
     public string Only
     {
-        get => string.Join(",", _sections.Select(s => s.Title));
+        get => string.Join(",", Sections.Select(s => s.Title));
         set
         {
             var keep = value.Split(',');
-            foreach (var s in _sections.Where(s => !keep.Contains(s.Title)).ToList())
-            {
-                ((StackPanel)Content!).Children.Remove(s.Card);
-                _others.RemoveAll(o => _bodies[s].Children.Contains(o.Row));
-                _settings.RemoveAll(x => x.Section == s);
-                _bodies.Remove(s);
-                _sections.Remove(s);
-            }
+            foreach (var s in Sections.Where(s => !keep.Contains(s.Title)).ToList()) Drop(s);
             if (!keep.Contains("Launch") || !keep.Contains("Integrator") || _maxTime.Parent is not Panel rows) return;
-            _settings.RemoveAll(x => x.Row == _maxTime);
-            rows.Children.Remove(_maxTime);
+            DropRow(_maxTime);
             if (rows.Children[^1] is TextBlock keys) keys.Text = keys.Text!.Replace("UserSysMaxTime · ", "");
         }
     }
 
-    /// <summary>Tests: read the file again.</summary>
-    internal static void Reload() => s_open.Reload();
-
-    public UserSystemSectionsView()
+    public UserSystemSectionsView() : base("params", "Every setting is as the text and the defaults have it.")
     {
-        var root = new StackPanel { Spacing = 8 };
-        _nothing.IsVisible = false;
-        _all.Children.Add(new TextBlock { Text = "Sections", Foreground = Dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
-        foreach (bool open in new[] { true, false })
-        {
-            var b = new Button { Classes = { "pill" }, Content = open ? "Expand all" : "Collapse all" };
-            b.Click += (_, _) => OpenAll(open);
-            _all.Children.Add(b);
-        }
-        root.Children.Add(_all);
-        root.Children.Add(_nothing);
         // #2168 — each section's Help.Topic opens its own page (Docs/Help/authoring/physics-lab/*.md); F1 on any
         // control inside a section resolves to the nearest topic up the tree.
-        root.Children.Add(Section("Params", "--param UserSysP0…P7", ParamsSection, "physics.section.params"));
-        root.Children.Add(Section("Launch", "--param UserSysText (launch / init) · UserSysMaxTime", LaunchSection, "physics.section.launch"));
-        root.Children.Add(Section("Outcomes", "--param UserSysFateColors=#4881F2,… · UserSysNoFateColor", OutcomesSection, "physics.section.outcomes"));
-        root.Children.Add(Section("Colouring", "--param UserSysColourBy · UserSysShadeByTime · UserSysChannelScale", ColouringSection, "physics.section.colouring"));
-        root.Children.Add(Section("Integrator", "--param UserSysTolerance · UserSysMaxStep · UserSysMaxTime · UserSysStepBudget", IntegratorSection, "physics.section.integrator"));
-        Content = root;
+        Section("Params", "--param UserSysP0…P7", ParamsSection, "physics.section.params");
+        Section("Launch", "--param UserSysText (launch / init) · UserSysMaxTime", LaunchSection, "physics.section.launch");
+        Section("Outcomes", "--param UserSysFateColors=#4881F2,… · UserSysNoFateColor", OutcomesSection, "physics.section.outcomes");
+        Section("Colouring", "--param UserSysColourBy · UserSysShadeByTime · UserSysChannelScale", ColouringSection, "physics.section.colouring");
+        Section("Integrator", "--param UserSysTolerance · UserSysMaxStep · UserSysMaxTime · UserSysStepBudget", IntegratorSection, "physics.section.integrator");
         RestoreOpen();
         DataContextChanged += (_, _) => Attach(DataContext as FractalParamsViewModel);
     }
@@ -164,7 +97,7 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
         }
         FollowRows();
         SyncColourings();
-        foreach (var s in _settings) s.Kept = false;
+        ForgetKept();
         SyncChanged();
     }
 
@@ -174,62 +107,13 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
             or nameof(FractalParamsViewModel.UserSysChaosNote) or nameof(FractalParamsViewModel.LagrangianNote))
             SyncColourings();
         if (e.PropertyName == nameof(FractalParamsViewModel.UserSysHasParams))   // another text
-            foreach (var s in _settings) s.Kept = false;
+            ForgetKept();
         SyncChanged();
     }
 
     // ── #2486 — open and closed ─────────────────────────────────────────────────────────────────
 
-    public event Action<PanelSection>? Toggled;
-
-    // What people change most is open at first.
-    private void RestoreOpen()
-    {
-        var saved = s_open.Get(_host);
-        _setting = true;
-        foreach (var s in _sections)
-            ((SectionHeader)s.Header).IsChecked = saved != null && saved.TryGetValue(s.Title, out bool open) ? open : s.Title is "Params" or "Colouring";
-        _setting = false;
-        SyncOpen();
-    }
-
-    public bool IsOpen(PanelSection section) => ((SectionHeader)section.Header).IsChecked == true;
-
-    public void Open(PanelSection section) => ((SectionHeader)section.Header).IsChecked = true;
-
-    public void OpenAll(bool open)
-    {
-        _setting = true;
-        foreach (var s in _sections) ((SectionHeader)s.Header).IsChecked = open;
-        _setting = false;
-        SaveOpen();
-        SyncOpen();
-    }
-
-    private void OnToggled(PanelSection section)
-    {
-        if (_setting) return;
-        SaveOpen();
-        SyncOpen();
-        Toggled?.Invoke(section);
-    }
-
-    private void SaveOpen()
-    {
-        var all = new Dictionary<string, bool>(s_open.Get(_host) ?? new());
-        foreach (var s in _sections) all[s.Title] = IsOpen(s);
-        s_open.Set(_host, all);
-    }
-
-    // "Changed only" shows its rows also in a closed section.
-    private void SyncOpen()
-    {
-        foreach (var s in _sections)
-        {
-            ((SectionHeader)s.Header).Locked = _changedOnly;
-            _bodies[s].IsVisible = _changedOnly || IsOpen(s);
-        }
-    }
+    protected override bool OpensAtFirst(string title) => title is "Params" or "Colouring";
 
     // The rows of a closed section are not built, so the summaries follow the values themselves.
     private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e) { FollowRows(); SyncChanged(); }
@@ -249,160 +133,19 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
         foreach (var r in _rows) r.PropertyChanged += OnRowChanged;
     }
 
-    private void SyncSummaries()
-    {
-        if (_vm == null) return;
-        foreach (var s in _sections)
-        {
-            var parts = _vm.UserSysSummary(s.Title);
-            var header = (SectionHeader)s.Header;
-            var key = string.Join("|", parts);
-            if (key == header.Tag as string) continue;
-            header.Tag = key;
-            header.SetSummary(s.Title == "Outcomes" ? "  " : " · ", parts);
-        }
-    }
-
-    // ── #2484 — changed settings ────────────────────────────────────────────────────────────────
-
-    public IReadOnlyList<PanelSection> Sections => _sections;
-
-    public event Action? ChangedSettings;
-
-    public bool ChangedOnly
-    {
-        get => _changedOnly;
-        set
-        {
-            if (value == _changedOnly) return;
-            _changedOnly = value;
-            foreach (var s in _settings) s.Kept = false;
-            SyncOpen();
-            SyncChanged();
-        }
-    }
-
-    public bool IsChanged(PanelSection section) => _vm != null && _settings.Any(s => s.Section == section && s.Changed());
+    protected override (string Separator, (string Text, uint? Colour)[] Parts)? SummaryOf(string title)
+        => _vm == null ? null : (title == "Outcomes" ? "  " : " · ", _vm.UserSysSummary(title));
 
     // A row that is a setting; hidden rows (another colouring's) do not count.
     private T Can<T>(T row, Func<FractalParamsViewModel, bool> changed, Func<FractalParamsViewModel, bool>? applies = null) where T : Control
-    {
-        var label = (row as Panel)?.Children.OfType<TextBlock>().FirstOrDefault();
-        _settings.Add(new Setting(_building, row, label, () => _vm is { } vm && (applies?.Invoke(vm) ?? true) && changed(vm)));
-        return row;
-    }
-
-    // The same for a row a list makes and drops.
-    private void CanWhileShown(PanelSection section, Control row, TextBlock label, Func<bool> changed)
-    {
-        var s = new Setting(section, row, label, changed);
-        row.AttachedToVisualTree += (_, _) => { _settings.Add(s); SyncChanged(); };
-        row.DetachedFromVisualTree += (_, _) => _settings.Remove(s);
-    }
-
-    private void SyncChanged()
-    {
-        foreach (var s in _settings)
-        {
-            bool changed = s.Changed();
-            if (s.Label != null) s.Label.Foreground = changed ? Warn : s.Plain;
-            if (_changedOnly && changed) s.Kept = true;
-            Hide(ref s.Hidden, s.Row, _changedOnly && !s.Kept);
-        }
-        for (int i = 0; i < _others.Count; i++)
-        {
-            var (row, hidden) = _others[i];
-            Hide(ref hidden, row, _changedOnly);
-            _others[i] = (row, hidden);
-        }
-        bool any = false;
-        foreach (var section in _sections)
-        {
-            bool shows = !_changedOnly || _settings.Any(s => s.Section == section && s.Kept);
-            section.Card.IsVisible = shows;
-            any |= shows;
-        }
-        _nothing.IsVisible = !any;
-        SyncSummaries();
-        ChangedSettings?.Invoke();
-    }
-
-    // Above the row's own binding, which is there again when the filter is off.
-    private static void Hide(ref IDisposable? hidden, Control c, bool hide)
-    {
-        if (hide) hidden ??= c.SetValue(IsVisibleProperty, false, global::Avalonia.Data.BindingPriority.Animation);
-        else { hidden?.Dispose(); hidden = null; }
-    }
-
-    // ── Shell ───────────────────────────────────────────────────────────────────────────────────
-
-    private Control Section(string title, string batch, Func<Control> body, string helpTopic)
-    {
-        var dot = SectionScroll.Dot();
-        var header = new SectionHeader(title, dot);
-        var stack = new StackPanel();
-        var card = new Border
-        {
-            Background = Card, BorderBrush = Rule, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = stack,
-        };
-        _building = new PanelSection(title, card, header, dot);
-        var section = _building;
-        _sections.Add(section);
-        stack.Children.Add(header);
-        var rows = (StackPanel)body();
-        rows.Margin = new Thickness(10, 2, 10, 8);
-        rows.Children.Add(new TextBlock { Text = batch, FontFamily = Mono, FontSize = 10.5, Foreground = Grey, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-        stack.Children.Add(rows);
-        _bodies[section] = rows;
-        header.IsCheckedChanged += (_, _) => OnToggled(section);
-        foreach (var c in rows.Children)
-            if (!_settings.Any(s => s.Row == c)) _others.Add((c, null));
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(card, helpTopic);
-        return card;
-    }
-
-    private static Grid Row(string label, Control value, string? tip = null)
-    {
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions($"{LabelWidth},*"), Margin = new Thickness(0, 1) };
-        var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.Gainsboro };
-        g.Children.Add(l);
-        Grid.SetColumn(value, 1);
-        g.Children.Add(value);
-        // Dragging the label changes the number, also one beside a slider or a picker.
-        if ((value as NumericUpDown ?? (value as Panel)?.Children.OfType<NumericUpDown>().FirstOrDefault()) is { } number) Num.SetScrub(l, number);
-        if (tip != null) { ToolTip.SetTip(l, tip); ToolTip.SetTip(value, tip); }
-        return g;
-    }
-
-    private static TextBlock Note(string text) => new()
-    {
-        Text = text, Foreground = Dim, FontSize = 11, TextWrapping = TextWrapping.Wrap,
-    };
-
-    private static TextBlock Bound(string path, bool mono = false, IBrush? brush = null)
-    {
-        var t = new TextBlock { Foreground = brush ?? Dim, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-        if (mono) t.FontFamily = Mono;
-        t.Bind(TextBlock.TextProperty, new AvBinding(path));
-        return t;
-    }
-
-    // Width, spinner and display come from the number-field rule (#2436).
-    private static NumericUpDown Number(string path, double min, double max, double step, NumKind kind, string? format = null)
-    {
-        var n = new NumericUpDown { Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, Margin = new Thickness(0, 1) };
-        if (format != null) n.FormatString = format;
-        Num.SetKind(n, kind);
-        n.Bind(NumericUpDown.ValueProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay, Converter = Num.Exact });
-        return n;
-    }
+        => Can(row, () => _vm is { } vm && (applies?.Invoke(vm) ?? true) && changed(vm));
 
     // ── Params ──────────────────────────────────────────────────────────────────────────────────
 
     private Control ParamsSection()
     {
         var stack = new StackPanel { Spacing = 4 };
-        var section = _building;
+        var section = Building;
         var sliders = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysSlotRow>((r, _) => SlotRow(r, section), true) };
         sliders.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysSliders)));
         stack.Children.Add(Can(sliders, vm => vm.UserSysSliders.Any(r => r.IsChanged)));   // also while its rows are not built
@@ -537,7 +280,7 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
     private Control OutcomesSection()
     {
         var stack = new StackPanel { Spacing = 4 };
-        var section = _building;
+        var section = Building;
         var rows = new ItemsControl { ItemTemplate = new FuncDataTemplate<UserSysFateRow>((r, _) => FateRow(r, section), true) };
         rows.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(FractalParamsViewModel.UserSysFates)));
         stack.Children.Add(Can(rows, vm => vm.UserSysFates.Any(r => r.IsCustom)));

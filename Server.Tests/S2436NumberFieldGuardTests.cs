@@ -41,7 +41,6 @@ public class S2436NumberFieldGuardTests
         ["Views/ParamForms/SpecialForm.axaml"] = 38,
         ["Views/SceneRenderVideoView.axaml"] = 4,
         ["Views/ServerAdminView.axaml"] = 2,
-        ["Views/UserEquationView.axaml"] = 5,
         ["Views/ZoomPathEditorWindow.axaml"] = 3,
     };
 

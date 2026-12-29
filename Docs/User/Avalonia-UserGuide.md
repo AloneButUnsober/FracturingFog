@@ -434,7 +434,7 @@ on a render docked in an editor, where the right button orbits the camera (3D) o
 these, as far as it has a use for them:
 
 - **Compact** makes the window narrow, so that it shows its compact layout, and brings back the size from
-  before. The Color Theme, Scene and User Bulb editors, Math Studio 2D and 3D, the Physics Lab, Lighting & FX
+  before. The Color Theme, Scene and User Bulb editors, Math Studio 2D and 3D, the Physics Lab, the Equation Studio, Lighting & FX
   and Relief 3D have it. The button is yellow while the window is compact, also when you made it narrow by hand.
 - **Pin** keeps the window above other programs. The button is yellow while it is on. It does not depend on the
   render window's **On Top**: with On Top all tool windows stay above other programs, without it the pinned ones do.
@@ -478,7 +478,7 @@ views, a camera view to pick the target on, timing and shape presets. See the
 [camera path editor](SceneEngine-UserGuide.md#camera-path-editor) section.
 
 The **Color Theme Editor**, the **User Bulb (3D)** editor, the **Scene Editor**, **Math Studio** 2D
-and 3D and the **Physics Lab** can show the live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
+and 3D, the **Physics Lab** and the **Equation Studio** can show the live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
 pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag
 (left and right button), scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
 window** and a strip offers **Snap render window beside me** and **Dock render here** (docks from
@@ -1212,17 +1212,22 @@ Three authoring engines for one-off custom fractals.
 
 ### User Equation (CalcGen)
 
-The User Equation modal has **one equation box** and a **CalcGen** toggle (#1089):
+The editor of a User Equation is the **Equation Studio** (#2492), with **one equation box** and a **CalcGen** toggle (#1089).
+The equation and its **Problems** and **Derived** tabs are on the left, the settings (Iteration, View, Rendering, Newton) in
+sections on the right, and from 1500 px wide the live render is docked between them:
 
 - **The equation** — the equation language: `z*z + c`, `sin(z)`, `if norm(z) > 4 then z else z*z + c`. The safe interpreter renders it live about two seconds after the last keystroke. A typo is selected and a fix suggested (**Apply fix**, shortcut **Ctrl+Period**, the full-stop key; Ctrl and + scales the UI instead). C#-style text (`return Complex.Pow(z, 2) + c;`) is still accepted and translated; **Ctrl+Period** converts it.
-- **Paste LaTeX… / Paste MathML…** — convert clipboard math into an equation. With **Tidy brackets** ticked (the default, remembered), redundant brackets are dropped from the import, e.g. `((z^2)) + (c)` becomes `z^2 + c`; a bracket goes only when the equation's meaning is unchanged (#1419).
-- **CalcGen** toggle — on: **Compile & Load**, **Compile + Save** and **Generate via CalcGen** appear, with the compile state (*Not compiled* → *Compiling…* → *Compiled* / *Compile failed*; the compile runs in the background) and a line saying what CalcGen will and won't accelerate. The toggle is saved with the equation and restored when you select it.
+- **⋯ → Paste LaTeX / Paste MathML** — convert clipboard math into an equation. With **Tidy brackets** ticked (the default, remembered), redundant brackets are dropped from the import, e.g. `((z^2)) + (c)` becomes `z^2 + c`; a bracket goes only when the equation's meaning is unchanged (#1419).
+- **CalcGen** toggle — on: **Apply** (**Ctrl+Enter**) also compiles the equation in the background and loads it, the line below the equation says which of the two is rendering, and **Derived** says what CalcGen will and won't accelerate. **Compile + Save** and **Generate via CalcGen** are in the **⋯** menu. The toggle is saved with the equation and restored when you select it.
 
 3D (Phong) colour themes light a User Equation, a Sandbox equation and the Generated types the same way,
 with the **Adaptive** slider at any setting. Until #938 a CalcGen-compiled equation or a Generated type
 went flat under a 3D theme once Adaptive was above 0.
 
-The header row (Saved combo / Save / Import / Delete / Promote) applies to the equation. The `?` button opens the Help Centre at the editor section; **CalcGen Help** opens the full CalcGen User Guide.
+- **Save** (**Ctrl+S**) writes over the selected equation without asking; **Save as…** (**Ctrl+Shift+S**) asks for a name. **Revert** goes back to the equation as it was saved or opened. An equation from **Examples…** is unsaved, so Save never puts it over a saved one.
+- **Auto-apply** off: an edit is only checked, and renders with **Apply**.
+
+Opening a saved equation or an example clears **Newton Φ**, which would hide it. **Import**, **Delete** and the guides are in the **⋯** menu. F1 on any part opens its help.
 
 ```equations
 z*z + c                                  // classic Mandelbrot

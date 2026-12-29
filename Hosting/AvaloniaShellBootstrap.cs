@@ -3699,12 +3699,15 @@ namespace FracturingFog.Hosting
                 }
             };
 
+            // #2492: the render docks inside the editor when it is wide enough.
             var win = new PanelHostWindow(
-                new UserEquationView(),
+                new global::FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(
+                    new UserEquationView(), "UserEquation", s_renderHost, s_shell?.Main.Input,
+                    () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow),
                 new PanelHostOptions(
-                    "User Equation",
-                    Width: 700, Height: 680, MinWidth: 460, MinHeight: 480,
-                    SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                    "Equation Studio",
+                    Width: 1280, Height: 860, MinWidth: 380, MinHeight: 480,
+                    SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                     StartupLocation: WindowStartupLocation.CenterOwner,
                     Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
             {

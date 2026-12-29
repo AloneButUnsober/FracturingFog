@@ -95,6 +95,12 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()));
         Both("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()));
         Both("userequation", () => new UserEquationView(), () => new UserEquationViewModel(new FractalParameters()));
+        // With all of the inspector and a problem (#2492).
+        Panel("userequation-busy", () => new UserEquationView(), () =>
+        {
+            var p = new FractalParameters { UserEquationSource = "rand(3)*z^2 + sni(c)", UserEquationSamples = 16, UserEquationSeed = "c", UserEquationBailoutCondition = "abs(z - prev) < 0.0001", ChaosEarlyOut = true };
+            return new UserEquationViewModel(p) { AutoApply = false };
+        }, 1280, 1000);
         Both("userbulb", () => new UserBulbView(), () => new UserBulbViewModel(new FractalParameters()));
         Both("sandbox", () => new SandboxView(), () => new SandboxViewModel(new FractalParameters()));
         Both("physicslab", () => new PhysicsLabView(), () => new PhysicsLabViewModel(new FractalParameters()));

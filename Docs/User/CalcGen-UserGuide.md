@@ -119,27 +119,32 @@ when you want speed or a deep dive, **Compile & Load** through CalcGen.
 
 ## 3. The editor at a glance
 
-Open it with toolbar **Type → User Equation**, then **Params**. The editor has
-**one equation box**, a **CalcGen** toggle and a live analysis panel (#1089).
+Open it with toolbar **Type → User Equation**, then **Params**. The editor is the
+**Equation Studio** (#2492): **one equation box** (#1089) with **Problems** and
+**Derived** tabs below it, a header with the saved equations and **Apply**, and
+an inspector with the settings in sections. From 1500 px wide the live render is
+docked in the middle. The [User Equation help page](../Help/library/authoring/user-equation.md#the-equation-studio)
+lists every button of the header.
 
 | Control | What it does |
 |---|---|
 | **Equation box** | The equation (`z*z + c`). The interpreter renders it live as you type (after a short pause). A typo is highlighted with a *Did you mean* fix; C#-style text is accepted and **Ctrl+Period** converts it. Errors show in yellow. |
 | **`{ }` (code view)** | Top-right of the equation box: switches to a code editor with line numbers, colouring, bracket matching, yellow error underlines (hover for the message), completion (**Ctrl+Space**), parameter hints inside function calls and hover help for built-ins. The equation text is the same either way. See [Code view](Avalonia-UserGuide.md#code-view-all-three-editors). |
 | **Format** / **( )** | Code view only. **Format** (**Shift+Alt+F**) tidies spacing and indentation without changing the equation; **( )** removes brackets that don't change it (`((z*z)) + (c)` → `z*z + c`). Both refuse rather than change the meaning, and each is one undo step. |
-| **CalcGen** toggle | Off: the interpreter only. On: shows the CalcGen actions below, their compile state (*Not compiled* → *Compiling…* → *Compiled* / *Compile failed*), and what CalcGen will and won't accelerate for this equation (perturbation, series approximation, DE). *Bail if* is compiled in, beside the escape radius or instead of it; the z₀ seed is interpreter-only. Saved with the equation. The interpreter keeps rendering every edit either way. |
-| **Compile & Load** | CalcGen-compiles the equation in the background and swaps it onto the live render when done (unlocks SIMD / GPU / deep zoom / normals). An edit afterwards returns to the interpreter. |
-| **Compile + Save** | The same, and keeps the generated calculator so it reloads on the next launch. |
-| **Generate via CalcGen** | Writes `Calculators/Generated/{Name}Calculator.cs` for a permanent, build-time calculator. |
-| **Paste LaTeX… / Paste MathML…** | Converts math from the clipboard into an equation. |
-| **Tidy brackets** | On (the default, remembered): the two Paste buttons drop redundant brackets from the import, e.g. `((z^2)) + (c)` → `z^2 + c`. A bracket goes only when the equation's meaning is unchanged; an import that doesn't parse arrives exactly as converted (#1419). |
-| **Equation Guide** | Opens this document. |
-| **Rotation°** | Rotates the sampling plane for display only; the equation is unchanged. |
-| **Escape r** | The bailout radius the orbit must exceed to count as escaped (`0` = automatic default). Lower it for transcendental maps whose orbits stay small — see [§11](#11-orbit-controls--escape-radius-z-seeding-julia-convergence). |
+| **CalcGen** toggle | Off: the interpreter only. On: **Apply** also compiles the equation, the line below the box says which of the two is rendering, and the **Derived** tab says what CalcGen will and won't accelerate for this equation (perturbation, series approximation, DE). *Bail if* is compiled in, beside the escape radius or instead of it; the z₀ seed is interpreter-only. Saved with the equation. The interpreter keeps rendering every edit either way. |
+| **Auto-apply** | On (the default): an edit renders after a short pause. Off: it is only checked, and renders with **Apply**. |
+| **Apply** (**Ctrl+Enter**) | Renders the equation now. With **CalcGen** on this is *Compile & Load*: it CalcGen-compiles the equation in the background and swaps it onto the live render when done (unlocks SIMD / GPU / deep zoom / normals). An edit afterwards returns to the interpreter. |
+| **⋯ → Compile + Save** | The same, and keeps the generated calculator so it reloads on the next launch. |
+| **⋯ → Generate via CalcGen** | Writes `Calculators/Generated/{Name}Calculator.cs` for a permanent, build-time calculator. |
+| **⋯ → Paste LaTeX / Paste MathML** | Converts math from the clipboard into an equation. |
+| **⋯ → Tidy brackets** | On (the default, remembered): the two Paste commands drop redundant brackets from the import, e.g. `((z^2)) + (c)` → `z^2 + c`. A bracket goes only when the equation's meaning is unchanged; an import that doesn't parse arrives exactly as converted (#1419). |
+| **⋯ → Equation Guide** | Opens this document. |
+| **Rotation** | Rotates the sampling plane for display only; the equation is unchanged. |
+| **Escape radius** | The bailout radius the orbit must exceed to count as escaped (`0` = automatic default). Lower it for transcendental maps whose orbits stay small — see [§11](#11-orbit-controls--escape-radius-z-seeding-julia-convergence). |
 | **z₀ seed** | A DSL expression for the *starting* value of the orbit (blank = `0`). Set it to `c` for a **Julia** set, or to a critical point for other families. |
-| **Converge-if** | A boolean DSL condition; when it becomes true the orbit stops early and the pixel is coloured as **converged** (for Newton / Magnet / Nova maps). Blank = escape-only. |
+| **Bail if** | A boolean DSL condition; when it becomes true the orbit stops early and the pixel is coloured as **converged** (for Newton / Magnet / Nova maps). Blank = escape-only. |
 
-The **live analysis panel** mirrors what CalcGen deduces from your equation:
+The **Derived** tab mirrors what CalcGen deduces from your equation:
 
 | Readout | Meaning |
 |---|---|
@@ -150,7 +155,7 @@ The **live analysis panel** mirrors what CalcGen deduces from your equation:
 | **DE / normals** | Whether the distance estimate / surface normals are available. |
 | **Flags** | The feature flags (`conj`, `div`, `trans`, `cond`, …) the equation tripped. |
 
-Use the panel as a live gating check: if **DE / normals** reads *off* and you
+Use the tab as a live gating check: if **DE / normals** reads *off* and you
 wanted lit relief, you know a construct in your equation disabled it — see
 [§9](#9-holomorphic-vs-non-holomorphic--why-it-matters) and
 [§10](#10-execution-paths-and-what-gates-them).

@@ -25,6 +25,15 @@ public sealed record CodeProblem(int Line, int Column, string Message, string? S
 {
     public string Where => Line > 0 ? $"{Line}:{Column}" : "";
     public bool HasFix => Suggestion != null;
+
+    /// <summary>A problem with a span of the text; the line and column come from it.</summary>
+    public static CodeProblem At(string text, int start, int length, string message, string? suggestion, bool isHint = false)
+    {
+        if (length <= 0) return new(0, 0, message, suggestion, 0, 0, isHint);
+        start = Math.Clamp(start, 0, text.Length);
+        int lineStart = start == 0 ? 0 : text.LastIndexOf('\n', start - 1) + 1;
+        return new(text.AsSpan(0, start).Count('\n') + 1, start - lineStart + 1, message, suggestion, start, length, isHint);
+    }
 }
 
 public enum CodeStatus { Good, Busy, Warning }
@@ -118,6 +127,9 @@ public sealed class CodeEditorShell : UserControl, IDockedRenderClient
     /// <summary>For its help topic, which the line under the drawer's tabs has too.</summary>
     public Control ProblemsPane { get; }
 
+    /// <summary>In a narrow window the code is in front at first, and not the inspector.</summary>
+    public bool CodeFirst { init => _compactShowsCode = value; }
+
     /// <summary>What the code column holds, in the tooltip of the button that opens it in a narrow window.</summary>
     public string CodeColumnHolds { get; init; } = "the text and its problems";
 
@@ -207,8 +219,9 @@ public sealed class CodeEditorShell : UserControl, IDockedRenderClient
         row.Children.Add(where);
         if (p.HasFix)
         {
-            var fix = new Button { Classes = { "action", "neutral" }, Content = $"Apply fix: {p.Suggestion}", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-            ToolTip.SetTip(fix, "Put the suggestion in place of the name (Ctrl+.)");
+            bool isLong = p.Suggestion!.Length > 40 || p.Suggestion.Contains('\n');   // C#-style text is converted as a whole
+            var fix = new Button { Classes = { "action", "neutral" }, Content = isLong ? "Apply fix" : $"Apply fix: {p.Suggestion}", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            ToolTip.SetTip(fix, isLong ? $"Put this in place of the underlined text (Ctrl+.):\n{p.Suggestion}" : "Put the suggestion in place of the name (Ctrl+.)");
             fix.Click += (_, _) => ApplyFix?.Invoke();
             DockPanel.SetDock(fix, Dock.Right);
             row.Children.Add(fix);
@@ -308,7 +321,7 @@ public sealed class CodeEditorShell : UserControl, IDockedRenderClient
 
     private Control RenderStrip()
     {
-        var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 8, 12, 0) };
+        var strip = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(12, 8, 12, 0) };
         strip.Children.Add(new TextBlock { Text = "Render: own window", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
         var snap = new Button { Classes = { "action", "neutral" }, Content = "Snap beside me" };
         ToolTip.SetTip(snap, $"Move the render window next to {_window}, the same height, without overlapping it");
