@@ -295,7 +295,7 @@ state first. The surface changes the Present path they measure.
 |---|---|---|---|---|
 | 1 | **U11** #2471 | `PanelHostWindow` v2: drawn decorations + `TitleBarDecorations` (Compact / Pin / F1 / Minimise / Close), `WindowCornerPreference` for minis; fold #825 (keep grip-resize across a UI-scale change) | high | F-S. Board 74 |
 | 2 | **U12** #2472 | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
-| 3 | **U13** | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
+| 3 | **U13** #2475 | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
 | 4 | **U14** | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
 | 5 | **U15** | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey to choose (T is taken) | high | Board 55. Open questions: default on? which workspaces? |
 
