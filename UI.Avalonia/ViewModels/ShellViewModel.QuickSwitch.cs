@@ -54,6 +54,7 @@ public sealed partial class ShellViewModel
         {
             ChooseVerb = "Go",
             MaxPerGroupUnscoped = 8,
+            CanBrowse = e => e.Payload is not (QuickCommand or SystemPick),   // #2479: these open or start something
             // #2112 board 4: one compact list, kind tag per row, key hints.
             Compact = true,
             Placeholder = "Find a fractal type, theme, region or command",
@@ -81,6 +82,7 @@ public sealed partial class ShellViewModel
                 ["t:"] = "type", ["th:"] = "theme", ["r:"] = "region", ["sy:"] = "system", [">"] = "command",
             },
         };
+        qs.Undo = NewBrowseUndo();
         qs.Chosen += RunQuickSwitch;
         return qs;
     }

@@ -42,11 +42,11 @@ public sealed partial class ToolbarView : UserControl
         ComboSortMenu.Attach(this.FindControl<ComboBox>("ToolbarRegionCombo"),
             BuildRegionComboMenu);
 
-        // #2056 Type picker: a flyout hosting the shared picker view; the
-        // mouse wheel over the button steps through the filtered list.
+        // #2056 Type picker (#2479: a panel on the picture); the mouse wheel
+        // over the button steps through the filtered list.
         if (this.FindControl<Button>("TypePickerButton") is { } typeButton)
         {
-            PickerFlyoutHost.Attach(typeButton, () => _shell?.Main.TypePicker);
+            typeButton.Click += (_, _) => PickerPanels.Current?.Type.Toggle(typeButton);
             typeButton.AddHandler(PointerWheelChangedEvent, (_, ev) =>
             {
                 _shell?.Main.TypePicker.Step(ev.Delta.Y > 0 ? -1 : +1);
@@ -56,7 +56,7 @@ public sealed partial class ToolbarView : UserControl
         // #2058 theme gallery; the wheel over its button steps the theme.
         if (this.FindControl<Button>("ThemePickerButton") is { } themeButton)
         {
-            ThemePickerView.Attach(themeButton, () => _shell?.ThemeGallery);
+            themeButton.Click += (_, _) => PickerPanels.Current?.Theme.Toggle(themeButton);
             themeButton.AddHandler(PointerWheelChangedEvent, (_, ev) =>
             {
                 _shell?.ThemeGallery.Step(ev.Delta.Y > 0 ? -1 : +1);
@@ -79,10 +79,10 @@ public sealed partial class ToolbarView : UserControl
                     _shell.FloatingMenu.RegionsAllTypes = false;
                     rc.IsDropDownOpen = true;
                 }
-                else if (id == "themes" && this.FindControl<Button>("ThemePickerButton") is { Flyout: { } fly } tb)
+                else if (id == "themes" && this.FindControl<Button>("ThemePickerButton") is { } tb)
                 {
                     _shell.ThemeGallery.CompatibleOnly = true;
-                    fly.ShowAt(tb);
+                    PickerPanels.Current?.Theme.Open(tb);
                 }
             }, DispatcherPriority.Background);
         };

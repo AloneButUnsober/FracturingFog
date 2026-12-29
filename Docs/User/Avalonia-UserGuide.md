@@ -149,6 +149,8 @@ size on the screen.
 
 Quick Switch also lists physics systems (#2256: the built-in examples and your saved ones; prefix `sy:`), which open in the Physics Lab, and the command *Physics Lab…*.
 
+**Move, pin and resize a picker (#2479)** — the Type picker, Quick Switch and the Theme gallery lie on the picture as panels with a header. Drag the header to move one, also out of the window, where it becomes a window of its own; drop it on the picture to put it back. Drag the corner, or click ⤢ for the narrow list or the full picker; it opens narrow when the full one would cover more than half of the picture. **Pin** it to browse: the arrow keys or a click show an entry at once, `Enter` keeps it, `Esc` closes the picker and puts the view back as it was, × keeps what is shown. A pinned picker turns see-through while the pointer is over the picture. Place, size and pin are remembered for each.
+
 ### Number fields (#2436)
 
 The number fields of **Lighting & FX**, **Relief 3D** and the **User System** sections (Params form and Physics Lab) follow one

@@ -485,6 +485,11 @@ public sealed partial class MainWindow : Window
     {
         if (_shell == null || e.Handled) return;
         if (!elsewhere && HelpDrawer.InMain?.HasKeyboard == true) return;   // #2475: the page scrolls and copies
+        if (!elsewhere && _overlay.FloatHasKeyboard)   // #2479: a picker; Ctrl+K also closes Quick Switch again
+        {
+            if (e.Key == Key.K && e.KeyModifiers == KeyModifiers.Control) { _shell.RequestQuickSwitch(); e.Handled = true; }
+            return;
+        }
 
         // NOTE: Escape is NOT handled here — Avalonia 12.0.4 never raises its
         // KeyDown. Context-menu close + exit-span / stop-run live in
@@ -701,20 +706,30 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
     }
 
-    // #2059 Quick Switch: the shared picker flyout, centred over the window.
-    private global::Avalonia.Controls.Flyout? _quickSwitchFlyout;
-    private Control? _quickSwitchRoot;
+    // #2479 — the Type picker, Quick Switch and the Theme gallery, on the picture or in windows of their own.
+    private PickerPanels? _pickers;
 
     private void OnQuickSwitchRequested(object? sender, EventArgs e)
     {
-        // #2467 — over the editor that has the render while this window is minimised.
-        if (_shell == null || _stage.Owner.Content is not Control root) return;
-        if (_quickSwitchFlyout == null || _quickSwitchRoot != root)
-            _quickSwitchFlyout = PickerFlyoutHost.CreatePicker(root, () => _shell?.QuickSwitch,
-                global::Avalonia.Controls.PlacementMode.Center).Flyout;
-        _quickSwitchRoot = root;
-        if (_quickSwitchFlyout.IsOpen) _quickSwitchFlyout.Hide();
-        else _quickSwitchFlyout.ShowAt(root);
+        if (_shell == null || _pickers == null) return;
+        // Open and asked for something else ("t: "): it stays, with the new search.
+        if (_pickers.Quick.IsOpen && _shell.QuickSwitch.PendingSearch != null) { _shell.QuickSwitch.ResetFilters(); _pickers.Quick.Open(); }
+        else _pickers.Quick.Toggle();
+    }
+
+    private void AttachPickers(ShellViewModel shell)
+    {
+        _pickers?.Dispose();
+        PickerPanels.Current = _pickers = new PickerPanels(this, _overlay,
+            () => { var p = shell.Main.TypePicker; p.Undo ??= shell.NewBrowseUndo(); return p; },
+            () => shell.QuickSwitch,
+            () => shell.ThemeGallery);
+    }
+
+    // The native window's moves; it may not be the UI thread.
+    private void OnPickerHover(FracturingFog.Input.PointerInput _)
+    {
+        if (_pickers is { WantsHover: true } p) global::Avalonia.Threading.Dispatcher.UIThread.Post(p.OnPictureHover);
     }
 
     // Escape-only handler. Avalonia 12.0.4 swallows the Escape KeyDown before
@@ -734,6 +749,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (_pickers?.OnEscape() == true) { e.Handled = true; return; }            // #2479
         if (HelpDrawer.InMain?.OnEscape() == true) { e.Handled = true; return; }   // #2475
 
         // #2472 — with Math Studio's tools on this picture Esc is Select, as in the studio.
@@ -822,6 +838,8 @@ public sealed partial class MainWindow : Window
         ContextHelpService.Install();
         HelpDrawer.InMain?.Close();
         HelpDrawer.InMain = new RenderHelpDrawer(this, _overlay) { HelpCentreOpen = () => shell.IsHelpVisible };   // #2475
+        AttachPickers(shell);
+        shell.Main.Input.HoverObserver += OnPickerHover;
         ContextHelpService.FocusChanged -= OnHelpFocusChanged;
         ContextHelpService.FocusChanged += OnHelpFocusChanged;
 
@@ -888,6 +906,9 @@ public sealed partial class MainWindow : Window
             _shell.SideBySideModeToggleRequested -= OnSideBySideModeToggleRequested;
             _shell.AsciiFxPanelRequested -= OnAsciiFxPanelRequested;
             _shell.StatusBadges.PropertyChanged -= OnBadgesChanged;
+            _shell.Main.Input.HoverObserver -= OnPickerHover;
+            _pickers?.Dispose();
+            PickerPanels.Current = _pickers = null;
             _shell.SpanToggleRequested -= OnSpanForOverlay;
             _shell.FxPanel.SettingsChanged -= OnAsciiFxPanelChanged;
             StopAsciiPump();

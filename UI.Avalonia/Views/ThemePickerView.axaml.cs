@@ -12,49 +12,25 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using FracturingFog.UI.Avalonia.Controls;
 using FracturingFog.UI.Avalonia.ViewModels;
 
 namespace FracturingFog.UI.Avalonia.Views;
 
 /// <summary>#2058 Color Theme gallery content; state in <see cref="ThemeGalleryViewModel"/>.</summary>
-public sealed partial class ThemePickerView : UserControl
+public sealed partial class ThemePickerView : UserControl, IPickerView
 {
-    private const double CardStride = 262; // card width 252 + 10 margin (#2112 board 3: three columns)
+    private Point _pointer;
+    private bool _byKey;   // the highlight was moved by a key, and the pointer has rested since
 
     public ThemePickerView()
     {
         AvaloniaXamlLoader.Load(this);
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
-        // Escape's KeyDown is swallowed by Avalonia 12 — handle it on KeyUp.
-        AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
+        AddHandler(PointerMovedEvent, (_, e) => Rests(e), RoutingStrategies.Tunnel);
     }
 
     private ThemeGalleryViewModel? Vm => DataContext as ThemeGalleryViewModel;
-
-    /// <summary>Attach to a button: opening reloads + resets, closing reverts a
-    /// preview unless a theme was applied.</summary>
-    public static void Attach(Button button, Func<ThemeGalleryViewModel?> vm)
-    {
-        var view = new ThemePickerView();
-        var flyout = PickerFlyoutHost.CreateScaled(view, button, PlacementMode.BottomEdgeAlignedLeft);
-        ThemeGalleryViewModel? hooked = null;
-        void Close() => flyout.Hide();
-        flyout.Opening += (_, _) =>
-        {
-            var model = vm();
-            if (!ReferenceEquals(hooked, model))
-            {
-                if (hooked != null) hooked.CloseRequested -= Close;
-                hooked = model;
-                if (hooked != null) hooked.CloseRequested += Close;
-            }
-            view.DataContext = model;
-            model?.Open();
-        };
-        flyout.Opened += (_, _) => view.FocusSearch();
-        flyout.Closed += (_, _) => hooked?.Closed();
-        button.Flyout = flyout;
-    }
 
     public void FocusSearch()
     {
@@ -67,15 +43,7 @@ public sealed partial class ThemePickerView : UserControl
         }, DispatcherPriority.Background);
     }
 
-    private int Columns
-    {
-        get
-        {
-            var sc = this.FindControl<ScrollViewer>("CardScroller");
-            double w = sc?.Viewport.Width ?? 0;
-            return Math.Max(1, (int)(w / CardStride));
-        }
-    }
+    private int Columns => (this.FindControl<ItemsControl>("CardsHost")?.ItemsPanelRoot as CardPanel)?.Columns ?? 1;
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
@@ -98,14 +66,26 @@ public sealed partial class ThemePickerView : UserControl
             default: return;
         }
         e.Handled = true;
+        _byKey = true;
         ScrollHighlightIntoView();
     }
 
-    private void OnKeyUp(object? sender, KeyEventArgs e)
+    /// <inheritdoc/>
+    public bool ClearSearch()
     {
-        if (e.Key != Key.Escape || Vm == null) return;
-        Vm.Escape();
-        e.Handled = true;
+        if (Vm is not { } vm || string.IsNullOrEmpty(vm.Search)) return false;
+        vm.Search = "";
+        return true;
+    }
+
+    // A card that the arrow keys scroll under a resting pointer is entered as well; that is not hovering.
+    private bool Rests(PointerEventArgs e)
+    {
+        var at = e.GetPosition(this);
+        if (_byKey && at == _pointer) return true;
+        _byKey = false;
+        _pointer = at;
+        return false;
     }
 
     private void ScrollHighlightIntoView()
@@ -118,7 +98,7 @@ public sealed partial class ThemePickerView : UserControl
 
     private void OnCardPointerEntered(object? sender, PointerEventArgs e)
     {
-        if (sender is Control { DataContext: ThemeCardViewModel card } && Vm is { } vm)
+        if (!Rests(e) && sender is Control { DataContext: ThemeCardViewModel card } && Vm is { } vm)
         {
             vm.Highlighted = card;
             vm.Hover(card.Selected.ThemeName);
@@ -127,7 +107,7 @@ public sealed partial class ThemePickerView : UserControl
 
     private void OnVariantPointerEntered(object? sender, PointerEventArgs e)
     {
-        if (sender is Control { DataContext: ThemeVariantChipViewModel chip } && Vm is { } vm)
+        if (!Rests(e) && sender is Control { DataContext: ThemeVariantChipViewModel chip } && Vm is { } vm)
         {
             chip.Card.Select(chip);
             vm.Hover(chip.ThemeName);

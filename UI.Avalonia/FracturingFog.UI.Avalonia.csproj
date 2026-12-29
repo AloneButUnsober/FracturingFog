@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FracturingFog.UI.Tests" />
+    <InternalsVisibleTo Include="FracturingFog" />
+    <InternalsVisibleTo Include="FracturingFog.FormRegression" />
   </ItemGroup>
 
   <ItemGroup>

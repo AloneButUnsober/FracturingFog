@@ -127,8 +127,11 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Panel("jobdetail", () => new JobDetailView(), () => new JobDetailViewModel("job-1"));
         Panel("workerdetail", () => new WorkerDetailView(), () => new WorkerDetailViewModel("worker-1"));
         Panel("scene-render", () => new SceneRenderVideoView(), () => new SceneEditorViewModel(themes));
-        Panel("typepicker", () => new PickerFlyoutView(), () => shell.Main.TypePicker, 900, 640);
-        Panel("themepicker", () => new ThemePickerView(), () => shell.ThemeGallery, 900, 640);
+        Picker("typepicker", PickerKind.Type, () => shell.Main.TypePicker, 980);
+        Picker("typepicker-narrow", PickerKind.Type, () => shell.Main.TypePicker, 400);
+        Picker("quickswitch", PickerKind.Quick, () => shell.QuickSwitch, 720);
+        Picker("themepicker", PickerKind.Theme, () => shell.ThemeGallery, 1040);
+        Picker("themepicker-narrow", PickerKind.Theme, () => shell.ThemeGallery, 400);
         Shoot("camerapath", () => new CameraPathEditorWindow { DataContext = new CameraPathEditorViewModel(new CameraPathEditorContext()) });
         Shoot("zoompath", () => new ZoomPathEditorWindow { DataContext = new ZoomPathEditorViewModel(new ZoomPathEditorContext()) });
         Shoot("minimap", () => new MiniMapWindow { DataContext = shell.MiniMap });
@@ -151,6 +154,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
     {
         shell.ThemeGallery.Open();
         _ = shell.Main.TypePicker;
+        shell.RefreshQuickSwitch();
         _ = new UserBulbViewModel(new FractalParameters());
         var symbols = new System.Text.StringBuilder();
         foreach (var (from, to) in new[] { (0x2190, 0x21FF), (0x2300, 0x23FF), (0x2460, 0x27BF), (0x2900, 0x297F), (0x2B00, 0x2BFF), (0x1F300, 0x1F6FF) })
@@ -175,6 +179,10 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
             .Where(t => t.Namespace?.StartsWith("FracturingFog.UI.Avalonia.Views", StringComparison.Ordinal) == true
                      && !t.IsAbstract && (t.IsSubclassOf(typeof(UserControl)) || t.IsSubclassOf(typeof(Window))) && !_seen.Contains(t))
             .Select(t => t.Name).Order();
+
+    /// <summary>As it lies on the picture or in its own window.</summary>
+    private void Picker(string name, PickerKind kind, Func<object?> vm, double w) =>
+        Shoot(name, () => new Window { Content = new PickerFrame(kind.Title, kind.Page()), Width = w, Height = kind.Full.Height, DataContext = vm() });
 
     private void Panel(string name, Func<Control> view, Func<object?> vm, double w = 1000, double h = 760) =>
         Shoot(name, () => new PanelHostWindow(view(), new PanelHostOptions(name, Width: w, Height: h, SizeToContentHeight: false,

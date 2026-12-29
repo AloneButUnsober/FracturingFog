@@ -452,7 +452,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             // ByFractalCompat theme combo re-filters as the user switches
             // fractal type.
             if (ev.PropertyName == nameof(MainViewModel.SelectedFractalType))
+            {
                 FloatingMenu.SetCompatFractalType(Main.SelectedFractalType);
+                _themeGallery?.NotifyTypeChanged();   // #2479: pinned, it is open meanwhile
+            }
             // #2056 — the toolbar sub-bar also hosts the Acid Fog auto-VJ group.
             if (ev.PropertyName == nameof(MainViewModel.IsAcidFogType))
                 this.RaisePropertyChanged(nameof(IsToolbarSubBarVisible));
@@ -2433,7 +2436,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         () => string.IsNullOrEmpty(FloatingMenu.SelectedTheme) ? _themeService.GetActiveThemeName() : FloatingMenu.SelectedTheme,
         name => _themeService.ApplyTheme(name),
         name => FloatingMenu.SelectedTheme = name,
-        FracturingFog.Pickers.PickerStateStore.Shared);
+        FracturingFog.Pickers.PickerStateStore.Shared) { Undo = NewBrowseUndo() };
 
     // ── #2056 toolbar mode switch (Render / Terminal / Split) ─────────────
     // One segmented group over the two existing toggles; picking a mode turns
@@ -4595,7 +4598,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         return true;
     }
 
-    private void ApplyNavSnapshot(NavSnapshot snap)
+    private void ApplyNavSnapshot(NavSnapshot snap, int preferredIterations = 0, double? rotation = null)
     {
         _navigatingBack = true;
         try
@@ -4613,7 +4616,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             else s.Zoom = snap.Zoom;
             // A region / minibrot jump's first-render iteration hint belongs to
             // the view being left; the restored view recomputes (or uses its lock).
-            s.PreferredIterations = 0;
+            s.PreferredIterations = preferredIterations;
+            if (rotation is double turn) s.ViewRotationDeg = turn;
             s.FractalType = snap.Type;
             s.IterLocked = snap.IterLocked;
             s.LockedIterations = snap.LockedIterations;

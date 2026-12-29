@@ -53,6 +53,13 @@ I took "Finder Region selection" to mean this picker; please confirm.
   add Revert-on-Esc.
 - Help: the picker help pages get a "Move, pin and resize" paragraph (help rule).
 
+## As built (#2479)
+
+`PickerPanelHost` with one `PickerFrame` for both places. On the picture it is a control in `RenderOverlay.Floats`,
+not a popup. Pinned pickers stay on the picture too; a window is only for a picker that was dragged out, or when
+Avalonia does not draw the picture. The drag is FF's own, not `BeginMoveDrag`, because the panel changes its place
+in the middle of it. Regions have no picker of their own yet: they are found with Quick Switch (`r:`).
+
 ## Suggested issue
 
 Movable, resizable, pinnable pickers (Type / Region picker, Quick Switch, Theme gallery).

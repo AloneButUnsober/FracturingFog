@@ -41,6 +41,7 @@ public sealed class RenderOverlay : Panel
     private readonly List<RenderLayer> _layers = [];
     private readonly Grid _grid = new() { RowDefinitions = new RowDefinitions("*,Auto"), ColumnDefinitions = new ColumnDefinitions("*,Auto") };
     private readonly ContentControl _bottom = new() { IsVisible = false };
+    private readonly Canvas _floats = new() { ClipToBounds = true, ZIndex = 10 };
     private Control? _side;
     private bool _usable, _pressed;
 
@@ -50,6 +51,9 @@ public sealed class RenderOverlay : Panel
         UnitDragBehavior.SetKeepsRightDrag(this, true);   // #2468
         Grid.SetRow(_bottom, 1);
         _grid.Children.Add(_bottom);
+        Grid.SetRowSpan(_floats, 2);
+        _grid.Children.Add(_floats);
+        _floats.SizeChanged += (_, _) => FloatRoomChanged?.Invoke(this, EventArgs.Empty);
         Children.Add(_grid);
         SizeChanged += (_, _) => Follow();
         AddHandler(PointerPressedEvent, (_, _) => _pressed = true, RoutingStrategies.Tunnel);
@@ -61,7 +65,15 @@ public sealed class RenderOverlay : Panel
     public bool Usable
     {
         get => _usable;
-        set { if (_usable == value) return; _usable = value; if (value) IsVisible = true; Follow(); IsVisible = value; }
+        set
+        {
+            if (_usable == value) return;
+            _usable = value;
+            if (value) IsVisible = true;
+            Follow();
+            FloatRoomChanged?.Invoke(this, EventArgs.Empty);
+            IsVisible = value;
+        }
     }
 
     /// <summary>The strip along the bottom; the layers' controls end above it.</summary>
@@ -101,6 +113,21 @@ public sealed class RenderOverlay : Panel
             if (hadKeyboard) KeyboardFree?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    /// <summary>#2479: panels that float on the picture, placed with Canvas.Left and Canvas.Top; never under
+    /// the panel on the right. They keep the keyboard after a click.</summary>
+    public Canvas Floats => _floats;
+
+    /// <summary>Room for them; none while the overlay is off.</summary>
+    public Size FloatRoom => _usable ? _floats.Bounds.Size : default;
+
+    /// <summary>Raised on the UI thread, also when the overlay goes off, while the panels are still there.</summary>
+    public event EventHandler? FloatRoomChanged;
+
+    public bool FloatHasKeyboard => _floats.IsKeyboardFocusWithin;
+
+    /// <summary>A floating panel is done with the keyboard.</summary>
+    public void FreeKeyboard() => KeyboardFree?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Something translucent lies on the picture.</summary>
     public bool HasSomething => _usable && (_bottom.IsVisible || _layers.Exists(l => l.IsShown));
@@ -165,7 +192,7 @@ public sealed class RenderOverlay : Panel
     // click by the space bar leaves the keyboard where it is.
     private void OnClick(object? s, RoutedEventArgs e)
     {
-        if (_side != null && e.Source is Button own && _side.IsVisualAncestorOf(own))
+        if (e.Source is Button own && (_side?.IsVisualAncestorOf(own) == true || _floats.IsVisualAncestorOf(own)))
         {
             _pressed = false;
             // A command that runs turns its button off for a moment, and the keyboard is nobody's then.
@@ -173,7 +200,7 @@ public sealed class RenderOverlay : Panel
             Dispatcher.UIThread.Post(() =>
             {
                 if (top?.FocusManager?.GetFocusedElement() != null) return;
-                if (_side?.IsVisualAncestorOf(own) != true || !own.Focus()) KeyboardFree?.Invoke(this, EventArgs.Empty);
+                if (!this.IsVisualAncestorOf(own) || !own.Focus()) KeyboardFree?.Invoke(this, EventArgs.Empty);
             }, DispatcherPriority.Background);
             return;
         }

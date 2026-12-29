@@ -20,12 +20,12 @@ namespace FracturingFog.UI.Avalonia.Services;
 
 internal static class StayOnTop
 {
-    private static readonly HashSet<PanelHostWindow> s_open = new();
+    private static readonly HashSet<Window> s_open = new();
 
     /// <summary>The render window; set by tests, which have no desktop lifetime.</summary>
     internal static Func<Window?> Main { get; set; } = () => WindowService.ActiveMainWindow;
 
-    public static void Attach(PanelHostWindow win)
+    public static void Attach(Window win)
     {
         // Also after Hide: showing the window again gives it a new owner, and that sets its place anew.
         win.Opened += (_, _) => { s_open.Add(win); Refresh(); };
@@ -38,7 +38,7 @@ internal static class StayOnTop
         var main = Main();
         bool all = main?.Topmost == true;
         foreach (var w in s_open)
-            if (w.Topmost != (w.Pinned || all)) w.Topmost = w.Pinned || all;
+            if (w.Topmost != (all || w is PanelHostWindow { Pinned: true })) w.Topmost = !w.Topmost;
         if (!OperatingSystem.IsWindows()) return;
         if (all) Restore(main!);
         foreach (var w in s_open.Where(w => w.Topmost)) Restore(w);

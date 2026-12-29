@@ -192,6 +192,7 @@ internal static class ContextHelpService
         for (int guard = 0; v != null && guard < 1024; guard++)
         {
             if (v is Control ctl) yield return ctl;
+            if (v is Window) yield break;   // its host in Avalonia 12 names the window as its parent again
             v = (v as Visual)?.GetVisualParent() as StyledElement
                 ?? v.Parent
                 ?? v.TemplatedParent as StyledElement;

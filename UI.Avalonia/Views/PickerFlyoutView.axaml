@@ -6,17 +6,18 @@
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="form.quick-switch"
         x:DataType="vm:PickerViewModel"
-        Width="980" Height="620"
         FontSize="14"
         Foreground="#EEE">
-    <!-- #2056 shared picker flyout, drawn like design boards 2 (full: search
+    <!-- #2056 shared picker, drawn like design boards 2 (full: search
          with "n of m", chips + recents, coloured category rail with counts,
          coloured group headers with a blurb, rows with a star and a 2D / 3D
          tag, detail pane with actions, key hints) and 4 (Compact: one list for
          Quick Switch, scope chips + prefix hint, caps group headers with a
          count, a kind tag per row) — #2112. Keyboard: Up/Down move, Enter
          picks, Ctrl+F favourites, Tab reaches the rail (Compact: switches
-         scope), Esc closes. Highlights are yellow (red/green colour-blind user). -->
+         scope), Esc closes. Highlights are yellow (red/green colour-blind user).
+         #2479: PickerPanelHost gives it its size. The one list is for every
+         picker below 640 wide; the full layout is under the ContainerQuery. -->
     <UserControl.Styles>
         <Style Selector="ToggleButton.chip">
             <Setter Property="Padding" Value="12,4" />
@@ -98,9 +99,21 @@
         <Style Selector="ListBox#RowsList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox#CompactList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#2E2E22" />
         </Style>
+
+        <Style Selector="Grid.body"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.recents"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="TextBlock.wide"><Setter Property="IsVisible" Value="False" /></Style>
+        <ContainerQuery Name="picker" Query="min-width:640">
+            <Style Selector="Grid.body.full"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="ListBox.full"><Setter Property="IsVisible" Value="False" /></Style>
+            <Style Selector="TextBlock.wide"><Setter Property="IsVisible" Value="True" /></Style>
+        </ContainerQuery>
+        <ContainerQuery Name="picker" Query="min-width:900">
+            <Style Selector="StackPanel.recents.any"><Setter Property="IsVisible" Value="True" /></Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
-    <Border Background="#1C1C1C" BorderBrush="#3A3A3A" BorderThickness="1" CornerRadius="10">
+    <Border Background="#1C1C1C" Container.Name="picker" Container.Sizing="Width">
         <DockPanel>
             <!-- Search -->
             <Border DockPanel.Dock="Top" Padding="14,14,14,10">
@@ -118,10 +131,10 @@
 
             <!-- Chips · Recent (full) / prefix hint (compact) -->
             <Border DockPanel.Dock="Top" Padding="14,0,14,10" BorderBrush="#2A2A2A" BorderThickness="0,0,0,1">
-                <Grid ColumnDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto">
                     <ItemsControl ItemsSource="{Binding Chips}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="vm:PickerChipViewModel">
@@ -132,7 +145,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowRecents}"
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Classes="recents" Classes.any="{Binding ShowRecents}"
                                 HorizontalAlignment="Right" Margin="16,0,0,0" ClipToBounds="True">
                         <TextBlock Classes="hint" Text="Recent:" />
                         <ItemsControl ItemsSource="{Binding RecentTop}">
@@ -148,23 +161,23 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Classes="hint" Text="{Binding ChipHint}" HorizontalAlignment="Right"
-                               IsVisible="{Binding Compact}" Margin="12,0,0,0" />
+                    <TextBlock Grid.Column="1" Classes="hint wide" Text="{Binding ChipHint}" HorizontalAlignment="Right"
+                               Margin="12,0,0,0" />
                 </Grid>
             </Border>
 
             <!-- Footer key hints -->
             <Border DockPanel.Dock="Bottom" Padding="14,8" BorderBrush="#2A2A2A" BorderThickness="0,1,0,0">
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="hint" Text="{Binding FooterKeys}" />
-                    <TextBlock Grid.Column="1" Classes="hint" Text="{Binding FooterNote}" />
+                    <TextBlock Classes="hint" Text="{Binding FooterText}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Classes="hint wide" Text="{Binding FooterNote}" Margin="12,0,0,0" />
                 </Grid>
             </Border>
 
             <!-- Body -->
             <Panel>
                 <!-- Full (board 2): rail · rows · detail -->
-                <Grid ColumnDefinitions="220,*,260" IsVisible="{Binding IsFull}">
+                <Grid Classes="body" Classes.full="{Binding IsFull}" ColumnDefinitions="220,*,260">
                     <Border BorderBrush="#2A2A2A" BorderThickness="0,0,1,0" Padding="8">
                         <ListBox x:Name="RailList"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -255,7 +268,7 @@
                 </Grid>
 
                 <!-- Compact (board 4): one list -->
-                <ListBox x:Name="CompactList" IsVisible="{Binding Compact}" Padding="8"
+                <ListBox x:Name="CompactList" Classes.full="{Binding IsFull}" Padding="8"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ItemsSource="{Binding Rows}"
                          SelectedItem="{Binding Highlighted, Mode=TwoWay}"
@@ -267,7 +280,7 @@
                                     <TextBlock Text="{Binding HeaderCaps}" Foreground="#9B9B9B" FontWeight="Bold" FontSize="11" LetterSpacing="1" />
                                     <TextBlock Text="{Binding CountText}" Foreground="#777" FontSize="11" />
                                 </StackPanel>
-                                <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding !IsHeader}" ColumnSpacing="12"
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" IsVisible="{Binding !IsHeader}" ColumnSpacing="12"
                                       Background="Transparent" Tapped="OnRowTapped" MinHeight="32">
                                     <TextBlock Text="◆" Foreground="{Binding IconColor}" FontSize="12" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -275,7 +288,11 @@
                                         <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#8A8A8A" TextTrimming="CharacterEllipsis"
                                                    IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="2" Text="{Binding Badge}" Classes="hint" />
+                                    <TextBlock Grid.Column="2" Text="★" Foreground="#C8C864" FontSize="12" VerticalAlignment="Center"
+                                               IsVisible="{Binding IsFavourite}" ToolTip.Tip="Favourite (Ctrl+F)" />
+                                    <TextBlock Grid.Column="3" Text="●" Foreground="#FFCC00" FontSize="10" VerticalAlignment="Center"
+                                               IsVisible="{Binding IsCurrent}" ToolTip.Tip="Current" />
+                                    <TextBlock Grid.Column="4" Text="{Binding Badge}" Classes="hint" />
                                 </Grid>
                             </Panel>
                         </DataTemplate>

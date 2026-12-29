@@ -5,7 +5,6 @@
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="form.theme-picker"
         x:DataType="vm:ThemeGalleryViewModel"
-        Width="1040" Height="660"
         FontSize="14"
         Foreground="#EEE">
     <!-- #2058 Color Theme gallery, drawn like design board 3 (#2112): search
@@ -15,7 +14,8 @@
          name + star, category, outlined kind chips), key hints in the footer.
          Hover previews live, click / Enter applies, Esc reverts. Keys: arrows
          move, 1-4 switch variant, Ctrl+F favourites. Highlights are yellow
-         (red/green colour-blind user). -->
+         (red/green colour-blind user). #2479: PickerPanelHost gives it its size;
+         below 640 wide the rail and the hints go and the cards get narrower. -->
     <UserControl.Styles>
         <Style Selector="ToggleButton.chip">
             <Setter Property="Padding" Value="12,4" />
@@ -75,9 +75,8 @@
             <Setter Property="BorderBrush" Value="#3A3A3A" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="0" />
             <Setter Property="ClipToBounds" Value="True" />
-            <Setter Property="Margin" Value="0,0,10,10" />
-            <Setter Property="Width" Value="252" />
         </Style>
         <Style Selector="Border.card:pointerover">
             <Setter Property="BorderBrush" Value="#777" />
@@ -102,20 +101,46 @@
         <Style Selector="ListBox#RailList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#2E2E22" />
         </Style>
+
+        <Style Selector="Border.rail"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="TextBlock.wide"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.find">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+        </Style>
+        <Style Selector="ToggleButton.compat"><Setter Property="Grid.Row" Value="1" /></Style>
+        <Style Selector="TextBlock.count"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="ctl|CardPanel"><Setter Property="CardMinWidth" Value="160" /></Style>
+        <ContainerQuery Name="gallery" Query="min-width:640">
+            <Style Selector="Border.rail"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="TextBlock.count"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="Grid.find">
+                <Setter Property="ctl:Adaptive.Columns" Value="*,Auto" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector="ToggleButton.compat">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+            <Style Selector="ctl|CardPanel"><Setter Property="CardMinWidth" Value="250" /></Style>
+        </ContainerQuery>
+        <ContainerQuery Name="gallery" Query="min-width:900">
+            <Style Selector="TextBlock.wide"><Setter Property="IsVisible" Value="True" /></Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
-    <Border Background="#1C1C1C" BorderBrush="#3A3A3A" BorderThickness="1" CornerRadius="10">
+    <Border Background="#1C1C1C" Container.Name="gallery" Container.Sizing="Width">
         <DockPanel>
             <!-- Search + Compatible -->
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="14,14,14,10">
+            <Grid DockPanel.Dock="Top" Classes="find" ColumnSpacing="10" RowSpacing="8" Margin="14,14,14,10">
                 <Panel>
                     <TextBox x:Name="SearchBox"
                              Text="{Binding Search, Mode=TwoWay}"
                              Background="#232323" BorderBrush="#3A3A3A" CornerRadius="6" Padding="10,8" FontSize="15"
                              PlaceholderText="Search themes — name, category, kind" />
-                    <TextBlock Classes="hint" Text="{Binding CountLabel}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                    <TextBlock Classes="hint count" Text="{Binding CountLabel}" HorizontalAlignment="Right" Margin="0,0,12,0" />
                 </Panel>
-                <ToggleButton Grid.Column="1" Classes="compat"
+                <ToggleButton Classes="compat" HorizontalAlignment="Left"
                               IsChecked="{Binding CompatibleOnly, Mode=TwoWay}"
                               ToolTip.Tip="Only themes whose colour data the current fractal type supplies">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -127,11 +152,11 @@
 
             <!-- Kind chips + hint -->
             <Border DockPanel.Dock="Top" Padding="14,0,14,10" BorderBrush="#2A2A2A" BorderThickness="0,0,0,1">
-                <Grid ColumnDefinitions="Auto,Auto,*">
+                <Grid ColumnDefinitions="Auto,*,Auto">
                     <TextBlock Classes="hint" Text="Kind" FontSize="13" Margin="0,0,10,0" />
                     <ItemsControl Grid.Column="1" ItemsSource="{Binding KindChips}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="vm:PickerChipViewModel">
@@ -142,18 +167,17 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Grid.Column="2" Classes="hint" HorizontalAlignment="Right" FontSize="12"
-                               Text="Hover a card to preview live · click to apply · Esc reverts" />
+                    <TextBlock Grid.Column="2" Classes="hint wide" FontSize="12" Margin="12,0,0,0" Text="{Binding HoverHint}" />
                 </Grid>
             </Border>
 
             <!-- Footer key hints -->
             <Border DockPanel.Dock="Bottom" Padding="14,8" BorderBrush="#2A2A2A" BorderThickness="0,1,0,0">
-                <TextBlock Classes="hint" Text="← → ↑ ↓ move    Enter apply    1–4 switch kind    Ctrl+F favourite    [ ] step themes from the toolbar" />
+                <TextBlock Classes="hint" Text="{Binding FooterText}" TextWrapping="Wrap" />
             </Border>
 
-            <Grid ColumnDefinitions="210,*">
-                <Border BorderBrush="#2A2A2A" BorderThickness="0,0,1,0" Padding="8">
+            <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="rail" Width="210" BorderBrush="#2A2A2A" BorderThickness="0,0,1,0" Padding="8">
                     <ListBox x:Name="RailList"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ItemsSource="{Binding Rail}"
@@ -173,10 +197,10 @@
                 <ScrollViewer x:Name="CardScroller" Grid.Column="1"
                               HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto"
-                              Padding="14,12,4,0">
+                              Padding="14,12,14,0">
                     <ItemsControl x:Name="CardsHost" ItemsSource="{Binding Cards}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><ctl:CardPanel /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="vm:ThemeCardViewModel">

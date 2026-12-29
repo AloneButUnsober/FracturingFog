@@ -340,6 +340,16 @@ and for the drawers of forms. For U14 and U15:
   button, or to the picture when the button is gone.
 - `UI.Tests` sees the internals of `UI.Avalonia` now.
 
+**U14 result (2026-12-29, #2479).** `PickerPanelHost` holds the Type picker, Quick Switch and the Theme gallery, on the picture
+(`RenderOverlay.Floats`) or in a borderless window; `PickerFlyoutHost` is gone. What to know for U15:
+
+- `Floats` holds any number of panels, above the layers and beside the help drawer. `FloatRoom` is what they have at 100 % UI
+  scale, and `FloatRoomChanged` also tells when the overlay goes on or off. `PickerFrame` is not tied to a picker.
+- The host drags by hand: the layer catches the pointer, since the panel may leave the main window during the drag.
+- A picker model says how to browse (`IPickerModel`), and `ShellViewModel.NewBrowseUndo` puts the whole view back.
+- The pointer hits what was drawn last. A probe that clicks must wait for drawn frames (`Pickers.Drawn`), above all in a
+  disconnected remote session, where Windows gives the app about three frames a second.
+
 ### 4U-D — Long inspectors and numeric rollout (high; 1 suite)
 
 | Order | ID | Issue | Effort | Notes |

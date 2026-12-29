@@ -61,7 +61,8 @@ public sealed class ThemeCardViewModel : ViewModelBase
     public string Category => Family.Category;
     public IReadOnlyList<ThemeVariantChipViewModel> Variants { get; }
     public bool HasManyVariants => Variants.Count > 1;
-    public bool IsCurrent { get; }
+    private bool _isCurrent;
+    public bool IsCurrent { get => _isCurrent; set => this.RaiseAndSetIfChanged(ref _isCurrent, value); }
 
     private ThemeVariantChipViewModel _selected = null!;
     public ThemeVariantChipViewModel Selected => _selected;
@@ -89,7 +90,7 @@ public sealed class ThemeCardViewModel : ViewModelBase
 }
 
 /// <summary>Toolbar Color Theme gallery (#2058).</summary>
-public sealed class ThemeGalleryViewModel : ViewModelBase
+public sealed class ThemeGalleryViewModel : ViewModelBase, IPickerModel
 {
     public const string PickerId = "theme";
     private const string FavRail = "*fav";
@@ -102,11 +103,12 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
     private readonly PickerStateStore? _store;
 
     private List<ThemeFamily> _families = new();
-    private string? _originalTheme;
+    private string? _originalTheme;    // the one that is set, whatever is previewed
     private string? _previewed;
-    private bool _committed;
+    private bool _open;
     private readonly DispatcherTimer _hoverTimer;
     private string? _pendingPreview;
+    private bool _pendingShow;         // _pendingPreview comes from the arrow keys while browsing
 
     /// <param name="source">Theme list for a compat type (null = all compatible).</param>
     /// <param name="currentType">Active fractal type (compat toggle).</param>
@@ -123,7 +125,9 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         _hoverTimer.Tick += (_, _) =>
         {
             _hoverTimer.Stop();
-            if (_pendingPreview != null) Preview(_pendingPreview);
+            if (_pendingPreview == null) return;
+            if (_pendingShow && _browsing) Show(_pendingPreview);
+            else Preview(_pendingPreview);
         };
         ApplyCardCommand = ReactiveCommand.Create<ThemeCardViewModel>(c => Apply(c.Selected.ThemeName));
         ApplyVariantCommand = ReactiveCommand.Create<ThemeVariantChipViewModel>(v => Apply(v.ThemeName));
@@ -135,7 +139,7 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         });
     }
 
-    /// <summary>Raised when a pick or Esc should close the flyout.</summary>
+    /// <summary>Raised when a pick should close the panel; not while <see cref="Browsing"/>.</summary>
     public event Action? CloseRequested;
 
     public ObservableCollection<ThemeCardViewModel> Cards { get; } = new();
@@ -258,6 +262,12 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
     public void NotifyCurrentChanged()
     {
         if (_families.Count == 0) EnsureLoaded();
+        if (_open)
+        {
+            _originalTheme = _currentTheme();
+            _previewed = null;
+            foreach (var c in Cards) c.IsCurrent = c.Variants.Any(v => v.ThemeName == _originalTheme);
+        }
         this.RaisePropertyChanged(nameof(CurrentFamilyLabel));
         this.RaisePropertyChanged(nameof(CurrentName));
         this.RaisePropertyChanged(nameof(CurrentSwatch));
@@ -310,7 +320,7 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
     {
         _originalTheme = _currentTheme();
         _previewed = null;
-        _committed = false;
+        _open = true;
         _search = "";
         this.RaisePropertyChanged(nameof(Search));
         _selectedRail = null;
@@ -320,15 +330,114 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         Highlighted = Cards.FirstOrDefault(c => c.IsCurrent) ?? Cards.FirstOrDefault();
     }
 
-    /// <summary>Closing: undo a live preview unless a theme was applied.</summary>
+    /// <summary>Closing: undo a live preview.</summary>
     public void Closed()
+    {
+        _open = false;
+        EndHover();
+    }
+
+    private void EndHover()
     {
         _hoverTimer.Stop();
         _pendingPreview = null;
-        if (!_committed && _previewed != null && !string.IsNullOrEmpty(_originalTheme)
-            && _previewed != _originalTheme)
+        if (_previewed != null && !string.IsNullOrEmpty(_originalTheme) && _previewed != _originalTheme)
             _preview(_originalTheme!);
         _previewed = null;
+    }
+
+    // ── Browsing (#2479, a pinned panel) ──────────────────────────────────
+
+    private bool _browsing;
+    private string? _shown;   // by browsing, and not kept yet
+
+    /// <inheritdoc/>
+    public bool Browsing
+    {
+        get => _browsing;
+        set
+        {
+            if (_browsing == value) return;
+            if (!value) Keep();
+            _browsing = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(FooterText));
+            this.RaisePropertyChanged(nameof(HoverHint));
+        }
+    }
+
+    /// <inheritdoc/>
+    public IBrowseUndo? Undo { get; set; }
+
+    /// <summary>The footer's keys as they work now.</summary>
+    public string FooterText => _browsing
+        ? "← → ↑ ↓ show at once    Enter keep    Esc back to before    1–4 switch kind    Ctrl+F favourite"
+        : "← → ↑ ↓ move    Enter apply    1–4 switch kind    Ctrl+F favourite    [ ] step themes from the toolbar";
+
+    public string HoverHint => _browsing
+        ? "Hover a card to preview · click or arrow keys set it"
+        : "Hover a card to preview live · click to apply · Esc reverts";
+
+    private void Show(string themeName)
+    {
+        _hoverTimer.Stop();
+        _pendingPreview = null;
+        _pendingShow = false;
+        if (themeName == _originalTheme && _previewed == null) return;
+        Undo?.Before(null, _originalTheme);
+        _shown = themeName;
+        _originalTheme = themeName;
+        _previewed = null;
+        _apply(themeName);
+        NotifyCurrentChanged();
+    }
+
+    private void ShowSoon()
+    {
+        if (!_browsing || _highlighted == null) return;
+        _pendingPreview = _highlighted.Selected.ThemeName;
+        _pendingShow = true;
+        _hoverTimer.Stop();
+        _hoverTimer.Start();
+    }
+
+    /// <inheritdoc/>
+    public void Opening() => Open();
+
+    /// <inheritdoc/>
+    public void Keep()
+    {
+        if (_pendingShow) _hoverTimer.Stop();
+        if (_shown is not { } name) return;
+        _shown = null;
+        Undo?.Forget();
+        _store?.AddRecent(PickerId, name);
+    }
+
+    /// <inheritdoc/>
+    public void Revert()
+    {
+        _hoverTimer.Stop();
+        _pendingPreview = null;
+        if (_shown == null) return;
+        _shown = null;
+        _previewed = null;
+        Undo?.Restore();
+        NotifyCurrentChanged();
+    }
+
+    /// <inheritdoc/>
+    public void PointerLeft()
+    {
+        if (_browsing && !_pendingShow) EndHover();
+    }
+
+    /// <summary>The fractal type has changed: "Compatible with" means another one now.</summary>
+    public void NotifyTypeChanged()
+    {
+        if (!_open) return;
+        this.RaisePropertyChanged(nameof(CompatibleLabel));
+        if (_compatibleOnly) Reload();
     }
 
     private bool _rebuildingRail;
@@ -396,6 +505,7 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
     public void Hover(string themeName)
     {
         _pendingPreview = themeName;
+        _pendingShow = false;
         _hoverTimer.Stop();
         _hoverTimer.Start();
     }
@@ -407,12 +517,14 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         _preview(themeName);
     }
 
-    /// <summary>Commit a theme and close.</summary>
+    /// <summary>Commit a theme and close; while browsing, set it and stay.</summary>
     public void Apply(string themeName)
     {
+        if (_browsing) { Show(themeName); return; }
         _hoverTimer.Stop();
         _pendingPreview = null;
-        _committed = true;
+        _originalTheme = themeName;
+        _previewed = null;
         _store?.AddRecent(PickerId, themeName);
         _apply(themeName);
         NotifyCurrentChanged();
@@ -422,7 +534,9 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
     /// <summary>Enter: apply the highlighted card's selected variant.</summary>
     public void ApplyHighlighted()
     {
-        if (_highlighted != null) Apply(_highlighted.Selected.ThemeName);
+        if (_highlighted == null) return;
+        Apply(_highlighted.Selected.ThemeName);
+        if (_browsing) Keep();
     }
 
     /// <summary>1–4: switch the highlighted card's variant and preview it.</summary>
@@ -431,7 +545,8 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         if (_highlighted == null || index < 0 || index >= _highlighted.Variants.Count) return;
         var v = _highlighted.Variants[index];
         _highlighted.Select(v);
-        Preview(v.ThemeName);
+        if (_browsing) Show(v.ThemeName);
+        else Preview(v.ThemeName);
     }
 
     /// <summary>Arrow keys across the grid (<paramref name="columns"/> cards per row).</summary>
@@ -441,6 +556,7 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         int idx = _highlighted == null ? -1 : Cards.IndexOf(_highlighted);
         int next = idx < 0 ? 0 : idx + dx + dy * Math.Max(1, columns);
         Highlighted = Cards[Math.Clamp(next, 0, Cards.Count - 1)];
+        ShowSoon();
     }
 
     public void ToggleFavouriteHighlighted()
@@ -453,13 +569,6 @@ public sealed class ThemeGalleryViewModel : ViewModelBase
         if (card == null || _store == null) return;
         card.IsFavourite = _store.ToggleFavourite(PickerId, card.Name);
         if (_selectedRail?.Group == FavRail) Refresh();
-    }
-
-    /// <summary>Esc inside the gallery.</summary>
-    public void Escape()
-    {
-        if (!string.IsNullOrEmpty(_search)) { Search = ""; return; }
-        CloseRequested?.Invoke();
     }
 
     /// <summary>

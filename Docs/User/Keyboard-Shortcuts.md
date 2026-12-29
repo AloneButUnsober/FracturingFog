@@ -42,6 +42,7 @@ ignored while a text box has focus (see [Focus Behavior](#focus-behavior)).
 | `[` / `]` | **Previous / next colour theme** in the toolbar Theme gallery's filtered list |
 | `Ctrl + K` | **Quick Switch** — find any fractal type, colour theme, region, physics system or command (prefixes `t:` `th:` `r:` `sy:` `>`) |
 | `Shift + [` / `Shift + ]` | **Previous / next fractal type** in the toolbar Type picker's filtered list |
+| `↑` / `↓`, `Enter`, `Esc` in a **pinned** picker | Show the next entry at once; keep it; close the picker and put the view back as it was (#2479) |
 
 ---
 

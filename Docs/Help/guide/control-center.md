@@ -24,7 +24,8 @@ saved workspace remembers it (#2111). The tour of the Control Center as a whole 
 The current fractal type, region and colour theme, each with **Change…** to search for
 another (Quick Switch: `t:` types, `r:` regions, `th:` themes), plus the zoom, iteration
 count and quality, beside a small live picture of the view. On a User System view, **Edit system…** beside the type opens the Physics Lab
-(#2256) on its text.
+(#2256) on its text. The search is a panel that can be moved, sized and pinned: see
+[Move, pin and resize the pickers](toolbar.md#move-pin-and-resize-the-pickers).
 
 ### Workspace
 
