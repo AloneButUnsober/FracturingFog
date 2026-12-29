@@ -544,7 +544,7 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 |---|---|---|
 | Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time) | 2026-12-25 | Spike #2378 (Phase 4), done 2026-12-28: go ([report](Potts-Magnet-Spike.md)); slices #2453, #2452 |
 | Self-similar engraving (line art on the fractal's own grid) | 2026-12-25 | Spike #2381 (Phase 4), done 2026-12-28: go ([report](Engraving-Spike.md)); slice #2456 |
-| Branes with tension: from flat mirrors to mirror balls | 2026-12-29 | Spike #2478 (T-FRO) |
+| Branes with tension: from flat mirrors to mirror balls | 2026-12-29 | Spike #2478 (T-FRO), done 2026-12-29: no slice ([report](EOW-Branes-Spike.md), section 8) |
 
 ### Potts magnet lab (Magnet 1 with physical axes, free energy and quantum time)
 - **Added:** 2026-12-25 · **Last touched:** 2026-12-25 · **Session:** physics + fractals deep research
@@ -586,6 +586,9 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 ### Branes with tension: from flat mirrors to mirror balls
 - **Added:** 2026-12-29 · **Last touched:** 2026-12-29 · **Session:** branes and the Wada mirror balls (after #2191)
 - **Promoted:** 2026-12-29 as one spike, #2478, at the end of T-FRO (#850). The user put the four touching holes first. One feature epic (#2432) is active, limit two.
+- **Outcome** (2026-12-29, [report](EOW-Branes-Spike.md) section 8): the claim below fails in half. The dimension falls without a jump. The Wada property survives for three separate holes, but four
+  touching holes lose it as soon as T > 0. That kind of loss was known ([Lai, de Moura & Grebogi 2000](../Resources-Bibliography.md#lai-de-moura-grebogi-2000); [Fernández, Seoane & Sanjuán 2022](../Resources-Bibliography.md#fernandez-seoane-sanjuan-2022)).
+  Predictions 1, 2, 3 and 5 held, 4 only for the dimension. No kink at −0.18: no closed path is cut there.
 - **Hook:** a brane without tension is a flat mirror in curved space, a mirror ball a curved mirror in flat space. Tension T bends the brane, and its curvature is T
   itself: T < 0 bulges like a ball, T > 0 hollows. The reflection group explains T = 0 only. So: **how do the dimension of the basin boundary and the
   Wada property change with T?**
