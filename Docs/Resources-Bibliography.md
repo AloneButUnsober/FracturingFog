@@ -1773,6 +1773,11 @@ Journal records from Crossref, 2026-12-29. The mirror balls themselves: [Sweet, 
 - <a id="gutkin-smilansky-gutkin-1999"></a>**Boris Gutkin, Uzy Smilansky, Eugene Gutkin.** *Hyperbolic billiards on surfaces of constant curvature.* Communications in Mathematical Physics 208 (1),
   65–90, 1999. DOI [10.1007/s002200050748](https://doi.org/10.1007/s002200050748); arXiv:chao-dyn/9905030. Read. FF use, for the card *Branes with tension*: the condition for unstable paths
   on the hyperbolic plane (proposition 3, lemma 2), which the card applies to three branes. That step is ours; the paper treats closed tables and has no branes.
+- <a id="mccluskey-manning-1983"></a>**Heather McCluskey, Anthony Manning.** *Hausdorff dimension for horseshoes.* Ergodic Theory and Dynamical Systems 3 (2), 251–260, 1983. DOI
+  [10.1017/S0143385700001966](https://doi.org/10.1017/S0143385700001966). And **Anthony Manning.** *Errata to 'Hausdorff dimension for horseshoes'.* The same journal 5 (2), 319, 1985. DOI
+  [10.1017/S0143385700002947](https://doi.org/10.1017/S0143385700002947). Both read. FF use, for spike #2478: the dimension of an unstable invariant set on a surface is the zero of a pressure and
+  changes continuously with the map (theorem 1). The errata withdraw section 3, on continuity across a bifurcation, because the growth is zero at one point there; the rest stands. The theorem is
+  for a closed surface and a map on all of it. That it carries over to three branes is our reading, since its proof works near the set only.
 
 *Dimension of limit sets*
 
@@ -3657,12 +3662,6 @@ Programs and galleries the project measured itself against, learned from, or pay
 These sources are cited in the code or docs, but their publication details aren't confirmed yet.
 They stay listed (the contract never drops a credit). Each needs its primary source traced and its
 entry above completed or corrected.
-
-- <a id="mccluskey-manning-1983"></a>**Heather McCluskey, Anthony Manning, *Hausdorff dimension for horseshoes*** — Ergodic Theory and Dynamical Systems 3 (2), 251–260, 1983,
-  DOI [10.1017/S0143385700001966](https://doi.org/10.1017/S0143385700001966); errata by Manning, 5 (2), 319, 1985, DOI
-  [10.1017/S0143385700002947](https://doi.org/10.1017/S0143385700002947), which withdraw section 3, *Continuity across a bifurcation*. Records and abstracts read on Crossref 2026-12-29, the papers
-  not. The dimension of such a set changes continuously with the map. For the card *Branes with tension* of the [Idea Parking Lot](Technical/Idea-Parking-Lot.md); whether its conditions fit
-  the open system there is not checked. Added 2026-12-29 (after #2191).
 
 - <a id="mb3d-point-cloud"></a>**Mandelbulb3D's point-cloud export** (BulbTracer in version 1.98, a Poisson cloud in 1.99, meshed in MeshLab) — known here only from
   web search summaries; the pages could not be opened on 2026-12-27 (fractalforums.com and a user's blog). Prior art for

@@ -243,8 +243,8 @@ bibliography says how far.
    deep zoom.
 3. **Not filed: δ as a readout** from the operator, with the idea card attached to #2238.
 4. **Not filed: a cut plane for the Kleinian type**, so that images inside show.
-5. **Not filed: tension** as a setting of the 3D view. What tension does to the basins of section 7 is a card in the
-   [Idea Parking Lot](Idea-Parking-Lot.md), *Branes with tension*.
+5. **Not filed: tension** as a setting of the 3D view. What tension does to the basins of section 7 is spike #2478, from the card
+   *Branes with tension* in the [Idea Parking Lot](Idea-Parking-Lot.md).
 
 ## 9. Predictions, written before measuring
 
