@@ -16539,7 +16539,7 @@ NumericUpDown#Nud [2] | 222,253 120x32
 LabeledNumericField#Root [3] | 34,291 308x32
 TextBlock "Frames per second:" | 34,299 180x17
 NumericUpDown#Nud [3] | 222,291 120x32
-TextBlock "0 = automatic: 3,992 MB (a quarter of th.." | 34,329 952x30
+TextBlock "0 = automatic: (memory) MB (a quarter of.." | 34,329 952x30
 TextBlock "Renders the next frames of a recalled re.." | 14,369 972x44
 Button "OK" | 846,715 58x31
 AccessText "OK" | 865,722 20x17

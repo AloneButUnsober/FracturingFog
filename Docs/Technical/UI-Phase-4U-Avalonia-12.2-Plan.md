@@ -165,8 +165,8 @@ dotnet run -c Release --project Tools/FormRegression -- verify
 - Pictures stay on the machine that made them (`out/form-regression/baseline`), because text is drawn a little differently elsewhere. With
   them, `verify` also compares pixels and writes before, after and difference pictures. So run `record` on the branch point first, then `verify`.
 - `--only TEXT` draws only forms with TEXT in their name. `list` also names the views that no form shows (main window, splash, help drawer and a few more).
-- The layout is the same on another machine: on the RTX 5080 machine 197 of 200 forms matched (2026-12-28). The other three show values of the
-  machine, such as its memory and `FF_` variables (#2465).
+- The layout is the same on another machine: on the RTX 5080 machine 197 of 200 forms matched (2026-12-28). The other three showed values of the
+  machine, its memory and its `FF_` variables; since #2465 the tool clears those variables for itself and hides the memory figures.
 
 The same tool on 12.0.5 confirms the U1 list with 166 forms: the layout differs in 7 of them, and nothing there is a fault. New to the list:
 User Equation in a narrow window no longer cuts off its editor and its **?** button, and a few symbols are drawn some pixels narrower. The user has
