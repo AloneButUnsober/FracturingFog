@@ -239,7 +239,7 @@ stay on the card). In U6 a docked form gets a second view of the same frame inst
 |---|---|---|---|---|
 | 1 | **U4** #2439 | `RenderSurfaceView` (upload on Avalonia's render thread) | xhigh | Built 2026-12-28, see [Render-Surface-Spike.md](Render-Surface-Spike.md) §9; the description below is the old plan |
 | 2 | ~~**U5**~~ | D3D12 and Vulkan export paths: moved to #1371 | xhigh | Proven in the spike. D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
-| 3 | **U6** #2467 | Docked studios draw the same frame; dock-driven render size; **Minimise render window** while docked | xhigh | Built 2026-12-28, see [Docked-Render-Host-Spike-2067.md](Docked-Render-Host-Spike-2067.md), *How it changed*. The window is minimised, not hidden |
+| 3 | **U6** #2467 | Docked studios draw the same frame; dock-driven render size; **Minimise render window** while docked | xhigh | Done 2026-12-29 (PR #2470), see [Docked-Render-Host-Spike-2067.md](Docked-Render-Host-Spike-2067.md), *How it changed*. The window is minimised, not hidden |
 
 **U4 description (before the spike):**
 
@@ -293,7 +293,7 @@ state first. The surface changes the Present path they measure.
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U11** | `PanelHostWindow` v2: drawn decorations + `TitleBarDecorations` (Compact / Pin / F1 / Minimise / Close), `WindowCornerPreference` for minis; fold #825 (keep grip-resize across a UI-scale change) | high | F-S. Board 74 |
+| 1 | **U11** #2471 | `PanelHostWindow` v2: drawn decorations + `TitleBarDecorations` (Compact / Pin / F1 / Minimise / Close), `WindowCornerPreference` for minis; fold #825 (keep grip-resize across a UI-scale change) | high | F-S. Board 74 |
 | 2 | **U12** | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
 | 3 | **U13** | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
 | 4 | **U14** | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
