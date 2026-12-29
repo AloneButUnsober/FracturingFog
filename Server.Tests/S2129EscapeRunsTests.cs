@@ -412,11 +412,18 @@ public sealed class S2129EscapeRunsTests(ITestOutputHelper output)
         hot.LiveFrame = false;
         foreach (var calc in new[] { live, hot })
         {
-            using var cts = new CancellationTokenSource(300);
+            // #2469: from a thread of its own, and timed from the cancel. A timer waits for a free pool
+            // thread, which under the full suite took longer than the limit.
+            using var cts = new CancellationTokenSource();
             var sw = Stopwatch.StartNew();
+            long cancelled = -1;
+            var cancel = new Thread(() => { Thread.Sleep(300); Volatile.Write(ref cancelled, sw.ElapsedMilliseconds); cts.Cancel(); }) { IsBackground = true };
+            cancel.Start();
             Assert.ThrowsAny<OperationCanceledException>(() => calc.Calculate(cts.Token));
-            output.WriteLine($"{calc.GetType().Name}: back after {sw.ElapsedMilliseconds} ms");
-            Assert.True(sw.ElapsedMilliseconds < 5000);
+            long back = sw.ElapsedMilliseconds, at = Volatile.Read(ref cancelled);
+            cancel.Join();
+            output.WriteLine($"{calc.GetType().Name}: cancelled at {at} ms, back at {back} ms");
+            Assert.True(at >= 0 && back - at < 5000, $"cancelled at {at} ms, back at {back} ms");
         }
     }
 

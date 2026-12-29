@@ -576,7 +576,7 @@ the epic, U-S1, U-S2, U1 and U7 first; later batches' issues are filed one or tw
 | Batch | Issues (provisional IDs) | Effort | Suites | Notes |
 |---|---|---|---|---|
 | **4U-A** (done 2026-12-28, PR #2458, #2466) Platform + responsive foundations | #2435 U1 bump Avalonia 12.0.5 → 12.2.2 (+ AvaloniaEdit, ReactiveUI.Avalonia, PaletteBuilder) → #2459 U2 baselines for the forms → #2436 U7 Num.Kind → #2460 U8 container queries / FlexPanel | high | 2 | F-R. 12.1 changed dirty-rect / stencil defaults; 12.2 removed mutable `StreamGeometryImpl`. |
-| **4U-B** Render surface (only on U-S1 go) | #2439 U4 upload on Avalonia's render thread, native window as the way out (built 2026-12-28), #2464, #2465 (done 2026-12-28) → #2467 U6 docked studios show the same picture, dock-driven size, render window minimised while docked (built 2026-12-28), #2468 right-drag over the docked picture (done 2026-12-29) | xhigh | 2 + HW | F-Q. Re-read #1758, #1371, #1375, #1273 first. U-S1 is a go; U5 (D3D12 / Vulkan export) moved to #1371. #2437 and #2438 first. Does not need 4U-A. |
+| **4U-B** Render surface (only on U-S1 go) | #2439 U4 upload on Avalonia's render thread, native window as the way out (built 2026-12-28), #2464, #2465 (done 2026-12-28) → #2467 U6 docked studios show the same picture, dock-driven size, render window minimised while docked (built 2026-12-28), #2468 right-drag over the docked picture (done 2026-12-29), #2469 (done 2026-12-29) | xhigh | 2 + HW | F-Q. Re-read #1758, #1371, #1375, #1273 first. U-S1 is a go; U5 (D3D12 / Vulkan export) moved to #1371. #2437 and #2438 first. Does not need 4U-A. |
 | **4U-C** Chrome, overlays, pickers, toolbox | U11 tool-window chrome (+ #825) → U12 overlay host on the main render → U13 in-window help drawer → U14 movable pickers (board 54) → U15 floating toolbox (board 55) | high | 1 | F-S. |
 | **4U-D** Long inspectors, numeric rollout | U10 bottom drawer → U9 Num.Kind rollout on the audited forms (+ #1214, #2461, #2462, #2463) → #2270 slices (or close) | high | 1 | Board 52–53, 73. |
 | **4U-E** Code shell + group 1 editors | U16 shell (Physics Lab moves onto it) → U17 Equation Studio → U18 Sandbox → U19 Examples + Morph (+ #532, #871) → U20 Region (+ #256) → U21 Watermark → U22 ColorGen → U23 ASCII FX; then #2220 | high | 2 | F-T. Boards 62–69. U17 checks escape r / seed / bail-if / rotation reach `--batch`. |
@@ -1230,6 +1230,7 @@ or tracker; closes with its slices).
 | #2439 | U4: Avalonia draws the render itself (upload on its render thread), native window as the way out | xhigh | 4U-B, built 2026-12-28 |
 | #2467 | U6: docked studios draw the render themselves, at their own size, and can hide the render window | xhigh | 4U-B |
 | #2468 | Bug: right-drag over the docked render moves the workspace; zoom box outline misplaced in a fitted picture | medium | 4U-B, done 2026-12-29 |
+| #2469 | Flaky test: Cancelling_Stops_Within_A_Run counts its own late timer | low | 4U-B, done 2026-12-29 |
 | #2443 | Bug: status bar text is cut with an ellipsis although there is room | low | T-INF, done 2026-12-28 |
 | #2444 | Bug: panning a saved region changes its iterations (1757 to 7028) and its picture | medium | T-INF |
 | #2445 | Tests: the full suite can run a 16 GB machine out of memory and fail a GPU kernel compile | - | T-INF, deferred |
