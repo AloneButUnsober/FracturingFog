@@ -53,7 +53,7 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 ///   <see cref="ConfirmDeleteRequested"/>— confirm before deleting
 ///   <see cref="HotLoadRequested"/>   — CalcGen → Roslyn → swap onto pipeline (async)
 /// </summary>
-public sealed class UserEquationViewModel : ViewModelBase
+public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettings
 {
     /// <summary>#1089 — state of the CalcGen compile, shown next to its buttons.</summary>
     public enum CalcGenCompileState { Idle, Compiling, Compiled, Failed }

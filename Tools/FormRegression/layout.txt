@@ -13488,26 +13488,74 @@ Button [2] | 502,0 38x31
 
 == sandbox
 SandboxView | 0,32 1000x760
-TextBlock | 12,44 940x51
-Button "?" | 960,44 28x28
-AccessText "?" | 969,50 10x15
-TextBlock "Saved:" | 12,111 45x17
-ComboBox | 65,103 594x32
-Button "Save…" | 667,105 70x27
-AccessText "Save…" | 680,110 44x17
-Button "Delete" | 743,105 69x27
-AccessText "Delete" | 756,110 43x17
-Button "Export…" | 818,105 82x27
-AccessText "Export…" | 831,110 56x17
-Button "Import…" | 906,105 82x27
-AccessText "Import…" | 919,110 56x17
-CheckBox "Promote to fractal list" | 12,141 171x32
-AccessText "Promote to fractal list" | 40,149 143x17
-DslCodeEditor#SourceEditor | 13,180 974x576
-TextBox | 13,180 974x576
-ToggleButton "{ }" | 936,182 31x15
-AccessText "{ }" | 942,183 19x13
-TextBlock [2] | 12,765 976x15
+CodeEditorShell | 0,32 1000x760
+ContentControl "Render: own window" | 0,32 1000x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,80 64x31
+AccessText "Save" | 255,87 33x17
+Button "Save as…" | 312,80 89x31
+AccessText "Save as…" | 325,87 63x17
+Button "Revert" | 409,80 70x31
+AccessText "Revert" | 422,87 44x17
+Button "⋯" | 487,79 64x33
+AccessText "⋯" | 512,86 14x19
+CheckBox "In fractal list" | 559,79 110x32
+AccessText "In fractal list" | 587,87 82x17
+CheckBox "Auto-apply" | 677,79 102x32
+AccessText "Auto-apply" | 705,87 74x17
+Button "Apply" | 787,80 64x31
+AccessText "Apply" | 800,87 38x17
+TextBlock "✓ Equation parses" | 10,774 600x14
+BottomDrawer | 0,123 620x647
+DslCodeEditor | 0,123 620x397
+TextBox | 0,123 620x397
+ToggleButton "{ }" | 569,125 31x15
+AccessText "{ }" | 575,126 19x13
+Thumb | 0,520 620x5
+Button "▾ Hide" | 555,529 59x23
+AccessText "▾ Hide" | 566,533 37x15
+ScrollViewer | 6,528 549x25
+ToggleButton "Problems" | 6,528 72x25
+TextBlock "Problems" | 15,532 54x15
+ToggleButton "Language" | 80,528 74x25
+TextBlock "Language" | 89,532 56x15
+ContentControl | 0,556 620x0
+ContentControl [2] | 0,556 620x0
+ContentControl "No problems." | 0,556 620x214
+ScrollViewer [2] | 0,556 620x214
+TextBlock "No problems." | 12,566 596x17
+ItemsControl | 10,597 600x0
+SectionScroll | 621,123 379x669
+ToggleButton "Iteration" | 631,136 68x21
+TextBlock "Iteration" | 641,139 48x15
+ToggleButton "Rendering" | 703,136 78x21
+TextBlock "Rendering" | 713,139 58x15
+CheckBox "Changed only" | 791,130 105x32
+AccessText "Changed only" | 817,138 79x15
+ScrollViewer [3] | 621,170 379x622
+SandboxSectionsView | 631,178 359x606
+SectionHeader "▾" | 632,179 357x33
+TextBlock "▾" | 641,187 15x16
+TextBlock "Iteration" [2] | 656,187 57x17
+TextBlock "Escape radius" | 642,221 104x17
+NumericUpDown | 746,216 84x28
+TextBlock "Bail if" | 642,259 104x17
+TextBox "blank = escape only" | 746,252 233x32
+CheckBox "Replaces the radius (non-modulus / trans.." | 642,290 268x34
+TextBlock "Replaces the radius (non-modulus / trans.." | 670,290 240x34
+TextBlock "--param UserEquationEscapeRadius · UserE.." | 642,332 337x37
+SectionHeader "▾" [2] | 632,387 357x33
+TextBlock "▾" [2] | 641,395 15x16
+TextBlock "Rendering" [2] | 656,395 70x17
+TextBlock "Smoothing" | 642,431 104x17
+ComboBox [2] | 746,424 233x32
+TextBlock "Auto" | 758,431 189x17
+TextBlock "--param UserEquationSmoothing" | 642,466 337x13
 TextBlock "sandbox" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -13517,26 +13565,50 @@ Button [2] | 962,0 38x31
 
 == sandbox-narrow
 SandboxView | 0,32 540x760
-TextBlock | 12,44 480x85
-Button "?" | 500,44 28x28
-AccessText "?" | 509,50 10x15
-TextBlock "Saved:" | 12,145 45x17
-ComboBox | 42,137 180x32
-Button "Save…" | 207,139 70x27
-AccessText "Save…" | 220,144 44x17
-Button "Delete" | 283,139 69x27
-AccessText "Delete" | 296,144 43x17
-Button "Export…" | 358,139 82x27
-AccessText "Export…" | 371,144 56x17
-Button "Import…" | 446,139 82x27
-AccessText "Import…" | 459,144 56x17
-CheckBox "Promote to fractal list" | 12,175 171x32
-AccessText "Promote to fractal list" | 40,183 143x17
-DslCodeEditor#SourceEditor | 13,214 514x542
-TextBox | 13,214 514x542
-ToggleButton "{ }" | 476,216 31x15
-AccessText "{ }" | 482,217 19x13
-TextBlock [2] | 12,765 516x15
+CodeEditorShell | 0,32 540x760
+ContentControl "Render: own window" | 0,32 540x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,79 64x31
+AccessText "Save" | 255,86 33x17
+Button "Save as…" | 312,79 89x31
+AccessText "Save as…" | 325,86 63x17
+Button "Revert" | 409,79 70x31
+AccessText "Revert" | 422,86 44x17
+Button "⋯" | 12,115 64x33
+AccessText "⋯" | 37,122 14x19
+CheckBox "In fractal list" | 84,115 110x32
+AccessText "In fractal list" | 112,123 82x17
+CheckBox "Auto-apply" | 202,115 102x32
+AccessText "Auto-apply" | 230,123 74x17
+Button "Apply" | 312,116 64x31
+AccessText "Apply" | 325,123 38x17
+Button "‹ Inspector" | 12,163 98x31
+AccessText "‹ Inspector" | 25,170 72x17
+TextBlock "✓ Equation parses" | 10,774 520x14
+BottomDrawer | 0,198 540x572
+DslCodeEditor | 0,198 540x348
+TextBox | 0,198 540x348
+ToggleButton "{ }" | 489,200 31x15
+AccessText "{ }" | 495,201 19x13
+Thumb | 0,546 540x5
+Button "▾ Hide" | 475,555 59x23
+AccessText "▾ Hide" | 486,559 37x15
+ScrollViewer | 6,554 469x25
+ToggleButton "Problems" | 6,554 72x25
+TextBlock "Problems" | 15,558 54x15
+ToggleButton "Language" | 80,554 74x25
+TextBlock "Language" | 89,558 56x15
+ContentControl | 0,582 540x0
+ContentControl [2] | 0,582 540x0
+ContentControl "No problems." | 0,582 540x188
+ScrollViewer [2] | 0,582 540x188
+TextBlock "No problems." | 12,592 516x17
+ItemsControl | 10,623 520x0
 TextBlock "sandbox-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31

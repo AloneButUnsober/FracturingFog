@@ -3734,6 +3734,7 @@ namespace FracturingFog.Hosting
                 vm.ShowError(error);
                 if (ok) s_renderHost.Trigger();
             };
+            vm.RenderRequested += () => s_renderHost!.Trigger();   // #2493 — a setting, not the equation
             vm.NamePromptRequested += def => PromptNameAsync("Save Sandbox Equation", "Enter a name:", def);
             vm.ConfirmDeleteRequested += name => ConfirmYesNoAsync($"Delete saved sandbox equation \"{name}\"?", "Delete");
             vm.ConfirmOverwriteRequested += name => ConfirmYesNoAsync(
@@ -3746,11 +3747,13 @@ namespace FracturingFog.Hosting
             vm.MessageRequested += (title, body, isErr) => ShowInfo(title, body, isErr);
 
             var win = new PanelHostWindow(
-                new SandboxView(),
+                new global::FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(   // #2493
+                    new SandboxView(), "Sandbox", s_renderHost, s_shell?.Main.Input,
+                    () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow),
                 new PanelHostOptions(
                     "Sandbox Equation",
-                    Width: 760, Height: 520, MinWidth: 520, MinHeight: 400,
-                    SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                    Width: 1080, Height: 700, MinWidth: 380, MinHeight: 400,
+                    SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                     StartupLocation: WindowStartupLocation.CenterOwner,
                     Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
             {

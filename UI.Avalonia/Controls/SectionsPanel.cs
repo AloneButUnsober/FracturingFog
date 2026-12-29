@@ -7,6 +7,8 @@ using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -310,6 +312,43 @@ public abstract class SectionsPanel : UserControl, IPanelSections
         if (mono) t.FontFamily = Mono;
         t.Bind(TextBlock.TextProperty, new AvBinding(path));
         return t;
+    }
+
+    protected static CheckBox Check(string text, string path, string tip)
+    {
+        var c = new CheckBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap } };
+        c.Bind(ToggleButton.IsCheckedProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay });
+        ToolTip.SetTip(c, tip);
+        return c;
+    }
+
+    protected static TextBox TextValue(string path, string placeholder)
+    {
+        var t = new TextBox { PlaceholderText = placeholder, FontFamily = Mono, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1) };
+        t.Bind(TextBox.TextProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay });
+        return t;
+    }
+
+    protected static ComboBox Pick(string items, string index)
+    {
+        var c = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 1) };
+        c.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(items));
+        c.Bind(SelectingItemsControl.SelectedIndexProperty, new AvBinding(index) { Mode = AvBindingMode.TwoWay });
+        return c;
+    }
+
+    protected static T ShownWith<T>(T c, string path, IValueConverter? converter = null) where T : Control
+    {
+        c.Bind(IsVisibleProperty, new AvBinding(path) { Converter = converter });
+        return c;
+    }
+
+    /// <summary>A small line that is there when it says something.</summary>
+    protected static TextBlock Small(string path, IBrush? brush = null)
+    {
+        var t = Bound(path, brush: brush);
+        t.FontSize = 11;
+        return ShownWith(t, path, StringConverters.IsNotNullOrEmpty);
     }
 
     // Width, spinner and display come from the number-field rule (#2436).

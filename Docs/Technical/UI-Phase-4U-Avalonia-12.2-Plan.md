@@ -441,6 +441,12 @@ selection, as the examples do now. Batch: all settings of the inspector were ren
 `--param` key, and each changes the picture. Skip Jacobian had no key; `UserEquationSkipJacobian` is new and a saved region
 keeps it too.
 
+**U18 result (2026-12-29, #2493).** The Sandbox editor is on the shell, in its own window. The two equation editors share
+`Controls/EditorHeader` (names, buttons, switches, ⋯ menu; U22 can use it) and `Views/EquationRowsPanel`, the rows of
+`IEquationSettings`. Its inspector shows four settings that the Sandbox render always read and only the other editor could set.
+Export stays in the ⋯ menu. Sandbox and User Equation use one parser, so the window checks a text itself and passes on only
+one that parses; before, a typo and then a pan left the picture empty.
+
 ### 4U-F — Phase 3 panels: Advanced, Environment, Remote, Server / Cluster (high; 1 suite)
 
 | Order | ID | Issue | Effort | Notes |

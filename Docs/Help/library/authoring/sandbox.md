@@ -35,6 +35,29 @@ the active saved equation is recorded with the Region.  Recalling
 the Region looks the source back up by name, so editing a saved
 equation propagates to every Region that references it.
 
+## The editor
+
+Since #2493 the Sandbox editor looks and works like the [Equation Studio](user-equation.md#the-equation-studio), in a
+window of its own. It has settings now, also *Bail if*; the CalcGen toggle and the z₀ seed are still only in the User
+Equation editor.
+
+- **Save** (Ctrl+S) saves over the selected equation without asking; an unsaved one asks for a name. **Save as…**
+  (Ctrl+Shift+S) always asks. **Revert** goes back to the equation as it was saved or opened.
+- **⋯** has Import, Export, Delete and this help. **In fractal list** shows the saved equation in the fractal list.
+- **Auto-apply** renders an edit half a second after you stop typing. Off: an edit is only checked, and renders with
+  **Apply** (Ctrl+Enter).
+- **Problems**, below the equation, gives line and column, and Apply fix (Ctrl+.) corrects a typo. While the text has a
+  problem, the render keeps the last equation that worked.
+- **Language** is a short list of variables, functions and operators.
+- From 1500 px wide the live render is docked between the equation and the settings. In a window under 560 px the two
+  take turns.
+
+The settings are **Escape radius** (0 = 32), **Bail if**, **Replaces the radius** and **Smoothing**. The Sandbox always
+used them, but only the User Equation editor showed them. They are the same settings in both: a value set for one type
+acts on the other too. They are not saved with a Sandbox equation; a saved region keeps them. Batch:
+`--param UserEquationEscapeRadius=8`, `--param "UserEquationBailoutCondition=re(z) > 50"`,
+`--param UserEquationBailoutReplacesModulus=true`, `--param UserEquationSmoothing=Measured`.
+
 ## Iteration Model
 
 The runtime drives the standard escape-time loop:

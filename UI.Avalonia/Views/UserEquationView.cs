@@ -32,7 +32,6 @@ namespace FracturingFog.UI.Avalonia.Views;
 public sealed class UserEquationView : UserControl, IDockedRenderClient
 {
     private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#9B9B9B"));
-    private static readonly IBrush Rule = new SolidColorBrush(Color.Parse("#2E2E2E"));
     private static readonly FontFamily Mono = new("Consolas, Cascadia Mono, monospace");
 
     private readonly CodeEditorShell _shell;
@@ -117,68 +116,32 @@ public sealed class UserEquationView : UserControl, IDockedRenderClient
 
     private Control BuildHeader()
     {
-        var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 8, 12, 6) };
-        Thickness gap = new(0, 0, 8, 4);
-
-        var pick = new ComboBox { MinWidth = 220, Margin = gap, PlaceholderText = "Unsaved equation" };
-        pick.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(UserEquationViewModel.SavedNames)));
-        pick.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(nameof(UserEquationViewModel.SelectedSavedName)) { Mode = AvBindingMode.TwoWay });
-        ToolTip.SetTip(pick, "Open one of your saved equations, with its settings");
-        row.Children.Add(pick);
-
-        void Add(string text, string command, string tip, bool go = false)
-        {
-            var b = new Button { Classes = { "action", go ? "go" : "neutral" }, Content = text, Margin = gap };
-            b.Bind(Button.CommandProperty, new AvBinding(command));
-            ToolTip.SetTip(b, tip);
-            row.Children.Add(b);
-        }
-        void Check(string text, string path, string tip, string? enabled = null)
-        {
-            var c = new CheckBox { Content = text, Margin = gap, VerticalAlignment = VerticalAlignment.Center };
-            c.Bind(ToggleButton.IsCheckedProperty, new AvBinding(path) { Mode = AvBindingMode.TwoWay });
-            if (enabled != null) c.Bind(IsEnabledProperty, new AvBinding(enabled));
-            ToolTip.SetTip(c, tip);
-            row.Children.Add(c);
-        }
-        Add("Examples…", nameof(UserEquationViewModel.OpenCookbookCommand), "Pick a curated equation from the cookbook. Replaces the equation and re-centres the view.");
-        Add("Save", nameof(UserEquationViewModel.SaveSelectedCommand), "Save over the selected equation, with its settings (Ctrl+S). An unsaved equation asks for a name.", go: true);
-        Add("Save as…", nameof(UserEquationViewModel.SaveCommand), "Save the equation and its settings under a name (Ctrl+Shift+S)");
-        Add("Revert", nameof(UserEquationViewModel.RevertCommand), "Back to the equation as it was saved or opened, with the settings that are saved with it");
-        Add("Morph…", nameof(UserEquationViewModel.OpenMorphCommand), "Render an N-frame PNG sequence morphing between two equations (1-t)·A + t·B.");
-
-        var more = new Button { Classes = { "action", "neutral" }, Content = "⋯", Margin = gap };
-        ToolTip.SetTip(more, "Import, delete, paste LaTeX or MathML, CalcGen files, guides");
-        global::Avalonia.Automation.AutomationProperties.SetName(more, "More");
-        more.Click += (_, _) => More().ShowAt(more);
-        row.Children.Add(more);
-
-        Check("In fractal list", nameof(UserEquationViewModel.Promote), "Promote the saved equation to the fractal list", nameof(UserEquationViewModel.PromoteEnabled));
-        Check("CalcGen", nameof(UserEquationViewModel.UseCalcGen),
+        var h = new EditorHeader();
+        h.Names(nameof(UserEquationViewModel.SavedNames), nameof(UserEquationViewModel.SelectedSavedName), "Unsaved equation", "Open one of your saved equations, with its settings");
+        h.Button("Examples…", nameof(UserEquationViewModel.OpenCookbookCommand), "Pick a curated equation from the cookbook. Replaces the equation and re-centres the view.");
+        h.Button("Save", nameof(UserEquationViewModel.SaveSelectedCommand), "Save over the selected equation, with its settings (Ctrl+S). An unsaved equation asks for a name.", go: true);
+        h.Button("Save as…", nameof(UserEquationViewModel.SaveCommand), "Save the equation and its settings under a name (Ctrl+Shift+S)");
+        h.Button("Revert", nameof(UserEquationViewModel.RevertCommand), "Back to the equation as it was saved or opened, with the settings that are saved with it");
+        h.Button("Morph…", nameof(UserEquationViewModel.OpenMorphCommand), "Render an N-frame PNG sequence morphing between two equations (1-t)·A + t·B.");
+        h.More("Import, delete, paste LaTeX or MathML, CalcGen files, guides", More);
+        h.Check("In fractal list", nameof(UserEquationViewModel.Promote), "Promote the saved equation to the fractal list", nameof(UserEquationViewModel.PromoteEnabled));
+        h.Check("CalcGen", nameof(UserEquationViewModel.UseCalcGen),
             "Off: the interpreter renders the equation. On: Apply also compiles it with CalcGen, for SIMD speed and deep zoom. The interpreter keeps rendering every edit either way.");
-        Check("Auto-apply", nameof(UserEquationViewModel.AutoApply), "Render every edit, about two seconds after typing stops");
-
-        var apply = new Button { Classes = { "action", "go" }, Content = "Apply", Margin = gap };
-        apply.Bind(Button.CommandProperty, new AvBinding(nameof(UserEquationViewModel.ApplyCommand)));
+        h.Check("Auto-apply", nameof(UserEquationViewModel.AutoApply), "Render every edit, about two seconds after typing stops");
+        var apply = h.Button("Apply", nameof(UserEquationViewModel.ApplyCommand), "", go: true);
         apply.Bind(ToolTip.TipProperty, new AvBinding(nameof(UserEquationViewModel.UseCalcGen))
         {
             Converter = new FuncValueConverter<bool, string>(calcGen => calcGen
                 ? "Compile the equation with CalcGen and load it as the calculator, without a rebuild (Ctrl+Enter)"
                 : "Render the equation now (Ctrl+Enter)"),
         });
-        row.Children.Add(apply);
-        return new Border { Child = row, BorderBrush = Rule, BorderThickness = new Thickness(0, 0, 0, 1) };
+        return h;
     }
 
     internal MenuFlyout More()
     {
         var menu = new MenuFlyout();
-        void Item(string text, System.Windows.Input.ICommand? command, string tip)
-        {
-            var m = new MenuItem { Header = text, Command = command };
-            ToolTip.SetTip(m, tip);
-            menu.Items.Add(m);
-        }
+        void Item(string text, System.Windows.Input.ICommand? command, string tip) => EditorHeader.Item(menu, text, command, tip);
         void Do(string text, Func<Task> run, string tip)
         {
             var m = new MenuItem { Header = text };

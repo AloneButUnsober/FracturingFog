@@ -434,7 +434,7 @@ on a render docked in an editor, where the right button orbits the camera (3D) o
 these, as far as it has a use for them:
 
 - **Compact** makes the window narrow, so that it shows its compact layout, and brings back the size from
-  before. The Color Theme, Scene and User Bulb editors, Math Studio 2D and 3D, the Physics Lab, the Equation Studio, Lighting & FX
+  before. The Color Theme, Scene and User Bulb editors, Math Studio 2D and 3D, the Physics Lab, the Equation Studio, the Sandbox editor, Lighting & FX
   and Relief 3D have it. The button is yellow while the window is compact, also when you made it narrow by hand.
 - **Pin** keeps the window above other programs. The button is yellow while it is on. It does not depend on the
   render window's **On Top**: with On Top all tool windows stay above other programs, without it the pinned ones do.
@@ -478,7 +478,7 @@ views, a camera view to pick the target on, timing and shape presets. See the
 [camera path editor](SceneEngine-UserGuide.md#camera-path-editor) section.
 
 The **Color Theme Editor**, the **User Bulb (3D)** editor, the **Scene Editor**, **Math Studio** 2D
-and 3D, the **Physics Lab** and the **Equation Studio** can show the live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
+and 3D, the **Physics Lab**, the **Equation Studio** and the **Sandbox** editor can show the live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
 pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag
 (left and right button), scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
 window** and a strip offers **Snap render window beside me** and **Dock render here** (docks from
@@ -1240,7 +1240,7 @@ CalcGen can also **code-generate** a full 5-path calculator (scalar + AVX2 + per
 
 ### Sandbox
 
-The light editor for the same equation language (no .NET access — safe to share), without the CalcGen toggle or the seed / Bail if fields. `z*z + c`, `let x = expr in body`, `cond ? a : b`, `if … then … else`, `sin / cos / sqrt / exp / log / conj`, `abs / norm / re / im / arg`.
+The light editor for the same equation language (no .NET access — safe to share), without the CalcGen toggle or the z₀ seed. Since #2493 its window looks like the Equation Studio: Save without a question, Revert, Auto-apply, a problem list, a docked render, and an inspector with Escape radius, *Bail if*, *Replaces the radius* and Smoothing. Those four are shared with the User Equation, and a saved region keeps them. While the text has a problem, the render keeps the last equation that worked. `z*z + c`, `let x = expr in body`, `cond ? a : b`, `if … then … else`, `sin / cos / sqrt / exp / log / conj`, `abs / norm / re / im / arg`.
 
 ```equations
 z*z + c
