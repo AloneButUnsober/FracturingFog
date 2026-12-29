@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -129,6 +129,7 @@ internal static class RenderSurfaceAppProbe
         if (Part("pickers")) Pickers(screen);
         if (Part("toolbox")) Toolbox(screen);
         if (Part("studio")) Studio(screen);
+        if (Part("region")) Regions(screen);
         if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
@@ -809,6 +810,47 @@ internal static class RenderSurfaceAppProbe
                 : made.Any(f => f.EndsWith(".mp4") && new FileInfo(f).Length > 1000), $"{format} is written");
         }
         Ok(before.SequenceEqual(Live()), "the live picture is still the same");
+        Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); });
+        Settle();
+    }
+
+    // #2496: the editor beside the render: the picture, a captured view, a save, and a region that waits for F8 (#256).
+    private static void Regions(bool screen)
+    {
+        Say("\nRegion Editor");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        string fog = shell.ThemeService.EnumerateRegionInfos().First(r => r.Type == FractalType.AcidWarp).Name;
+        Ui(() => { shell.FloatingMenu.SelectedRegion = fog; shell.ShowRegionEditor(fog); });
+        RegionEditorViewModel vm = Ui(() => shell.RegionEditor!);
+        Ok(Until(() => Ui(() => vm.Picture != null), 15000), "the editor opens with a picture of the region");
+        Settle();
+        Ui(() => vm.RefreshCurrent());
+        Ok(!Ui(() => vm.ViewDiffers), "at the region, the current view does not differ");
+        Ok(Ui(() => shell.Main.PaletteCycleEnabled && !shell.WindowTitle.Contains("[PAUSED]")), "its palette rotation runs");
+
+        Ui(() => { vm.AutoStart = false; vm.Name = "Probe fog"; });
+        Ok(Ui(() => vm.Save(null)) && Ui(() => vm.SelectedRegion) == "Probe fog", "a built-in region is saved as a copy");
+        Ui(() => vm.GoToCommand.Execute().Subscribe());
+        Settle();
+        Ok(Ui(() => shell.WindowTitle.Contains("[PAUSED]")), "opened, the copy waits");
+        uint[] Live() => (uint[])s_host.SnapshotFrame(out _, out _).Clone();
+        var held = Live();
+        Thread.Sleep(700);
+        Ok(held.SequenceEqual(Live()), "and nothing moves");
+        Ui(() => shell.ToggleAnimationsPaused());
+        Ok(Until(() => !held.SequenceEqual(Live()), 5000), "F8 starts it");
+
+        Ui(() => { shell.StopAnimations(); shell.Main.SelectedFractalType = FractalType.Mandelbrot; s_host.ViewState.Zoom = 3; s_host.Trigger(); });
+        Settle();
+        Ui(() => vm.CaptureCurrentViewCommand.Execute().Subscribe());
+        Ok(Ui(() => vm.Picture is Avalonia.Media.Imaging.Bitmap b && b.PixelSize.Width == s_view.PixelWidth), "a captured view shows the render");
+        if (screen) Shoot("region-editor");
+        Ok(Ui(() => vm.Save(null)) && shell.ThemeService.GetRegionForEdit("Probe fog") is { Zoom: 3, FractalTypeName: "Mandelbrot" }, "and is stored");
+
+        Ui(() => shell.ThemeService.DeleteRegion("Probe fog"));
+        Ui(() => shell.RefreshRegionListsFromService());
+        Ok(!Ui(() => shell.IsRegionEditorVisible), "the editor closes with a deleted region");
         Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); });
         Settle();
     }

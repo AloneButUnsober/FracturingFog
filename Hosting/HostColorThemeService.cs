@@ -699,6 +699,15 @@ namespace FracturingFog.Hosting
         }
 
         /// <inheritdoc/>
+        public bool GetRegionAutoStartAnimation(string regionName)
+            => FractalRegionLibrary.Instance.All
+                .FirstOrDefault(x => string.Equals(x.Name, regionName, StringComparison.OrdinalIgnoreCase))?.AutoStartAnimation ?? true;
+
+        /// <inheritdoc/>
+        public uint[]? RenderRegionPicture(string regionName, string themeName, int width, int height, System.Threading.CancellationToken ct)
+            => RenderRegionThumbnail(regionName, themeName, null, width, height, ct);
+
+        /// <inheritdoc/>
         public FracturingFog.Abstractions.Animation.AnimationData? GetAnimation(string animationName)
         {
             if (string.IsNullOrWhiteSpace(animationName)) return null;
@@ -970,6 +979,7 @@ namespace FracturingFog.Hosting
                 // carries no opinion, so the editor checkbox opens in the state
                 // recall would actually use.
                 CycleEnabled = r.PaletteCycleEnabled ?? (r.FractalType == FractalType.AcidWarp),
+                AutoStartAnimation = r.AutoStartAnimation ?? true,
                 KeepLightingOverride  = true,
                 KeepEmbeddedWatermark = true,
                 FractalTypeName = r.FractalType.ToString(),
@@ -977,6 +987,9 @@ namespace FracturingFog.Hosting
                 CenterY = r.CenterY,
                 Zoom    = r.Zoom,
                 Iterations = r.Iterations,
+                CenterXParts = [r.CenterX, r.CenterXLo, r.CenterX2, r.CenterX3, r.CenterX4, r.CenterX5, r.CenterX6, r.CenterX7],
+                CenterYParts = [r.CenterY, r.CenterYLo, r.CenterY2, r.CenterY3, r.CenterY4, r.CenterY5, r.CenterY6, r.CenterY7],
+                ZoomLog10 = r.ZoomLog10Value,
                 HasLightingOverride  = r.LightingOverride != null,
                 HasEmbeddedWatermark = r.EmbeddedWatermark != null,
             };
@@ -1003,15 +1016,16 @@ namespace FracturingFog.Hosting
             if (source == null)
                 return RegionUpdateResult.Fail($"Region \"{edits.OriginalName}\" no longer exists.");
 
+            bool cloned = source.IsBuiltIn || edits.SaveAsCopy;
+
             // Collision: refuse a name already taken by a *different* region
-            // (built-in or user). Editing in place under the same name is fine.
+            // (built-in or user). Editing in place under the same name is fine;
+            // a copy needs a name of its own.
             var collision = lib.All.FirstOrDefault(x =>
                 string.Equals(x.Name, newName, StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(x.Name, edits.OriginalName, StringComparison.OrdinalIgnoreCase));
+                && (cloned || !string.Equals(x.Name, edits.OriginalName, StringComparison.OrdinalIgnoreCase)));
             if (collision != null)
                 return RegionUpdateResult.Fail($"A region named \"{newName}\" already exists.");
-
-            bool cloned = source.IsBuiltIn;
 
             // Geometry source: by default preserve the saved region's geometry
             // + per-engine source fields (metadata-only edit, camera unmoved).
@@ -1039,6 +1053,7 @@ namespace FracturingFog.Hosting
             region.PaletteCycleEnabled = region.FractalType == FractalType.AcidWarp
                 ? edits.CycleEnabled
                 : (bool?)null;
+            region.AutoStartAnimation = edits.AutoStartAnimation ? null : false;   // #256
             // Keep vs clear the two attached assets. Cloned built-ins carry the
             // source's override/watermark forward when kept.
             region.LightingOverride  = edits.KeepLightingOverride  ? source.LightingOverride : null;

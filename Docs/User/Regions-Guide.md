@@ -169,6 +169,31 @@ Selecting a region in any combo (toolbar OR menu):
 
 The Slideshow engine uses the same Apply path under the hood — there is no separate ""slideshow region"" type. The Client dialog (remote rendering) also picks a region by name as the render target; see the [Client / Server user guide](ClientServer-UserGuide.md#33-render-presets).
 
+A region can hold its animation instead of starting it: see *Starts by itself* below.
+
+### Region Editor
+
+**Control Center → Library → Region Editor…**, or right-click a region's card and pick **Edit metadata…**.
+Choose the region at the top. **Save** writes it (another name renames it), **Save as…** writes a copy and leaves
+the original alone, **Revert** goes back to the saved region, and **Go to region** opens it in the render. The **⋯**
+menu has the favourite star, *Export…* and *Delete…*. The foot of the form says how many things you changed. The
+editor asks before it drops them. A built-in region is never changed: saving makes a copy.
+
+| Part | What it does |
+|---|---|
+| Stored view | A picture of the region, and its type, centre, zoom and iterations beside those of the current view. ● marks a difference. A region does not store a rotation. |
+| Capture current view | Replaces the stored view with the one on the render when you save. *Revert* undoes it. |
+| Animation | The animation that opening the region loads. |
+| Starts by itself | On (the default): the animation and the palette rotation start when you open the region. Off: they wait, and `F8` starts them. Scenes, slideshows and videos always play them. |
+| Cycle | Acid Fog only: palette rotation of this region. It wins over the toolbar's Cycle button. |
+| Themes | *Any* keeps the theme that is set. *Only chosen* sets the first theme of the list when you open the region. |
+| Lighting | *Leave* keeps the lighting that is set. *Saved* sets the lighting stored in the region (offered when it has one). *Stock* sets the stock lighting, so the region looks the same on every computer. Saving with *Leave* or *Stock* removes a stored lighting. |
+| Watermark | Keep or remove the watermark saved in the region. **Edit…** opens the Watermark Editor. |
+| Themes of this region | Tick the themes that suit the region. Slideshows and scenes pick from them too. The filled chip is the first one: click another chip to put it first, or × to remove it. In a narrow window **+ Add…** opens the theme gallery. |
+
+The line at the foot (`--region "name"`) is what a batch command takes. A batch picture of a region has no
+animation, so *Starts by itself* changes nothing there.
+
 ---
 
 ## 5. Sort + Filter

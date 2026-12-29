@@ -463,6 +463,12 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool UseCuratedThemesOnly { get; set; }
 
+        /// <summary>#256 — false: opening the region loads its animation (and palette cycle) but holds it until the
+        /// user starts it. Null (not written) = it starts by itself. Only for a region the user opens; scenes,
+        /// slideshows and videos always play.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? AutoStartAnimation { get; set; }
+
         /// <summary>
         /// Per-region palette-cycling (LUT rotation) preference. On recall the
         /// shell sets <c>MainViewModel.PaletteCycleEnabled</c> to this value,

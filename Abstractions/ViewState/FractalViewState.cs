@@ -278,6 +278,14 @@ namespace FracturingFog.ViewState
 
         // ── Helpers ───────────────────────────────────────────────────────────
 
+        /// <summary>#2496 — this view as it is now, with those parameters: a later pan or zoom does not change it.</summary>
+        public FractalViewState Copy(Models.FractalParameters parameters)
+        {
+            var copy = (FractalViewState)MemberwiseClone();
+            copy.FractalParameters = parameters;
+            return copy;
+        }
+
         /// <summary>
         /// Reset to the default centre (-0.5, 0) at the default zoom.
         /// Clears all low-limb fields and unlocks iterations. Leaves

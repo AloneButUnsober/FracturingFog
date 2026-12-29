@@ -35,13 +35,14 @@ public sealed class EditorHeader : Border
         pick.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(items));
         pick.Bind(SelectingItemsControl.SelectedItemProperty, new AvBinding(selected) { Mode = AvBindingMode.TwoWay });
         ToolTip.SetTip(pick, tip);
+        global::Avalonia.Automation.AutomationProperties.SetName(pick, placeholder);
         _row.Children.Add(pick);
     }
 
     public Button Button(string text, string command, string tip, bool go = false)
     {
         var b = new Button { Classes = { "action", go ? "go" : "neutral" }, Content = text, Margin = Gap };
-        b.Bind(global::Avalonia.Controls.Button.CommandProperty, new AvBinding(command));
+        if (command.Length > 0) b.Bind(global::Avalonia.Controls.Button.CommandProperty, new AvBinding(command));
         ToolTip.SetTip(b, tip);
         _row.Children.Add(b);
         return b;

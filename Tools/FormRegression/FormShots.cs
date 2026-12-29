@@ -145,7 +145,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("audio", () => new AudioSettingsView(), () => new AudioSettingsViewModel(new global::FracturingFog.Audio.AudioSettings(), null));
         var home = new VideoZoomPoint(-0.5, 0, 0, 0, 0, 0, 0, 0, 1, "Mandelbrot");
         Both("videozoom", () => new VideoZoomView(), () => new VideoZoomViewModel(home, home, [new VideoZoomRegion("Somewhere", home with { Zoom = 1000 }, 500, null)], 5e27));
-        Panel("regioneditor", () => new RegionEditorView(), () => new RegionEditorViewModel(themes, new RegionEditModel { OriginalName = "A region", Name = "A region" }));
+        Both("regioneditor", () => new RegionEditorView(), () => new RegionEditorViewModel(themes, new RegionEditModel { OriginalName = "A region", Name = "A region" }));
         Panel("appsettings", () => new AppSettingsView(), () => new AppSettingsViewModel(null));
         Panel("jobdetail", () => new JobDetailView(), () => new JobDetailViewModel("job-1"));
         Panel("workerdetail", () => new WorkerDetailView(), () => new WorkerDetailViewModel("worker-1"));

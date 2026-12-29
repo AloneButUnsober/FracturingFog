@@ -405,7 +405,7 @@ section and the server windows do not yet; the guard test lists them. What to kn
 | 2 | **U17** #2492 | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
 | 3 | **U18** #2493 | Sandbox onto the shell, in its own window | medium | Decided by the user 2026-12-29: no language tab in the Equation Studio |
 | 4 | **U19** #2494 | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + #2495 |
-| 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting (confirm the mapping first). Folds #256 (animation auto-start opt-out) |
+| 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting. Folds #256 (animation auto-start opt-out). **Built 2026-12-29 (#2496).** Mapping: a saved override always wins, so the "authoritative" box only matters without one; the choices are *Leave*, *Saved* and *Stock* |
 | 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. Coordinate with #1546 |
 | 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch |
 | 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69 |

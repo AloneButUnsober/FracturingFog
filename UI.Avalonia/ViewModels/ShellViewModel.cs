@@ -2614,7 +2614,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// (without snapping its centre/zoom), then trigger a render. Shared by the
     /// FloatingMenu region combo and the Color Theme Editor's region pick so
     /// both paths actually move the view instead of only relabelling it.</summary>
-    private void JumpToRegion(string? name)
+    /// <param name="playing">A scene shot: its animation plays whatever the region says (#256).</param>
+    private void JumpToRegion(string? name, bool playing = false)
     {
         RecordNavChange();
         Main.SetRegionName(name);
@@ -2671,7 +2672,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             var attachedAnim = string.IsNullOrEmpty(attachedAnimName)
                 ? null
                 : _themeService.GetAnimation(attachedAnimName);
-            if (attachedAnim != null) AnimationClock.Resume();   // #1245 — a new animation starts moving
+            bool isAcidFog = Main.ViewState.FractalType == FracturingFog.FractalType.AcidWarp;
+            bool cycles = _themeService.GetRegionCycleEnabled(name) ?? isAcidFog;
+            bool hold = !playing && (attachedAnim != null || cycles) && !_themeService.GetRegionAutoStartAnimation(name);
+            if (!hold && (attachedAnim != null || _heldForRegion)) AnimationClock.Resume();   // #1245 — a new animation starts moving
             AnimationBusHost.LoadRegionAnimation(
                 attachedAnim,
                 Main.ViewState.FractalParameters,
@@ -2694,9 +2698,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             // LUT rotation stays off. When the region has no opinion (legacy /
             // non-Acid-Fog), fall back to the type default: cycle on for Acid Fog,
             // off otherwise (so it never leaks onto a fractal not meant to cycle).
-            bool isAcidFog = Main.ViewState.FractalType == FracturingFog.FractalType.AcidWarp;
-            Main.PaletteCycleEnabled =
-                _themeService.GetRegionCycleEnabled(name) ?? isAcidFog;
+            Main.PaletteCycleEnabled = cycles;
+            if (hold) HoldForRegion();   // after the cycle: switching it on lets the clock run
             // Smoke #4 — auto-enable pattern Morph when this Acid Fog region's
             // attached animation actually drives AcidWarpFlow, so the user sees
             // the morph without having to hand-toggle it. Cleared for a non-Acid-
@@ -3156,7 +3159,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (shot == null) return;
         if (!string.IsNullOrEmpty(shot.RegionName))
         {
-            JumpToRegion(shot.RegionName);
+            JumpToRegion(shot.RegionName, playing: true);
             FloatingMenu.SetRegionSilent(shot.RegionName);
         }
         else if (Main.SelectedFractalType != shot.FractalType)
@@ -3545,7 +3548,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         if (!string.IsNullOrEmpty(shot.RegionName))
         {
-            JumpToRegion(shot.RegionName);
+            JumpToRegion(shot.RegionName, playing: true);
             FloatingMenu.SetRegionSilent(shot.RegionName);
         }
         else
@@ -3598,10 +3601,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         return true;
     }
 
-    /// <summary>Animation Roadmap Sub-goal B — open the Region Editor for the
-    /// currently-selected region. Metadata-only edit (geometry preserved);
-    /// built-in regions clone into a new user region on save. The VM is rebuilt
-    /// each call so it targets whatever region is selected now.</summary>
+    /// <summary>Open the Region Editor for the region that is selected now.</summary>
     public void ShowRegionEditor() => ShowRegionEditor(null);
 
     /// <summary>Open the Region Editor for an explicit region name. Null falls
@@ -3619,38 +3619,54 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var model = _themeService.GetRegionForEdit(name);
-        if (model == null)
+        if (RegionEditor is { } open) { _ = Retarget(open, name); return; }
+        if (_themeService.GetRegionForEdit(name) is not { } model)
         {
             MessageRequested?.Invoke(this, new ThemeMessageEventArgs(
-                "Edit Region", $"Region \"{name}\" could not be loaded.", MessageSeverity.Warning));
+                "Region Editor", $"Region \"{name}\" could not be loaded.", MessageSeverity.Warning));
             return;
         }
+        RegionEditor = NewRegionEditor(model);
+        IsRegionEditorVisible = true;
+    }
 
-        // Live-view provider powers the editor's "Capture current view" (R3):
-        // re-snap the region's stored geometry from the current camera on save.
-        var vm = new RegionEditorViewModel(_themeService, model, () => Main.ViewState);
-        string editedName = name;
-        vm.RegionSavedToLibrary += (_, savedName) =>
+    // #2496 — the editor keeps what was not saved: it asks before it takes another region.
+    private async System.Threading.Tasks.Task Retarget(RegionEditorViewModel editor, string name)
+    {
+        IsRegionEditorVisible = true;
+        await editor.OpenAsync(name);
+    }
+
+    private RegionEditorViewModel NewRegionEditor(RegionEditModel model)
+    {
+        var vm = new RegionEditorViewModel(_themeService, model, () => Main.ViewState)
         {
-            // #2111 — a renamed region keeps its star (a built-in is saved as a copy, not renamed).
-            if (!model.IsBuiltIn && savedName != editedName)
-            {
-                RegionFavourites.Renamed(editedName, savedName);
-                editedName = savedName;
-            }
-            // Refresh the region combo (honours the active sort + type filter)
-            // and select the saved name so the toolbar reflects the edit /
-            // rename / clone immediately.
+            LivePicture = () => SnapshotHostFrame() is { W: > 0, H: > 0 } f && f.Buffer.Length >= f.W * f.H
+                ? FractalParamsViewModel.ToBitmap(f.Buffer, f.W, f.H) : null,
+            LiveTheme = () => string.IsNullOrEmpty(FloatingMenu.SelectedTheme) ? _themeService.GetActiveThemeName() : FloatingMenu.SelectedTheme,
+        };
+        vm.RegionSaved += (from, saved, copy) =>
+        {
+            if (!copy && saved != from) RegionFavourites.Renamed(from, saved);   // #2111 — a renamed region keeps its star
+            // The lists, and the name of the shown region when it is the edited one.
+            bool shown = (FloatingMenu.SelectedRegion ?? Main.SelectedRegion) == from;
             RefreshRegionListsFromService();
-            FloatingMenu.SetRegionSilent(savedName);
-            Main.SetRegionName(savedName);
+            if (shown || vm.GeometryWillRecapture)
+            {
+                FloatingMenu.SetRegionSilent(saved);
+                Main.SetRegionName(saved);
+            }
             RefreshAssetManagerIfVisible();
         };
-        vm.CloseRequested   += (_, _)    => IsRegionEditorVisible = false;
+        vm.GoToRequested += name => { JumpToRegion(name); FloatingMenu.SetRegionSilent(name); };
+        vm.EditWatermarkRequested += ShowWatermarkEditor;
+        vm.CopyRequested += RequestCopyToClipboard;
+        vm.ExportRequested += RequestExportRegion;
+        vm.DeleteRequested += RequestDeleteRegion;
+        FloatingMenu.RegionsRefreshed += (_, _) => vm.LibraryChanged();   // one editor for the life of the shell
+        vm.CloseRequested += (_, _) => IsRegionEditorVisible = false;
         vm.MessageRequested += (_, args) => MessageRequested?.Invoke(this, args);
-        RegionEditor = vm;
-        IsRegionEditorVisible = true;
+        return vm;
     }
 
     /// <summary>Animation Roadmap Sub-goal A — open the read-only Asset Manager

@@ -28,7 +28,7 @@ public sealed partial class ShellViewModel
     private sealed record ViewBefore(
         NavSnapshot Nav, int PreferredIterations, double Rotation, FractalParameters Parameters,
         FractalTypeEntry? Entry, WatermarkDef? Watermark, bool Cycle, bool Ambient,
-        string? Animation, IReadOnlyList<AudioParamBinding>? Audio, NavSnapshot[] History);
+        string? Animation, IReadOnlyList<AudioParamBinding>? Audio, NavSnapshot[] History, bool Paused, bool Held);
 
     private sealed class LookUndo(ShellViewModel shell) : IBrowseUndo
     {
@@ -87,7 +87,7 @@ public sealed partial class ShellViewModel
         CaptureNavSnapshot(), Main.ViewState.PreferredIterations, Main.ViewState.ViewRotationDeg,
         Copy(Main.ViewState.FractalParameters), Main.SelectedFractalEntry, Main.RegionEmbeddedWatermark,
         Main.PaletteCycleEnabled, Main.AcidFogAmbientEnabled, AnimationBusHost.CurrentAnimationName,
-        AudioModulation?.ExportBindings(), _navHistory.ToArray());
+        AudioModulation?.ExportBindings(), _navHistory.ToArray(), AnimationClock.IsPaused, _heldForRegion);
 
     private void RestoreView(ViewBefore v, string? theme)
     {
@@ -104,6 +104,9 @@ public sealed partial class ShellViewModel
         AnimationBusHost.LoadRegionAnimation(
             string.IsNullOrEmpty(v.Animation) ? null : _themeService.GetAnimation(v.Animation),
             p, AnimationSessionMode.NewSession, allowLookAhead: true);
+        if (v.Held) HoldForRegion();
+        else if (_heldForRegion && !v.Paused) AnimationClock.Resume();   // held for the region that was only shown
+        else if (v.Paused) { _heldForRegion = false; AnimationClock.Pause(); }
         AnimationEditor?.OnRegionApplied();
         ApplyNavSnapshot(v.Nav, v.PreferredIterations, v.Rotation);
         Main.SetFractalEntrySilent(v.Entry);

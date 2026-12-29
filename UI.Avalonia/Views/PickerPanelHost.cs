@@ -53,6 +53,9 @@ internal sealed record PickerKind(string Key, string Title, Size Full, double Na
         return page;
     }, Away: true);
 
+    /// <summary>#2496: the themes to add to a region, from the Region Editor.</summary>
+    public static readonly PickerKind RegionThemes = new("region-themes", "Add a theme", new(900, 640), 400, false, () => new ThemePickerView(), Away: true);
+
     /// <summary>A section of the Control Center.</summary>
     public static PickerKind Section(ControlCenterSection s) => new("section-" + s, ControlCenterViewModel.LabelFor(s), new(760, 640), 400, false, () => new SectionPage(s), Beside: true);
 }
@@ -535,21 +538,23 @@ internal sealed class PickerPanels : IDisposable
     public PickerPanelHost Theme { get; }
     private readonly Dictionary<ControlCenterSection, PickerPanelHost> _sections = [];
     private readonly Func<IPickerModel?> _section;
-    private PickerPanelHost? _examples;
-    private Func<IPickerModel?>? _examplesModel;
-    private IEnumerable<PickerPanelHost> All => [Type, Quick, Theme, .. _sections.Values, .. _examples is { } e ? new[] { e } : []];
+    private readonly Dictionary<PickerKind, (PickerPanelHost Host, Func<IPickerModel?>[] Model)> _away = [];
+    private IEnumerable<PickerPanelHost> All => [Type, Quick, Theme, .. _sections.Values, .. _away.Values.Select(a => a.Host)];
 
-    /// <summary>#2494: the Examples picker, with the model it shows when it opens next.</summary>
-    public PickerPanelHost Examples(Func<IPickerModel?> model)
+    /// <summary>#2494: a picker of another window, with the model it shows when it opens next.</summary>
+    public PickerPanelHost Away(PickerKind kind, Func<IPickerModel?> model)
     {
-        _examplesModel = model;
-        if (_examples == null)
+        if (!_away.TryGetValue(kind, out var a))
         {
-            _examples = new PickerPanelHost(PickerKind.Examples, () => _examplesModel(), _main, _overlay);
-            _examples.OpenChanged += OnOpen;
+            var box = new[] { model };
+            a = _away[kind] = (new PickerPanelHost(kind, () => box[0](), _main, _overlay), box);
+            a.Host.OpenChanged += OnOpen;
         }
-        return _examples;
+        a.Model[0] = model;
+        return a.Host;
     }
+
+    public PickerPanelHost Examples(Func<IPickerModel?> model) => Away(PickerKind.Examples, model);
 
     /// <summary>A section's panel has opened or closed.</summary>
     public event Action? SectionsChanged;

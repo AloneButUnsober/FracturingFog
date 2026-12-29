@@ -2287,10 +2287,10 @@ public sealed partial class MainWindow : Window
             if (_regionEditorWin == null)
             {
                 _regionEditorWin = new PanelHostWindow(
-                    new RegionEditorView(),
+                    RegionThemesPicker.Attach(new RegionEditorView(), _shell.ThemeService, () => _shell?.Main.SelectedFractalType ?? default),
                     new PanelHostOptions(
                         "Region Editor",
-                        Width: 560, Height: 520, MinWidth: 460, MinHeight: 420,
+                        Width: 1180, Height: 720, MinWidth: 340, MinHeight: 380,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))

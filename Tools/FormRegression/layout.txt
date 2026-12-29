@@ -18627,669 +18627,285 @@ Button [2] | 502,0 38x31
 
 == regioneditor
 RegionEditorView | 0,32 1000x760
-TextBlock "Edit region — A region" | 10,42 980x17
-ScrollViewer | 10,67 980x680
-TextBlock "Stored geometry (read-only)" | 19,76 962x17
-TextBlock "· center (0, 0) · zoom 0 · 0 iters" | 19,99 962x17
-TextBlock "Geometry is preserved as saved. Use Capt.." | 19,122 962x14
-TextBlock "Identity" | 19,162 962x17
-TextBlock "Name:" | 59,197 44x17
-TextBox | 111,189 870x32
-TextBlock "Description:" | 19,233 84x17
-TextBox [2] | 111,225 870x32
-TextBlock "Attached assets" | 19,283 962x17
-TextBlock "Animation:" | 19,318 75x17
-ComboBox | 102,310 879x32
-TextBlock "(none)" | 114,317 835x17
-TextBlock "Curated themes:" | 866,352 115x17
-TextBlock "Check the themes this region prefers. No.." | 19,375 962x14
-TextBox "filter themes…" | 19,395 962x32
-ScrollViewer [2] | 20,438 960x148
-ItemsControl | 20,438 960x10080
-CheckBox "Hsv" | 20,438 54x32
-AccessText "Hsv" | 44,446 26x17
-CheckBox "Acid Carnival Neon" | 20,470 154x32
-AccessText "Acid Carnival Neon" | 44,478 126x17
-CheckBox "Acid Fog Spectrum" | 20,502 154x32
-AccessText "Acid Fog Spectrum" | 44,510 126x17
-CheckBox "Alien Banded" | 20,534 116x32
-AccessText "Alien Banded" | 44,542 88x17
-CheckBox "Ambient Occlusion" | 20,566 152x32
-AccessText "Ambient Occlusion" | 44,574 124x17
-CheckBox "Ancient Bronze" | 20,598 129x32
-AccessText "Ancient Bronze" | 44,606 101x17
-CheckBox "Arg Decomp - Pinwheel (8)" | 20,630 207x32
-AccessText "Arg Decomp - Pinwheel (8)" | 44,638 179x17
-CheckBox "Arg Decomp - Quadrants" | 20,662 194x32
-AccessText "Arg Decomp - Quadrants" | 44,670 166x17
-CheckBox "Arg Decomp - Spectral Pinwheel" | 20,694 243x32
-AccessText "Arg Decomp - Spectral Pinwheel" | 44,702 215x17
-CheckBox "Atom Domains" | 20,726 124x32
-AccessText "Atom Domains" | 44,734 96x17
-CheckBox "Aurora 3D" | 20,758 95x32
-AccessText "Aurora 3D" | 44,766 67x17
-CheckBox "Aurora Borealis" | 20,790 129x32
-AccessText "Aurora Borealis" | 44,798 101x17
-CheckBox "BB Rad 3D" | 20,822 99x32
-AccessText "BB Rad 3D" | 44,830 71x17
-CheckBox "Bernstein" | 20,854 91x32
-AccessText "Bernstein" | 44,862 63x17
-CheckBox "Bernstein 3D" | 20,886 114x32
-AccessText "Bernstein 3D" | 44,894 86x17
-CheckBox "Bernstein 3D (PBR)" | 20,918 155x32
-AccessText "Bernstein 3D (PBR)" | 44,926 127x17
-CheckBox "Billiard - Bounce Cyclic" | 20,950 180x32
-AccessText "Billiard - Bounce Cyclic" | 44,958 152x17
-CheckBox "Billiard - Gates (Okabe-Ito)" | 20,982 206x32
-AccessText "Billiard - Gates (Okabe-Ito)" | 44,990 178x17
-CheckBox "Billiard - Gates Shaded" | 20,1014 180x32
-AccessText "Billiard - Gates Shaded" | 44,1022 152x17
-CheckBox "Billiard - Path Length" | 20,1046 167x32
-AccessText "Billiard - Path Length" | 44,1054 139x17
-CheckBox "Billiard - Trapped Set" | 20,1078 168x32
-AccessText "Billiard - Trapped Set" | 44,1086 140x17
-CheckBox "Binary Decomp - Classic" | 20,1110 191x32
-AccessText "Binary Decomp - Classic" | 44,1118 163x17
-CheckBox "Binary Decomp - Contour Grid" | 20,1142 229x32
-AccessText "Binary Decomp - Contour Grid" | 44,1150 201x17
-CheckBox "Binary Decomp - Gold / Navy" | 20,1174 221x32
-AccessText "Binary Decomp - Gold / Navy" | 44,1182 193x17
-CheckBox "Bird of Paradise" | 20,1206 133x32
-AccessText "Bird of Paradise" | 44,1214 105x17
-CheckBox "Bird of Paradise Cycling" | 20,1238 186x32
-AccessText "Bird of Paradise Cycling" | 44,1246 158x17
-CheckBox "Bird of Paradise PBR" | 20,1270 164x32
-AccessText "Bird of Paradise PBR" | 44,1278 136x17
-CheckBox "Bird of Paradise Phong 3D" | 20,1302 202x32
-AccessText "Bird of Paradise Phong 3D" | 44,1310 174x17
-CheckBox "Black Body Rad" | 20,1334 132x32
-AccessText "Black Body Rad" | 44,1342 104x17
-CheckBox "Bubblegum Riot" | 20,1366 133x32
-AccessText "Bubblegum Riot" | 44,1374 105x17
-CheckBox "Cesium 3D (PBR Bright)" | 20,1398 185x32
-AccessText "Cesium 3D (PBR Bright)" | 44,1406 157x17
-CheckBox "Cesium 3D (PBR Realistic)" | 20,1430 201x32
-AccessText "Cesium 3D (PBR Realistic)" | 44,1438 173x17
-CheckBox "Cesium 3D (PBR UltraGlow)" | 20,1462 211x32
-AccessText "Cesium 3D (PBR UltraGlow)" | 44,1470 183x17
-CheckBox "Cesium Spectrum" | 20,1494 146x32
-AccessText "Cesium Spectrum" | 44,1502 118x17
-CheckBox "Cesium Spectrum 3D" | 20,1526 169x32
-AccessText "Cesium Spectrum 3D" | 44,1534 141x17
-CheckBox "Cesium Spectrum Cycling" | 20,1558 199x32
-AccessText "Cesium Spectrum Cycling" | 44,1566 171x17
-CheckBox "Chernobyl Reactor Core" | 20,1590 187x32
-AccessText "Chernobyl Reactor Core" | 44,1598 159x17
-CheckBox "Chromostereopsis" | 20,1622 149x32
-AccessText "Chromostereopsis" | 44,1630 121x17
-CheckBox "Chromostereopsis 3D" | 20,1654 172x32
-AccessText "Chromostereopsis 3D" | 44,1662 144x17
-CheckBox "Chromostereopsis 3D (Lambert)" | 20,1686 242x32
-AccessText "Chromostereopsis 3D (Lambert)" | 44,1694 214x17
-CheckBox "Chromostereopsis 3D (PBR)" | 20,1718 213x32
-AccessText "Chromostereopsis 3D (PBR)" | 44,1726 185x17
-CheckBox "Chromostereopsis 3D (Slope)" | 20,1750 224x32
-AccessText "Chromostereopsis 3D (Slope)" | 44,1758 196x17
-CheckBox "Chromostereopsis Alarm Stripes" | 20,1782 242x32
-AccessText "Chromostereopsis Alarm Stripes" | 44,1790 214x17
-CheckBox "Chromostereopsis Anaglyph" | 20,1814 215x32
-AccessText "Chromostereopsis Anaglyph" | 44,1822 187x17
-CheckBox "Chromostereopsis Blood Moon" | 20,1846 232x32
-AccessText "Chromostereopsis Blood Moon" | 44,1854 204x17
-CheckBox "Chromostereopsis Candy Shock" | 20,1878 241x32
-AccessText "Chromostereopsis Candy Shock" | 44,1886 213x17
-CheckBox "Chromostereopsis Ember/Frost" | 20,1910 234x32
-AccessText "Chromostereopsis Ember/Frost" | 44,1918 206x17
-CheckBox "Chromostereopsis Festival" | 20,1942 203x32
-AccessText "Chromostereopsis Festival" | 44,1950 175x17
-CheckBox "Chromostereopsis Funeral" | 20,1974 202x32
-AccessText "Chromostereopsis Funeral" | 44,1982 174x17
-CheckBox "Chromostereopsis Halloween" | 20,2006 222x32
-AccessText "Chromostereopsis Halloween" | 44,2014 194x17
-CheckBox "Chromostereopsis Infrared" | 20,2038 205x32
-AccessText "Chromostereopsis Infrared" | 44,2046 177x17
-CheckBox "Chromostereopsis Inverted" | 20,2070 208x32
-AccessText "Chromostereopsis Inverted" | 44,2078 180x17
-CheckBox "Chromostereopsis Magenta/Teal" | 20,2102 244x32
-AccessText "Chromostereopsis Magenta/Teal" | 44,2110 216x17
-CheckBox "Chromostereopsis Orange/Cyan" | 20,2134 241x32
-AccessText "Chromostereopsis Orange/Cyan" | 44,2142 213x17
-CheckBox "Chromostereopsis Pastel Whisper" | 20,2166 252x32
-AccessText "Chromostereopsis Pastel Whisper" | 44,2174 224x17
-CheckBox "Chromostereopsis Stained Glass" | 20,2198 244x32
-AccessText "Chromostereopsis Stained Glass" | 44,2206 216x17
-CheckBox "Chromostereopsis Toxic" | 20,2230 188x32
-AccessText "Chromostereopsis Toxic" | 44,2238 160x17
-CheckBox "Chromostereopsis Voltage" | 20,2262 203x32
-AccessText "Chromostereopsis Voltage" | 44,2270 175x17
-CheckBox "Chromostereopsis Yellow/Violet" | 20,2294 238x32
-AccessText "Chromostereopsis Yellow/Violet" | 44,2302 210x17
-CheckBox "Cividis" | 20,2326 72x32
-AccessText "Cividis" | 44,2334 44x17
-CheckBox "Copper Sheen" | 20,2358 123x32
-AccessText "Copper Sheen" | 44,2366 95x17
-CheckBox "Copper Sheen 3D" | 20,2390 146x32
-AccessText "Copper Sheen 3D" | 44,2398 118x17
-CheckBox "Copper Sheen 3D (PBR)" | 20,2422 187x32
-AccessText "Copper Sheen 3D (PBR)" | 44,2430 159x17
-CheckBox "Cosmic Latte" | 20,2454 116x32
-AccessText "Cosmic Latte" | 44,2462 88x17
-CheckBox "Cosmic Latte 3D" | 20,2486 139x32
-AccessText "Cosmic Latte 3D" | 44,2494 111x17
-CheckBox "Cosmic Mandala" | 20,2518 138x32
-AccessText "Cosmic Mandala" | 44,2526 110x17
-CheckBox "Crystal Cave" | 20,2550 113x32
-AccessText "Crystal Cave" | 44,2558 85x17
-CheckBox "Curvature Average" | 20,2582 152x32
-AccessText "Curvature Average" | 44,2590 124x17
-CheckBox "Cycle Period" | 20,2614 112x32
-AccessText "Cycle Period" | 44,2622 84x17
-CheckBox "Deep Space" | 20,2646 109x32
-AccessText "Deep Space" | 44,2654 81x17
-CheckBox "Deep Space 3D" | 20,2678 132x32
-AccessText "Deep Space 3D" | 44,2686 104x17
-CheckBox "Derivative - arg(dz/dc)" | 20,2710 178x32
-AccessText "Derivative - arg(dz/dc)" | 44,2718 150x17
-CheckBox "Derivative - Flow Field" | 20,2742 176x32
-AccessText "Derivative - Flow Field" | 44,2750 148x17
-CheckBox "Derivative - log/dz/dc/" | 20,2774 176x32
-AccessText "Derivative - log/dz/dc/" | 44,2782 148x17
-CheckBox "Digital Matrix" | 20,2806 116x32
-AccessText "Digital Matrix" | 44,2814 88x17
-CheckBox "Digital Matrix 3D" | 20,2838 138x32
-AccessText "Digital Matrix 3D" | 44,2846 110x17
-CheckBox "Digital Matrix 3D (PBR)" | 20,2870 179x32
-AccessText "Digital Matrix 3D (PBR)" | 44,2878 151x17
-CheckBox "Distance - Chromatic" | 20,2902 169x32
-AccessText "Distance - Chromatic" | 44,2910 141x17
-CheckBox "Distance - Glow" | 20,2934 134x32
-AccessText "Distance - Glow" | 44,2942 106x17
-CheckBox "Distance - Silver Etching" | 20,2966 191x32
-AccessText "Distance - Silver Etching" | 44,2974 163x17
-CheckBox "Distance Glow 3D" | 20,2998 146x32
-AccessText "Distance Glow 3D" | 44,3006 118x17
-CheckBox "Distance Glow 3D (PBR)" | 20,3030 187x32
-AccessText "Distance Glow 3D (PBR)" | 44,3038 159x17
-CheckBox "Domain Color - Classic" | 20,3062 179x32
-AccessText "Domain Color - Classic" | 44,3070 151x17
-CheckBox "Domain Color - Phase Portrait" | 20,3094 226x32
-AccessText "Domain Color - Phase Portrait" | 44,3102 198x17
-CheckBox "Domain Color - Riemann Sphere" | 20,3126 240x32
-AccessText "Domain Color - Riemann Sphere" | 44,3134 212x17
-CheckBox "Earth Tones" | 20,3158 108x32
-AccessText "Earth Tones" | 44,3166 80x17
-CheckBox "Earth Tones 3D" | 20,3190 131x32
-AccessText "Earth Tones 3D" | 44,3198 103x17
-CheckBox "Emboss Bump" | 20,3222 123x32
-AccessText "Emboss Bump" | 44,3230 95x17
-CheckBox "Emerald Ghost" | 20,3254 126x32
-AccessText "Emerald Ghost" | 44,3262 98x17
-CheckBox "Emerald Ghost GRAD" | 20,3286 168x32
-AccessText "Emerald Ghost GRAD" | 44,3294 140x17
-CheckBox "Emerald Ghost GRAD2" | 20,3318 177x32
-AccessText "Emerald Ghost GRAD2" | 44,3326 149x17
-CheckBox "Entropy - Contrast" | 20,3350 151x32
-AccessText "Entropy - Contrast" | 44,3358 123x17
-CheckBox "Entropy - Filament Glow" | 20,3382 187x32
-AccessText "Entropy - Filament Glow" | 44,3390 159x17
-CheckBox "Entropy - Heatmap" | 20,3414 154x32
-AccessText "Entropy - Heatmap" | 44,3422 126x17
-CheckBox "Escape Angle (demo)" | 20,3446 169x32
-AccessText "Escape Angle (demo)" | 44,3454 141x17
-CheckBox "Escape Angle x Iter (demo)" | 20,3478 207x32
-AccessText "Escape Angle x Iter (demo)" | 44,3486 179x17
-CheckBox "Escape Time - 16-Step Staircase" | 20,3510 245x32
-AccessText "Escape Time - 16-Step Staircase" | 44,3518 217x17
-CheckBox "Escape Time - Binary Dwell Rings" | 20,3542 249x32
-AccessText "Escape Time - Binary Dwell Rings" | 44,3550 221x17
-CheckBox "Escape Time - Rainbow Bands" | 20,3574 229x32
-AccessText "Escape Time - Rainbow Bands" | 44,3582 201x17
-CheckBox "Exponential Smoothing" | 20,3606 181x32
-AccessText "Exponential Smoothing" | 44,3614 153x17
-CheckBox "Fake DE (Interior)" | 20,3638 144x32
-AccessText "Fake DE (Interior)" | 44,3646 116x17
-CheckBox "Field Lines - 16 External Rays" | 20,3670 222x32
-AccessText "Field Lines - 16 External Rays" | 44,3678 194x17
-CheckBox "Field Lines - Bottcher Grid" | 20,3702 202x32
-AccessText "Field Lines - Bottcher Grid" | 44,3710 174x17
-CheckBox "Field Lines - Continuous Flow" | 20,3734 224x32
-AccessText "Field Lines - Continuous Flow" | 44,3742 196x17
-CheckBox "Fire" | 20,3766 53x32
-AccessText "Fire" | 44,3774 25x17
-CheckBox "Fire 3D" | 20,3798 76x32
-AccessText "Fire 3D" | 44,3806 48x17
-CheckBox "Fire 3D (PBR)" | 20,3830 117x32
-AccessText "Fire 3D (PBR)" | 44,3838 89x17
-CheckBox "Gaussian Integer" | 20,3862 140x32
-AccessText "Gaussian Integer" | 44,3870 112x17
-CheckBox "Gaussian Prime Hits" | 20,3894 161x32
-AccessText "Gaussian Prime Hits" | 44,3902 133x17
-CheckBox "Gaussian Prime Trap" | 20,3926 164x32
-AccessText "Gaussian Prime Trap" | 44,3934 136x17
-CheckBox "Gold Relief" | 20,3958 100x32
-AccessText "Gold Relief" | 44,3966 72x17
-CheckBox "Golden Ratio" | 20,3990 113x32
-AccessText "Golden Ratio" | 44,3998 85x17
-CheckBox "Golden Ratio 3D" | 20,4022 136x32
-AccessText "Golden Ratio 3D" | 44,4030 108x17
-CheckBox "Golden Ratio 3D (PBR)" | 20,4054 177x32
-AccessText "Golden Ratio 3D (PBR)" | 44,4062 149x17
-CheckBox "Golden Ratio 3D Phi" | 20,4086 160x32
-AccessText "Golden Ratio 3D Phi" | 44,4094 132x17
-CheckBox "Golden Ratio 3D Phi (PBR)" | 20,4118 202x32
-AccessText "Golden Ratio 3D Phi (PBR)" | 44,4126 174x17
-CheckBox "Golden Ratio Cycling" | 20,4150 166x32
-AccessText "Golden Ratio Cycling" | 44,4158 138x17
-CheckBox "Golden Ratio Gradient" | 20,4182 174x32
-AccessText "Golden Ratio Gradient" | 44,4190 146x17
-CheckBox "Greyscale" | 20,4214 94x32
-AccessText "Greyscale" | 44,4222 66x17
-CheckBox "Greyscale 3D" | 20,4246 117x32
-AccessText "Greyscale 3D" | 44,4254 89x17
-CheckBox "Greyscale 3D (PBR)" | 20,4278 158x32
-AccessText "Greyscale 3D (PBR)" | 44,4286 130x17
-CheckBox "Histogram - Spectral" | 20,4310 166x32
-AccessText "Histogram - Spectral" | 44,4318 138x17
-CheckBox "Histogram - Twilight" | 20,4342 162x32
-AccessText "Histogram - Twilight" | 44,4350 134x17
-CheckBox "Histogram - Viridis" | 20,4374 152x32
-AccessText "Histogram - Viridis" | 44,4382 124x17
-CheckBox "HSV 3D" | 20,4406 80x32
-AccessText "HSV 3D" | 44,4414 52x17
-CheckBox "HSV 3D (PBR)" | 20,4438 121x32
-AccessText "HSV 3D (PBR)" | 44,4446 93x17
-CheckBox "Ice Fire" | 20,4470 77x32
-AccessText "Ice Fire" | 44,4478 49x17
-CheckBox "Ice Fire 3D" | 20,4502 100x32
-AccessText "Ice Fire 3D" | 44,4510 72x17
-CheckBox "Inferno" | 20,4534 75x32
-AccessText "Inferno" | 44,4542 47x17
-CheckBox "Inferno 3D" | 20,4566 98x32
-AccessText "Inferno 3D" | 44,4574 70x17
-CheckBox "Interior Argument" | 20,4598 144x32
-AccessText "Interior Argument" | 44,4606 116x17
-CheckBox "Iter + Imag" | 20,4630 100x32
-AccessText "Iter + Imag" | 44,4638 72x17
-CheckBox "Iter + Real" | 20,4662 96x32
-AccessText "Iter + Real" | 44,4670 68x17
-CheckBox "Iter + Real + Imag + Ratio" | 20,4694 196x32
-AccessText "Iter + Real + Imag + Ratio" | 44,4702 168x17
-CheckBox "Iter + Real/Imag" | 20,4726 133x32
-AccessText "Iter + Real/Imag" | 44,4734 105x17
-CheckBox "Lambert Relief" | 20,4758 125x32
-AccessText "Lambert Relief" | 44,4766 97x17
-CheckBox "Lava Lamp" | 20,4790 100x32
-AccessText "Lava Lamp" | 44,4798 72x17
-CheckBox "Lava Lamp 3D" | 20,4822 123x32
-AccessText "Lava Lamp 3D" | 44,4830 95x17
-CheckBox "Lemniscate - Bright Edges" | 20,4854 203x32
-AccessText "Lemniscate - Bright Edges" | 44,4862 175x17
-CheckBox "Lemniscate - Coloured Contours" | 20,4886 244x32
-AccessText "Lemniscate - Coloured Contours" | 44,4894 216x17
-CheckBox "Lemniscate - Filled Bands" | 20,4918 199x32
-AccessText "Lemniscate - Filled Bands" | 44,4926 171x17
-CheckBox "Lunar Surface" | 20,4950 121x32
-AccessText "Lunar Surface" | 44,4958 93x17
-CheckBox "Lyapunov Exponent" | 20,4982 158x32
-AccessText "Lyapunov Exponent" | 44,4990 130x17
-CheckBox "Marble Relief" | 20,5014 115x32
-AccessText "Marble Relief" | 44,5022 87x17
-CheckBox "Molten Metal" | 20,5046 115x32
-AccessText "Molten Metal" | 44,5054 87x17
-CheckBox "Monochrome Bands" | 20,5078 161x32
-AccessText "Monochrome Bands" | 44,5086 133x17
-CheckBox "Monochrome Bands 3D" | 20,5110 184x32
-AccessText "Monochrome Bands 3D" | 44,5118 156x17
-CheckBox "Monochrome Bands 3D (PBR)" | 20,5142 225x32
-AccessText "Monochrome Bands 3D (PBR)" | 44,5150 197x17
-CheckBox "MS Standard Amber (Gradient)" | 20,5174 233x32
-AccessText "MS Standard Amber (Gradient)" | 44,5182 205x17
-CheckBox "MS Standard Amber (GradientLinear)" | 20,5206 274x32
-AccessText "MS Standard Amber (GradientLinear)" | 44,5214 246x17
-CheckBox "MS Standard Amber (Pbr3D)" | 20,5238 218x32
-AccessText "MS Standard Amber (Pbr3D)" | 44,5246 190x17
-CheckBox "MS Standard Amber (Phong3D)" | 20,5270 237x32
-AccessText "MS Standard Amber (Phong3D)" | 44,5278 209x17
-CheckBox "MS Standard Blue (Gradient)" | 20,5302 218x32
-AccessText "MS Standard Blue (Gradient)" | 44,5310 190x17
-CheckBox "MS Standard Blue (GradientLinear)" | 20,5334 259x32
-AccessText "MS Standard Blue (GradientLinear)" | 44,5342 231x17
-CheckBox "MS Standard Blue (Pbr3D)" | 20,5366 203x32
-AccessText "MS Standard Blue (Pbr3D)" | 44,5374 175x17
-CheckBox "MS Standard Blue (Phong3D)" | 20,5398 222x32
-AccessText "MS Standard Blue (Phong3D)" | 44,5406 194x17
-CheckBox "MS Standard Sunrise (Gradient)" | 20,5430 238x32
-AccessText "MS Standard Sunrise (Gradient)" | 44,5438 210x17
-CheckBox "MS Standard Sunrise (GradientLinear)" | 20,5462 279x32
-AccessText "MS Standard Sunrise (GradientLinear)" | 44,5470 251x17
-CheckBox "MS Standard Sunrise (Pbr3D)" | 20,5494 223x32
-AccessText "MS Standard Sunrise (Pbr3D)" | 44,5502 195x17
-CheckBox "MS Standard Sunrise (Phong3D)" | 20,5526 243x32
-AccessText "MS Standard Sunrise (Phong3D)" | 44,5534 215x17
-CheckBox "Multiplier /lambda/" | 20,5558 151x32
-AccessText "Multiplier /lambda/" | 44,5566 123x17
-CheckBox "Nebula Dust" | 20,5590 110x32
-AccessText "Nebula Dust" | 44,5598 82x17
-CheckBox "Nebula Dust 3D" | 20,5622 133x32
-AccessText "Nebula Dust 3D" | 44,5630 105x17
-CheckBox "Nebula Dust 3D (PBR)" | 20,5654 174x32
-AccessText "Nebula Dust 3D (PBR)" | 44,5662 146x17
-CheckBox "Neon Relief" | 20,5686 105x32
-AccessText "Neon Relief" | 44,5694 77x17
-CheckBox "New 3D" | 20,5718 81x32
-AccessText "New 3D" | 44,5726 53x17
-CheckBox "New 3D CYC" | 20,5750 115x32
-AccessText "New 3D CYC" | 44,5758 87x17
-CheckBox "New 3D CYC MOD" | 20,5782 152x32
-AccessText "New 3D CYC MOD" | 44,5790 124x17
-CheckBox "New 3D GRAD" | 20,5814 124x32
-AccessText "New 3D GRAD" | 44,5822 96x17
-CheckBox "New 3D MOD" | 20,5846 119x32
-AccessText "New 3D MOD" | 44,5854 91x17
-CheckBox "New 3D PBR" | 20,5878 112x32
-AccessText "New 3D PBR" | 44,5886 84x17
-CheckBox "Newton Argument HSV" | 20,5910 181x32
-AccessText "Newton Argument HSV" | 44,5918 153x17
-CheckBox "Newton Argument Pastel" | 20,5942 193x32
-AccessText "Newton Argument Pastel" | 44,5950 165x17
-CheckBox "Newton Argument Spectrum" | 20,5974 217x32
-AccessText "Newton Argument Spectrum" | 44,5982 189x17
-CheckBox "Newton Banded Mono" | 20,6006 176x32
-AccessText "Newton Banded Mono" | 44,6014 148x17
-CheckBox "Newton Banded Spectrum" | 20,6038 203x32
-AccessText "Newton Banded Spectrum" | 44,6046 175x17
-CheckBox "Newton Banded Tricolor" | 20,6070 189x32
-AccessText "Newton Banded Tricolor" | 44,6078 161x17
-CheckBox "Newton Basin Bold" | 20,6102 153x32
-AccessText "Newton Basin Bold" | 44,6110 125x17
-CheckBox "Newton Basin Bright Edge" | 20,6134 201x32
-AccessText "Newton Basin Bright Edge" | 44,6142 173x17
-CheckBox "Newton Basin Classic" | 20,6166 171x32
-AccessText "Newton Basin Classic" | 44,6174 143x17
-CheckBox "Newton Basin Deep Shade" | 20,6198 205x32
-AccessText "Newton Basin Deep Shade" | 44,6206 177x17
-CheckBox "Newton Basin Pastel" | 20,6230 164x32
-AccessText "Newton Basin Pastel" | 44,6238 136x17
-CheckBox "Newton Basin Shaded" | 20,6262 174x32
-AccessText "Newton Basin Shaded" | 44,6270 146x17
-CheckBox "Newton Cyclic Aurora" | 20,6294 172x32
-AccessText "Newton Cyclic Aurora" | 44,6302 144x17
-CheckBox "Newton Cyclic Plasma" | 20,6326 175x32
-AccessText "Newton Cyclic Plasma" | 44,6334 147x17
-CheckBox "Newton Cyclic Twilight" | 20,6358 179x32
-AccessText "Newton Cyclic Twilight" | 44,6366 151x17
-CheckBox "Newton Distance Glow" | 20,6390 179x32
-AccessText "Newton Distance Glow" | 44,6398 151x17
-CheckBox "Newton Distance Halo" | 20,6422 176x32
-AccessText "Newton Distance Halo" | 44,6430 148x17
-CheckBox "Newton Distance Inferno" | 20,6454 192x32
-AccessText "Newton Distance Inferno" | 44,6462 164x17
-CheckBox "Newton Forest" | 20,6486 126x32
-AccessText "Newton Forest" | 44,6494 98x17
-CheckBox "Newton Ice" | 20,6518 104x32
-AccessText "Newton Ice" | 44,6526 76x17
-CheckBox "Newton Sunset" | 20,6550 130x32
-AccessText "Newton Sunset" | 44,6558 102x17
-CheckBox "Ocean Depth" | 20,6582 115x32
-AccessText "Ocean Depth" | 44,6590 87x17
-CheckBox "Ocean Depth 3D" | 20,6614 138x32
-AccessText "Ocean Depth 3D" | 44,6622 110x17
-CheckBox "Oilslick Iridescence" | 20,6646 156x32
-AccessText "Oilslick Iridescence" | 44,6654 128x17
-CheckBox "Orbit Trap - Biomorph" | 20,6678 173x32
-AccessText "Orbit Trap - Biomorph" | 44,6686 145x17
-CheckBox "Orbit Trap - Cardioid" | 20,6710 165x32
-AccessText "Orbit Trap - Cardioid" | 44,6718 137x17
-CheckBox "Orbit Trap - Cardioid 3D" | 20,6742 188x32
-AccessText "Orbit Trap - Cardioid 3D" | 44,6750 160x17
-CheckBox "Orbit Trap - Circle" | 20,6774 147x32
-AccessText "Orbit Trap - Circle" | 44,6782 119x17
-CheckBox "Orbit Trap - Circle 3D" | 20,6806 170x32
-AccessText "Orbit Trap - Circle 3D" | 44,6814 142x17
-CheckBox "Orbit Trap - Concentric" | 20,6838 182x32
-AccessText "Orbit Trap - Concentric" | 44,6846 154x17
-CheckBox "Orbit Trap - Concentric 3D" | 20,6870 205x32
-AccessText "Orbit Trap - Concentric 3D" | 44,6878 177x17
-CheckBox "Orbit Trap - Cross" | 20,6902 148x32
-AccessText "Orbit Trap - Cross" | 44,6910 120x17
-CheckBox "Orbit Trap - Cross 3D" | 20,6934 171x32
-AccessText "Orbit Trap - Cross 3D" | 44,6942 143x17
-CheckBox "Orbit Trap - Diagonal Cross" | 20,6966 209x32
-AccessText "Orbit Trap - Diagonal Cross" | 44,6974 181x17
-CheckBox "Orbit Trap - Diagonal Cross 3D" | 20,6998 232x32
-AccessText "Orbit Trap - Diagonal Cross 3D" | 44,7006 204x17
-CheckBox "Orbit Trap - Grid" | 20,7030 137x32
-AccessText "Orbit Trap - Grid" | 44,7038 109x17
-CheckBox "Orbit Trap - Grid 3D" | 20,7062 160x32
-AccessText "Orbit Trap - Grid 3D" | 44,7070 132x17
-CheckBox "Orbit Trap - Heart" | 20,7094 147x32
-AccessText "Orbit Trap - Heart" | 44,7102 119x17
-CheckBox "Orbit Trap - Heart 3D" | 20,7126 170x32
-AccessText "Orbit Trap - Heart 3D" | 44,7134 142x17
-CheckBox "Orbit Trap - Hexagon" | 20,7158 168x32
-AccessText "Orbit Trap - Hexagon" | 44,7166 140x17
-CheckBox "Orbit Trap - Hexagon 3D" | 20,7190 191x32
-AccessText "Orbit Trap - Hexagon 3D" | 44,7198 163x17
-CheckBox "Orbit Trap - Hyperbola" | 20,7222 178x32
-AccessText "Orbit Trap - Hyperbola" | 44,7230 150x17
-CheckBox "Orbit Trap - Hyperbola 3D" | 20,7254 201x32
-AccessText "Orbit Trap - Hyperbola 3D" | 44,7262 173x17
-CheckBox "Orbit Trap - Image (Rainbow)" | 20,7286 221x32
-AccessText "Orbit Trap - Image (Rainbow)" | 44,7294 193x17
-CheckBox "Orbit Trap - Lemniscate" | 20,7318 185x32
-AccessText "Orbit Trap - Lemniscate" | 44,7326 157x17
-CheckBox "Orbit Trap - Lemniscate 3D" | 20,7350 208x32
-AccessText "Orbit Trap - Lemniscate 3D" | 44,7358 180x17
-CheckBox "Orbit Trap - Line" | 20,7382 137x32
-AccessText "Orbit Trap - Line" | 44,7390 109x17
-CheckBox "Orbit Trap - Line 3D" | 20,7414 160x32
-AccessText "Orbit Trap - Line 3D" | 44,7422 132x17
-CheckBox "Orbit Trap - Pickover Stalks" | 20,7446 210x32
-AccessText "Orbit Trap - Pickover Stalks" | 44,7454 182x17
-CheckBox "Orbit Trap - Pinwheel" | 20,7478 169x32
-AccessText "Orbit Trap - Pinwheel" | 44,7486 141x17
-CheckBox "Orbit Trap - Pinwheel 3D" | 20,7510 192x32
-AccessText "Orbit Trap - Pinwheel 3D" | 44,7518 164x17
-CheckBox "Orbit Trap - Point" | 20,7542 143x32
-AccessText "Orbit Trap - Point" | 44,7550 115x17
-CheckBox "Orbit Trap - Point 3D" | 20,7574 166x32
-AccessText "Orbit Trap - Point 3D" | 44,7582 138x17
-CheckBox "Orbit Trap - Polar Rose" | 20,7606 180x32
-AccessText "Orbit Trap - Polar Rose" | 44,7614 152x17
-CheckBox "Orbit Trap - Polar Rose 3D" | 20,7638 203x32
-AccessText "Orbit Trap - Polar Rose 3D" | 44,7646 175x17
-CheckBox "Orbit Trap - Ring" | 20,7670 139x32
-AccessText "Orbit Trap - Ring" | 44,7678 111x17
-CheckBox "Orbit Trap - Ring 3D" | 20,7702 161x32
-AccessText "Orbit Trap - Ring 3D" | 44,7710 133x17
-CheckBox "Orbit Trap - Sine Wave" | 20,7734 178x32
-AccessText "Orbit Trap - Sine Wave" | 44,7742 150x17
-CheckBox "Orbit Trap - Sine Wave 3D" | 20,7766 201x32
-AccessText "Orbit Trap - Sine Wave 3D" | 44,7774 173x17
-CheckBox "Orbit Trap - Square" | 20,7798 156x32
-AccessText "Orbit Trap - Square" | 44,7806 128x17
-CheckBox "Orbit Trap - Square 3D" | 20,7830 179x32
-AccessText "Orbit Trap - Square 3D" | 44,7838 151x17
-CheckBox "Orbit Trap - Star" | 20,7862 137x32
-AccessText "Orbit Trap - Star" | 44,7870 109x17
-CheckBox "Orbit Trap - Star 3D" | 20,7894 160x32
-AccessText "Orbit Trap - Star 3D" | 44,7902 132x17
-CheckBox "Orbit Trap - Triangle" | 20,7926 162x32
-AccessText "Orbit Trap - Triangle" | 44,7934 134x17
-CheckBox "Orbit Trap - Triangle 3D" | 20,7958 185x32
-AccessText "Orbit Trap - Triangle 3D" | 44,7966 157x17
-CheckBox "Painted" | 20,7990 79x32
-AccessText "Painted" | 44,7998 51x17
-CheckBox "Painted 3D" | 20,8022 102x32
-AccessText "Painted 3D" | 44,8030 74x17
-CheckBox "Painted 3D (PBR)" | 20,8054 143x32
-AccessText "Painted 3D (PBR)" | 44,8062 115x17
-CheckBox "Painted Reversed" | 20,8086 144x32
-AccessText "Painted Reversed" | 44,8094 116x17
-CheckBox "Painted Reversed 3D" | 20,8118 167x32
-AccessText "Painted Reversed 3D" | 44,8126 139x17
-CheckBox "Painted Reversed 3D (PBR)" | 20,8150 208x32
-AccessText "Painted Reversed 3D (PBR)" | 44,8158 180x17
-CheckBox "Pastel Spiral Bloom (Cycling)" | 20,8182 218x32
-AccessText "Pastel Spiral Bloom (Cycling)" | 44,8190 190x17
-CheckBox "Pastel Spiral Bloom (Gradient)" | 20,8214 227x32
-AccessText "Pastel Spiral Bloom (Gradient)" | 44,8222 199x17
-CheckBox "Pastel Spiral Bloom (Pbr3D)" | 20,8246 211x32
-AccessText "Pastel Spiral Bloom (Pbr3D)" | 44,8254 183x17
-CheckBox "Pastel Spiral Bloom (Phong3D)" | 20,8278 231x32
-AccessText "Pastel Spiral Bloom (Phong3D)" | 44,8286 203x17
-CheckBox "Pastelly" | 20,8310 80x32
-AccessText "Pastelly" | 44,8318 52x17
-CheckBox "Pastelly 3D" | 20,8342 103x32
-AccessText "Pastelly 3D" | 44,8350 75x17
-CheckBox "Pastelly 3D (PBR)" | 20,8374 144x32
-AccessText "Pastelly 3D (PBR)" | 44,8382 116x17
-CheckBox "Phase Wheel (Blue-Amber)" | 20,8406 207x32
-AccessText "Phase Wheel (Blue-Amber)" | 44,8414 179x17
-CheckBox "Phong Stone" | 20,8438 113x32
-AccessText "Phong Stone" | 44,8446 85x17
-CheckBox "Plasma" | 20,8470 76x32
-AccessText "Plasma" | 44,8478 48x17
-CheckBox "Plasma 3D" | 20,8502 99x32
-AccessText "Plasma 3D" | 44,8510 71x17
-CheckBox "Plasma 9 TST" | 20,8534 119x32
-AccessText "Plasma 9 TST" | 44,8542 91x17
-CheckBox "Plasma 9 TST (2)" | 20,8566 142x32
-AccessText "Plasma 9 TST (2)" | 44,8574 114x17
-CheckBox "Plasma 9 TST (4)" | 20,8598 143x32
-AccessText "Plasma 9 TST (4)" | 44,8606 115x17
-CheckBox "Polar Night" | 20,8630 102x32
-AccessText "Polar Night" | 44,8638 74x17
-CheckBox "Polar Night 3D" | 20,8662 125x32
-AccessText "Polar Night 3D" | 44,8670 97x17
-CheckBox "Potential - Equipotential Bands" | 20,8694 232x32
-AccessText "Potential - Equipotential Bands" | 44,8702 204x17
-CheckBox "Potential - Octave Contours" | 20,8726 213x32
-AccessText "Potential - Octave Contours" | 44,8734 185x17
-CheckBox "Potential - Smooth" | 20,8758 152x32
-AccessText "Potential - Smooth" | 44,8766 124x17
-CheckBox "Prime Escape (Gold-Cyan)" | 20,8790 203x32
-AccessText "Prime Escape (Gold-Cyan)" | 44,8798 175x17
-CheckBox "Psychedelic" | 20,8822 108x32
-AccessText "Psychedelic" | 44,8830 80x17
-CheckBox "Psychedelic 3D" | 20,8854 131x32
-AccessText "Psychedelic 3D" | 44,8862 103x17
-CheckBox "Psychedelic 3D (PBR)" | 20,8886 172x32
-AccessText "Psychedelic 3D (PBR)" | 44,8894 144x17
-CheckBox "Purple Body Rad" | 20,8918 138x32
-AccessText "Purple Body Rad" | 44,8926 110x17
-CheckBox "Purplebody Radiant 3D" | 20,8950 181x32
-AccessText "Purplebody Radiant 3D" | 44,8958 153x17
-CheckBox "Radio Int 3D (PBR)" | 20,8982 151x32
-AccessText "Radio Int 3D (PBR)" | 44,8990 123x17
-CheckBox "Radio Interference" | 20,9014 151x32
-AccessText "Radio Interference" | 44,9022 123x17
-CheckBox "Radio Interference 3D" | 20,9046 173x32
-AccessText "Radio Interference 3D" | 44,9054 145x17
-CheckBox "Radio Interference Cycling" | 20,9078 203x32
-AccessText "Radio Interference Cycling" | 44,9086 175x17
-CheckBox "Radio Interference Not Red Phong 3D" | 20,9110 277x32
-AccessText "Radio Interference Not Red Phong 3D" | 44,9118 249x17
-CheckBox "Radio Interference Original" | 20,9142 205x32
-AccessText "Radio Interference Original" | 44,9150 177x17
-CheckBox "Radio Interference Original 3D (PBR)" | 20,9174 269x32
-AccessText "Radio Interference Original 3D (PBR)" | 44,9182 241x17
-CheckBox "Radio Interference Red Phong 3D" | 20,9206 249x32
-AccessText "Radio Interference Red Phong 3D" | 44,9214 221x17
-CheckBox "Rainbow" | 20,9238 85x32
-AccessText "Rainbow" | 44,9246 57x17
-CheckBox "Rainbow 3D" | 20,9270 108x32
-AccessText "Rainbow 3D" | 44,9278 80x17
-CheckBox "Rainbow 3D (PBR)" | 20,9302 149x32
-AccessText "Rainbow 3D (PBR)" | 44,9310 121x17
-CheckBox "RNB3D - Radio Interference Original 3D" | 20,9334 290x32
-AccessText "RNB3D - Radio Interference Original 3D" | 44,9342 262x17
-CheckBox "Saturday Morning Cartoon" | 20,9366 203x32
-AccessText "Saturday Morning Cartoon" | 44,9374 175x17
-CheckBox "Slope Relief" | 20,9398 107x32
-AccessText "Slope Relief" | 44,9406 79x17
-CheckBox "Soft Shadow" | 20,9430 113x32
-AccessText "Soft Shadow" | 44,9438 85x17
-CheckBox "Solar Wind" | 20,9462 100x32
-AccessText "Solar Wind" | 44,9470 72x17
-CheckBox "Solar Wind 3D" | 20,9494 123x32
-AccessText "Solar Wind 3D" | 44,9502 95x17
-CheckBox "Solar Wind 3D (PBR)" | 20,9526 164x32
-AccessText "Solar Wind 3D (PBR)" | 44,9534 136x17
-CheckBox "Solar Wind MOD" | 20,9558 137x32
-AccessText "Solar Wind MOD" | 44,9566 109x17
-CheckBox "Solar Wind MOD 3D" | 20,9590 160x32
-AccessText "Solar Wind MOD 3D" | 44,9598 132x17
-CheckBox "Solar Wind MOD 3D (PBR)" | 20,9622 201x32
-AccessText "Solar Wind MOD 3D (PBR)" | 44,9630 173x17
-CheckBox "Stripe + TIA Blend" | 20,9654 148x32
-AccessText "Stripe + TIA Blend" | 44,9662 120x17
-CheckBox "Stripe Average - Classic" | 20,9686 187x32
-AccessText "Stripe Average - Classic" | 44,9694 159x17
-CheckBox "Tri-Color Stripe" | 20,9718 130x32
-AccessText "Tri-Color Stripe" | 44,9726 102x17
-CheckBox "Triangle Inequality Average" | 20,9750 207x32
-AccessText "Triangle Inequality Average" | 44,9758 179x17
-CheckBox "TriColor Stripe 3D" | 20,9782 147x32
-AccessText "TriColor Stripe 3D" | 44,9790 119x17
-CheckBox "Tropical" | 20,9814 81x32
-AccessText "Tropical" | 44,9822 53x17
-CheckBox "Tropical 3D" | 20,9846 104x32
-AccessText "Tropical 3D" | 44,9854 76x17
-CheckBox "Twilight Cyclic" | 20,9878 124x32
-AccessText "Twilight Cyclic" | 44,9886 96x17
-CheckBox "Twilight Cyclic 3D" | 20,9910 147x32
-AccessText "Twilight Cyclic 3D" | 44,9918 119x17
-CheckBox "Twilight Cyclic 3D (PBR)" | 20,9942 188x32
-AccessText "Twilight Cyclic 3D (PBR)" | 44,9950 160x17
-CheckBox "Two Channels - Blue Amber" | 20,9974 212x32
-AccessText "Two Channels - Blue Amber" | 44,9982 184x17
-CheckBox "Two Channels - Equalised" | 20,10006 200x32
-AccessText "Two Channels - Equalised" | 44,10014 172x17
-CheckBox "Two Channels - Hue by Lightness" | 20,10038 251x32
-AccessText "Two Channels - Hue by Lightness" | 44,10046 223x17
-CheckBox "Two Channels - Orbit Trap" | 20,10070 203x32
-AccessText "Two Channels - Orbit Trap" | 44,10078 175x17
-CheckBox "Two Tone Moon" | 20,10102 134x32
-AccessText "Two Tone Moon" | 44,10110 106x17
-CheckBox "Vermillion Stab" | 20,10134 127x32
-AccessText "Vermillion Stab" | 44,10142 99x17
-CheckBox "Vintage Sepia" | 20,10166 120x32
-AccessText "Vintage Sepia" | 44,10174 92x17
-CheckBox "Vintage Sepia 3D" | 20,10198 143x32
-AccessText "Vintage Sepia 3D" | 44,10206 115x17
-CheckBox "Vintage Sepia 3D (PBR)" | 20,10230 184x32
-AccessText "Vintage Sepia 3D (PBR)" | 44,10238 156x17
-CheckBox "Viridis" | 20,10262 69x32
-AccessText "Viridis" | 44,10270 41x17
-CheckBox "Volcanic Rock" | 20,10294 121x32
-AccessText "Volcanic Rock" | 44,10302 93x17
-CheckBox "Warped HSV" | 20,10326 112x32
-AccessText "Warped HSV" | 44,10334 84x17
-CheckBox "Warped HSV 3D" | 20,10358 135x32
-AccessText "Warped HSV 3D" | 44,10366 107x17
-CheckBox "Warped HSV 3D (PBR)" | 20,10390 176x32
-AccessText "Warped HSV 3D (PBR)" | 44,10398 148x17
-CheckBox "Wood Grain" | 20,10422 105x32
-AccessText "Wood Grain" | 44,10430 77x17
-CheckBox "Wood Grain 3D" | 20,10454 128x32
-AccessText "Wood Grain 3D" | 44,10462 100x17
-CheckBox "Wood Grain Cycling" | 20,10486 158x32
-AccessText "Wood Grain Cycling" | 44,10494 130x17
-CheckBox "Use curated color theme(s) only" | 19,593 241x32
-AccessText "Use curated color theme(s) only" | 47,601 213x17
-CheckBox "Lighting is authoritative (portable look.." | 19,631 285x32
-AccessText "Lighting is authoritative (portable look.." | 47,639 257x17
-Button "Save" | 782,755 100x27
-AccessText "Save" | 815,760 34x17
-Button "Close" | 886,755 100x27
-AccessText "Close" | 916,760 40x17
+ComboBox | 12,40 220x32
+TextBlock "A region" | 24,47 176x17
+Button "Save" | 240,41 64x31
+AccessText "Save" | 255,48 33x17
+Button "Save as…" | 312,41 89x31
+AccessText "Save as…" | 325,48 63x17
+Button "Revert" | 409,41 70x31
+AccessText "Revert" | 422,48 44x17
+Button "Go to region" | 487,41 108x31
+AccessText "Go to region" | 500,48 82x17
+Button "⋯" | 603,40 64x33
+AccessText "⋯" | 628,47 14x19
+TextBlock "--region "A region"" | 14,762 147x17
+Button "Copy" | 922,755 64x31
+AccessText "Copy" | 937,762 35x17
+ScrollViewer | 0,84 321x664
+TextBlock "No picture: open the region to see it." | 39,148 243x17
+TextBlock "Stored view" | 14,224 81x17
+TextBlock | 14,251 64x15
+TextBlock "stored" | 86,251 103x15
+TextBlock "current" | 197,251 102x15
+ItemsControl | 14,268 293x128
+TextBlock "Type" | 14,270 64x15
+TextBlock [2] | 86,270 103x15
+TextBlock [3] | 197,270 102x15
+TextBlock "Centre x" | 14,289 64x15
+TextBlock "0" | 86,289 103x15
+TextBlock [4] | 197,289 102x15
+TextBlock "Centre y" | 14,308 64x15
+TextBlock "0" [2] | 86,308 103x15
+TextBlock [5] | 197,308 102x15
+TextBlock "Zoom" | 14,327 64x15
+TextBlock "1e-300" | 86,327 103x15
+TextBlock [6] | 197,327 102x15
+TextBlock "Rotation" | 14,346 64x15
+TextBlock "not stored" | 86,346 103x15
+TextBlock [7] | 197,346 102x15
+TextBlock "Iterations" | 14,365 64x29
+TextBlock "from the quality" | 86,365 103x29
+TextBlock [8] | 197,365 102x29
+TextBlock "The view is read-only here. ● = the curr.." | 14,404 293x14
+ScrollViewer [2] | 322,84 356x664
+TextBlock "IDENTITY" | 336,96 328x14
+TextBlock "Name" | 336,124 78x26
+TextBox | 422,118 242x32
+TextBlock "Description" | 336,164 78x26
+TextBox [2] | 422,158 242x32
+TextBlock "LOOK" | 336,206 35x14
+TextBlock "what opening the region sets" | 379,206 152x14
+TextBlock "Animation" | 336,234 78x62
+ComboBox [2] | 422,228 242x32
+TextBlock "None" | 434,235 198x17
+CheckBox "Starts by itself" | 422,264 125x32
+TextBlock "Starts by itself" | 450,272 97x17
+TextBlock "Themes" | 336,310 78x56
+SegChoice | 422,304 242x31
+RadioButton "Any" | 425,307 118x25
+TextBlock "Any" | 471,311 26x17
+RadioButton "Only chosen" | 543,307 118x25
+TextBlock "Only chosen" | 561,311 83x17
+TextBlock "Opening the region keeps the theme that .." | 422,339 242x27
+TextBlock "Lighting" | 336,380 78x56
+SegChoice [2] | 422,374 242x31
+RadioButton "Leave" | 425,377 118x25
+TextBlock "Leave" | 464,381 40x17
+RadioButton "Stock" | 543,377 118x25
+TextBlock "Stock" | 583,381 38x17
+TextBlock "Opening the region keeps the lighting th.." | 422,409 242x27
+TextBlock "Watermark" | 336,450 78x25
+TextBlock "none in this region" | 422,452 96x14
+Button "Edit…" | 528,444 64x31
+AccessText "Edit…" | 541,451 37x17
+TextBlock "THEMES OF THIS REGION" | 693,96 301x14
+ScrollViewer [3] | 693,118 301x20
+ItemsControl [2] | 693,118 301x0
+TextBlock "none chosen" | 693,124 301x14
+TextBox "Filter themes…" | 693,146 301x32
+ListBox | 693,184 301x558
+ListBoxItem "▸" | 693,184 301x26
+Button "▸" | 697,184 293x26
+TextBlock "▸" | 697,190 14x14
+TextBlock "3D RELIEF" | 711,190 254x14
+TextBlock "78" | 971,190 13x14
+ListBoxItem "▸" [2] | 693,210 301x26
+Button "▸" [2] | 697,210 293x26
+TextBlock "▸" [2] | 697,216 14x14
+TextBlock "ALGORITHMIC" | 711,216 260x14
+TextBlock "3" | 977,216 7x14
+ListBoxItem "▸" [3] | 693,236 301x26
+Button "▸" [3] | 697,236 293x26
+TextBlock "▸" [3] | 697,242 14x14
+TextBlock "ARTISTIC" | 711,242 260x14
+TextBlock "7" | 977,242 7x14
+ListBoxItem "▸" [4] | 693,262 301x26
+Button "▸" [4] | 697,262 293x26
+TextBlock "▸" [4] | 697,268 14x14
+TextBlock "ATOMIC" | 711,268 261x14
+TextBlock "1" | 978,268 6x14
+ListBoxItem "▸" [5] | 693,288 301x26
+Button "▸" [5] | 697,288 293x26
+TextBlock "▸" [5] | 697,294 14x14
+TextBlock "BILLIARD / SCATTER" | 711,294 260x14
+TextBlock "5" | 977,294 7x14
+ListBoxItem "▸" [6] | 693,314 301x26
+Button "▸" [6] | 697,314 293x26
+TextBlock "▸" [6] | 697,320 14x14
+TextBlock "BINARY / ARGUMENT DECOMPOSITION" | 711,320 255x14
+TextBlock "10" | 972,320 12x14
+ListBoxItem "▸" [7] | 693,340 301x26
+Button "▸" [7] | 697,340 293x26
+TextBlock "▸" [7] | 697,346 14x14
+TextBlock "CLASSIC" | 711,346 261x14
+TextBlock "1" [2] | 978,346 6x14
+ListBoxItem "▸" [8] | 693,366 301x26
+Button "▸" [8] | 697,366 293x26
+TextBlock "▸" [8] | 697,372 14x14
+TextBlock "CYCLING GRADIENT" | 711,372 260x14
+TextBlock "3" [2] | 977,372 7x14
+ListBoxItem "▸" [9] | 693,392 301x26
+Button "▸" [9] | 697,392 293x26
+TextBlock "▸" [9] | 697,398 14x14
+TextBlock "DERIVATIVE BAILOUT" | 711,398 260x14
+TextBlock "3" [3] | 977,398 7x14
+ListBoxItem "▸" [10] | 693,418 301x26
+Button "▸" [10] | 697,418 293x26
+TextBlock "▸" [10] | 697,424 14x14
+TextBlock "DISTANCE ESTIMATION" | 711,424 260x14
+TextBlock "3" [4] | 977,424 7x14
+ListBoxItem "▸" [11] | 693,444 301x26
+Button "▸" [11] | 697,444 293x26
+TextBlock "▸" [11] | 697,450 14x14
+TextBlock "DOMAIN COLORING" | 711,450 260x14
+TextBlock "3" [5] | 977,450 7x14
+ListBoxItem "▸" [12] | 693,470 301x26
+Button "▸" [12] | 697,470 293x26
+TextBlock "▸" [12] | 697,476 14x14
+TextBlock "DOUADY-HUBBARD POTENTIAL" | 711,476 260x14
+TextBlock "3" [6] | 977,476 7x14
+ListBoxItem "▸" [13] | 693,496 301x26
+Button "▸" [13] | 697,496 293x26
+TextBlock "▸" [13] | 697,502 14x14
+TextBlock "ESCAPE ANGLE DEMO" | 711,502 260x14
+TextBlock "2" | 977,502 7x14
+ListBoxItem "▸" [14] | 693,522 301x26
+Button "▸" [14] | 697,522 293x26
+TextBlock "▸" [14] | 697,528 14x14
+TextBlock "ESCAPE TIME / LEVEL SETS" | 711,528 260x14
+TextBlock "3" [7] | 977,528 7x14
+ListBoxItem "▸" [15] | 693,548 301x26
+Button "▸" [15] | 697,548 293x26
+TextBlock "▸" [15] | 697,554 14x14
+TextBlock "EYE TRICK" | 711,554 254x14
+TextBlock "27" | 971,554 13x14
+ListBoxItem "▸" [16] | 693,574 301x26
+Button "▸" [16] | 697,574 293x26
+TextBlock "▸" [16] | 697,580 14x14
+TextBlock "FIELD LINES / BÖTTCHER" | 711,580 260x14
+TextBlock "3" [8] | 977,580 7x14
+ListBoxItem "▸" [17] | 693,600 301x26
+Button "▸" [17] | 697,600 293x26
+TextBlock "▸" [17] | 697,606 14x14
+TextBlock "GENERAL" | 711,606 255x14
+TextBlock "18" | 972,606 12x14
+ListBoxItem "▸" [18] | 693,626 301x26
+Button "▸" [18] | 697,626 293x26
+TextBlock "▸" [18] | 697,632 14x14
+TextBlock "GRADIENT LINEAR" | 711,632 261x14
+TextBlock "1" [3] | 978,632 6x14
+ListBoxItem "▸" [19] | 693,652 301x26
+Button "▸" [19] | 697,652 293x26
+TextBlock "▸" [19] | 697,658 14x14
+TextBlock "HISTOGRAM / RANK-ORDER" | 711,658 260x14
+TextBlock "3" [9] | 977,658 7x14
+ListBoxItem "▸" [20] | 693,678 301x26
+Button "▸" [20] | 697,678 293x26
+TextBlock "▸" [20] | 697,684 14x14
+TextBlock "INFORMATION THEORY" | 711,684 260x14
+TextBlock "3" [10] | 977,684 7x14
+ListBoxItem "▸" [21] | 693,704 301x26
+Button "▸" [21] | 697,704 293x26
+TextBlock "▸" [21] | 697,710 14x14
+TextBlock "INTERIOR" | 711,710 260x14
+TextBlock "5" [2] | 977,710 7x14
+ListBoxItem "▸" [22] | 693,730 301x26
+Button "▸" [22] | 697,730 293x26
+TextBlock "▸" [22] | 697,736 14x14
+TextBlock "LEMNISCATES / LEVEL CURVES" | 711,736 260x14
+TextBlock "3" [11] | 977,736 7x14
 TextBlock "regioneditor" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
+
+== regioneditor-narrow
+RegionEditorView | 0,32 540x760
+ComboBox | 12,40 220x32
+TextBlock "A region" | 24,47 176x17
+Button "Save" | 240,40 64x31
+AccessText "Save" | 255,47 33x17
+Button "Save as…" | 312,40 89x31
+AccessText "Save as…" | 325,47 63x17
+Button "Revert" | 409,40 70x31
+AccessText "Revert" | 422,47 44x17
+Button "Go to region" | 12,77 108x31
+AccessText "Go to region" | 25,84 82x17
+Button "⋯" | 128,76 64x33
+AccessText "⋯" | 153,83 14x19
+TextBlock "--region "A region"" | 14,762 147x17
+Button "Copy" | 462,755 64x31
+AccessText "Copy" | 477,762 35x17
+ScrollViewer | 0,120 540x628
+TextBlock "No picture: open the region to see it." | 148,184 243x17
+TextBlock "Stored view" | 14,260 81x17
+TextBlock | 14,287 64x15
+TextBlock "stored" | 86,287 212x15
+TextBlock "current" | 306,287 212x15
+ItemsControl | 14,304 512x114
+TextBlock "Type" | 14,306 64x15
+TextBlock [2] | 86,306 212x15
+TextBlock [3] | 306,306 212x15
+TextBlock "Centre x" | 14,325 64x15
+TextBlock "0" | 86,325 212x15
+TextBlock [4] | 306,325 212x15
+TextBlock "Centre y" | 14,344 64x15
+TextBlock "0" [2] | 86,344 212x15
+TextBlock [5] | 306,344 212x15
+TextBlock "Zoom" | 14,363 64x15
+TextBlock "1e-300" | 86,363 212x15
+TextBlock [6] | 306,363 212x15
+TextBlock "Rotation" | 14,382 64x15
+TextBlock "not stored" | 86,382 212x15
+TextBlock [7] | 306,382 212x15
+TextBlock "Iterations" | 14,401 64x15
+TextBlock "from the quality" | 86,401 212x15
+TextBlock [8] | 306,401 212x15
+TextBlock "The view is read-only here. ● = the curr.." | 14,426 512x14
+TextBlock "IDENTITY" | 14,454 512x14
+TextBlock "Name" | 14,482 78x26
+TextBox | 100,476 426x32
+TextBlock "Description" | 14,522 78x26
+TextBox [2] | 100,516 426x32
+TextBlock "LOOK" | 14,564 35x14
+TextBlock "what opening the region sets" | 57,564 152x14
+TextBlock "Animation" | 14,592 78x62
+ComboBox [2] | 100,586 426x32
+TextBlock "None" | 112,593 382x17
+CheckBox "Starts by itself" | 100,622 125x32
+TextBlock "Starts by itself" | 128,630 97x17
+TextBlock "Themes" | 14,668 78x43
+SegChoice | 100,662 426x31
+RadioButton "Any" | 103,665 210x25
+TextBlock "Any" | 195,669 26x17
+RadioButton "Only chosen" | 313,665 210x25
+TextBlock "Only chosen" | 377,669 83x17
+TextBlock "Opening the region keeps the theme that .." | 100,697 426x14
+TextBlock "Lighting" | 14,725 78x43
+SegChoice [2] | 100,719 426x31
+RadioButton "Leave" | 103,722 210x25
+TextBlock "Leave" | 188,726 40x17
+RadioButton "Stock" | 313,722 210x25
+TextBlock "Stock" | 399,726 38x17
+TextBlock "Opening the region keeps the lighting th.." | 100,754 426x14
+TextBlock "Watermark" | 14,782 78x25
+TextBlock "none in this region" | 100,784 96x14
+Button "Edit…" | 206,776 64x31
+AccessText "Edit…" | 219,783 37x17
+TextBlock "THEMES" | 14,821 53x14
+TextBlock "none chosen" | 77,821 67x14
+ItemsControl [2] | 14,841 512x0
+Button "+ Add…" | 14,847 67x23
+AccessText "+ Add…" | 25,851 45x15
+TextBlock "regioneditor-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
 == appsettings
 AppSettingsView | 0,32 1000x760
