@@ -404,7 +404,7 @@ section and the server windows do not yet; the guard test lists them. What to kn
 | 1 | **U16** #2491 | Code-editor shell control (F-T): header, DslCodeEditor, problems bar (Apply fix Ctrl+.), docked / floating render, inspector rail, U10 drawer | high | Physics Lab migrates onto it in the same issue (no visual change intended) |
 | 2 | **U17** #2492 | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
 | 3 | **U18** #2493 | Sandbox onto the shell, in its own window | medium | Decided by the user 2026-12-29: no language tab in the Equation Studio |
-| 4 | **U19** | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + follow-up issue |
+| 4 | **U19** #2494 | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + #2495 |
 | 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting (confirm the mapping first). Folds #256 (animation auto-start opt-out) |
 | 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. Coordinate with #1546 |
 | 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch |
@@ -446,6 +446,17 @@ keeps it too.
 `IEquationSettings`. Its inspector shows four settings that the Sandbox render always read and only the other editor could set.
 Export stays in the ⋯ menu. Sandbox and User Equation use one parser, so the window checks a text itself and passes on only
 one that parses; before, a typo and then a pan left the picture empty.
+
+**U19 result (2026-12-29, #2494).** The Examples picker is the picker panel of U14 with `PickerKind.Away`: it belongs to the window
+of its button and never goes on the picture. New in `PickerViewModel`, for any picker: a picture in the detail pane, a note, a
+code subtitle, and `ShowsAtOnce = false`, where a click only selects. The pictures showed that the examples Lambda and Newton
+had always been blank (z₀ = 0 is a fixed point, or divides by 0); they have a start value now.
+
+Morph draws its frames off screen with the poster renderer (`Engine/Export/EquationMorphVideo`) and writes them with the encoder
+of the live recordings. Before, each frame was compiled with Roslyn and drawn on the live render. *Show t on render* puts the
+blend into the parameters, so a saved region or a poster has what is on screen; `UserEquationViewModel.ShowBlend` puts the
+equation back, unless something else replaced it meanwhile. Where it differs from board 65: *Copy as command* gives the picture
+at t, because a whole morph has no batch flag (#2495).
 
 ### 4U-F — Phase 3 panels: Advanced, Environment, Remote, Server / Cluster (high; 1 suite)
 

@@ -765,6 +765,9 @@ z - (z*z*z - 1)/(3*z*z)
 
 ## 13. The Cookbook
 
+**Examples…** in the Equation Studio opens a picker with ready-made equations and a picture of each; see
+[Examples picker](../Help/library/authoring/user-equation.md#examples-picker). The recipes below are for reading and pasting.
+
 Each recipe is a complete equation you can paste into the equation box. Grouped by
 family; every one is DSL (no C#).
 

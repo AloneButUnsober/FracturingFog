@@ -114,15 +114,18 @@ public sealed class UserEquationView : UserControl, IDockedRenderClient
 
     // ── Header ──
 
+    /// <summary>The Examples picker opens beside it.</summary>
+    public Control? ExamplesButton { get; private set; }
+
     private Control BuildHeader()
     {
         var h = new EditorHeader();
         h.Names(nameof(UserEquationViewModel.SavedNames), nameof(UserEquationViewModel.SelectedSavedName), "Unsaved equation", "Open one of your saved equations, with its settings");
-        h.Button("Examples…", nameof(UserEquationViewModel.OpenCookbookCommand), "Pick a curated equation from the cookbook. Replaces the equation and re-centres the view.");
+        ExamplesButton = h.Button("Examples…", nameof(UserEquationViewModel.OpenCookbookCommand), "Choose an example or a saved equation, with a picture of each. An example replaces the equation and moves the view.");
         h.Button("Save", nameof(UserEquationViewModel.SaveSelectedCommand), "Save over the selected equation, with its settings (Ctrl+S). An unsaved equation asks for a name.", go: true);
         h.Button("Save as…", nameof(UserEquationViewModel.SaveCommand), "Save the equation and its settings under a name (Ctrl+Shift+S)");
         h.Button("Revert", nameof(UserEquationViewModel.RevertCommand), "Back to the equation as it was saved or opened, with the settings that are saved with it");
-        h.Button("Morph…", nameof(UserEquationViewModel.OpenMorphCommand), "Render an N-frame PNG sequence morphing between two equations (1-t)·A + t·B.");
+        h.Button("Morph…", nameof(UserEquationViewModel.OpenMorphCommand), "Blend this equation into another one, as a video or a picture sequence");
         h.More("Import, delete, paste LaTeX or MathML, CalcGen files, guides", More);
         h.Check("In fractal list", nameof(UserEquationViewModel.Promote), "Promote the saved equation to the fractal list", nameof(UserEquationViewModel.PromoteEnabled));
         h.Check("CalcGen", nameof(UserEquationViewModel.UseCalcGen),

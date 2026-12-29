@@ -1622,19 +1622,31 @@ namespace FracturingFog.Hosting
         {
             if (width <= 0 || height <= 0 || _renderHost == null) return null;
             if (type is FractalType.UserEquation or FractalType.Sandbox or FractalType.UserBulb) return null;
+            var vs = _renderHost.ViewState;
+            return vs.FractalType == type && vs.Zoom > 0
+                ? RenderSmall(type, p, vs.CenterX, vs.CenterY, vs.Zoom, width, height, System.Threading.CancellationToken.None)
+                : RenderSmall(type, p, 0, 0, 1, width, height, System.Threading.CancellationToken.None);
+        }
+
+        /// <summary>#2494: a User Equation drawn small at a view of its own, in the colours of the live render, for the
+        /// Examples picker.</summary>
+        public uint[]? RenderEquationThumbnail(FractalParameters p, double centerX, double centerY, double zoom, int width, int height, System.Threading.CancellationToken ct)
+            => RenderSmall(FractalType.UserEquation, p, centerX, centerY, zoom, width, height, ct);
+
+        private uint[]? RenderSmall(FractalType type, FractalParameters p, double centerX, double centerY, double zoom, int width, int height,
+            System.Threading.CancellationToken ct)
+        {
+            if (width <= 0 || height <= 0 || _renderHost == null) return null;
             try
             {
-                var vs = _renderHost.ViewState;
-                bool same = vs.FractalType == type;
                 var map = _renderHost.ActiveAltCalculator?.ColorMap ?? _renderHost.ColorMap;
                 if (map == null) return null;
                 var quality = QualityPreset.Standard;
-                double zoom = same && vs.Zoom > 0 ? vs.Zoom : 1.0;
                 var req = new FracturingFog.Imaging.PosterRequest
                 {
                     Width = width, Height = height,
-                    CenterX = same ? vs.CenterX : 0.0,
-                    CenterY = same ? vs.CenterY : 0.0,
+                    CenterX = centerX,
+                    CenterY = centerY,
                     Zoom = zoom,
                     MaxIterations = quality.ComputeIterations(zoom),
                     FractalType = type,
@@ -1644,7 +1656,8 @@ namespace FracturingFog.Hosting
                 };
                 var calc = FracturingFog.Imaging.PosterRenderer.BuildCaptureCalculator(req, width, height);
                 if (calc == null) return null;
-                calc.Calculate(System.Threading.CancellationToken.None);
+                calc.Calculate(ct);
+                ct.ThrowIfCancellationRequested();
                 var src = calc.ColorBuffer;
                 int n = width * height;
                 if (src == null || src.Length < n) return null;

@@ -38,11 +38,20 @@ internal interface IPickerView
 
 /// <summary>What a panel shows, and its first sizes at 100 % UI scale.</summary>
 /// <param name="Beside">Beside the toolbox (#2480) instead of below a button; narrow and pinned at first.</param>
-internal sealed record PickerKind(string Key, string Title, Size Full, double Narrow, bool Centred, Func<Control> Page, bool Beside = false)
+/// <param name="Away">Belongs to another window than the main one: always in a window of its own (#2494).</param>
+internal sealed record PickerKind(string Key, string Title, Size Full, double Narrow, bool Centred, Func<Control> Page, bool Beside = false, bool Away = false)
 {
     public static readonly PickerKind Type = new("type", "Fractal type", new(980, 646), 400, false, () => new PickerFlyoutView());
     public static readonly PickerKind Quick = new("quick", "Quick Switch", new(720, 546), 400, true, () => new PickerFlyoutView());
     public static readonly PickerKind Theme = new("theme", "Color theme", new(1040, 686), 400, false, () => new ThemePickerView());
+
+    /// <summary>#2494: the examples of the Equation Studio.</summary>
+    public static readonly PickerKind Examples = new("examples", "Examples", new(960, 690), 400, false, () =>
+    {
+        var page = new PickerFlyoutView();
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(page, "form.cookbook");
+        return page;
+    }, Away: true);
 
     /// <summary>A section of the Control Center.</summary>
     public static PickerKind Section(ControlCenterSection s) => new("section-" + s, ControlCenterViewModel.LabelFor(s), new(760, 640), 400, false, () => new SectionPage(s), Beside: true);
@@ -124,16 +133,16 @@ internal sealed class PickerPanelHost
         vm.Opening();
 
         var picture = PictureSize();
-        bool half = !_kind.Beside && (picture.Width <= 0 || 2 * _kind.Full.Width * _kind.Full.Height <= picture.Width * picture.Height);
+        bool half = _kind.Away || !_kind.Beside && (picture.Width <= 0 || 2 * _kind.Full.Width * _kind.Full.Height <= picture.Width * picture.Height);
         _size = _place.Width > 0 ? new Size(_place.Width, _place.Height) : half ? _kind.Full : new Size(_kind.Narrow, _kind.Full.Height);
-        if (HasRoom && !_place.Own)
+        if (HasRoom && !_place.Own && !_kind.Away)
         {
             _at = _place is { X: { } x, Y: { } y } ? new Point(x, y) : FirstPlace();
             PutOnPicture();
         }
         else
         {
-            _waits = !_place.Own;
+            _waits = !_place.Own && !_kind.Away;
             PutInWindow(_place.Own ? new PixelPoint(_place.ScreenX, _place.ScreenY) : null);
         }
         Page.FocusSearch();
@@ -239,7 +248,8 @@ internal sealed class PickerPanelHost
             // The click that did it may be on the picker's button; that closes it and must not open it again.
             if (!IsPinned) DispatcherTimer.RunOnce(() => { if (ReferenceEquals(_window, win) && !IsPinned && !win.IsActive) Close(); }, TimeSpan.FromMilliseconds(100));
         };
-        var owner = WindowService.OwnerWindow ?? _main;
+        var home = _kind.Away && _anchor != null ? TopLevel.GetTopLevel(_anchor) as Window : null;
+        var owner = home ?? WindowService.OwnerWindow ?? _main;
         if (at is { } p) win.Position = p;
         else if (AnchorOnScreen() is { } button)
         {
@@ -249,7 +259,7 @@ internal sealed class PickerPanelHost
             else win.Position = new PixelPoint(toTheRight ? button.X : button.Right - (int)(win.Width * owner.DesktopScaling), button.Bottom + 2);
         }
         else win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        WindowService.ShowTool(win);
+        if (home != null) win.Show(home); else WindowService.ShowTool(win);
         if (_drag == null) WindowService.EnsureOnScreen(win);
     }
 
@@ -354,7 +364,7 @@ internal sealed class PickerPanelHost
 
     private PickerFrame Build()
     {
-        var f = new PickerFrame(_kind.Title, _kind.Page(), browses: !_kind.Beside);
+        var f = new PickerFrame(_kind.Title, _kind.Page(), browses: !_kind.Beside && !_kind.Away);
         f.Pin.Click += (_, _) => TogglePin();
         f.Fit.Click += (_, _) => ToggleNarrow();
         f.CloseButton.Click += (_, _) => Close();
@@ -450,7 +460,7 @@ internal sealed class PickerPanelHost
         {
             // As much of it may lie beyond the picture as when it is dragged out.
             int over = (int)(LetsGo * UiScaleService.Scale * _main.DesktopScaling);
-            if (HasRoom && PictureOnScreen() is { } p && new PixelRect(p.X - over, p.Y - over, p.Width + 2 * over, p.Height + 2 * over) is var near
+            if (HasRoom && !_kind.Away && PictureOnScreen() is { } p && new PixelRect(p.X - over, p.Y - over, p.Width + 2 * over, p.Height + 2 * over) is var near
                 && near.Contains(w.Position) && near.Contains(FarCorner(w)))
             {
                 _at = _overlay.Floats.PointToClient(w.Position);
@@ -525,7 +535,21 @@ internal sealed class PickerPanels : IDisposable
     public PickerPanelHost Theme { get; }
     private readonly Dictionary<ControlCenterSection, PickerPanelHost> _sections = [];
     private readonly Func<IPickerModel?> _section;
-    private IEnumerable<PickerPanelHost> All => [Type, Quick, Theme, .. _sections.Values];
+    private PickerPanelHost? _examples;
+    private Func<IPickerModel?>? _examplesModel;
+    private IEnumerable<PickerPanelHost> All => [Type, Quick, Theme, .. _sections.Values, .. _examples is { } e ? new[] { e } : []];
+
+    /// <summary>#2494: the Examples picker, with the model it shows when it opens next.</summary>
+    public PickerPanelHost Examples(Func<IPickerModel?> model)
+    {
+        _examplesModel = model;
+        if (_examples == null)
+        {
+            _examples = new PickerPanelHost(PickerKind.Examples, () => _examplesModel(), _main, _overlay);
+            _examples.OpenChanged += OnOpen;
+        }
+        return _examples;
+    }
 
     /// <summary>A section's panel has opened or closed.</summary>
     public event Action? SectionsChanged;

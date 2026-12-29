@@ -89,10 +89,29 @@ starts or stops the picture show (the slideshow). Opening it closes the Control 
 
 ## Equation Morph
 
-In the Equation Studio (the editor of the User Equation type), **Morph…** renders a PNG sequence that blends one equation
-into another. Pick **Equation A** and **Equation B** (from the cookbook or typed in), the
-number of **Frames** and an **Output dir**, then **Start**. Each frame renders
-`(1 − t)·(A) + t·(B)` with t going from 0 to 1; **Stop** ends after the current frame.
+In the Equation Studio (the editor of the User Equation type), **Morph…** blends one equation into another, as a
+video or a picture sequence. Frame by frame it draws `(1 − t)·(A) + t·(B)`, with t going from 0 to 1.
+
+**A** starts as the equation in the editor. Choose A and B from the list (the current equation, the examples, your saved
+equations), with **Examples…**, or type them. The settings of the Equation Studio, such as the escape radius, *Bail if*
+and the start value, count for every frame; those of an example or a saved equation are not taken along.
+
+**Preview** shows six frames at the live view, and follows it when you move. Click a frame, or use the slider or the
+field, to choose a t. **Show t on render** draws that blend on the live render; it goes back to your equation when
+you turn it off, edit the equation or close the panel.
+
+**Output**
+
+| Control | What it does |
+|---|---|
+| Frames | How many frames. The first is A and the last is B. Next to it: how long the video plays. |
+| Output profile | The format, quality, size and frame rate: MP4, WebM, MKV, GIF or a PNG sequence. It is the profile that the slideshow and Video Zoom use too. |
+| Folder | Where the output goes: the profile's folder, or another one for this morph. |
+| ▶ Start | Draws the frames beside the live render, at the size of the render window, and writes them. The render stays free while it works. With Relief 3D and stereo on, the video is side by side. |
+| Stop | Ends it. The frames drawn so far are written. |
+| Copy as command | Copies the batch command of the picture at t. A whole morph has no batch flag yet (#2495). |
+
+If the output cannot be written, the frames are kept and the panel says where they are.
 
 ## Scene debug overlay
 

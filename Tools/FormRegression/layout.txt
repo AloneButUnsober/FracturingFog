@@ -16301,30 +16301,65 @@ Button [2] | 962,0 38x31
 
 == morph
 EquationMorphView | 0,32 1000x760
-TextBlock "Renders an N-frame PNG sequence of (1-t).." | 12,44 976x17
-TextBlock "Equation A" | 12,69 482x17
-TextBlock "Equation B" | 506,69 482x17
-ComboBox | 12,90 183x32
-TextBlock "Classical Mandelbrot" | 24,97 139x17
-ComboBox [2] | 506,90 162x32
-TextBlock "Cubic Mandelbrot" | 518,97 118x17
-TextBox | 12,128 482x519
-TextBox [2] | 506,128 482x519
-TextBlock "Frames:" | 12,665 53x17
-NumericUpDown | 71,657 150x32
-TextBlock "Output dir:" | 235,665 71x17
-TextBox [3] | 312,657 587x32
-Button "Browse…" | 905,659 83x27
-AccessText "Browse…" | 916,664 61x17
-ProgressBar | 12,699 976x4
-TextBlock | 12,711 976x17
-TextBlock "Saves morph_0000.png … morph_NNNN.png. U.." | 12,728 970x17
-Button "Start" | 776,753 65x27
-AccessText "Start" | 791,758 35x17
-Button "Stop" | 847,753 61x27
-AccessText "Stop" | 862,758 31x17
-Button "Close" | 914,753 68x27
-AccessText "Close" | 929,758 38x17
+ProgressBar | 12,743 976x4
+Button "Copy as command" | 683,753 149x31
+AccessText "Copy as command" | 696,760 123x17
+Button "Stop" | 840,753 64x31
+AccessText "Stop" | 857,760 31x17
+Button "▶ Start" | 912,753 76x31
+AccessText "▶ Start" | 925,760 50x17
+ScrollViewer | 0,32 1000x702
+TextBlock "A" | 12,52 11x17
+ComboBox | 31,44 191x32
+TextBlock "Current equation" | 43,51 147x17
+Button "Examples…" | 230,44 101x31
+AccessText "Examples…" | 243,51 75x17
+TextBox | 12,82 319x34
+TextBlock "B" | 341,52 10x17
+ComboBox [2] | 359,44 192x32
+TextBlock "Cubic Mandelbrot" | 371,51 148x17
+Button "Examples…" [2] | 559,44 101x31
+AccessText "Examples…" [2] | 572,51 75x17
+TextBox [2] | 341,82 319x34
+TextBlock "Preview" | 12,142 55x17
+TextBlock "six frames at the live view; click one t.." | 77,144 253x14
+ItemsControl | 12,167 976x88
+Button "t 0.0" | 12,167 114x78
+TextBlock "t 0.0" | 57,228 24x14
+Button "t 0.2" | 135,167 114x78
+TextBlock "t 0.2" | 180,228 24x14
+Button "t 0.4" | 258,167 114x78
+TextBlock "t 0.4" | 303,228 24x14
+Button "t 0.6" | 382,167 114x78
+TextBlock "t 0.6" | 427,228 24x14
+Button "t 0.8" | 505,167 114x78
+TextBlock "t 0.8" | 550,228 24x14
+Button "t 1.0" | 628,167 114x78
+TextBlock "t 1.0" | 674,228 22x14
+TextBlock "t" | 12,279 6x17
+Slider | 26,263 870x50
+NumericUpDown | 904,274 84x28
+CheckBox "Show t on render" | 12,315 142x32
+AccessText "Show t on render" | 40,323 114x17
+TextBlock "Output" | 12,363 48x17
+TextBlock "frames are drawn beside the live render,.." | 70,365 419x14
+TextBlock "Frames" | 12,394 49x17
+NumericUpDown [2] | 69,388 96x28
+RepeatButton#PART_NumUp | 146,389 18x13
+RepeatButton#PART_NumDown | 146,402 18x13
+TextBlock "≈ 0:02.0 at 30 fps" | 173,394 102x15
+OutputProfileLine | 12,424 976x32
+StackPanel#Root "Output profile" | 12,424 976x32
+TextBlock "Output profile" | 12,432 96x17
+ComboBox [3] | 114,424 140x32
+TextBlock "Default" | 126,431 96x17
+TextBlock "MP4 · High · TAA 55% · iter cap Global" | 260,433 663x14
+Button "Edit…" | 929,426 59x27
+AccessText "Edit…" | 940,431 37x17
+TextBlock "Folder" | 12,472 42x17
+TextBox [3] | 62,464 831x32
+Button "Browse…" | 901,464 87x31
+AccessText "Browse…" | 914,471 61x17
 TextBlock "morph" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -16332,57 +16367,301 @@ TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
 
+== morph-narrow
+EquationMorphView | 0,32 540x760
+ProgressBar | 12,743 516x4
+Button "Copy as command" | 223,753 149x31
+AccessText "Copy as command" | 236,760 123x17
+Button "Stop" | 380,753 64x31
+AccessText "Stop" | 397,760 31x17
+Button "▶ Start" | 452,753 76x31
+AccessText "▶ Start" | 465,760 50x17
+ScrollViewer | 0,32 540x702
+TextBlock "A" | 12,52 11x17
+ComboBox | 31,44 388x32
+TextBlock "Current equation" | 43,51 344x17
+Button "Examples…" | 427,44 101x31
+AccessText "Examples…" | 440,51 75x17
+TextBox | 12,82 516x34
+TextBlock "B" | 12,134 10x17
+ComboBox [2] | 30,126 389x32
+TextBlock "Cubic Mandelbrot" | 42,133 345x17
+Button "Examples…" [2] | 427,126 101x31
+AccessText "Examples…" [2] | 440,133 75x17
+TextBox [2] | 12,164 516x34
+TextBlock "Preview" | 12,224 55x17
+TextBlock "six frames at the live view; click one t.." | 77,226 253x14
+ItemsControl | 12,249 516x176
+Button "t 0.0" | 12,249 122x78
+TextBlock "t 0.0" | 61,310 24x14
+Button "t 0.2" | 144,249 122x78
+TextBlock "t 0.2" | 193,310 24x14
+Button "t 0.4" | 275,249 122x78
+TextBlock "t 0.4" | 324,310 24x14
+Button "t 0.6" | 406,249 122x78
+TextBlock "t 0.6" | 455,310 24x14
+Button "t 0.8" | 12,337 122x78
+TextBlock "t 0.8" | 61,398 24x14
+Button "t 1.0" | 144,337 122x78
+TextBlock "t 1.0" | 194,398 22x14
+TextBlock "t" | 12,449 6x17
+Slider | 26,433 410x50
+NumericUpDown | 444,444 84x28
+CheckBox "Show t on render" | 12,485 142x32
+AccessText "Show t on render" | 40,493 114x17
+TextBlock "Output" | 12,533 48x17
+TextBlock "frames are drawn beside the live render,.." | 70,535 419x14
+TextBlock "Frames" | 12,564 49x17
+NumericUpDown [2] | 69,558 96x28
+RepeatButton#PART_NumUp | 146,559 18x13
+RepeatButton#PART_NumDown | 146,572 18x13
+TextBlock "≈ 0:02.0 at 30 fps" | 173,564 102x15
+OutputProfileLine | 12,594 516x32
+StackPanel#Root "Output profile" | 12,594 516x32
+TextBlock "Output profile" | 12,602 96x17
+ComboBox [3] | 114,594 140x32
+TextBlock "Default" | 126,601 96x17
+TextBlock "MP4 · High · TAA 55% · iter cap Global" | 260,603 203x14
+Button "Edit…" | 469,596 59x27
+AccessText "Edit…" | 480,601 37x17
+TextBlock "Folder" | 12,642 42x17
+TextBox [3] | 62,634 371x32
+Button "Browse…" | 441,634 87x31
+AccessText "Browse…" | 454,641 61x17
+TextBlock "morph-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
+
 == cookbook
-CookbookView | 0,32 1000x760
-TextBlock "Curated equations. Pick one to load it i.." | 12,44 976x17
-ListBox | 13,70 382x645
-ListBoxItem "Classical Mandelbrot" | 13,70 382x42
-TextBlock "Classical Mandelbrot" | 25,79 358x21
-ListBoxItem "Cubic Mandelbrot" | 13,112 382x42
-TextBlock "Cubic Mandelbrot" | 25,121 358x21
-ListBoxItem "Quartic Mandelbrot" | 13,154 382x42
-TextBlock "Quartic Mandelbrot" | 25,163 358x21
-ListBoxItem "Quintic Mandelbrot" | 13,196 382x42
-TextBlock "Quintic Mandelbrot" | 25,205 358x21
-ListBoxItem "Tricorn (Mandelbar)" | 13,238 382x42
-TextBlock "Tricorn (Mandelbar)" | 25,247 358x21
-ListBoxItem "Burning Ship" | 13,280 382x42
-TextBlock "Burning Ship" | 25,289 358x21
-ListBoxItem "Phoenix" | 13,322 382x42
-TextBlock "Phoenix" | 25,331 358x21
-ListBoxItem "Sin Mandelbrot" | 13,364 382x42
-TextBlock "Sin Mandelbrot" | 25,373 358x21
-ListBoxItem "Cos Mandelbrot" | 13,406 382x42
-TextBlock "Cos Mandelbrot" | 25,415 358x21
-ListBoxItem "Exp Mandelbrot" | 13,448 382x42
-TextBlock "Exp Mandelbrot" | 25,457 358x21
-ListBoxItem "Lambda (Logistic)" | 13,490 382x42
-TextBlock "Lambda (Logistic)" | 25,499 358x21
-ListBoxItem "Newton z³ − 1" | 13,532 382x42
-TextBlock "Newton z³ − 1" | 25,541 358x21
-ListBoxItem "Magnet 1" | 13,574 382x42
-TextBlock "Magnet 1" | 25,583 358x21
-ListBoxItem "Mixed quadratic" | 13,616 382x42
-TextBlock "Mixed quadratic" | 25,625 358x21
-ListBoxItem "Transcendental — sin(z) + c" | 13,658 382x42
-TextBlock "Transcendental — sin(z) + c" | 25,667 358x21
-ListBoxItem "Transcendental — cos(z) + c" | 13,700 382x42
-TextBlock "Transcendental — cos(z) + c" | 25,709 358x21
-TextBlock "Classical Mandelbrot" [2] | 419,80 558x20
-SelectableTextBlock "z*z + c" | 419,106 558x16
-TextBlock "centre (-0.5, 0) zoom 1.5" | 419,128 558x15
-TextBlock "z² + c. The original. Full SA + perturba.." | 419,159 558x546
-TextBlock "The selected equation replaces the edito.." | 12,736 900x17
-Button "Use this equation" | 754,753 150x27
-AccessText "Use this equation" | 769,758 120x17
-Button "Cancel" | 912,753 76x27
-AccessText "Cancel" | 927,758 46x17
+PickerFlyoutView | 0,32 1000x760
+TextBox#SearchBox "Search name, equation or notes" | 14,46 972x37
+TextBlock "17 of 17" | 934,58 40x14
+ItemsControl | 14,93 960x25
+ToggleButton "All" | 14,93 40x25
+AccessText "All" | 27,98 14x15
+ToggleButton "★ Favourites" | 60,93 101x25
+AccessText "★ Favourites" | 73,98 75x15
+TextBlock | 986,99 0x14
+TextBlock "↑ ↓ or click select Enter or double clic.." | 14,770 960x14
+TextBlock [2] | 986,770 0x14
+ListBox#RailList | 8,137 203x616
+ListBoxItem "All" | 8,138 203x30
+TextBlock "All" | 36,145 143x16
+TextBlock "17" | 189,146 12x14
+ListBoxItem "Polynomials" | 8,170 203x30
+TextBlock "Polynomials" | 36,177 148x16
+TextBlock "7" | 194,178 7x14
+ListBoxItem "Folds and conjugates" | 8,202 203x30
+TextBlock "Folds and conjugates" | 36,209 148x16
+TextBlock "2" | 194,210 7x14
+ListBoxItem "Transcendental" | 8,234 203x30
+TextBlock "Transcendental" | 36,241 148x16
+TextBlock "6" | 194,242 7x14
+ListBoxItem "Rational maps" | 8,266 203x30
+TextBlock "Rational maps" | 36,273 148x16
+TextBlock "2" [2] | 194,274 7x14
+ListBox#RowsList | 220,129 380x632
+ListBoxItem "POLYNOMIALS" | 228,137 364x30
+TextBlock "POLYNOMIALS" | 236,148 92x14
+ListBoxItem "☆" | 228,167 364x36
+Button "☆" | 236,176 23x17
+AccessText "☆" | 240,176 15x17
+TextBlock "Classical Mandelbrot" | 265,170 319x16
+TextBlock "z*z + c" | 265,186 319x13
+ListBoxItem "☆" [2] | 228,203 364x36
+Button "☆" [2] | 236,212 23x17
+AccessText "☆" [2] | 240,212 15x17
+TextBlock "Cubic Mandelbrot" | 265,206 319x16
+TextBlock "z*z*z + c" | 265,222 319x13
+ListBoxItem "☆" [3] | 228,239 364x36
+Button "☆" [3] | 236,248 23x17
+AccessText "☆" [3] | 240,248 15x17
+TextBlock "Quartic Mandelbrot" | 265,242 319x16
+TextBlock "z^4 + c" | 265,258 319x13
+ListBoxItem "☆" [4] | 228,275 364x36
+Button "☆" [4] | 236,284 23x17
+AccessText "☆" [4] | 240,284 15x17
+TextBlock "Quintic Mandelbrot" | 265,278 319x16
+TextBlock "z^5 + c" | 265,294 319x13
+ListBoxItem "☆" [5] | 228,311 364x36
+Button "☆" [5] | 236,320 23x17
+AccessText "☆" [5] | 240,320 15x17
+TextBlock "Phoenix" | 265,314 319x16
+TextBlock "z*z + c + 0.5667 * prev" | 265,330 319x13
+ListBoxItem "☆" [6] | 228,347 364x36
+Button "☆" [6] | 236,356 23x17
+AccessText "☆" [6] | 240,356 15x17
+TextBlock "Lambda (Logistic)" | 265,350 319x16
+TextBlock "c * z * (1 - z)" | 265,366 319x13
+ListBoxItem "☆" [7] | 228,383 364x36
+Button "☆" [7] | 236,392 23x17
+AccessText "☆" [7] | 240,392 15x17
+TextBlock "Mixed quadratic" | 265,386 319x16
+TextBlock "z*z + c*c" | 265,402 319x13
+ListBoxItem "FOLDS AND CONJUGATES" | 228,419 364x30
+TextBlock "FOLDS AND CONJUGATES" | 236,430 162x14
+ListBoxItem "☆" [8] | 228,449 364x36
+Button "☆" [8] | 236,458 23x17
+AccessText "☆" [8] | 240,458 15x17
+TextBlock "Tricorn (Mandelbar)" | 265,452 319x16
+TextBlock "conj(z)*conj(z) + c" | 265,468 319x13
+ListBoxItem "☆" [9] | 228,485 364x36
+Button "☆" [9] | 236,494 23x17
+AccessText "☆" [9] | 240,494 15x17
+TextBlock "Burning Ship" | 265,488 319x16
+TextBlock "fold(z)*fold(z) + c" | 265,504 319x13
+ListBoxItem "TRANSCENDENTAL" | 228,521 364x30
+TextBlock "TRANSCENDENTAL" | 236,532 119x14
+ListBoxItem "☆" [10] | 228,551 364x36
+Button "☆" [10] | 236,560 23x17
+AccessText "☆" [10] | 240,560 15x17
+TextBlock "Sin Mandelbrot" | 265,554 319x16
+TextBlock "sin(z) + c" | 265,570 319x13
+ListBoxItem "☆" [11] | 228,587 364x36
+Button "☆" [11] | 236,596 23x17
+AccessText "☆" [11] | 240,596 15x17
+TextBlock "Cos Mandelbrot" | 265,590 319x16
+TextBlock "cos(z) + c" | 265,606 319x13
+ListBoxItem "☆" [12] | 228,623 364x36
+Button "☆" [12] | 236,632 23x17
+AccessText "☆" [12] | 240,632 15x17
+TextBlock "Exp Mandelbrot" | 265,626 319x16
+TextBlock "exp(z) + c" | 265,642 319x13
+ListBoxItem "☆" [13] | 228,659 364x36
+Button "☆" [13] | 236,668 23x17
+AccessText "☆" [13] | 240,668 15x17
+TextBlock "Transcendental — sin(z) + c" | 265,662 319x16
+TextBlock "sin(z) + c" [2] | 265,678 319x13
+ListBoxItem "☆" [14] | 228,695 364x36
+Button "☆" [14] | 236,704 23x17
+AccessText "☆" [14] | 240,704 15x17
+TextBlock "Transcendental — cos(z) + c" | 265,698 319x16
+TextBlock "cos(z) + c" [2] | 265,714 319x13
+ListBoxItem "☆" [15] | 228,731 364x36
+Button "☆" [15] | 236,740 23x17
+AccessText "☆" [15] | 240,740 15x17
+TextBlock "Transcendental — exp(z) + c" | 265,734 319x16
+TextBlock "exp(z) + c" [2] | 265,750 319x13
+Button "Use" | 617,624 367x35
+TextBlock "Use" | 714,633 27x17
+TextBlock "Classical Mandelbrot" [2] | 745,633 143x17
+ItemsControl [2] | 617,667 367x78
+Button "Open as Morph A" | 617,667 367x35
+AccessText "Open as Morph A" | 743,676 115x17
+Button "Open as Morph B" | 617,710 367x35
+AccessText "Open as Morph B" | 743,719 115x17
+ScrollViewer | 617,375 367x249
+TextBlock "POLYNOMIALS" [2] | 617,375 367x14
+TextBlock "Classical Mandelbrot" [3] | 617,393 367x22
+TextBlock "Centre -0.5, 0 · zoom 1.5" | 617,419 367x15
+TextBlock "z*z + c" [2] | 617,446 367x15
+TextBlock "z² + c. The original. Full SA + perturba.." | 617,469 367x15
 TextBlock "cookbook" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
+
+== cookbook-narrow
+PickerFlyoutView | 0,32 540x760
+TextBox#SearchBox "Search name, equation or notes" | 14,46 512x37
+TextBlock "17 of 17" | 474,58 40x14
+ItemsControl | 14,93 512x25
+ToggleButton "All" | 14,93 40x25
+AccessText "All" | 27,98 14x15
+ToggleButton "★ Favourites" | 60,93 101x25
+AccessText "★ Favourites" | 73,98 75x15
+TextBlock "↑ ↓ or click select Enter or double clic.." | 14,770 512x14
+ListBox#CompactList | 0,129 540x632
+ListBoxItem "POLYNOMIALS" | 8,137 524x30
+TextBlock "POLYNOMIALS" | 16,148 92x14
+TextBlock "· 7" | 112,148 13x14
+ListBoxItem "◆" | 8,167 524x38
+TextBlock "◆" | 16,178 13x15
+TextBlock "Classical Mandelbrot" | 41,171 447x16
+TextBlock "z*z + c" | 41,187 447x14
+TextBlock | 524,179 0x14
+ListBoxItem "◆" [2] | 8,205 524x38
+TextBlock "◆" [2] | 16,216 13x15
+TextBlock "Cubic Mandelbrot" | 41,209 447x16
+TextBlock "z*z*z + c" | 41,225 447x14
+TextBlock [2] | 524,217 0x14
+ListBoxItem "◆" [3] | 8,243 524x38
+TextBlock "◆" [3] | 16,254 13x15
+TextBlock "Quartic Mandelbrot" | 41,247 447x16
+TextBlock "z^4 + c" | 41,263 447x14
+TextBlock [3] | 524,255 0x14
+ListBoxItem "◆" [4] | 8,281 524x38
+TextBlock "◆" [4] | 16,292 13x15
+TextBlock "Quintic Mandelbrot" | 41,285 447x16
+TextBlock "z^5 + c" | 41,301 447x14
+TextBlock [4] | 524,293 0x14
+ListBoxItem "◆" [5] | 8,319 524x38
+TextBlock "◆" [5] | 16,330 13x15
+TextBlock "Phoenix" | 41,323 447x16
+TextBlock "z*z + c + 0.5667 * prev" | 41,339 447x14
+TextBlock [5] | 524,331 0x14
+ListBoxItem "◆" [6] | 8,357 524x38
+TextBlock "◆" [6] | 16,368 13x15
+TextBlock "Lambda (Logistic)" | 41,361 447x16
+TextBlock "c * z * (1 - z)" | 41,377 447x14
+TextBlock [6] | 524,369 0x14
+ListBoxItem "◆" [7] | 8,395 524x38
+TextBlock "◆" [7] | 16,406 13x15
+TextBlock "Mixed quadratic" | 41,399 447x16
+TextBlock "z*z + c*c" | 41,415 447x14
+TextBlock [7] | 524,407 0x14
+ListBoxItem "FOLDS AND CONJUGATES" | 8,433 524x30
+TextBlock "FOLDS AND CONJUGATES" | 16,444 162x14
+TextBlock "· 2" | 182,444 13x14
+ListBoxItem "◆" [8] | 8,463 524x38
+TextBlock "◆" [8] | 16,474 13x15
+TextBlock "Tricorn (Mandelbar)" | 41,467 447x16
+TextBlock "conj(z)*conj(z) + c" | 41,483 447x14
+TextBlock [8] | 524,475 0x14
+ListBoxItem "◆" [9] | 8,501 524x38
+TextBlock "◆" [9] | 16,512 13x15
+TextBlock "Burning Ship" | 41,505 447x16
+TextBlock "fold(z)*fold(z) + c" | 41,521 447x14
+TextBlock [9] | 524,513 0x14
+ListBoxItem "TRANSCENDENTAL" | 8,539 524x30
+TextBlock "TRANSCENDENTAL" | 16,550 119x14
+TextBlock "· 6" | 139,550 13x14
+ListBoxItem "◆" [10] | 8,569 524x38
+TextBlock "◆" [10] | 16,580 13x15
+TextBlock "Sin Mandelbrot" | 41,573 447x16
+TextBlock "sin(z) + c" | 41,589 447x14
+TextBlock [10] | 524,581 0x14
+ListBoxItem "◆" [11] | 8,607 524x38
+TextBlock "◆" [11] | 16,618 13x15
+TextBlock "Cos Mandelbrot" | 41,611 447x16
+TextBlock "cos(z) + c" | 41,627 447x14
+TextBlock [11] | 524,619 0x14
+ListBoxItem "◆" [12] | 8,645 524x38
+TextBlock "◆" [12] | 16,656 13x15
+TextBlock "Exp Mandelbrot" | 41,649 447x16
+TextBlock "exp(z) + c" | 41,665 447x14
+TextBlock [12] | 524,657 0x14
+ListBoxItem "◆" [13] | 8,683 524x38
+TextBlock "◆" [13] | 16,694 13x15
+TextBlock "Transcendental — sin(z) + c" | 41,687 447x16
+TextBlock "sin(z) + c" [2] | 41,703 447x14
+TextBlock [13] | 524,695 0x14
+ListBoxItem "◆" [14] | 8,721 524x38
+TextBlock "◆" [14] | 16,732 13x15
+TextBlock "Transcendental — cos(z) + c" | 41,725 447x16
+TextBlock "cos(z) + c" [2] | 41,741 447x14
+TextBlock [14] | 524,733 0x14
+TextBlock "cookbook-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
 == help
 HelpCentreView | 0,32 1000x760
@@ -19312,10 +19591,12 @@ Button "Regions for this type" | 736,520 227x35
 AccessText "Regions for this type" | 781,529 137x17
 Button "Compatible themes" | 736,563 227x35
 AccessText "Compatible themes" | 785,572 129x17
+ScrollViewer | 736,140 227x337
 TextBlock "ESCAPE-TIME" [2] | 736,140 227x14
 TextBlock "Mandelbrot" [3] | 736,158 227x22
 TextBlock "2D · enum Mandelbrot" | 736,184 227x15
 TextBlock "The classic z² + c set, with deep zoom." | 736,211 227x15
+TextBlock [3] | 736,234 227x15
 Border#PickerHeader "Fractal type" | 1,1 978x26
 TextBlock "Fractal type" | 25,6 861x15
 Button#PickerPin "◇ pin" | 886,1 45x25

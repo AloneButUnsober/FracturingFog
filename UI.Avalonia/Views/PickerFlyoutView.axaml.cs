@@ -97,6 +97,17 @@ public sealed partial class PickerFlyoutView : UserControl, IPickerView
     // Row click picks it — unless the click was on the row's ★ button.
     private void OnRowTapped(object? sender, TappedEventArgs e)
     {
+        if (Vm?.ShowsAtOnce == true) PickRow(sender, e);
+    }
+
+    // #2494: where a click only selects.
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (Vm?.ShowsAtOnce == false) PickRow(sender, e);
+    }
+
+    private void PickRow(object? sender, TappedEventArgs e)
+    {
         if (e.Source is Visual v && v.FindAncestorOfType<Button>(includeSelf: true) != null) return;
         if (sender is Control { DataContext: PickerRowViewModel row } && Vm is { } vm)
         {

@@ -248,7 +248,7 @@ public sealed class UserEquationEditor1089Tests
     {
         var p = new FractalParameters { UserEquationSource = "z^2 + c" };
         var vm = NewEditor(p);
-        var sine = System.Linq.Enumerable.First(EquationCookbook.Entries, e => e.BailoutCondition != null);
+        var sine = System.Linq.Enumerable.First(EquationCookbook.Entries, e => e.BailoutReplacesModulus);
         vm.ApplyCookbookEntry(sine);
         Assert.True(vm.UseCalcGen);
         Assert.Equal((sine.BailoutCondition, true), (p.UserEquationBailoutCondition, p.UserEquationBailoutReplacesModulus));

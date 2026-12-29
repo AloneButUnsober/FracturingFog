@@ -37,11 +37,11 @@ everything that is set beside the equation on the right. From 1500 px wide the l
 | Control | What it does |
 |---|---|
 | Name list | Opens one of your saved equations with its settings. |
-| Examples… | Curated equations. Save then asks for a name, so an example never replaces a saved equation. |
+| Examples… | The [Examples picker](#examples-picker). Save then asks for a name, so an example never replaces a saved equation. |
 | Save (Ctrl+S) | Saves over the selected equation without asking. An unsaved equation asks for a name. |
 | Save as… (Ctrl+Shift+S) | Always asks for a name. |
 | Revert | Back to the equation as it was saved or opened, with the settings that are saved with it. |
-| Morph… | A picture sequence from one equation to another. |
+| Morph… | A video or a picture sequence [from one equation to another](../../guide/other-windows.md#equation-morph). |
 | ⋯ | Import, Delete, Paste LaTeX, Paste MathML, Tidy brackets, Compile + Save, Generate via CalcGen and the guides. |
 | In fractal list | Shows the saved equation in the fractal list. |
 | CalcGen | See [CalcGen toggle](#calcgen-toggle). |
@@ -54,6 +54,19 @@ View, Rendering and Newton. A closed section shows its values on one line, a cha
 
 **Problems**, below the equation, lists what is wrong with line and column. Click one to go there; Apply fix (Ctrl+.)
 puts the suggestion in place. In a window under 560 px wide the equation and the settings take turns.
+
+### Examples picker
+
+**Examples…** lists ready-made equations in groups, and your saved equations below them. Search finds names, equations
+and notes; Ctrl+F marks a favourite. A click, or ↑ and ↓, selects one and shows a small picture of it at its own view, in
+the colours of the render. Nothing else changes until you use it: with **Use**, Enter or a double click.
+
+- An example replaces the equation, *Bail if*, the escape radius and the start value, and moves the view.
+- A saved equation opens with its settings, as from the name list, and keeps the view.
+- **Open as Morph A** and **Open as Morph B** put it into the Equation Morph panel instead.
+
+Pin the picker to keep it open. Lambda and Newton start at 1/2 and at the pixel: from 0 they draw nothing. Only the
+interpreter knows a start value, so CalcGen stays off for them.
 
 ### Derived maths
 

@@ -146,7 +146,8 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
     private bool NotApplied => _source != _params.UserEquationSource;
 
     /// <summary>A line above the equation: it is not the one on screen.</summary>
-    public string Banner => IsRealNewton ? "Newton Φ is set (Newton section): the render follows it and not this equation."
+    public string Banner => _blend != null ? "Morph is on the render (Show t on render). It goes back to this equation when that is off."
+        : IsRealNewton ? "Newton Φ is set (Newton section): the render follows it and not this equation."
         : _autoApply || !NotApplied ? ""
         : StatusIsError ? "⚠ The render keeps the last equation you applied."
         : "Edited: Apply (Ctrl+Enter) to render it.";
@@ -194,10 +195,62 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
     /// <summary>Another equation was opened: a Newton Φ set before would hide it, as in <c>KfrFormula</c>.</summary>
     private void ClearNewton()
     {
+        _unblended.Potential = _unblended.Roots = null;
         _params.UserEquationPotential = _params.UserEquationNewtonRoots = null;
         foreach (string name in new[] { nameof(RealNewtonPotential), nameof(RealNewtonRoots), nameof(IsRealNewton), nameof(RealNewtonStatus) })
             this.RaisePropertyChanged(name);
         Basins.Reload();
+    }
+
+    // ── A blend of Morph on the live render (#2494) ──
+
+    private string? _blend;   // on the render now
+    private (string? Source, string? Name, bool CalcGen, string? Potential, string? Roots) _unblended;
+
+    /// <summary>The render draws the editor's equation again although nobody turned the blend off: it was edited, or
+    /// something else took its place.</summary>
+    public event Action? BlendEnded;
+
+    /// <summary>Draws a blend in place of the equation, through the parameters, so that a region, a poster and the Command
+    /// panel have what is on screen. Null puts the equation back. The text in the editor stays.</summary>
+    public void ShowBlend(string? source)
+    {
+        if (source == null)
+        {
+            if (_blend == null) return;
+            bool ours = _params.UserEquationSource == _blend;   // else a region was loaded
+            _blend = null;
+            RaiseBanner();
+            if (!ours) return;
+            string? savedAs = _params.UserEquationName;         // saved while the blend was on
+            (_params.UserEquationSource, _params.UserEquationName, _params.UserEquationUseCalcGen, _params.UserEquationPotential, _params.UserEquationNewtonRoots) = _unblended;
+            _params.UserEquationName ??= savedAs;
+        }
+        else
+        {
+            if (_blend == null || _params.UserEquationSource != _blend)
+                _unblended = (_params.UserEquationSource, _params.UserEquationName, _params.UserEquationUseCalcGen, _params.UserEquationPotential, _params.UserEquationNewtonRoots);
+            else _unblended.Name = _params.UserEquationName ?? _unblended.Name;
+            EquationMorph.Put(_params, _blend = source);
+            RaiseBanner();
+        }
+        CompileState = CalcGenCompileState.Idle;   // the interpreter draws
+        CompileRequested?.Invoke();
+    }
+
+    // The equation changes for another reason than the blend.
+    private void EndBlend()
+    {
+        if (_blend == null) return;
+        if (_params.UserEquationSource == _blend)
+        {
+            // A Newton function that was set stays, unless the change cleared it before.
+            (_params.UserEquationPotential, _params.UserEquationNewtonRoots) = (_unblended.Potential, _unblended.Roots);
+            if (_source == _unblended.Source) _params.UserEquationName ??= _unblended.Name;
+        }
+        _blend = null;
+        BlendEnded?.Invoke();
+        RaiseBanner();
     }
 
     private void SyncDirty()
@@ -901,14 +954,10 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
     /// surface where the .cs landed.</summary>
     public event Func<string, string, StopCondition, Task<(string? error, string? savedPath)>>? HotLoadAndPersistRequested;
 
-    /// <summary>Wave 2.8 — host opens the cookbook picker dialog (modeless).
-    /// The dialog calls back into <see cref="ApplyCookbookEntry"/> on accept;
-    /// cancel is a no-op.</summary>
+    /// <summary>Wave 2.8 — opens the Examples picker (#2494), which calls <see cref="ApplyCookbookEntry"/>.</summary>
     public event Action? CookbookRequested;
 
-    /// <summary>Wave 2.9 — host opens the equation-morph dialog (modeless).
-    /// Dialog owns its own render loop via its own RenderAndSaveRequested
-    /// delegate; this VM just kicks the window open.</summary>
+    /// <summary>Wave 2.9 — opens the Equation Morph window (#2494).</summary>
     public event Action? MorphRequested;
 
     /// <summary>Wave 2.8 — host applies (centre X, centre Y, zoom) from the
@@ -916,8 +965,7 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
     /// via <see cref="ApplyCookbookEntry"/>.</summary>
     public event Action<double, double, double>? CookbookCentreRequested;
 
-    /// <summary>Wave 2.8 — host calls this on accept (from the cookbook
-    /// dialog). Replaces the equation, sets the CalcGen toggle, and asks the
+    /// <summary>Wave 2.8 — an example was chosen. Replaces the equation, sets the CalcGen toggle, and asks the
     /// host to re-centre.</summary>
     public void ApplyCookbookEntry(CookbookEntry entry)
     {
@@ -928,14 +976,15 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
         EscapeRadius = entry.EscapeRadius;
         BailoutCondition = entry.BailoutCondition;
         BailoutReplacesModulus = entry.BailoutReplacesModulus;
-        _useCalcGen = true;
+        SeedExpression = entry.Seed;
+        _useCalcGen = entry.Seed == null;
         _params.UserEquationUseCalcGen = _useCalcGen;
         this.RaisePropertyChanged(nameof(UseCalcGen));
         CompileState = CalcGenCompileState.Idle;
         Source = entry.DslSource;
         CommitSourceNow();
         CookbookCentreRequested?.Invoke(entry.CenterX, entry.CenterY, entry.Zoom);
-        StatusText = $"Loaded \"{entry.Name}\" from cookbook.";
+        StatusText = $"Loaded \"{entry.Name}\" from the examples.";
         StatusIsError = false;
         KeepAsSaved();
     }
@@ -1051,6 +1100,7 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
     // edit side effects (name reset), then render + validate once.
     private void LoadEntry(UserEquationEntry entry)
     {
+        EndBlend();
         _loadingNamedEquation = true;
         try
         {
@@ -1087,6 +1137,7 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
     /// Cancels a pending debounce.</summary>
     private void CommitSourceNow()
     {
+        EndBlend();
         _debounce.Disposable = null;
         _params.UserEquationSource = _source;
         _params.UserEquationUseCalcGen = _useCalcGen;
@@ -1340,16 +1391,12 @@ public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettin
     }
 
     // ── Cookbook (Wave 2.8 / D-6.23) ─────────────────────────────────────
-    // Opens the picker dialog modeless. The dialog calls
-    // <see cref="ApplyCookbookEntry"/> on accept; cancel is a no-op.
     private void OnOpenCookbook()
     {
         CookbookRequested?.Invoke();
     }
 
     // ── Morph (Wave 2.9 / D-6.25) ────────────────────────────────────────
-    // Opens the morph dialog modeless. Dialog handles its own loop —
-    // VM just routes the open request.
     private void OnOpenMorph()
     {
         MorphRequested?.Invoke();

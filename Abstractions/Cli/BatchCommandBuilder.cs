@@ -347,6 +347,9 @@ namespace FracturingFog.Cli
         /// <summary>#1249 — the live equation source of a user-code type.</summary>
         public string? EquationSource { get; init; }
 
+        /// <summary>#2494 — the equation is one picture of an Equation Morph, at this t. The morph itself is a gap (#2495).</summary>
+        public double? MorphT { get; init; }
+
         /// <summary>#998 — the animation playing in the live view, if any. A still
         /// command captures one moment of it; reported so the user can pick it
         /// under --animation for a video.</summary>
@@ -919,6 +922,8 @@ namespace FracturingFog.Cli
                 && string.IsNullOrWhiteSpace(snap.EquationName) && string.IsNullOrWhiteSpace(snap.EquationSource)
                 && !snap.FamilyParams.Any(kv => kv.Key == nameof(FractalParameters.UserBulbChain) && !string.IsNullOrWhiteSpace(kv.Value)))   // #2318 — a chain draws without one
                 gaps.Add($"{snap.Fractal} has no equation (the render is blank) — write or load one first");
+            if (snap.MorphT is { } morph)   // #2494
+                gaps.Add($"Equation Morph: the command draws one picture, at t = {morph.ToString("0.###", CultureInfo.InvariantCulture)}; a whole morph (video or PNG sequence) has no batch flag yet (#2495)");
             if (!string.IsNullOrWhiteSpace(snap.LiveAnimationName))
                 gaps.Add($"Live animation '{snap.LiveAnimationName}' (a still shows one moment of it; for a video choose it under --animation)");
             // #1432 — audio→param bindings follow live capture. The command carries them

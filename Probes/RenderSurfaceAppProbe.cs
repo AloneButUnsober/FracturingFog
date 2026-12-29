@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -42,7 +42,9 @@ internal static class RenderSurfaceAppProbe
 {
     private static int s_bad;
     private static string? s_shots;
-    private static bool s_onlyDocked, s_onlyOverlay, s_onlyPickers, s_onlyToolbox;
+    private static string? s_only;
+
+    private static bool Part(string name) => s_only == null || s_only == name;
 
     /// <summary>Call before the shell starts; the probe closes it and sets the exit code.</summary>
     public static void Arm(string[] args)
@@ -53,10 +55,7 @@ internal static class RenderSurfaceAppProbe
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { Directory.Delete(temp, recursive: true); } catch { } };
         FfmpegPreferences.Instance.Election = FfmpegUserElection.Manual;   // no question about FFmpeg over the window
         s_shots = args.Skip(1).FirstOrDefault(a => a.StartsWith("shots=", StringComparison.Ordinal))?[6..];
-        s_onlyDocked = args.Contains("only=docked");
-        s_onlyOverlay = args.Contains("only=overlay");
-        s_onlyPickers = args.Contains("only=pickers");
-        s_onlyToolbox = args.Contains("only=toolbox");
+        s_only = args.FirstOrDefault(a => a.StartsWith("only=", StringComparison.Ordinal))?[5..];
         new Thread(() =>
         {
             try { Drive().GetAwaiter().GetResult(); }
@@ -109,7 +108,7 @@ internal static class RenderSurfaceAppProbe
         Ok(started == RenderSurfaceExpected(), $"starts {(started ? "drawn by Avalonia" : "in the native window")}, as FF_RENDER_SURFACE={Environment.GetEnvironmentVariable("FF_RENDER_SURFACE") ?? "auto"} says");
 
         var moved = new Dictionary<bool, (double, double)>();
-        foreach (bool draws in s_onlyDocked || s_onlyOverlay || s_onlyPickers || s_onlyToolbox ? [] : new[] { true, false, true })
+        foreach (bool draws in s_only != null ? [] : new[] { true, false, true })
         {
             var t = Stopwatch.StartNew();
             Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
@@ -125,11 +124,12 @@ internal static class RenderSurfaceAppProbe
             if (moved.Count < 2 || !draws) Modes(draws, screen, () => landed);
             if (draws) Inspect("at the end");
         }
-        foreach (bool draws in s_onlyOverlay || s_onlyPickers || s_onlyToolbox ? [] : new[] { true, false }) Docked(draws, screen, () => landed);
-        if (!s_onlyDocked && !s_onlyPickers && !s_onlyToolbox) Overlay(screen, () => landed);
-        if (!s_onlyDocked && !s_onlyOverlay && !s_onlyToolbox) Pickers(screen);
-        if (!s_onlyDocked && !s_onlyOverlay && !s_onlyPickers) Toolbox(screen);
-        if (s_onlyDocked || s_onlyOverlay || s_onlyPickers || s_onlyToolbox) return;
+        foreach (bool draws in Part("docked") ? new[] { true, false } : []) Docked(draws, screen, () => landed);
+        if (Part("overlay")) Overlay(screen, () => landed);
+        if (Part("pickers")) Pickers(screen);
+        if (Part("toolbox")) Toolbox(screen);
+        if (Part("studio")) Studio(screen);
+        if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
         Ok(Math.Abs(moved[true].Item1 - moved[false].Item1) + Math.Abs(moved[true].Item2 - moved[false].Item2) < 1e-6, $"the same drag moves the view equally far on both ways ({moved[true].Item1:G6}, {moved[true].Item2:G6})");
@@ -754,6 +754,65 @@ internal static class RenderSurfaceAppProbe
     }
 
     // What the pointer hits is what was drawn last, and in a disconnected remote session a frame takes 0.3 s.
+    // #2494: the Equation Studio with its Examples picker and Morph panel, on the application's own host.
+    private static void Studio(bool screen)
+    {
+        Say("\nEquation Studio: examples and Morph");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => shell.Main.SelectedFractalType = FractalType.UserEquation);
+        Settle();
+        Ui(() => { shell.ShowFractalParamsCommand.Execute().Subscribe(); });
+        UserEquationViewModel? editor = null;
+        T? Panel<T>() where T : Visual => life.Windows.Where(w => w.IsVisible).SelectMany(w => w.GetVisualDescendants().OfType<T>()).FirstOrDefault();   // on the UI thread
+        if (!Until(() => Ui(() => (editor = Panel<UserEquationView>()?.DataContext as UserEquationViewModel) != null), 8000)) { Ok(false, "the studio did not open"); return; }
+        Settle();
+
+        Ui(() => { editor!.OpenCookbookCommand.Execute().Subscribe(); });
+        PickerViewModel? picker = null;
+        Ok(Until(() => Ui(() => (picker = PickerPanels.Current!.Examples(() => null).Frame?.Page.DataContext as PickerViewModel)?.DetailPicture != null), 10000), "the Examples picker opens with a picture");
+        if (screen) Shoot("studio-examples");
+        Ui(() => picker!.Choose(picker.Rows.First(r => r.Entry?.Title == "Magnet 1").Entry!));
+        Settle();
+        var p = s_host.ViewState.FractalParameters!;
+        Ok(p.UserEquationSource!.StartsWith("((z*z + c - 1)") && s_host.ViewState is { CenterX: 0.5, Zoom: 0.6 }, "an example is drawn at its own view");
+
+        Ui(() => { editor!.OpenMorphCommand.Execute().Subscribe(); });
+        EquationMorphViewModel? morph = null;
+        if (!Until(() => Ui(() => (morph = Panel<EquationMorphView>()?.DataContext as EquationMorphViewModel) != null), 5000)) { Ok(false, "Morph did not open"); return; }
+        Ok(Until(() => Ui(() => morph!.Strip.All(f => f.Picture != null)), 20000), "the strip has six pictures");
+        uint[] Live() { Settle(); return (uint[])s_host.SnapshotFrame(out _, out _).Clone(); }
+        var before = Live();
+        var strip = Ui(() => morph!.Strip.Select(f => f.Picture).ToArray());
+        Ui(() => { morph!.B.Text = "z^3 + c"; morph.T = 0.5; morph.ShowOnRender = true; });
+        var blend = Live();
+        Ok(!before.SequenceEqual(blend), "Show t on render changes the picture");
+        if (screen) Shoot("studio-morph");
+        Ui(() => morph!.ShowOnRender = false);
+        Ok(before.SequenceEqual(Live()), "and turning it off brings the picture back");
+        Ok(Until(() => Ui(() => morph!.Strip.Where((f, i) => !ReferenceEquals(f.Picture, strip[i])).Count() == 6), 20000), "the strip was drawn again for another equation");
+        var again = Ui(() => morph!.Strip[0].Picture);
+        Ui(() => { s_host.ViewState.Zoom *= 2; s_host.Trigger(); });
+        Ok(Until(() => Ui(() => !ReferenceEquals(morph!.Strip[0].Picture, again)), 20000), "and for another view");
+        before = Live();
+
+        string folder = Path.Combine(AppDataPaths.Root, "morph");
+        foreach (var format in new[] { FracturingFog.Render.LiveRecordingFormat.PngSequence, FracturingFog.Render.LiveRecordingFormat.Mp4H264 })
+        {
+            var t = Stopwatch.StartNew();
+            Ui(() => { FracturingFog.Models.OutputProfileStore.Current.Format = format; morph!.Folder = folder; morph.FrameCount = 5; morph.StartCommand.Execute().Subscribe(); });
+            Until(() => Ui(() => !morph!.Running), 120000);
+            Say($"  {Ui(() => morph!.Status)} ({t.ElapsedMilliseconds} ms)");
+            var made = Directory.Exists(folder) ? Directory.GetFileSystemEntries(folder) : [];
+            Ok(format == FracturingFog.Render.LiveRecordingFormat.PngSequence
+                ? made.Length == 1 && Directory.GetFiles(made[0], "*.png").Length == 5
+                : made.Any(f => f.EndsWith(".mp4") && new FileInfo(f).Length > 1000), $"{format} is written");
+        }
+        Ok(before.SequenceEqual(Live()), "the live picture is still the same");
+        Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); });
+        Settle();
+    }
+
     private static void WaitDrawn()
     {
         for (int i = 0; i < 3; i++)

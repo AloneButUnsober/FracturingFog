@@ -51,6 +51,7 @@ using FracturingFog.Rendering;
 using FracturingFog.Rendering.Silk;
 using FracturingFog.Rendering.Vulkan;   // V3-GUI (#57): VulkanComputeKernel
 using FracturingFog.Rendering.Silk.Platform;
+using FracturingFog.Export;
 using FracturingFog.UI.Avalonia.ViewModels;
 using FracturingFog.UI.Avalonia.Views;
 using FracturingFog.ViewState;
@@ -3540,29 +3541,6 @@ namespace FracturingFog.Hosting
                 }
             };
 
-            // Wave 2.8 — Cookbook picker. Opens the picker as a modeless child
-            // of the editor (matches the rest of the editor surface — modeless
-            // so the equation editor stays interactive). The VM applies the
-            // entry from its Accepted callback; cancel is a no-op.
-            vm.CookbookRequested += () =>
-            {
-                var cookbookVm = new CookbookViewModel();
-                cookbookVm.Accepted += entry => vm.ApplyCookbookEntry(entry);
-                var cookbookWin = new PanelHostWindow(
-                    new CookbookView(),
-                    new PanelHostOptions(
-                        "Equation Cookbook",
-                        Width: 720, Height: 520, MinWidth: 520, MinHeight: 380,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        StartupLocation: WindowStartupLocation.CenterOwner,
-                        Background: new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C))))
-                {
-                    DataContext = cookbookVm,
-                };
-                cookbookVm.CloseRequested += () => cookbookWin.Close();
-                if (s_userEqWin != null) cookbookWin.Show(s_userEqWin);
-                else ShowEditor(cookbookWin);
-            };
             vm.CookbookCentreRequested += (cx, cy, zoom) =>
             {
                 if (s_renderHost == null) return;
@@ -3570,111 +3548,6 @@ namespace FracturingFog.Hosting
                 s_renderHost.ViewState.CenterY = cy;
                 s_renderHost.ViewState.Zoom = zoom;
                 s_renderHost.Trigger();
-            };
-
-            // Wave 2.9 — Equation morph. Opens the morph dialog modeless. The
-            // dialog's per-frame loop calls RenderAndSaveRequested which:
-            //   (a) hot-compiles the synth DSL via CalcGenHotLoad
-            //   (b) installs it as the dynamic alt calculator
-            //   (c) Trigger()s a render and awaits AnimationFrameUploaded
-            //   (d) saves the resulting BGRA buffer to PNG.
-            // Per-frame Roslyn compile is slow but acceptable for offline use.
-            vm.MorphRequested += () =>
-            {
-                var morphVm = new EquationMorphViewModel();
-                morphVm.RenderAndSaveRequested += async (synth, outPath, ct) =>
-                {
-                    if (s_renderHost == null) return "Render host not initialised.";
-                    try
-                    {
-                        var compiled = FracturingFog.CalculatorGen.CalculatorGenHotLoad
-                            .TryCompileAndLoad(synth, "Morph");
-                        if (!compiled.Ok) return compiled.Error ?? "Compile failed.";
-                        int w = s_renderHost.Mandelbrot.Width;
-                        int h = s_renderHost.Mandelbrot.Height;
-                        var calc = (FracturingFog.Interefaces.IFractalCalculator?)
-                            Activator.CreateInstance(compiled.CalculatorType!, w, h);
-                        if (calc == null) return "Activator returned null.";
-
-                        var tcs = new TaskCompletionSource();
-                        EventHandler? handler = null;
-                        handler = (_, _) =>
-                        {
-                            s_renderHost!.AnimationFrameUploaded -= handler;
-                            tcs.TrySetResult();
-                        };
-                        s_renderHost.AnimationFrameUploaded += handler;
-                        s_renderHost.SetDynamicAltCalculator(calc);
-                        // SetDynamicAltCalculator already fires Trigger; no extra call needed.
-
-                        var timeout = Task.Delay(30_000, ct);
-                        // Stay on UI sync ctx — VM resumes after await and
-                        // mutates reactive props which Avalonia bindings
-                        // require to be touched on the dispatcher.
-                        var done = await Task.WhenAny(tcs.Task, timeout);
-                        if (done == timeout)
-                        {
-                            s_renderHost.AnimationFrameUploaded -= handler;
-                            return "Frame timed out (30 s).";
-                        }
-                        if (ct.IsCancellationRequested) return null;
-
-                        s_renderHost.SaveLastFrameToPng(outPath);
-                        return null;
-                    }
-                    catch (Exception ex)
-                    {
-                        return $"{ex.GetType().Name}: {ex.Message}";
-                    }
-                };
-                morphVm.BrowseFolderRequested += current =>
-                {
-                    string? picked = null;
-                    var task = AvaloniaDialogs.PickFolderAsync("Choose morph output directory");
-                    // PickFolderAsync runs the picker on the UI thread; this lambda
-                    // runs from a Reactive command on the UI thread too. .Wait is
-                    // safe here because AvaloniaDialogs marshals onto the dispatcher
-                    // continuation pool, not the calling sync ctx.
-                    try { picked = task.GetAwaiter().GetResult(); }
-                    catch { picked = null; }
-                    return picked;
-                };
-
-                // Defer ALC unloads while morph is active — per-frame compile
-                // would otherwise unload the previous context while the host
-                // still references the calc instance via _dynamicAltCalculator,
-                // racing with AnimationTick / queued render jobs and crashing
-                // the process. Flush on close once we've cleared the alt slot.
-                FracturingFog.CalculatorGen.CalculatorGenHotLoad.KeepContexts = true;
-
-                var morphWin = new PanelHostWindow(
-                    new EquationMorphView(),
-                    new PanelHostOptions(
-                        "Equation Morph",
-                        Width: 760, Height: 600, MinWidth: 560, MinHeight: 460,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        StartupLocation: WindowStartupLocation.CenterOwner,
-                        Background: new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C))))
-                {
-                    DataContext = morphVm,
-                };
-                morphVm.CloseRequested += () => morphWin.Close();
-                morphWin.Closed += (_, _) =>
-                {
-                    try { s_renderHost?.SetDynamicAltCalculator(null); }
-                    catch { }
-                    FracturingFog.CalculatorGen.CalculatorGenHotLoad.KeepContexts = false;
-                    // Defer flush a beat so any in-flight render finishes
-                    // reading the just-cleared alt slot before we unload
-                    // its assembly.
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        try { FracturingFog.CalculatorGen.CalculatorGenHotLoad.FlushKeptContexts(); }
-                        catch { }
-                    }, DispatcherPriority.Background);
-                };
-                if (s_userEqWin != null) morphWin.Show(s_userEqWin);
-                else ShowEditor(morphWin);
             };
 
             // Wave 2.3 — Persist + Hot-Load.
@@ -3699,10 +3572,22 @@ namespace FracturingFog.Hosting
                 }
             };
 
+            // #2494: the Examples picker and the Morph panel.
+            var tools = new EquationStudioTools(vm,
+                async (shot, w, h, ct) =>
+                    await Task.Run(() => s_themeService?.RenderEquationThumbnail(shot.Parameters, shot.CenterX, shot.CenterY, shot.Zoom, w, h, ct), ct) is { } px
+                        ? FractalParamsViewModel.ToBitmap(px, w, h) : null,
+                () => s_renderHost?.ThemeName ?? "", WireEquationMorph)
+            {
+                CannotShow = () => s_renderHost?.ViewState.FractalType == FractalType.UserEquation
+                    ? null : "The live render shows another fractal type. Switch it to User Equation to see t on it.",
+            };
+
             // #2492: the render docks inside the editor when it is wide enough.
+            var view = new UserEquationView();
             var win = new PanelHostWindow(
                 new global::FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(
-                    new UserEquationView(), "UserEquation", s_renderHost, s_shell?.Main.Input,
+                    view, "UserEquation", s_renderHost, s_shell?.Main.Input,
                     () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow),
                 new PanelHostOptions(
                     "Equation Studio",
@@ -3714,12 +3599,88 @@ namespace FracturingFog.Hosting
                 DataContext = vm,
             };
             win.Closed += (_, _) => s_userEqWin = null;
+            tools.Attach(win, view);
             s_userEqWin = win;
             FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                 global::FracturingFog.Models.WindowRole.UserEquation, win);
 
             ShowEditor(win);
             vm.TriggerCompile();
+        }
+
+        /// <summary>#2494 — draws, writes and copies for a new Morph panel. Its frames are drawn off screen from the live
+        /// view, so the live render stays free.</summary>
+        private static void WireEquationMorph(EquationMorphViewModel morph)
+        {
+            if (s_renderHost is not { } host) return;
+
+            // The live view with parameters of its own; no edit reaches the frames any more.
+            PosterRequest Template(int w, int h)
+            {
+                var req = host.CreatePosterRequest(w, h, rotate: false, string.Empty, FracturingFog.Imaging.ImageFileFormat.Png);
+                return req with { FractalParameters = (req.FractalParameters ?? new global::FracturingFog.Models.FractalParameters()).Clone() };
+            }
+
+            morph.Draw = async (source, ct) =>
+            {
+                int fullW = Math.Max(1, host.Mandelbrot.Width), fullH = Math.Max(1, host.Mandelbrot.Height);
+                const int w = 200;
+                int h = Math.Clamp((int)Math.Round((double)w * fullH / fullW), 40, 400);
+                var req = EquationMorphVideo.Frame(Template(w, h), source);
+                try
+                {
+                    int gotW = 0, gotH = 0;
+                    var px = await Task.Run(() => PosterRenderer.RenderDisplayPixels(req, ct, out gotW, out gotH), ct);
+                    return ct.IsCancellationRequested ? null : FractalParamsViewModel.ToBitmap(px, gotW, gotH);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Console.Error.WriteLine($"[AvaloniaShellBootstrap] morph preview failed: {ex.Message}");
+                    return null;
+                }
+            };
+
+            // The strip follows the live view.
+            string View()
+            {
+                var v = host.ViewState;
+                var fp = v.FractalParameters;
+                return FormattableString.Invariant($"{v.CenterX:R} {v.CenterY:R} {v.ZoomLog10:R} {host.ThemeName} {host.Mandelbrot.MaxIterations} {host.Mandelbrot.Width} {host.Mandelbrot.Height} {fp?.EscapeRadius} {fp?.UserEquationSeed} {fp?.UserEquationBailoutCondition} {fp?.UserEquationBailoutReplacesModulus} {fp?.UserEquationSmoothing} {fp?.UserEquationColorInterior}");
+            }
+            string drawn = View();
+            morph.LiveViewMayHaveChanged = () =>
+            {
+                if (View() is var now && now == drawn) return;
+                drawn = now;
+                morph.RefreshStrip();
+            };
+            EventHandler<RenderFrameInfo> onFrame = (_, _) => Dispatcher.UIThread.Post(() => morph.LiveViewMayHaveChanged?.Invoke());
+            host.FrameCompleted += onFrame;
+            morph.HasClosed += () => host.FrameCompleted -= onFrame;
+
+            morph.Browse = () => AvaloniaDialogs.PickFolderAsync("Choose the folder of the morph");
+            morph.Export = async (what, progress, stop, abandon) =>
+            {
+                // Video wants even sizes.
+                var template = Template(Math.Max(2, host.Mandelbrot.Width & ~1), Math.Max(2, host.Mandelbrot.Height & ~1));
+                var output = what.Profile.ToExportOptions();
+                string path = System.IO.Path.Combine(what.Folder, $"FracturingFog_Morph_{DateTime.Now:yyyyMMdd_HHmmss}");
+                if (output.Format != FracturingFog.Render.LiveRecordingFormat.PngSequence) path += "." + LiveRecordingEncoder.ExtensionFor(output.Format);
+                var done = await EquationMorphVideo.RunAsync(new EquationMorphJob(template, what.A, what.B, what.Frames, output, path),
+                    host.VideoWriterFactory, FfmpegEncoder.IsAvailable(),
+                    new Progress<int>(n => progress.Report((n, 0))),
+                    new Progress<double>(p => progress.Report((what.Frames, Math.Max(p, 0.001)))), stop, abandon);
+                if (done.Ok) return (true, $"{(done.Frames < what.Frames ? $"Stopped after {done.Frames} of {what.Frames} frames" : $"{done.Frames} frames")}, written to {path}");
+                return (false, done.Kept == null ? done.Log : $"The frames are drawn, but not written: {done.Log} They are in {done.Kept}.");
+            };
+
+            morph.CopyCommandLine = (source, t) =>
+            {
+                if (s_shell is not { } shell) return Task.FromResult("There is no window to copy from.");
+                var (command, gaps) = shell.EnsureControlCenter().MorphPictureCommand(host.Mandelbrot.Width, host.Mandelbrot.Height, source, t);
+                shell.RequestCopyToClipboard(command);
+                return Task.FromResult("Copied. " + string.Join(". ", gaps) + ".");
+            };
         }
 
         private static void OpenSandboxEditor(global::FracturingFog.Models.FractalParameters p)

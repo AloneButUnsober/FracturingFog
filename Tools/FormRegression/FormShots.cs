@@ -121,8 +121,8 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         foreach (int w in new[] { 560, 640, 900 })
             Panel("scene-" + w, () => new SceneEditorView(), () => new SceneEditorViewModel(themes), w, 760);
         Panel("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
-        Panel("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
-        Panel("cookbook", () => new CookbookView(), () => new CookbookViewModel());
+        Both("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
+        Both("cookbook", () => new PickerFlyoutView(), () => ExamplesPicker.Create((_, _, _, _) => Task.FromResult<global::Avalonia.Media.IImage?>(null)));
         Panel("help", () => new HelpCentreView(), () => new HelpCentreViewModel(help));
         Panel("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
         Panel("outputprofile", () => new OutputProfileEditorView(), () => new OutputProfileEditorViewModel());

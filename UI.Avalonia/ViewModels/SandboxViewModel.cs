@@ -146,7 +146,7 @@ public sealed class SandboxViewModel : ViewModelBase, Views.IEquationSettings
             double clamped = Math.Max(0, value);
             if (_params.EscapeRadius == clamped) return;
             _params.EscapeRadius = clamped;
-            Changed(nameof(EscapeRadius));
+            Edited(nameof(EscapeRadius));
         }
     }
 
@@ -159,7 +159,7 @@ public sealed class SandboxViewModel : ViewModelBase, Views.IEquationSettings
             if (_params.UserEquationBailoutCondition == next) return;
             _params.UserEquationBailoutCondition = next;
             this.RaisePropertyChanged(nameof(BailoutProblem));
-            Changed(nameof(BailoutCondition));
+            Edited(nameof(BailoutCondition));
         }
     }
 
@@ -173,7 +173,7 @@ public sealed class SandboxViewModel : ViewModelBase, Views.IEquationSettings
         {
             if (_params.UserEquationBailoutReplacesModulus == value) return;
             _params.UserEquationBailoutReplacesModulus = value;
-            Changed(nameof(BailoutReplacesModulus));
+            Edited(nameof(BailoutReplacesModulus));
         }
     }
 
@@ -187,11 +187,11 @@ public sealed class SandboxViewModel : ViewModelBase, Views.IEquationSettings
             // A combo box that loses its items writes -1 back.
             if (value < 0 || value >= SmoothingChoices.Count || (int)_params.UserEquationSmoothing == value) return;
             _params.UserEquationSmoothing = (EquationSmoothing)value;
-            Changed(nameof(SmoothingIndex));
+            Edited(nameof(SmoothingIndex));
         }
     }
 
-    private void Changed(string name)
+    private void Edited(string name)
     {
         this.RaisePropertyChanged(name);
         RenderRequested?.Invoke();
