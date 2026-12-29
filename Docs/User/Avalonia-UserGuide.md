@@ -420,6 +420,26 @@ click without a drag still opens the control's menu. The drag does not start on 
 on a render docked in an editor, where the right button orbits the camera (3D) or draws the zoom box
 (2D); start it on the editor's own controls there (#2468).
 
+<a id="tool-window-buttons-2471"></a>**The buttons in the title bar (#2471).** Every tool window and editor has
+these, as far as it has a use for them:
+
+- **Compact** makes the window narrow, so that it shows its compact layout, and brings back the size from
+  before. The Color Theme, Scene and User Bulb editors, Math Studio 2D and 3D, the Physics Lab, Lighting & FX
+  and Relief 3D have it. The button is yellow while the window is compact, also when you made it narrow by hand.
+- **Pin** keeps the window above other programs. The button is yellow while it is on. It does not depend on the
+  render window's **On Top**: with On Top all tool windows stay above other programs, without it the pinned ones do.
+- **F1** opens the help for the window.
+- **Minimise**, **Maximise** and **Close** work as in other programs, and so do dragging the bar, a double click on
+  it and Windows' own snapping. **Tab** reaches the buttons after the last control of the window.
+
+Dialogs that wait for an answer have **Close** only. The small editors for camera paths, zoom paths and ASCII FX, the
+help drawer, and all windows on Linux and macOS keep the title bar of the system. `FF_TOOL_TITLE_BAR` in Control Center →
+System → **Environment** chooses (`own` or `system`).
+
+**Window sizes and the UI scale (#825).** A window you made larger or smaller by hand, the toolbar and status
+panels included, grows and shrinks with the UI scale from that size. Before, it went back to the size it was
+first opened with.
+
 Rows of choice buttons (light type, transfer, tolerance…) go on in a second row where a panel is too narrow for
 them, so every choice stays in view (#2460).
 

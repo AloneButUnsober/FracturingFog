@@ -323,6 +323,7 @@ See [Help where you are](../Help/guide/help-centre.md#help-where-you-are).
 | `Shift + F1` | *What's this?*: outline the controls with help; the next click opens help instead of acting |
 | `Esc` | Cancel *What's this?*; close the help drawer |
 | Right-click | **? Help on '…'** at the top of the control's menu |
+| **F1** button in the title bar of a tool window | Help for the window (#2471) |
 
 ### Server Admin / Client dialog
 

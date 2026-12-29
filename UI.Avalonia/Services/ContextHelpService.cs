@@ -319,7 +319,7 @@ internal static class ContextHelpService
     /// <summary>The Help Centre and the help drawer.</summary>
     public static bool IsHelpWindow(TopLevel? w)
         => w is HelpDrawer.DrawerWindow
-           || (w as Window)?.Content is HelpCentreView;
+           || w is PanelHostWindow { Panel: HelpCentreView };
 
     // ── Right-click ──────────────────────────────────────────────────────
 

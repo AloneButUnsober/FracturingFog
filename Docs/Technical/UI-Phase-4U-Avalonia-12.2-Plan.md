@@ -299,6 +299,19 @@ state first. The surface changes the Present path they measure.
 | 4 | **U14** | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
 | 5 | **U15** | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey to choose (T is taken) | high | Board 55. Open questions: default on? which workspaces? |
 
+**U11 result (2026-12-29, #2471).** `ToolTitleBar` lies in `PanelHostWindow` over the panel, marked for the system with
+`WindowDecorationProperties.ElementRole`; `TitleBarDecorations` is `None`, so Avalonia adds no buttons of its own. Windows takes
+the bar, the edges and each button for what they are at 80 % to 200 % UI scale (`--toolwindowprobe`). What to know for U12 to U15:
+
+- `PanelHostOptions` heights are the panel's. `PanelHostWindow.TitleBarHeight` comes on top; sizes are saved without it.
+- `Content` of the window is the UI scale, then the bar with the panel. For the panel itself use `PanelHostWindow.Panel`.
+- Do not set `Topmost` on a tool window; use `Pinned`. Windows takes a window that stops being topmost, its owner and the owner's
+  other windows together, and Avalonia is not told. `StayOnTop.Refresh` puts all of them right.
+- A change of `Width` or `Height` is a wish only when no `Resized` follows in the same call. Limits of the screen, maximising and
+  opening write the same properties. `WindowService.AttachUiScale` keeps them apart for #825.
+- Measured on Windows only. Linux and macOS keep the system's bar until someone tries `FF_TOOL_TITLE_BAR=own` there.
+- Camera Path, Zoom Path and ASCII FX are windows of their own, not panels, and still have the system's bar.
+
 ### 4U-D — Long inspectors and numeric rollout (high; 1 suite)
 
 | Order | ID | Issue | Effort | Notes |

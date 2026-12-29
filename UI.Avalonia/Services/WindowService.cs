@@ -11,6 +11,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -150,7 +151,7 @@ namespace FracturingFog.UI.Avalonia.Services
             new PanelHostOptions(
                 title,
                 Width: 1180, Height: 780, MinWidth: 380, MinHeight: 360,   // #2060 inspector: rail + rows (board 6 width); #2066 compact below 560
-                SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,
                 Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28)));
 
@@ -303,21 +304,49 @@ namespace FracturingFog.UI.Avalonia.Services
             };
             win.Content = host;
 
-            // Design (unscaled) sizes captured once. NaN Width/Height means the
-            // window is SizeToContent on that axis — leave it to the transform's
-            // re-measure rather than pinning a scaled pixel size. MinWidth/MinHeight
-            // default to 0, which scales harmlessly.
+            // The size at 100 %. NaN Width/Height means the window is SizeToContent
+            // on that axis — leave it to the transform's re-measure rather than
+            // pinning a scaled pixel size. MinWidth/MinHeight default to 0, which
+            // scales harmlessly.
             double baseW = win.Width, baseH = win.Height;
             double baseMinW = win.MinWidth, baseMinH = win.MinHeight;
 
+            // #825: a size that is given later, by hand or by a saved workspace, counts
+            // from then on. A size the window only gets because the screen is too small
+            // for the one asked for does not (nor does a maximised one): afterwards the
+            // window is to have its own size again. Both arrive as a change of Width and
+            // Height, but when it is the system's, Resized follows in the same call and
+            // says why. While it opens, a window also writes down itself what it got.
+            double scale = UiScaleService.Scale;
+            bool applying = false, opening = false;
+            double? wasW = null, wasH = null;   // to go back to, if the change turns out to be the system's
+            void Certain() => wasW = wasH = null;
+            win.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Visual.IsVisibleProperty) { Certain(); opening = win.IsVisible; }   // what was set before Show was asked for
+                if (applying || opening || (e.Property != Layoutable.WidthProperty && e.Property != Layoutable.HeightProperty)) return;
+                if (e.Property == Layoutable.WidthProperty) { wasW ??= baseW; baseW = win.Width / scale; }
+                else { wasH ??= baseH; baseH = win.Height / scale; }
+                Dispatcher.UIThread.Post(Certain, DispatcherPriority.Send);
+            };
+            win.Opened += (_, _) => opening = false;
+            win.Resized += (_, e) =>
+            {
+                if (e.Reason != WindowResizeReason.User) { baseW = wasW ?? baseW; baseH = wasH ?? baseH; }
+                Certain();
+            };
+
             void Apply(double s)
             {
+                scale = s;
+                applying = true;
                 transform.ScaleX = s;
                 transform.ScaleY = s;
                 if (!double.IsNaN(baseW)) win.Width = baseW * s;
                 if (!double.IsNaN(baseH)) win.Height = baseH * s;
                 win.MinWidth = baseMinW * s;
                 win.MinHeight = baseMinH * s;
+                applying = false;
                 // Growth can push a window off-screen; nudge it back (no-op before
                 // the window is shown — Bounds is empty then, and the Opened clamp
                 // handles the first show).
@@ -334,7 +363,19 @@ namespace FracturingFog.UI.Avalonia.Services
             // every scaled window (i.e. all non-render/splash windows — the same
             // exclusion the wrap uses), so the shortcuts work from any dialog.
             AttachUiScaleShortcuts(win);
+
+            // #2471 — the small windows without a frame (mini map, HUDs, panels): Windows 11
+            // would cut their corners, and with them the picture.
+            if (win.WindowDecorations == WindowDecorations.None)
+                Win32Properties.SetWindowCornerPreference(win, Win32Properties.WindowCornerPreference.DoNotRound);
         }
+
+        /// <summary>#2471 — height of FF's own title bar inside <paramref name="win"/>, 0 if it has none. Sizes
+        /// are saved without it.</summary>
+        public static double TitleBarHeightOf(Window win) => (win as PanelHostWindow)?.TitleBarHeight ?? 0;
+
+        /// <summary>#2471 — pinned tool windows and the render window's On Top: put all of them right.</summary>
+        public static void RefreshOnTop() => StayOnTop.Refresh();
 
         /// <summary>#841 — attach ONLY the Ctrl+= / Ctrl+- / Ctrl+0 UI-scale
         /// accelerators, without the LayoutTransform wrap that

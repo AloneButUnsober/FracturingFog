@@ -918,6 +918,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-28 | 4U-B: #2439 | U4 at xhigh. Avalonia uploads and draws the finished frame on its render thread; the native window is kept, hidden, as the way out, and `FF_RENDER_SURFACE` chooses. The rules for who waits for whom are in a class without user interface types and tested with a clock moved by hand. The mouse is Avalonia's. A new probe drives the whole application both ways (`--rendersurfaceprobe`): same drag, same menu, same colours, a lost device comes back. | #2464 and #2465 done as well. #2467 (U6) filed. Measured on the GT 710 over remote desktop: same pixels, slow frames one refresh later, `auto` right at three sizes. Smoke test on the RTX 5080 green, same pixels, full rate. Next: #2467. |
 | 2026-12-28 | 4U-B: #2467 | U6 at xhigh. One mailbox, a reader per view; the docked view decides the render's size and the main window shows it fitted; an editor with the render stands on its own; `F7` or **Minimise render window** puts the main window on the taskbar. Minimised instead of hidden, reasons in the spike document. The probe drives a docked Color Theme Editor in the real application both ways: same pixels, same drag, 29 to 32 frames a second on the GT 710, 27 to 32 in the main window. Full suite for the batch: 14,629 passed, 18 skipped, none failed; `UI.Tests` 103 of 103. | Smoke test on the RTX 5080 green, with one finding: #2468. |
 | 2026-12-29 | 4U-B: #2468 | From the smoke test: a right-drag over the docked picture moved the workspace instead of the camera. The picture and what lies over it now keep their right-drags; everywhere else the workspace still moves as one unit, and the help says so for the first time. Also fixed: the outline of the zoom box was misplaced where the picture is shown fitted. Tests with a simulated mouse in the plain frame and both Math Studios. Full suite: one failure, the test's own late timer (#2469, fixed); then 14,633 passed, 18 skipped, none failed; `UI.Tests` 107 of 107. | Smoke test on the RTX 5080 green. 4U-B merged (PR #2470). Next: 4U-C, #2471 (U11) at high. |
+| 2026-12-29 | 4U-C: #2471, #825 | U11 at high. Tool windows draw their own title bar (Compact, Pin, F1, Minimise, Maximise, Close); Windows still moves, snaps and resizes them. Pin and On Top go through one place, because Windows unpins a window's neighbours with it. A size set by hand survives a UI scale change in every tool window. New `--toolwindowprobe`; form baseline moved by the bar and nothing else. Linux and macOS keep the system's bar (not tried there). | Smoke test on the RTX 5080 with the batch. Next: U12, to be filed. |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -975,7 +976,7 @@ or tracker; closes with its slices).
 | #706 | S10 tail — apply a look's emission tint to the render when S5 lands | medium | T-3D |
 | #773 | Audio: capture streamed (loopback/mic) audio to a file for later render (Slice B of #435) | high | 3N |
 | #780 | Asset Manager: per-asset single import/export buttons (slice B of #79) | medium | 3O |
-| #825 | UI scale: preserve manual grip-resize of StatusPanel/Toolbar windows across a scale change | high | 4U-C (U11) |
+| #825 | UI scale: preserve manual grip-resize of StatusPanel/Toolbar windows across a scale change | high | 4U-C, built with #2471 2026-12-29 |
 | #850 | Epic: Theoretical/frontier fractal best-bets | varies | T-FRO |
 | #860 | DEFERRED: CalcGen codegen support for the DSL bailout condition (deep-zoom/SIMD transcendental) | xhigh | 3H |
 | #863 | R&D: Dual-orbit escape-geometry map (parameter→escape-space scattering) | varies | T-FRO |
@@ -1229,7 +1230,7 @@ or tracker; closes with its slices).
 | #2438 | Drags answer up to two refreshes late: the swap chain lets three frames wait | medium | T-INF, done 2026-12-28 |
 | #2439 | U4: Avalonia draws the render itself (upload on its render thread), native window as the way out | xhigh | 4U-B, done 2026-12-29 |
 | #2467 | U6: docked studios draw the render themselves, at their own size, and can hide the render window | xhigh | 4U-B, done 2026-12-29 |
-| #2471 | U11: tool windows with their own title bar (Compact, Pin, F1), size kept across a UI scale change | high | 4U-C |
+| #2471 | U11: tool windows with their own title bar (Compact, Pin, F1), size kept across a UI scale change | high | 4U-C, built 2026-12-29 |
 | #2468 | Bug: right-drag over the docked render moves the workspace; zoom box outline misplaced in a fitted picture | medium | 4U-B, done 2026-12-29 |
 | #2469 | Flaky test: Cancelling_Stops_Within_A_Run counts its own late timer | low | 4U-B, done 2026-12-29 |
 | #2443 | Bug: status bar text is cut with an ellipsis although there is room | low | T-INF, done 2026-12-28 |

@@ -198,6 +198,9 @@ public sealed partial class MainWindow : Window
         // without first focusing one. Same handler dialogs use; the render
         // surface itself is unaffected.
         FracturingFog.UI.Avalonia.Services.WindowService.AttachUiScaleShortcuts(this);
+
+        // #2471 — On Top, Mini, Toy and Span: the tool windows go with it, the pinned ones stay.
+        PropertyChanged += (_, e) => { if (e.Property == TopmostProperty) FracturingFog.UI.Avalonia.Services.WindowService.RefreshOnTop(); };
     }
 
     private void OnOpened(object? sender, EventArgs e)
@@ -1902,7 +1905,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Color Theme Editor",
                         Width: 1140, Height: 900, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2041,7 +2044,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Math Studio",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2082,7 +2085,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Physics Lab",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2126,7 +2129,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Math Studio 3D",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {
@@ -2165,7 +2168,7 @@ public sealed partial class MainWindow : Window
                     new PanelHostOptions(
                         "Scene Editor",
                         Width: 1600, Height: 1000, MinWidth: 380, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                        SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
                 {

@@ -35,6 +35,11 @@ To move everything at once, drag with the **right** mouse button anywhere on a t
 windows, the render window included, move together. Over a docked render the right button belongs to
 the picture instead (#2468).
 
+The title bar of each tool window has the buttons **Compact**, **Pin**, **F1**, Minimise, Maximise and
+Close, as far as the window has a use for them (#2471). **Compact** goes to the narrow layout and back,
+**Pin** keeps the window above other programs. See
+[the user guide](../../User/Avalonia-UserGuide.md#tool-window-buttons-2471).
+
 Below the cards: **Quick actions** (Surprise me, Zoom to minibrot, Save region, Image,
 Record, Slideshow) and **Recent places**, the regions you visited last, each with its picture.
 
