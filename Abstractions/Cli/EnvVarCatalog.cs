@@ -315,6 +315,9 @@ namespace FracturingFog.Cli
             new("FF_TEST_DATA_DIR", EnvVarKind.Text, EnvVarGroup.Test,
                 "Folder where the test suite keeps the settings, libraries and caches it writes, one subfolder per run. Unset = the temporary folder.",
                 "unset", "#1210", Developer: true),
+            new("FF_LAB_PICTURE", EnvVarKind.Text, EnvVarGroup.Test,
+                "Existing folder where the UI tests of the Physics Lab and the User System form save pictures to look at. Unset = no pictures.",
+                "unset", "#2484", Developer: true),
 
             // ── Probes (--xxxprobe measurement programs, Probes/) ───────────────
             Probe("FF_DEEPCOST_DUMP", "--deepcostprobe", "A/B dump target.", "#1613"),
