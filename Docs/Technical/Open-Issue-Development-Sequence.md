@@ -920,7 +920,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-29 | 4U-B: #2468 | From the smoke test: a right-drag over the docked picture moved the workspace instead of the camera. The picture and what lies over it now keep their right-drags; everywhere else the workspace still moves as one unit, and the help says so for the first time. Also fixed: the outline of the zoom box was misplaced where the picture is shown fitted. Tests with a simulated mouse in the plain frame and both Math Studios. Full suite: one failure, the test's own late timer (#2469, fixed); then 14,633 passed, 18 skipped, none failed; `UI.Tests` 107 of 107. | Smoke test on the RTX 5080 green. 4U-B merged (PR #2470). Next: 4U-C, #2471 (U11) at high. |
 | 2026-12-29 | 4U-C: #2471, #825 | U11 at high. Tool windows draw their own title bar (Compact, Pin, F1, Minimise, Maximise, Close); Windows still moves, snaps and resizes them. Pin and On Top go through one place, because Windows unpins a window's neighbours with it. A size set by hand survives a UI scale change in every tool window. New `--toolwindowprobe`; form baseline moved by the bar and nothing else. Linux and macOS keep the system's bar (not tried there). | Smoke test on the RTX 5080 with the batch. Next: #2472 (U12). |
 | 2026-12-29 | 4U-C: #2472, #2473 | U12 at high. Controls can lie on the main render: Math Studio's tools while the render is in its own window, and the status line with its badges (off at first), over blurred glass that `auto` gives up when the card is too slow. The probe's new check found #2473, on `main` since #2470: after un-maximising, the mouse did nothing on the render. Next: #2475 (U13). |
-| 2026-12-29 | 4U-C: #2475 | U13 at medium. F1 in the main window opens the help drawer on the picture instead of the Help Centre; the Help Centre stays a window. #2473 went ahead alone in PR #2477. Next: U14, to be filed. |
+| 2026-12-29 | 4U-C: #2475 | U13 at medium. F1 in the main window opens the help drawer on the picture instead of the Help Centre; the Help Centre stays a window. #2473 went ahead alone in PR #2477. Next: #2479 (U14). |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1232,6 +1232,7 @@ or tracker; closes with its slices).
 | #2438 | Drags answer up to two refreshes late: the swap chain lets three frames wait | medium | T-INF, done 2026-12-28 |
 | #2439 | U4: Avalonia draws the render itself (upload on its render thread), native window as the way out | xhigh | 4U-B, done 2026-12-29 |
 | #2467 | U6: docked studios draw the render themselves, at their own size, and can hide the render window | xhigh | 4U-B, done 2026-12-29 |
+| #2479 | U14: movable, resizable, pinnable pickers | high | 4U-C |
 | #2475 | U13: help drawer inside the main window | medium | 4U-C, built 2026-12-29 |
 | #2473 | Bug: mouse dead on the render after the window shrinks (un-maximise, side by side); regression from #2467 | medium | 4U-C, fixed 2026-12-29, own PR #2477 |
 | #2472 | U12: controls on the main render: Math Studio tools, status pill, blur | high | 4U-C, built 2026-12-29 |
