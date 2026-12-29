@@ -3,8 +3,8 @@
 
 // Views/HelpDockTether.cs
 //
-// #2092: "Dock" for the Help Centre. The render surface is a native GPU
-// child, so the Help Centre stays its own window; docked, it becomes a
+// #2092: "Dock" for the Help Centre. The Help Centre stays its own
+// window, which workspaces save, and leaves the picture free; docked, it becomes a
 // full-height panel BESIDE the main window — against its right edge, or its
 // left edge when the screen has no room on the right — and follows the main
 // window as it moves or changes size. Only when the main window fills the

@@ -329,6 +329,17 @@ U13 to U15:
   `auto` gives the blur up first and then judges again, before the native window takes over: 29 a second, still drawn by Avalonia.
   Docked views are not judged; there the choice made for the render window holds, or `FF_GLASS_BLUR`.
 
+**U13 result (2026-12-29, #2475).** F1 in the main window opens the help drawer on the right of the picture
+(`RenderHelpDrawer`, `RenderOverlay.Side`). Before, it opened the Help Centre there, not a drawer. The Help Centre stays a window,
+docked too: a workspace saves it as one, and docked it stands beside the picture without covering it. So `HelpDockTether` stays, for it
+and for the drawers of forms. For U14 and U15:
+
+- `RenderOverlay.Side` holds one panel; the layers and the status line get the width that is left. A picker there has to share it
+  with help or move it away.
+- A `ReactiveCommand` turns its button off while it runs, and the button loses the keyboard. `RenderOverlay` gives it back to the
+  button, or to the picture when the button is gone.
+- `UI.Tests` sees the internals of `UI.Avalonia` now.
+
 ### 4U-D — Long inspectors and numeric rollout (high; 1 suite)
 
 | Order | ID | Issue | Effort | Notes |

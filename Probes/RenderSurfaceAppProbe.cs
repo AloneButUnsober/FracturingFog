@@ -513,6 +513,8 @@ internal static class RenderSurfaceAppProbe
         }
         Settle();
 
+        HelpOnThePicture(screen, shell, life);
+
         foreach (bool three in new[] { false, true })
         {
             string name = three ? "Math Studio 3D" : "Math Studio";
@@ -554,6 +556,39 @@ internal static class RenderSurfaceAppProbe
         }
         Ui(() => { shell.StatusBadges.OnPicture = false; shell.Main.SelectedFractalType = type; Glass.Choose("auto"); });
         Settle();
+    }
+
+    // #2475: F1 with the keyboard on the picture.
+    private static void HelpOnThePicture(bool screen, ShellViewModel shell, IClassicDesktopStyleApplicationLifetime life)
+    {
+        static void Key(int vk) { PostMessageW(s_top, 0x0100, vk, IntPtr.Zero); PostMessageW(s_top, 0x0101, vk, unchecked((IntPtr)(int)0xC0000001)); }
+        bool Open() => Ui(() => s_win.GetVisualDescendants().OfType<HelpDrawerView>().Any(v => v.IsEffectivelyVisible));
+        Ui(() => { s_win.Activate(); s_win.FindControl<Border>("InputSponge")!.Focus(); });
+        var at = (s_view.PixelWidth / 4, s_view.PixelHeight / 2);
+        Send(true, 0x0200, 0, at.Item1, at.Item2);
+        Key(0x70);
+        Ok(Until(Open, 5000), "F1 opens help on the picture");
+        Settle();
+        if (screen) Shoot("overlay-help");
+        Ok(Ui(() => !shell.IsHelpVisible && !life.Windows.Any(w => w.GetType().Name == "DrawerWindow")), "and no window for it");
+        double x = state().CenterX;
+        Send(true, 0x0201, 1, at.Item1, at.Item2);
+        for (int i = 1; i <= 10; i++) { Thread.Sleep(15); Send(true, 0x0200, 1, at.Item1 + 6 * i, at.Item2); }
+        Send(true, 0x0202, 0, at.Item1 + 60, at.Item2);
+        Settle();
+        Ok(state().CenterX != x, "a drag beside it moves the view");
+        Key(0x70);
+        Ok(Until(() => !Open(), 2000), "F1 again closes it");
+        Key(0x70); Until(Open, 3000);
+        Key(0x1B);
+        Ok(Until(() => !Open(), 2000), "Esc closes it");
+        Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Native, true)));
+        Settle();
+        Key(0x70);
+        Ok(Until(() => Ui(() => shell.IsHelpVisible), 5000) && !Open(), "with the native window F1 opens the Help Centre");
+        Ui(() => { shell.IsHelpVisible = false; s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)); });
+        Settle();
+        static FracturingFog.ViewState.FractalViewState state() => s_host.ViewState;
     }
 
     // What the screen shows, for a look; it is not compared with anything.

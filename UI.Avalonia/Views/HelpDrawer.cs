@@ -9,7 +9,8 @@
 // the form like the docked Help Centre (HelpDockTether): beside the form when
 // the screen has room, inside its right edge when the form is wide. It
 // closes with its form, on Esc, or with ×. While pinned it follows focus in
-// its form (ContextHelpService.FocusChanged).
+// its form (ContextHelpService.FocusChanged). For the main window it lies on
+// the picture (#2475, RenderHelpDrawer).
 
 using System;
 
@@ -39,7 +40,13 @@ internal static class HelpDrawer
     private static bool s_hooked;
 
     /// <summary>The drawer's current form, or null when it is closed.</summary>
-    public static Window? Owner => s_win != null ? s_owner : null;
+    public static Window? Owner => s_win != null ? s_owner : InMain is { IsShown: true } m ? m.Window : null;
+
+    /// <summary>The main window's drawer; set by MainWindow.</summary>
+    public static RenderHelpDrawer? InMain { get; set; }
+
+    /// <summary>What the open drawer shows, or null when it is closed.</summary>
+    public static HelpDrawerEntry? Current => Owner != null ? s_vm?.Current : null;
 
     public static void Show(Window owner, HelpContextInfo info)
     {
@@ -50,10 +57,10 @@ internal static class HelpDrawer
             ContextHelpService.FocusChanged += OnFocusChanged;
         }
 
-        if (s_win != null && s_vm != null && ReferenceEquals(s_owner, owner))
+        if (s_vm != null && ReferenceEquals(Owner, owner))
         {
             s_vm.Show(entry);
-            s_win.Title = "Help — " + entry.Label;
+            if (s_win != null) s_win.Title = "Help — " + entry.Label;
             return;
         }
 
@@ -65,10 +72,16 @@ internal static class HelpDrawer
         // second view can't adopt them (InvalidOperationException, "already
         // has a visual parent"). Only Pin carries over.
         var vm = new HelpDrawerViewModel(entry);
-        vm.OpenInCentreRequested += (doc, anchor) => HelpViewerLauncher.Show(s_owner, doc, anchor, "Help");
+        bool inMain = InMain is { CanShow: true } main && ReferenceEquals(main.Window, owner);
+        vm.OpenInCentreRequested += (doc, anchor) =>
+        {
+            HelpViewerLauncher.Show(owner, doc, anchor, "Help");
+            if (inMain) Close();   // it would cover the picture with the same page
+        };
         vm.CloseRequested += Close;
         vm.IsPinned = pinned;
         s_vm = vm;
+        if (inMain) { InMain!.Put(vm); return; }
 
         var win = new DrawerWindow
         {
@@ -106,6 +119,7 @@ internal static class HelpDrawer
 
     public static void Close()
     {
+        InMain?.Close();
         var w = s_win;
         if (w == null) return;
         try { w.Close(); } catch { }
@@ -116,8 +130,8 @@ internal static class HelpDrawer
     // Pinned: follow focus through the form's controls.
     private static void OnFocusChanged(HelpContextInfo info)
     {
-        if (s_win == null || s_vm is not { IsPinned: true }) return;
-        if (!ReferenceEquals(info.Top, s_owner) || info.HitControl == null) return;
+        if (Owner is not { } form || s_vm is not { IsPinned: true }) return;
+        if (!ReferenceEquals(info.Top, form) || info.HitControl == null) return;
         if (info.Resolution.Step != HelpResolveStep.Topic) return;
         // Focus on something that isn't a control with help of its own (a
         // reset button, the search box, the section list) never makes the
@@ -127,6 +141,6 @@ internal static class HelpDrawer
         if (info.Facts.Count == 0 && cur.DocId == info.Target.DocId
             && (info.Target.Anchor == null || cur.Anchor == info.Target.Anchor)) return;
         s_vm.Show(new HelpDrawerEntry(info.Target, info.Label, info.Facts));
-        s_win.Title = "Help — " + info.Label;
+        if (s_win != null) s_win.Title = "Help — " + info.Label;
     }
 }

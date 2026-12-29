@@ -64,8 +64,8 @@ Help knows which control, section and form you are on (#2093).
   control has no help of its own, F1 uses its section, then its form; on a form about the current
   fractal (Params, Control Center → **This fractal**) it then opens that fractal's page in the
   library. It never ends on an empty page: with nothing else, it opens Help home. In the main
-  window, F1 over the render opens the current fractal's page in the Help Centre, and F1 again
-  closes it.
+  window, F1 over the render opens the current fractal's page, on the picture itself
+  ([The help drawer](#the-help-drawer)), and F1 again closes it.
 - **Shift+F1** is *What's this?*: every control with help gets a dotted yellow outline and the
   pointer becomes a question mark. Click one to read its help instead of using it. Esc, or a click
   outside the outlines, cancels.
@@ -91,6 +91,16 @@ that sets the same value, and its shortcut.
 - **Pin** keeps the drawer following focus: tab through the form's controls and it shows help for
   each one.
 - **×** or Esc closes it. It also closes with its form.
+
+In the main window the drawer lies on the right of the picture (#2475). The picture beside it
+still pans and zooms, and the keyboard stays with the picture until you click in the drawer.
+Drag the drawer's left edge to change its width, which is remembered. Math Studio's tools and the
+status line move left to make room. **Open in Help Centre** closes the drawer.
+
+F1 there opens the Help Centre instead when the Help Centre is already open, when the picture is
+smaller than 560 by 240, in Mini, Toy, Span, Terminal and side-by-side mode, and when
+[the native window shows the picture](control-center.md#who-shows-the-picture). There is one
+drawer at a time: help for a form takes it to that form.
 
 ### Follow focus
 

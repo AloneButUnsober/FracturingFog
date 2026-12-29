@@ -175,8 +175,8 @@ guide, technical note and the release notes (#2092; full tour in
 [Using Help](../Help/guide/help-centre.md)). Help also knows where you are (#2093): `F1`
 shows help for the focused control or the one under the pointer (over the render, the
 current fractal's page), `Shift+F1` outlines every control with help so you can click one,
-and right-click adds **? Help on '…'** to a control's menu. In a form, that help opens in a
-**drawer** beside the form, with the control's range, default, batch flag and shortcut; a
+and right-click adds **? Help on '…'** to a control's menu. That help opens in a
+**drawer**: in the main window on the right of the picture (#2475), in a form beside the form, with the control's range, default, batch flag and shortcut; a
 form's `?` button opens the drawer on that form's guide (see
 [Help where you are](../Help/guide/help-centre.md#help-where-you-are)). The **whole guide**
 loads and scrolls to the relevant section, which flashes yellow for a moment. The guide's

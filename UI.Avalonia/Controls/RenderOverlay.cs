@@ -12,6 +12,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FracturingFog.UI.Avalonia.Input;
 using FracturingFog.UI.Avalonia.Themes;
 
@@ -38,8 +39,9 @@ public sealed class RenderLayer
 public sealed class RenderOverlay : Panel
 {
     private readonly List<RenderLayer> _layers = [];
-    private readonly Grid _grid = new() { RowDefinitions = new RowDefinitions("*,Auto") };
+    private readonly Grid _grid = new() { RowDefinitions = new RowDefinitions("*,Auto"), ColumnDefinitions = new ColumnDefinitions("*,Auto") };
     private readonly ContentControl _bottom = new() { IsVisible = false };
+    private Control? _side;
     private bool _usable, _pressed;
 
     public RenderOverlay()
@@ -59,7 +61,7 @@ public sealed class RenderOverlay : Panel
     public bool Usable
     {
         get => _usable;
-        set { if (_usable == value) return; _usable = value; IsVisible = value; Follow(); }
+        set { if (_usable == value) return; _usable = value; if (value) IsVisible = true; Follow(); IsVisible = value; }
     }
 
     /// <summary>The strip along the bottom; the layers' controls end above it.</summary>
@@ -67,6 +69,37 @@ public sealed class RenderOverlay : Panel
     {
         get => _bottom.Content as Control;
         set { _bottom.Content = value; Follow(); }
+    }
+
+    /// <summary>Narrowest panel on the right, and the least of the picture that stays free beside it.</summary>
+    public const double SideMinWidth = 320, SideLeaves = 240, SideMinHeight = 240;
+
+    public double SideMaxWidth => Math.Max(SideMinWidth, Bounds.Width - SideLeaves);
+
+    public bool HasRoomForSide => _usable && Bounds.Width >= SideMinWidth + SideLeaves && Bounds.Height >= SideMinHeight;
+
+    public bool IsSideShown => _side is { IsVisible: true };
+
+    /// <summary>A panel along the right edge (#2475: help), as wide as its <c>Width</c> and the picture
+    /// allow. The other controls go beside it. It keeps the keyboard after a click.</summary>
+    public Control? Side
+    {
+        get => _side;
+        set
+        {
+            if (ReferenceEquals(_side, value)) return;
+            bool hadKeyboard = _side?.IsKeyboardFocusWithin == true;
+            if (_side != null) _grid.Children.Remove(_side);
+            _side = value;
+            if (value != null)
+            {
+                Grid.SetColumn(value, 1);
+                Grid.SetRowSpan(value, 2);
+                _grid.Children.Add(value);
+            }
+            Follow();
+            if (hadKeyboard) KeyboardFree?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Something translucent lies on the picture.</summary>
@@ -83,6 +116,7 @@ public sealed class RenderOverlay : Panel
         {
             over.IsHitTestVisible = false;
             Grid.SetRowSpan(over, 2);
+            Grid.SetColumnSpan(over, 2);
             _grid.Children.Insert(0, over);
         }
         _grid.Children.Add(layer.Controls);
@@ -101,11 +135,21 @@ public sealed class RenderOverlay : Panel
 
     private static readonly Size BottomNeeds = new(360, 200);
 
-    private void Follow()
+    /// <summary>Shows what the picture has room for.</summary>
+    internal void Follow()
     {
-        _bottom.IsVisible = Bottom != null && Bounds.Width >= BottomNeeds.Width && Bounds.Height >= BottomNeeds.Height;
+        double width = Bounds.Width;
+        if (_side != null)
+        {
+            bool hadKeyboard = _side.IsKeyboardFocusWithin;
+            _side.MaxWidth = SideMaxWidth;
+            _side.IsVisible = HasRoomForSide;
+            if (_side.IsVisible) width -= Math.Min(_side.Width, _side.MaxWidth);
+            else if (hadKeyboard) KeyboardFree?.Invoke(this, EventArgs.Empty);
+        }
+        _bottom.IsVisible = Bottom != null && width >= BottomNeeds.Width && Bounds.Height >= BottomNeeds.Height;
         foreach (var l in _layers.ToArray())
-            Set(l, _usable && Bounds.Width >= l.Needs.Width && Bounds.Height >= l.Needs.Height);
+            Set(l, _usable && width >= l.Needs.Width && Bounds.Height >= l.Needs.Height);
     }
 
     private static void Set(RenderLayer l, bool on)
@@ -121,6 +165,18 @@ public sealed class RenderOverlay : Panel
     // click by the space bar leaves the keyboard where it is.
     private void OnClick(object? s, RoutedEventArgs e)
     {
+        if (_side != null && e.Source is Button own && _side.IsVisualAncestorOf(own))
+        {
+            _pressed = false;
+            // A command that runs turns its button off for a moment, and the keyboard is nobody's then.
+            var top = TopLevel.GetTopLevel(this);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (top?.FocusManager?.GetFocusedElement() != null) return;
+                if (_side?.IsVisualAncestorOf(own) != true || !own.Focus()) KeyboardFree?.Invoke(this, EventArgs.Empty);
+            }, DispatcherPriority.Background);
+            return;
+        }
         if (!_pressed || e.Source is not Button b || TopLevel.GetTopLevel(b) != TopLevel.GetTopLevel(this)) return;
         _pressed = false;
         Dispatcher.UIThread.Post(() =>

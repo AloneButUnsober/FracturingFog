@@ -208,6 +208,7 @@ UI.Avalonia/
     ├── HelpCentreView.axaml           Help Centre window (toolbar Help, F1 in the main window, Follow focus)
     ├── HelpViewerView.axaml           Its content pane (page + section tracking)
     ├── HelpDrawerView.axaml + HelpDrawer.cs  The help drawer, tethered beside a form (#2093)
+    ├── RenderHelpDrawer.cs            The same on the main window's picture (#2475)
     ├── ColorThemeEditorView.axaml     Live-preview theme editor
     ├── ColorGenEditorView.axaml       Algorithmic DSL editor
     ├── FractalParamsView.axaml        Per-type params

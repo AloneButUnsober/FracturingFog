@@ -29,6 +29,10 @@ namespace FracturingFog.Models
         /// <summary>#2467 — put the render window away (to the taskbar) while an
         /// editor has the render docked. Off at first.</summary>
         public bool PutRenderWindowAway { get; set; }
+
+        /// <summary>#2475 — width of the help drawer on the picture; 0 until the
+        /// user drags its edge.</summary>
+        public double HelpDrawerWidth { get; set; }
     }
 
     /// <summary>Loads/saves <see cref="UiScalePrefs"/> to

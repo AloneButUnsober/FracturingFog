@@ -484,6 +484,7 @@ public sealed partial class MainWindow : Window
     private void HandleKey(KeyEventArgs e, bool elsewhere)
     {
         if (_shell == null || e.Handled) return;
+        if (!elsewhere && HelpDrawer.InMain?.HasKeyboard == true) return;   // #2475: the page scrolls and copies
 
         // NOTE: Escape is NOT handled here — Avalonia 12.0.4 never raises its
         // KeyDown. Context-menu close + exit-span / stop-run live in
@@ -733,6 +734,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (HelpDrawer.InMain?.OnEscape() == true) { e.Handled = true; return; }   // #2475
+
         // #2472 — with Math Studio's tools on this picture Esc is Select, as in the studio.
         if (!IsEditableFocused() && ((_shell.IsMathStudioVisible && _shell.MathPlane is { IsActive: true } m2 && m2.OnEscape())
             || (_shell.IsMathStudio3DVisible && _shell.MathPlane3D is { IsActive: true } m3 && m3.OnEscape())))
@@ -817,6 +820,8 @@ public sealed partial class MainWindow : Window
         };
         ContextHelpService.CurrentFractalType = () => shell.Main.SelectedFractalType.ToString();
         ContextHelpService.Install();
+        HelpDrawer.InMain?.Close();
+        HelpDrawer.InMain = new RenderHelpDrawer(this, _overlay) { HelpCentreOpen = () => shell.IsHelpVisible };   // #2475
         ContextHelpService.FocusChanged -= OnHelpFocusChanged;
         ContextHelpService.FocusChanged += OnHelpFocusChanged;
 
