@@ -1,0 +1,151 @@
+<!-- #2499 (design board 69): the ASCII FX panel. The rows come from AsciiFxCatalog. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+             xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+             x:Class="FracturingFog.UI.Avalonia.Views.AsciiFxPanelView"
+             ctl:Help.Topic="form.ascii-fx"
+             x:DataType="vm:AsciiFxPanelViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.fxRow">
+            <Setter Property="Padding" Value="10,1,10,1" />
+            <Setter Property="MinHeight" Value="34" />
+        </Style>
+        <Style Selector="Border.fxRow.on"><Setter Property="Background" Value="#24240F" /></Style>
+        <Style Selector="Border.fxRow.sub"><Setter Property="Padding" Value="34,1,10,1" /></Style>
+        <Style Selector="Border.fxRow TextBlock.name"><Setter Property="Foreground" Value="#B8B8B8" /></Style>
+        <Style Selector="Border.fxRow.on TextBlock.name"><Setter Property="Foreground" Value="#FFFFFF" /></Style>
+        <Style Selector="TextBlock.fxHint">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Foreground" Value="#8A8A8A" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.fxRange">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Foreground" Value="#8A8A8A" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Width" Value="62" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Slider.fxSlider">
+            <Setter Property="Width" Value="76" />
+            <!-- The slider keeps room for ticks above and below; the rows do not. -->
+            <Setter Property="Margin" Value="6,-9" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.fxGroup">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#2E2E2E" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ToggleButton.fxGroup /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#2E2E2E" />
+        </Style>
+        <Style Selector="ToggleButton.fxGroup:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262626" />
+        </Style>
+        <Style Selector="TextBlock.fxCount"><Setter Property="Foreground" Value="#8A8A8A" /></Style>
+        <Style Selector="TextBlock.fxCount.on"><Setter Property="Foreground" Value="#D4D47A" /></Style>
+        <ContainerQuery Name="asciifx" Query="min-width:560">
+            <Style Selector="TextBlock.fxHint"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="TextBlock.fxRange"><Setter Property="IsVisible" Value="True" /></Style>
+            <Style Selector="Slider.fxSlider"><Setter Property="Width" Value="150" /></Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <DockPanel Container.Name="asciifx" Container.Sizing="Width">
+        <Border DockPanel.Dock="Top" Padding="10,8,10,4" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
+            <StackPanel Spacing="8">
+                <TextBox x:Name="FindBox" Text="{Binding Find, Mode=TwoWay}" PlaceholderText="Find effect"
+                         AutomationProperties.Name="Find effect"
+                         ToolTip.Tip="Shows the effects with this in their name, or all of a group." />
+                <WrapPanel>
+                    <ComboBox x:Name="PresetBox" Width="170" Margin="0,0,8,4" PlaceholderText="Custom"
+                              AutomationProperties.Name="Preset"
+                              ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                              ToolTip.Tip="A combination of effects: the built-in ones, then your own. The toolbar has the same list. Custom: the effects are not those of a preset." />
+                    <Button x:Name="SavePresetButton" Classes="action neutral" Content="Save preset…" Margin="0,0,8,4"
+                            ToolTip.Tip="Saves all effects and their values under a name." />
+                    <Button x:Name="DeletePresetButton" Classes="action neutral" Content="Delete…" Margin="0,0,8,4" IsVisible="{Binding CanDeletePreset}"
+                            ToolTip.Tip="Deletes this preset of yours. The effects stay as they are.">
+                        <Button.Flyout>
+                            <Flyout>
+                                <StackPanel Classes="ffr" Spacing="8" MaxWidth="260">
+                                    <TextBlock Text="{Binding DeletePresetText}" TextWrapping="Wrap" />
+                                    <Button x:Name="DeleteNow" Classes="action neutral" Content="Delete" HorizontalAlignment="Right" Command="{Binding DeletePresetCommand}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <ToggleButton Classes="chip" Content="{Binding OnlyOnText}" IsChecked="{Binding OnlyOn, Mode=TwoWay}" Margin="0,0,8,4"
+                                  VerticalAlignment="Center" ToolTip.Tip="Leaves out the effects that are off." />
+                    <Button Classes="action neutral" Content="All off" Command="{Binding ClearCommand}" Margin="0,0,0,4"
+                            ToolTip.Tip="Turns every effect off and sets the values back." />
+                </WrapPanel>
+                <TextBlock Text="{Binding PresetNote}" Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap"
+                           IsVisible="{Binding PresetNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,0,10">
+                <TextBlock Text="{Binding EmptyText}" Foreground="#9B9B9B" Margin="12,12" TextWrapping="Wrap"
+                           IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AsciiFxGroup">
+                            <StackPanel IsVisible="{Binding IsShown}">
+                                <ToggleButton Classes="fxGroup" IsChecked="{Binding IsOpen, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"
+                                              AutomationProperties.HelpText="{Binding Count}">
+                                    <Grid ColumnDefinitions="16,*,Auto">
+                                        <TextBlock Text="▸" Foreground="#9B9B9B" IsVisible="{Binding !IsOpen}" />
+                                        <TextBlock Text="▾" Foreground="#9B9B9B" IsVisible="{Binding IsOpen}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" Foreground="#C8C8C8" />
+                                        <TextBlock Grid.Column="2" Classes="fxCount" Classes.on="{Binding AnyOn}" Text="{Binding Count}" FontSize="12" />
+                                    </Grid>
+                                </ToggleButton>
+                                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding IsOpen}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AsciiFxRow">
+                                            <Border Classes="fxRow" Classes.on="{Binding Lit}" Classes.sub="{Binding IsSub}"
+                                                    IsVisible="{Binding IsShown}" IsEnabled="{Binding CanUse}">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                                                    <ToggleSwitch x:Name="Switch" IsVisible="{Binding HasSwitch}" IsChecked="{Binding IsOn, Mode=TwoWay}" OnContent="" OffContent=""
+                                                                  MinWidth="0" Width="46" VerticalAlignment="Center" AutomationProperties.Name="{Binding Effect.Name}" />
+                                                    <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="8" Background="Transparent" Tapped="OnNameTapped" ToolTip.Tip="{Binding Tip}">
+                                                        <TextBlock Classes="name" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                        <TextBlock Grid.Column="1" Classes="fxHint" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                    <ctl:UnclampedSlider Grid.Column="2" Classes="fxSlider" IsVisible="{Binding HasValue}"
+                                                                         Minimum="{Binding Effect.Min}" Maximum="{Binding Effect.Max}" Value="{Binding Value, Mode=TwoWay}"
+                                                                         AutomationProperties.Name="{Binding ValueName}" />
+                                                    <NumericUpDown Grid.Column="3" ctl:Num.Kind="Short" IsVisible="{Binding HasValue}" VerticalAlignment="Center"
+                                                                   Minimum="{Binding Effect.Min}" Maximum="{Binding Effect.Max}" Increment="{Binding Effect.Step}"
+                                                                   Value="{Binding Value, Mode=TwoWay, Converter={x:Static ctl:Num.Exact}}"
+                                                                   AutomationProperties.Name="{Binding ValueName}" />
+                                                    <TextBlock Grid.Column="4" Classes="fxRange" Text="{Binding Range}" Margin="8,0,0,0" />
+                                                    <StackPanel Grid.Column="2" Grid.ColumnSpan="3" Spacing="4" Width="150" IsVisible="{Binding IsCharset}" VerticalAlignment="Center" Margin="6,2,0,2">
+                                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Panel.CharsetPresetNames}"
+                                                                  SelectedItem="{Binding Panel.SelectedCharset, Mode=TwoWay}" AutomationProperties.Name="Glyph set"
+                                                                  ToolTip.Tip="The glyphs, from dark to light. Custom…: type your own." />
+                                                        <TextBox Text="{Binding Panel.SwapRamp, Mode=TwoWay}" IsVisible="{Binding Panel.IsCustomCharset}" PlaceholderText="dark → light"
+                                                                 FontFamily="Consolas,Menlo,monospace" AutomationProperties.Name="Glyphs from dark to light" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

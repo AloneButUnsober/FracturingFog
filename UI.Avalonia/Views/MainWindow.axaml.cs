@@ -1538,16 +1538,16 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    // The floating ASCII FX panel window (a separate top-level so the native GPU
-    // HWND can't occlude it). Reused across opens.
-    private Views.AsciiFxPanelWindow? _asciiFxPanelWindow;
+    // The ASCII FX panel's window (a separate top-level so the native GPU HWND,
+    // where it is in use, can't occlude it). Reused across opens.
+    private PanelHostWindow? _asciiFxPanelWindow;
 
     private void OnAsciiFxPanelRequested(object? sender, EventArgs e)
     {
         if (_shell == null) return;
         if (_asciiFxPanelWindow == null)
         {
-            _asciiFxPanelWindow = new Views.AsciiFxPanelWindow { DataContext = _shell.FxPanel };
+            _asciiFxPanelWindow = Views.AsciiFxPanelView.CreateWindow(_shell.FxPanel);
             _asciiFxPanelWindow.Closed += (_, _) => _asciiFxPanelWindow = null;
             FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                 FracturingFog.Models.WindowRole.AsciiFx, _asciiFxPanelWindow);

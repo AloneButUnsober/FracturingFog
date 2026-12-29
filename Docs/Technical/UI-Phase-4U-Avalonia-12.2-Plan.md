@@ -310,7 +310,7 @@ the bar, the edges and each button for what they are at 80 % to 200 % UI scale (
 - A change of `Width` or `Height` is a wish only when no `Resized` follows in the same call. Limits of the screen, maximising and
   opening write the same properties. `WindowService.AttachUiScale` keeps them apart for #825.
 - Measured on Windows only. Linux and macOS keep the system's bar until someone tries `FF_TOOL_TITLE_BAR=own` there.
-- Camera Path, Zoom Path and ASCII FX are windows of their own, not panels, and still have the system's bar.
+- Camera Path and Zoom Path are windows of their own, not panels, and still have the system's bar. (ASCII FX has FF's since #2499.)
 
 **U12 result (2026-12-29, #2472).** `RenderOverlay` lies over the input area of the main window and is transparent for the
 pointer, so only controls take it. Math Studio 2D and 3D put their tools there (`DockedRenderFrame.OnRenderWindow`, a
@@ -408,7 +408,7 @@ section and the server windows do not yet; the guard test lists them. What to kn
 | 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting. Folds #256 (animation auto-start opt-out). **Built 2026-12-29 (#2496).** Mapping: a saved override always wins, so the "authoritative" box only matters without one; the choices are *Leave*, *Saved* and *Stock* |
 | 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. #1546 done before. **Built 2026-12-29 (#2497)**: the preview is drawn by the code of the real one; another name renames; `ColorField` (swatch + hex) is there for U22 |
 | 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch. **Built 2026-12-29 (#2498)**: the code box knows the ColorGen language; the category is saved now; another name renames; `CodeEditorShell.RenderTop` is the strip above the render |
-| 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69 |
+| 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69. **Built 2026-12-29 (#2499)** in FF's own tool window: `AsciiFxCatalog` (effects, groups, ranges) and `AsciiFxPresetStore` are in Abstractions for the terminal panel. Colour has 9 effects, not 10: *Snap to ANSI-16* is a setting of Quantize. Not docked beside the Terminal view: the window moves and snaps |
 
 **U16 result (2026-12-29, #2491).** `Controls/CodeEditorShell` has the layout of the Physics Lab: code with banner, drawer and
 status line, the render docked or in its own window, the inspector, and the keys Ctrl+Enter and Ctrl+. . The Physics Lab is on it

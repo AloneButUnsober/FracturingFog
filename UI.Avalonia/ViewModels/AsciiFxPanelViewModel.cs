@@ -4,7 +4,8 @@
 // ViewModels/AsciiFxPanelViewModel.cs
 //
 // View-model for the full ASCII FX panel (#229) — a reactive property per
-// effect toggle plus its primary tunable(s), grouped by family in the view.
+// effect toggle plus its primary tunable(s). The rows of the panel, Find and "Only on" (#2499) are
+// in AsciiFxPanelViewModel.Rows.cs, made from AsciiFxCatalog.
 // Snapshot() materialises an Engine-consumable AsciiFxSettings; LoadFrom() pulls
 // a preset back into the controls. Any edit raises SettingsChanged so the shell can
 // repaint the live ASCII view and re-evaluate the animation timer.
@@ -19,7 +20,7 @@ using FracturingFog.Imaging;
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
 /// <summary>Full per-effect control surface for the ASCII FX chain.</summary>
-public sealed class AsciiFxPanelViewModel : ReactiveObject
+public sealed partial class AsciiFxPanelViewModel : ReactiveObject
 {
     /// <summary>Raised whenever any effect value changes (toggle or slider).
     /// Named <c>SettingsChanged</c> (not <c>Changed</c>) so it does not hide
@@ -29,6 +30,7 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
     public AsciiFxPanelViewModel()
     {
         ClearCommand = ReactiveCommand.Create(Clear);
+        BuildRows();
     }
 
     /// <summary>Turn every effect off (the "All off" button).</summary>
@@ -41,7 +43,7 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
     private T Set<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
         this.RaiseAndSetIfChanged(ref field, value, propertyName);
-        if (!_suppress) SettingsChanged?.Invoke(this, EventArgs.Empty);
+        if (!_suppress) OnSettings();
         return value;
     }
 
@@ -52,7 +54,7 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
     private bool _grain; public bool Grain { get => _grain; set => Set(ref _grain, value); }
     private double _grainAmount = 0.4; public double GrainAmount { get => _grainAmount; set => Set(ref _grainAmount, value); }
     private bool _charsetSwap; public bool CharsetSwap { get => _charsetSwap; set => Set(ref _charsetSwap, value); }
-    private string _swapRamp = "░▒▓█"; public string SwapRamp { get => _swapRamp; set => Set(ref _swapRamp, value ?? " "); }
+    private string _swapRamp = "░▒▓█"; public string SwapRamp { get => _swapRamp; set { Set(ref _swapRamp, value ?? " "); RaiseCharset(); } }
 
     /// <summary>Named glyph ramps (dark→light) for the charset picker, plus a
     /// "Custom…" sentinel that keeps whatever is in <see cref="SwapRamp"/>.</summary>
@@ -74,28 +76,40 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
     private static string[] BuildCharsetNames()
     {
         var n = new string[CharsetPresets.Length + 1];
-        n[0] = "Custom…";
+        n[0] = Custom;
         for (int i = 0; i < CharsetPresets.Length; i++) n[i + 1] = CharsetPresets[i].Name;
         return n;
     }
 
-    private string _selectedCharset = "Blocks";
-    /// <summary>Charset picker selection; choosing a named ramp sets
-    /// <see cref="SwapRamp"/>. "Custom…" leaves the textbox value as-is.</summary>
+    private const string Custom = "Custom…";
+    private bool _customCharset;
+
+    /// <summary>The set of glyphs in <see cref="SwapRamp"/>, or "Custom…" when it is none of the named ones or the user is
+    /// to type their own.</summary>
     public string SelectedCharset
     {
-        get => _selectedCharset;
+        get => _customCharset ? Custom : Array.Find(CharsetPresets, p => p.Ramp == SwapRamp).Name ?? Custom;
         set
         {
-            this.RaiseAndSetIfChanged(ref _selectedCharset, value ?? "Custom…");
+            if (value == null || value == SelectedCharset) return;
+            _customCharset = value == Custom;
             foreach (var (name, ramp) in CharsetPresets)
-                if (name == value) { SwapRamp = ramp; break; }
+                if (name == value) SwapRamp = ramp;
+            RaiseCharset();
         }
+    }
+
+    public bool IsCustomCharset => SelectedCharset == Custom;
+
+    private void RaiseCharset()
+    {
+        this.RaisePropertyChanged(nameof(SelectedCharset));
+        this.RaisePropertyChanged(nameof(IsCustomCharset));
     }
 
     // ── Colour-space ──────────────────────────────────────────────────────
     private bool _hueCycle; public bool HueCycle { get => _hueCycle; set => Set(ref _hueCycle, value); }
-    private double _hueSpeed = 40; public double HueSpeed { get => _hueSpeed; set => Set(ref _hueSpeed, value); }
+    private double _hueCycleDegPerSec = 40; public double HueCycleDegPerSec { get => _hueCycleDegPerSec; set => Set(ref _hueCycleDegPerSec, value); }
     private bool _saturate; public bool Saturate { get => _saturate; set => Set(ref _saturate, value); }
     private double _saturateMid = 1.0; public double SaturateMid { get => _saturateMid; set => Set(ref _saturateMid, value); }
     private bool _monochrome; public bool Monochrome { get => _monochrome; set => Set(ref _monochrome, value); }
@@ -136,39 +150,45 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
     private bool _typewriter; public bool Typewriter { get => _typewriter; set => Set(ref _typewriter, value); }
     private bool _dissolve; public bool Dissolve { get => _dissolve; set => Set(ref _dissolve, value); }
     private bool _trails; public bool Trails { get => _trails; set => Set(ref _trails, value); }
-    private double _trailDecay = 0.85; public double TrailDecay { get => _trailDecay; set => Set(ref _trailDecay, value); }
+    private double _trailDecay = 0.92; public double TrailDecay { get => _trailDecay; set => Set(ref _trailDecay, value); }
     private double _transitionSeconds = 2; public double TransitionSeconds { get => _transitionSeconds; set => Set(ref _transitionSeconds, value); }
+
+    // #2499 — what the panel has no control for (the amber of "Amber Terminal", the speed of "Matrix") stays as the
+    // preset set it. It fell back to the defaults before.
+    private AsciiFxSettings _base = new();
 
     /// <summary>Materialise the current panel state as an Engine FX settings.
     /// <paramref name="timeSeconds"/> stamps the animation clock.</summary>
-    public AsciiFxSettings Snapshot(double timeSeconds = 0.0) => new()
+    public AsciiFxSettings Snapshot(double timeSeconds = 0.0)
     {
-        TimeSeconds = timeSeconds,
-        Breathe = Breathe,
-        RampScroll = RampScroll, RampScrollSpeed = RampScrollSpeed,
-        Grain = Grain, GrainAmount = GrainAmount,
-        CharsetSwap = CharsetSwap, SwapRamp = SwapRamp,
-        HueCycle = HueCycle, HueCycleDegPerSec = HueSpeed,
-        Saturate = Saturate, SaturateMid = SaturateMid,
-        Monochrome = Monochrome, Invert = Invert, Solarize = Solarize,
-        Quantize = Quantize, QuantizeLevels = (int)Math.Round(QuantizeLevels), QuantizeTerminal16 = QuantizeTerminal16,
-        Dither = Dither, Duotone = Duotone,
-        Plasma = Plasma, PlasmaStrength = PlasmaStrength,
-        ChromaticAberration = ChromaticAberration,
-        Wave = Wave, WaveAmplitude = WaveAmplitude,
-        Drift = Drift,
-        Twist = Twist, TwistStrength = TwistStrength,
-        Glitch = Glitch, GlitchIntensity = GlitchIntensity,
-        Bloom = Bloom, BloomStrength = BloomStrength,
-        Edge = Edge,
-        MatrixRain = MatrixRain, MatrixRainDensity = MatrixRainDensity,
-        Particles = Particles, ParticleCount = (int)Math.Round(ParticleCount),
-        Vignette = Vignette, VignetteStrength = VignetteStrength,
-        CrtFull = CrtFull, Crt = Crt,
-        Typewriter = Typewriter, Dissolve = Dissolve,
-        Trails = Trails, TrailDecay = TrailDecay,
-        TransitionSeconds = TransitionSeconds,
-    };
+        var fx = _base.Clone();
+        fx.TimeSeconds = timeSeconds;
+        fx.Breathe = Breathe;
+        fx.RampScroll = RampScroll; fx.RampScrollSpeed = RampScrollSpeed;
+        fx.Grain = Grain; fx.GrainAmount = GrainAmount;
+        fx.CharsetSwap = CharsetSwap; fx.SwapRamp = SwapRamp;
+        fx.HueCycle = HueCycle; fx.HueCycleDegPerSec = HueCycleDegPerSec;
+        fx.Saturate = Saturate; fx.SaturateMid = SaturateMid;
+        fx.Monochrome = Monochrome; fx.Invert = Invert; fx.Solarize = Solarize;
+        fx.Quantize = Quantize; fx.QuantizeLevels = (int)Math.Round(QuantizeLevels); fx.QuantizeTerminal16 = QuantizeTerminal16;
+        fx.Dither = Dither; fx.Duotone = Duotone;
+        fx.Plasma = Plasma; fx.PlasmaStrength = PlasmaStrength;
+        fx.ChromaticAberration = ChromaticAberration;
+        fx.Wave = Wave; fx.WaveAmplitude = WaveAmplitude;
+        fx.Drift = Drift;
+        fx.Twist = Twist; fx.TwistStrength = TwistStrength;
+        fx.Glitch = Glitch; fx.GlitchIntensity = GlitchIntensity;
+        fx.Bloom = Bloom; fx.BloomStrength = BloomStrength;
+        fx.Edge = Edge;
+        fx.MatrixRain = MatrixRain; fx.MatrixRainDensity = MatrixRainDensity;
+        fx.Particles = Particles; fx.ParticleCount = (int)Math.Round(ParticleCount);
+        fx.Vignette = Vignette; fx.VignetteStrength = VignetteStrength;
+        fx.CrtFull = CrtFull; fx.Crt = Crt;
+        fx.Typewriter = Typewriter; fx.Dissolve = Dissolve;
+        fx.Trails = Trails; fx.TrailDecay = TrailDecay;
+        fx.TransitionSeconds = TransitionSeconds;
+        return fx;
+    }
 
     /// <summary>Overwrite the panel from an FX settings (e.g. a chosen preset).
     /// Raises <see cref="SettingsChanged"/> once for the whole bulk apply.</summary>
@@ -176,13 +196,15 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
     {
         if (fx is null) return;
         _suppress = true;
+        _base = fx.Clone();
+        _customCharset = false;
         try
         {
             Breathe = fx.Breathe;
             RampScroll = fx.RampScroll; RampScrollSpeed = fx.RampScrollSpeed;
             Grain = fx.Grain; GrainAmount = fx.GrainAmount;
             CharsetSwap = fx.CharsetSwap; SwapRamp = fx.SwapRamp;
-            HueCycle = fx.HueCycle; HueSpeed = fx.HueCycleDegPerSec;
+            HueCycle = fx.HueCycle; HueCycleDegPerSec = fx.HueCycleDegPerSec;
             Saturate = fx.Saturate; SaturateMid = fx.SaturateMid;
             Monochrome = fx.Monochrome; Invert = fx.Invert; Solarize = fx.Solarize;
             Quantize = fx.Quantize; QuantizeLevels = fx.QuantizeLevels; QuantizeTerminal16 = fx.QuantizeTerminal16;
@@ -204,7 +226,7 @@ public sealed class AsciiFxPanelViewModel : ReactiveObject
             TransitionSeconds = fx.TransitionSeconds;
         }
         finally { _suppress = false; }
-        SettingsChanged?.Invoke(this, EventArgs.Empty);
+        OnSettings();
     }
 
     /// <summary>Turn every effect off.</summary>

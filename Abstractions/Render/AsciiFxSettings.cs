@@ -265,6 +265,9 @@ namespace FracturingFog.Imaging
         /// <summary>Per-frame trail persistence, [0,1) — higher = longer smear.</summary>
         public double TrailDecay { get; set; } = 0.92;
 
+        /// <summary>A copy (#2499); every setting is a plain value.</summary>
+        public AsciiFxSettings Clone() => (AsciiFxSettings)MemberwiseClone();
+
         /// <summary>True when any effect is enabled (the host can skip the pass).</summary>
         public bool AnyEnabled => HueCycle || Crt || CrtFull || Breathe || CharsetSwap || Monochrome
             || Saturate || Invert || Solarize || Quantize || Dither || Duotone || Plasma

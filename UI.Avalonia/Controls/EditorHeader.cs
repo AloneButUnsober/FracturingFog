@@ -69,13 +69,13 @@ public sealed class EditorHeader : Border
 
     /// <summary>"Save as…": asks for the name beside the button, not in a window of its own.
     /// <paramref name="save"/> gives back why it did not save, or null.</summary>
-    public static void AskCopyName(Control anchor, string suggested, Func<string, string?> save)
+    public static void AskCopyName(Control anchor, string suggested, Func<string, string?> save, string ask = "Name of the copy", string button = "Save copy")
     {
         var name = new TextBox { Text = suggested, MinWidth = 220 };
-        global::Avalonia.Automation.AutomationProperties.SetName(name, "Name of the copy");
+        global::Avalonia.Automation.AutomationProperties.SetName(name, ask);
         var why = new TextBlock { Foreground = Brush.Parse("#FFCC00"), FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxWidth = 240, IsVisible = false };
-        var ok = new Button { Classes = { "action", "go" }, Content = "Save copy", HorizontalAlignment = HorizontalAlignment.Right };
-        var flyout = new Flyout { Content = new StackPanel { Classes = { "ffr" }, Spacing = 8, Children = { new TextBlock { Text = "Name of the copy" }, name, why, ok } } };
+        var ok = new Button { Classes = { "action", "go" }, Content = button, HorizontalAlignment = HorizontalAlignment.Right };
+        var flyout = new Flyout { Content = new StackPanel { Classes = { "ffr" }, Spacing = 8, Children = { new TextBlock { Text = ask }, name, why, ok } } };
         void Save()
         {
             if (save(name.Text ?? "") is not { } problem) { flyout.Hide(); return; }

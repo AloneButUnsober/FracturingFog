@@ -65,18 +65,36 @@ The cached frames are rendered like a saved image at the window's size, so scree
 ## Text art (ASCII FX)
 
 The toolbar's **Terminal** button draws the fractal as text art, and **FX…** beside it
-opens this panel: every text-art effect with its own switch and strength. **All off**
-clears them. The groups are:
+opens this panel: every text-art effect with its own switch. The title says how many are on.
+
+| Part | What it does |
+|---|---|
+| Find effect | Shows the effects with this in their name; the name of a group shows the whole group. |
+| Preset | A combination of effects: the built-in ones, then your own. The toolbar has the same list. It says *Custom* when the effects are not those of a preset. |
+| Save preset… | Saves all effects and their values under a name. The name of a preset of yours replaces it. |
+| Delete… | Deletes the chosen preset. It is there for your own ones only; the effects stay as they are. |
+| Only on (n) | Leaves out the effects that are off. |
+| All off | Turns every effect off and sets the values back. |
+
+A row has the switch and the name of an effect. Where the effect has a value, there is a slider and a field to
+type it in. A row whose effect is on is highlighted. In a wide window (from 560 px) the range of the value is
+beside it. Each group says how many of its effects are on, also when it is closed. The groups are:
 
 - **Glyph:** Breathe (density pulse), Ramp scroll (shimmer), Grain (glyph jitter) and
-  Charset swap, plus the glyph set itself (pick one, from dark to light, or type your own).
+  Charset swap, with the glyph set to use (pick one, or *Custom…* to type your own from dark to light).
 - **Colour:** Hue cycle, Saturate, Monochrome tint, Invert, Solarize, Quantize
-  (posterize), Dither, Duotone wash and Plasma / fire.
+  (posterize), Dither, Duotone wash and Plasma / fire. *Snap to ANSI-16* belongs to Quantize: it takes
+  the 16 terminal colours.
 - **Spatial:** Chromatic aberration, Wave / ripple, Drift, Twist swirl, Glitch burst,
   Bloom / glow and Edge / contour.
 - **Structural:** Matrix rain, Particles (snow), Vignette, CRT full (barrel and
   phosphor) and CRT scanlines.
-- **Transitions:** Typewriter reveal, Dissolve reveal and Frame trails / echo.
+- **Transitions:** Typewriter reveal, Dissolve reveal and Frame trails / echo. *Reveal time* is for the
+  first two.
+
+A preset also keeps what has no control here, such as the amber of *Amber Terminal*; it stays while you change
+other effects, until *All off* or another preset. **Hue**, **CRT** and **Breathe** in the toolbar are the same
+switches as Hue cycle, CRT scanlines and Breathe here. Your presets are in `asciifxpresets.json` in FF's data folder.
 
 The toolbar's **● REC** records the text art. Control Center → Capture → **Text art**
 opens this panel too (**Text Art…**) and records it (**Record ASCII…**).

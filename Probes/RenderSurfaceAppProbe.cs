@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen|asciifx]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -132,6 +132,7 @@ internal static class RenderSurfaceAppProbe
         if (Part("region")) Regions(screen);
         if (Part("watermark")) Watermarks(screen);
         if (Part("colorgen")) ColorGen(screen);
+        if (Part("asciifx")) AsciiFx(screen);
         if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
@@ -923,6 +924,39 @@ internal static class RenderSurfaceAppProbe
             FracturingFog.Models.ColorPalette.RemoveHotLoaded("Probe colours 2");
             s_host.ApplyColorMap(before);
         });
+        Settle();
+    }
+
+    // #2499: the panel over the live text art, and a preset with a colour that the panel has no control for.
+    private static void AsciiFx(bool screen)
+    {
+        Say("\nASCII FX panel");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => { shell.Main.ShowWatermark = false; shell.Main.SelectedFractalType = FractalType.Mandelbrot; });
+        Settle();
+        Ui(() => { shell.IsTerminalMode = true; ((System.Windows.Input.ICommand)shell.ShowAsciiFxPanelCommand).Execute(null); });
+        Window? Panel() => life.Windows.FirstOrDefault(w => w is PanelHostWindow { Panel: AsciiFxPanelView });
+        Ok(Until(() => Ui(() => Panel() is { IsVisible: true } p && p.Title == "ASCII FX \u00b7 0 of 28 on"), 8000), "the panel opens and says that nothing is on");
+        AsciiFrame Art() => Ui(() => s_host.RenderLastFrameAscii(80, 0.5, true, false, false, fx: shell.BuildAsciiFxSettings(0)))!.Value;
+        bool Tinted(AsciiFrame f, Func<uint, bool> like) => f.Colors.Any(c => (c & 0xFFFFFF) != 0) && f.Colors.All(c => (c & 0xFFFFFF) == 0 || like(c));
+        static bool Amber(uint c) => (c >> 16 & 255) >= (c >> 8 & 255) && (c & 255) == 0;
+        Ok(!Tinted(Art(), Amber), "the text art has the colours of the theme");
+        Ui(() => shell.SelectedAsciiFxPreset = "Amber Terminal");
+        Ok(Tinted(Art(), Amber) && Ui(() => Panel()!.Title!.Contains(" 2 of 28")), "Amber Terminal, chosen in the toolbar, is amber, and the panel shows its two effects");
+        Ui(() => { shell.FxPanel.Vignette = true; shell.FxPanel.SavePreset("Probe amber"); shell.FxPanel.Clear(); });
+        Ok(Ui(() => shell.BuildAsciiFxSettings(0)) == null, "All off");
+        Ui(() => shell.SelectedAsciiFxPreset = "Probe amber");
+        Ok(Tinted(Art(), Amber) && Ui(() => shell.FxPanel.OnCount) == 3, "an own preset, from the toolbar's list");
+        if (screen) Shoot("ascii-fx");
+        Ui(() =>
+        {
+            ((System.Windows.Input.ICommand)shell.FxPanel.DeletePresetCommand).Execute(null);
+            shell.FxPanel.Clear();
+            Panel()!.Close();
+            shell.IsTerminalMode = false;
+        });
+        Ok(Ui(() => Panel() == null && shell.AsciiFxPresetNames.Count == FracturingFog.Imaging.AsciiFxPresets.Names.Count), "closed, and the preset is gone");
         Settle();
     }
 

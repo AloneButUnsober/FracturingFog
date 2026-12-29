@@ -442,7 +442,7 @@ these, as far as it has a use for them:
 - **Minimise**, **Maximise** and **Close** work as in other programs, and so do dragging the bar, a double click on
   it and Windows' own snapping. **Tab** reaches the buttons after the last control of the window.
 
-Dialogs that wait for an answer have **Close** only. The small editors for camera paths, zoom paths and ASCII FX, the
+Dialogs that wait for an answer have **Close** only. The small editors for camera paths and zoom paths, the
 help drawer, and all windows on Linux and macOS keep the title bar of the system. `FF_TOOL_TITLE_BAR` in Control Center →
 System → **Environment** chooses (`own` or `system`).
 

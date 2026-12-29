@@ -170,7 +170,8 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Shoot("statuspanel", () => new StatusPanelWindow { DataContext = shell });
         Shoot("toolbarpanel", () => new ToolbarWindow { DataContext = shell });
         Shoot("rayinset", () => new BilliardRayInsetWindow());
-        Shoot("asciifx", () => new AsciiFxPanelWindow { DataContext = shell.FxPanel });
+        Shoot("asciifx", () => AsciiFxPanelView.CreateWindow(shell.FxPanel));
+        Shoot("asciifx-wide", () => { var w = AsciiFxPanelView.CreateWindow(shell.FxPanel); w.Width = 760; return w; });
         Shoot("palettebuilder", () => new global::PaletteBuilder.Views.MainWindow());
         Shoot("palettebuilder-inspector", () => new global::PaletteBuilder.Views.InspectorWindow());
     }

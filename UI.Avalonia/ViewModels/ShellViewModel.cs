@@ -664,6 +664,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             () => OpenColorGenEditorRequested?.Invoke(this, EventArgs.Empty));
         ShowFractalParamsCommand  = ReactiveCommand.Create(
             () => FractalParamsRequested?.Invoke(this, EventArgs.Empty));
+        FxPanel.PropertyChanged += OnFxPanelChanged;
         ShowAsciiFxPanelCommand   = ReactiveCommand.Create(
             () => AsciiFxPanelRequested?.Invoke(this, EventArgs.Empty));
         ShowLightingFxCommand     = ReactiveCommand.Create(
@@ -2488,26 +2489,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     // ASCII-native FX (#229). The host code-behind reads these in the pump,
     // repaints on change, and runs a repaint timer while an animated one is on.
-    private bool _asciiFxHue;
-    public bool AsciiFxHue
-    {
-        get => _asciiFxHue;
-        set => this.RaiseAndSetIfChanged(ref _asciiFxHue, value);
-    }
-
-    private bool _asciiFxCrt;
-    public bool AsciiFxCrt
-    {
-        get => _asciiFxCrt;
-        set => this.RaiseAndSetIfChanged(ref _asciiFxCrt, value);
-    }
-
-    private bool _asciiFxBreathe;
-    public bool AsciiFxBreathe
-    {
-        get => _asciiFxBreathe;
-        set => this.RaiseAndSetIfChanged(ref _asciiFxBreathe, value);
-    }
+    // #2499 — the same switches as the FX panel's, so what runs is what the panel shows.
+    public bool AsciiFxHue { get => FxPanel.HueCycle; set => FxPanel.HueCycle = value; }
+    public bool AsciiFxCrt { get => FxPanel.Crt; set => FxPanel.Crt = value; }
+    public bool AsciiFxBreathe { get => FxPanel.Breathe; set => FxPanel.Breathe = value; }
 
     // #261 / Audio-Reactive Phase 2 — drive the ASCII FX from live audio.
     private bool _asciiFxAudioReactive;
@@ -2542,29 +2527,28 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// bus. Null in headless / test contexts.</summary>
     public Animation.AudioModulationManager? AudioModulation { get; set; }
 
-    /// <summary>Named ASCII FX presets for the toolbar picker ("None" + catalogue).</summary>
-    public System.Collections.Generic.IReadOnlyList<string> AsciiFxPresetNames { get; }
-        = FracturingFog.Imaging.AsciiFxPresets.Names;
-
-    /// <summary>Full per-effect control surface (the "FX…" panel). The preset
-    /// picker loads into it, and the pump reads its snapshot each frame.</summary>
+    /// <summary>Full per-effect control surface (the "FX…" panel), which also keeps the
+    /// presets. The pump reads its snapshot each frame.</summary>
     public AsciiFxPanelViewModel FxPanel { get; } = new();
 
-    private string _selectedAsciiFxPreset = FracturingFog.Imaging.AsciiFxPresets.NoneName;
-    /// <summary>Selected FX preset. Choosing one loads its combo into
-    /// <see cref="FxPanel"/> so the panel and the live view reflect it.</summary>
-    public string SelectedAsciiFxPreset
+    /// <summary>ASCII FX presets for the toolbar picker: "None", the built-in ones and the user's own.</summary>
+    public System.Collections.Generic.IReadOnlyList<string> AsciiFxPresetNames => FxPanel.PresetNames;
+
+    /// <summary>Selected FX preset, or null when the effects are not those of one.</summary>
+    public string? SelectedAsciiFxPreset { get => FxPanel.SelectedPreset; set => FxPanel.SelectedPreset = value; }
+
+    // The names under which the toolbar has what is in the panel.
+    private void OnFxPanelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        get => _selectedAsciiFxPreset;
-        set
+        string? name = e.PropertyName switch
         {
-            value ??= FracturingFog.Imaging.AsciiFxPresets.NoneName;
-            if (!this.RaiseAndSetIfChangedReturnsChanged(ref _selectedAsciiFxPreset, value)) return;
-            // Load the preset's effect combo into the panel (None = all-off).
-            var fx = new FracturingFog.Imaging.AsciiFxSettings();
-            FracturingFog.Imaging.AsciiFxPresets.ApplyByName(value, fx);
-            FxPanel.LoadFrom(fx);
-        }
+            nameof(AsciiFxPanelViewModel.HueCycle) => nameof(AsciiFxHue),
+            nameof(AsciiFxPanelViewModel.Crt) => nameof(AsciiFxCrt),
+            nameof(AsciiFxPanelViewModel.Breathe) => nameof(AsciiFxBreathe),
+            nameof(AsciiFxPanelViewModel.SelectedPreset) => nameof(SelectedAsciiFxPreset),
+            _ => null,
+        };
+        if (name != null) this.RaisePropertyChanged(name);
     }
 
     /// <summary>ASCII watermark glyph styles for the toolbar picker. Bound to the
@@ -2586,17 +2570,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Build the ASCII FX settings the live pump feeds to the render host
-    /// each frame: the full FX panel snapshot, with the hue / CRT / breathe
-    /// quick-toggles OR'd on top. Returns null when nothing is enabled so the host
-    /// skips the pass.</summary>
+    /// each frame: the full FX panel snapshot. Returns null when nothing is enabled so
+    /// the host skips the pass.</summary>
     public FracturingFog.Imaging.AsciiFxSettings? BuildAsciiFxSettings(
         double timeSeconds, double transitionSeconds = 0.0)
     {
         var fx = FxPanel.Snapshot(timeSeconds);
         fx.TransitionTimeSeconds = transitionSeconds;
-        if (_asciiFxHue) fx.HueCycle = true;
-        if (_asciiFxCrt) fx.Crt = true;
-        if (_asciiFxBreathe) fx.Breathe = true;
         // #261 — audio-reactive: map the live modulation frame onto the FX
         // scalars. No-op when the source is null / inactive (frame passes the
         // gate inside Apply), so the base look is preserved without audio.

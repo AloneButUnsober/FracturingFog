@@ -348,7 +348,8 @@
                           MinWidth="140"
                           ItemsSource="{Binding AsciiFxPresetNames}"
                           SelectedItem="{Binding SelectedAsciiFxPreset, Mode=TwoWay}"
-                          ToolTip.Tip="ASCII FX preset — a one-click curated look (Matrix, CRT, Fire, …)" />
+                          PlaceholderText="Custom"
+                          ToolTip.Tip="ASCII FX preset — a one-click look (Matrix, CRT, Fire, …) or one of your own, saved in the FX panel. Custom: the effects are not those of a preset." />
                 <ComboBox x:Name="AsciiWatermarkStyleCombo"
                           Classes="toolbar"
                           MinWidth="110"
