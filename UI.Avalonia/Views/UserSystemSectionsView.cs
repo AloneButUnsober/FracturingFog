@@ -369,6 +369,8 @@ public sealed class UserSystemSectionsView : UserControl, IPanelSections
             if (name == get(vm)) return;   // the view model's own update
             global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
+                // Not a pick: the names of another system came in, and the axis of the text after them.
+                if (combo.SelectedItem as string != name) return;
                 set(vm, name);
                 if (combo.SelectedItem as string != get(vm)) combo.SelectedItem = get(vm);   // a refused pick shows the axis again
             });

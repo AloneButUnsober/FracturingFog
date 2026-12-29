@@ -307,6 +307,26 @@ public class LongInspectorTests
     });
 
     [Fact]
+    public void Another_System_Keeps_Its_Launch_Line_And_A_Pick_Rewrites_It() => Ui.Run(() =>
+    {
+        using var lab = new Lab(height: 900);
+        ComboBox[] Axes() => lab.Card("Launch").Card.GetVisualDescendants().OfType<ComboBox>().ToArray();
+        string[] Shown() => Axes().Select(c => (string)c.SelectedItem!).ToArray();
+        foreach (var (state, launch, init) in new[] { ("x v w", "v w", "x"), ("x v", "v x", ""), ("x v u", "x v", "u"), ("a x v", "a v", "x"), ("p q", "p q", "") })
+        {
+            string text = $"state {state}\n" + string.Concat(state.Split(' ').Select(s => $"{s}' = 0\n")) + $"launch {launch}\n" + (init == "" ? "" : $"init {init} = 0.5\n");
+            lab.Sections.UserSysText = text;
+            Ui.Pump();
+            Assert.Equal(text, lab.Sections.UserSysText);
+            Assert.Equal(launch.Split(' '), Shown());
+        }
+        Axes()[0].SelectedItem = "q";
+        Ui.Pump();
+        Assert.Contains("launch q p", lab.Sections.UserSysText);
+        Assert.Equal(["q", "p"], Shown());
+    });
+
+    [Fact]
     public void With_Nothing_Changed_It_Says_So_And_Another_Text_Starts_Again() => Ui.Run(() =>
     {
         using var lab = new Lab();
