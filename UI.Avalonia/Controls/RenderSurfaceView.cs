@@ -125,6 +125,7 @@ public sealed class RenderSurfaceView : Panel, IPictureSurface
     private readonly DispatcherTimer _settled;
     private (int W, int H, double Scale)? _docked;
     private Rect _at;
+    private Thickness _beside;
 
     private static long Pack(int w, int h) => (long)w << 32 | (uint)h;
     public (int W, int H) OwnPixels { get { long v = Interlocked.Read(ref _own); return ((int)(v >> 32), (int)v); } }
@@ -156,6 +157,12 @@ public sealed class RenderSurfaceView : Panel, IPictureSurface
 
     /// <summary>Where in this view the picture is: everywhere, or fitted while a docked view decides its size.</summary>
     public Rect PictureBounds => _at;
+
+    /// <summary>What is left of this view on the four sides of the picture. For what has to lie exactly over
+    /// it: right during <see cref="PictureMoved"/> too, when <see cref="Visual.Bounds"/> is still the old size.</summary>
+    public Thickness BesidePicture => _beside;
+
+    /// <summary>Raised during layout when <see cref="PictureBounds"/> or <see cref="BesidePicture"/> changed.</summary>
     public event EventHandler? PictureMoved;
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -168,7 +175,12 @@ public sealed class RenderSurfaceView : Panel, IPictureSurface
             at = new Rect(Math.Floor((finalSize.Width - w) / 2), Math.Floor((finalSize.Height - h) / 2), w, h);
         }
         foreach (var c in Children) c.Arrange(at);
-        if (at != _at) { _at = at; PictureMoved?.Invoke(this, EventArgs.Empty); }
+        var beside = new Thickness(at.X, at.Y, Math.Max(0, finalSize.Width - at.Right), Math.Max(0, finalSize.Height - at.Bottom));
+        if (at != _at || beside != _beside)
+        {
+            (_at, _beside) = (at, beside);
+            PictureMoved?.Invoke(this, EventArgs.Empty);
+        }
         return finalSize;
     }
 

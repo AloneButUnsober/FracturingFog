@@ -227,4 +227,31 @@ public class RenderSurfaceTests
         Press(MouseButton.Left, 150, 30); Release(MouseButton.Left, 150, 30);
         Assert.Equal(["up Left 90,30", "up Left 150,30"], c.Take());                 // no press, so nothing starts
     });
+
+    /// <summary>What lies over the picture, as MainWindow's input area does, covers it after the window became
+    /// smaller at once, and while an editor decides the picture's size.</summary>
+    [Fact]
+    public void What_Lies_Over_The_Picture_Follows_Every_Change_Of_Size() => Ui.Run(() =>
+    {
+        var view = new RenderSurfaceView();
+        var over = new Border { Background = Brushes.Transparent };
+        view.PictureMoved += (_, _) => over.Margin = view.BesidePicture;
+        view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, offered: true));
+        var w = new Window { Width = 1000, Height = 500, WindowDecorations = WindowDecorations.None, Content = new Panel { Children = { view, over } } };
+        w.Show();
+        try
+        {
+            foreach (var docked in new (int, int, double)?[] { null, (300, 400, 1), null })
+            {
+                view.RenderAt(docked);
+                foreach (var (width, height) in new[] { (1000, 500), (300, 200), (900, 700), (290, 690), (1000, 500) })
+                {
+                    (w.Width, w.Height) = (width, height); Ui.Pump();
+                    Assert.Equal(view.PictureBounds, over.Bounds);
+                    Assert.True(over.Bounds.Width > 100, $"{width}x{height}: {over.Bounds}");
+                }
+            }
+        }
+        finally { w.Close(); }
+    });
 }
