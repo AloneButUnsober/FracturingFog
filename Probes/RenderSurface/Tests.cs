@@ -324,7 +324,7 @@ internal static partial class Tests
             long t0 = Stopwatch.GetTimestamp();
             var p = Send(r, s, 5, 0);
             Thread.Sleep(1500);
-            double turn = r.Surface.Pictures.Meter.PeriodMs, drawn = r.Surface.Pictures.Meter.DrawnMs;
+            double turn = r.Surface.Meter!.PeriodMs, drawn = r.Surface.Meter!.DrawnMs;
             var q = Send(r, s, 2, 0);
             Say($"  {w}x{h}: {(r.Changes.Count == 0 ? "stays with Avalonia" : $"native window after {Ms(r.Changes[0].At - t0) / 1000:0.0} s")}" +
                 (r.Changes.Count > 1 ? $", then {r.Changes.Count - 1} more changes" : "") +

@@ -104,7 +104,6 @@ public static class ControlCenterCards
     /// <summary>Open the card in its own window, or bring the open one forward. False when the key names no card.</summary>
     public static bool Open(string key, ControlCenterViewModel vm)
     {
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (WindowService.FindCard(key) is { } open)
         {
             try { open.Activate(); } catch { }
@@ -133,8 +132,7 @@ public static class ControlCenterCards
                 Background: new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E))));
 
         WindowService.RegisterCard(key, host);
-        if (owner != null) host.Show(owner);
-        else host.Show();
+        WindowService.ShowTool(host);
         return true;
     }
 }

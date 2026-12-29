@@ -45,6 +45,23 @@ namespace FracturingFog.UI.Avalonia.Services
                 ? desk.MainWindow
                 : null;
 
+        /// <summary>What a new window or dialog belongs to: the main window, or while
+        /// that is minimised the editor that has the render docked (#2467).</summary>
+        public static Window? OwnerWindow
+        {
+            get { var main = ActiveMainWindow; return RenderStage.Of(main)?.Owner ?? main; }
+        }
+
+        /// <summary>#2467 — show a tool window that belongs to the main window. While
+        /// an editor has the render, it stays open when the main window is minimised.</summary>
+        public static void ShowTool(Window win)
+        {
+            var main = ActiveMainWindow;
+            if (RenderStage.Of(main) is { } stage) stage.Show(win);
+            else if (main != null) win.Show(main);
+            else win.Show();
+        }
+
         /// <summary>Where a newly opened window should be positioned.</summary>
         public enum Placement
         {
@@ -77,7 +94,7 @@ namespace FracturingFog.UI.Avalonia.Services
             double fitFraction = DefaultFitFraction)
         {
             if (win == null) throw new ArgumentNullException(nameof(win));
-            owner ??= ActiveMainWindow;
+            owner ??= OwnerWindow;
 
             Prepare(win, owner, placement, fitFraction);
 
@@ -171,8 +188,7 @@ namespace FracturingFog.UI.Avalonia.Services
             // (crucially in Span/Mini/Toy mode) the render-window Topmost match so
             // the panel is not hidden behind the borderless render surface.
             Prepare(win, owner);
-            if (owner != null) win.Show(owner);
-            else win.Show();
+            ShowTool(win);
             LightingFxOpenChanged?.Invoke();
             return win;
         }
@@ -207,7 +223,7 @@ namespace FracturingFog.UI.Avalonia.Services
             double fitFraction = DefaultFitFraction)
         {
             if (win == null) throw new ArgumentNullException(nameof(win));
-            owner ??= ActiveMainWindow;
+            owner ??= OwnerWindow;
             Prepare(win, owner, placement, fitFraction);
             win.Show();
         }
@@ -339,6 +355,14 @@ namespace FracturingFog.UI.Avalonia.Services
             if (e.Key == Key.F8 && e.KeyModifiers is (KeyModifiers.None or KeyModifiers.Shift) && AnimationKey != null)
             {
                 AnimationKey(e.KeyModifiers == KeyModifiers.Shift);
+                e.Handled = true;
+                return;
+            }
+            // #2467 — F7 in any window: the render window away (to the taskbar) and back,
+            // while an editor has the render docked.
+            if (e.Key == RenderStage.AwayKey && e.KeyModifiers == KeyModifiers.None && RenderStage.Of(ActiveMainWindow) is { } stage)
+            {
+                stage.Toggle();
                 e.Handled = true;
                 return;
             }

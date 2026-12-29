@@ -25,6 +25,18 @@ public interface IPictureSurface : IGpuSurface
     /// the last picture again, so that the new way has something to show.</summary>
     event EventHandler? DrawsPicturesChanged;
 
+    /// <summary>The surface's own size in screen pixels. <see cref="IGpuSurface.PixelWidth"/> and
+    /// <see cref="IGpuSurface.PixelHeight"/> are the size to calculate at, which is another one while an
+    /// editor has the render docked (#2467). Any thread.</summary>
+    (int W, int H) OwnPixels { get; }
+
+    /// <summary>False while the window is minimised: nothing is drawn in it. Any thread.</summary>
+    bool OnScreen { get; }
+
+    /// <summary>Raised on the UI thread when the surface shows pictures again and has none: the handler
+    /// presents the last one again.</summary>
+    event EventHandler? PictureWanted;
+
     /// <summary>Follow a policy from now on. UI thread.</summary>
     void Use(RenderSurfacePolicy policy);
 

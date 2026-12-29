@@ -40,6 +40,7 @@ public sealed partial class MainWindow : Window
     private ShellViewModel? _shell;
     private IDisposable? _inputAdapter;
     private Border? _sponge;
+    private readonly FracturingFog.UI.Avalonia.Services.RenderStage _stage;
 
     private FloatingMenuView? _menuWin;
     private PanelHostWindow? _controlCenterWin;
@@ -155,6 +156,14 @@ public sealed partial class MainWindow : Window
 
         DataContextChanged += OnDataContextChanged;
         Closed += OnClosed;
+        // #2467 — this window and the editors that have the render docked. After OnClosed, which lets
+        // their Closing handlers through.
+        _stage = new FracturingFog.UI.Avalonia.Services.RenderStage(this, surface)
+        {
+            MainFills = () => _shell?.IsSpanning == true,
+            LeftOverKey = e => HandleKey(e, elsewhere: true),
+        };
+        if (surface != null) surface.PictureMoved += (_, _) => FitSponge(surface);
 
         // Workspace registry (#433 slice 2): the render window is role 0. Register
         // once here so capture/restore (slice 3) can find its geometry + monitor.
@@ -457,7 +466,11 @@ public sealed partial class MainWindow : Window
         return h > 0 ? Bounds.Width / h : 16.0 / 9.0;
     }
 
-    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e) => HandleKey(e, elsewhere: false);
+
+    // elsewhere (#2467): the key was pressed over the render docked in an editor, whose own view has
+    // already offered it to the controller. What is focused in this window does not matter then.
+    private void HandleKey(KeyEventArgs e, bool elsewhere)
     {
         if (_shell == null || e.Handled) return;
 
@@ -469,14 +482,14 @@ public sealed partial class MainWindow : Window
         // history stack. Like Escape, allowed even when a non-text combo has
         // focus so the user doesn't have to click the surface first.
         if (e.Key == Key.Back && e.KeyModifiers == KeyModifiers.None
-            && !(FocusManager?.GetFocusedElement() is TextBox))
+            && (elsewhere || !(FocusManager?.GetFocusedElement() is TextBox)))
         {
             if (_shell.GoBack()) { e.Handled = true; return; }
         }
 
         // Don't steal keys from an editable control (toolbar combos / dialog
         // fields).
-        if (IsEditableFocused()) return;
+        if (!elsewhere && IsEditableFocused()) return;
 
         // Shift+H = reset the perf HUD's rolling buffers so a new region /
         // video capture starts clean. Handled before the unmodified switch
@@ -670,7 +683,7 @@ public sealed partial class MainWindow : Window
         // e.Handled, so this is skipped. A focused ComboBox is caught by the
         // IsEditableFocused() guard above, so its own arrow / type-ahead
         // navigation is preserved.
-        if (_sponge == null) return;
+        if (_sponge == null || elsewhere) return;
         var ki = AvaloniaInputAdapter.BuildKeyInput(e, _sponge);
         if (ki.Key != InputKey.None && _shell.Main.Input.OnKeyDown(ki))
             e.Handled = true;
@@ -678,12 +691,16 @@ public sealed partial class MainWindow : Window
 
     // #2059 Quick Switch: the shared picker flyout, centred over the window.
     private global::Avalonia.Controls.Flyout? _quickSwitchFlyout;
+    private Control? _quickSwitchRoot;
 
     private void OnQuickSwitchRequested(object? sender, EventArgs e)
     {
-        if (_shell == null || Content is not Control root) return;
-        _quickSwitchFlyout ??= PickerFlyoutHost.CreatePicker(root, () => _shell?.QuickSwitch,
-            global::Avalonia.Controls.PlacementMode.Center).Flyout;
+        // #2467 — over the editor that has the render while this window is minimised.
+        if (_shell == null || _stage.Owner.Content is not Control root) return;
+        if (_quickSwitchFlyout == null || _quickSwitchRoot != root)
+            _quickSwitchFlyout = PickerFlyoutHost.CreatePicker(root, () => _shell?.QuickSwitch,
+                global::Avalonia.Controls.PlacementMode.Center).Flyout;
+        _quickSwitchRoot = root;
         if (_quickSwitchFlyout.IsOpen) _quickSwitchFlyout.Hide();
         else _quickSwitchFlyout.ShowAt(root);
     }
@@ -709,6 +726,15 @@ public sealed partial class MainWindow : Window
         // when an editable control has focus so the user doesn't have to click
         // the surface first.
         if (_shell.HandleCommandKey(InputKey.Escape)) e.Handled = true;
+    }
+
+    // #2467 — the pointer works where the picture is: not beside it, when a docked view decides its size.
+    private void FitSponge(RenderSurfaceView surface)
+    {
+        _sponge ??= this.FindControl<Border>("InputSponge");
+        if (_sponge == null) return;
+        var at = surface.PictureBounds;
+        _sponge.Margin = new global::Avalonia.Thickness(at.X, at.Y, Math.Max(0, surface.Bounds.Width - at.Right), Math.Max(0, surface.Bounds.Height - at.Bottom));
     }
 
     private bool IsEditableFocused()
@@ -1068,7 +1094,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.StatusPanel, _statusPanelWin);
             }
-            if (!_statusPanelWin.IsVisible) _statusPanelWin.Show(this);
+            if (!_statusPanelWin.IsVisible) _stage.Show(_statusPanelWin);
         }
         else
         {
@@ -1096,7 +1122,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.ToolbarPanel, _toolbarPanelWin);
             }
-            if (!_toolbarPanelWin.IsVisible) _toolbarPanelWin.Show(this);
+            if (!_toolbarPanelWin.IsVisible) _stage.Show(_toolbarPanelWin);
         }
         else
         {
@@ -1438,7 +1464,7 @@ public sealed partial class MainWindow : Window
             _asciiFxPanelWindow.Closed += (_, _) => _asciiFxPanelWindow = null;
             FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                 FracturingFog.Models.WindowRole.AsciiFx, _asciiFxPanelWindow);
-            _asciiFxPanelWindow.Show(this);
+            _stage.Show(_asciiFxPanelWindow);
         }
         else
         {
@@ -1813,7 +1839,7 @@ public sealed partial class MainWindow : Window
                     if (_shell != null) _shell.IsFloatingMenuVisible = false;
                 };
             }
-            if (!_menuWin.IsVisible) _menuWin.Show(this);
+            if (!_menuWin.IsVisible) _stage.Show(_menuWin);
         }
         else
         {
@@ -1852,7 +1878,7 @@ public sealed partial class MainWindow : Window
             {
                 _controlCenterWin.DataContext = _shell.ControlCenter;
             }
-            if (!_controlCenterWin.IsVisible) _controlCenterWin.Show(this);
+            if (!_controlCenterWin.IsVisible) _stage.Show(_controlCenterWin);
             else _controlCenterWin.Activate();
         }
         else
@@ -1913,7 +1939,7 @@ public sealed partial class MainWindow : Window
                 // Editor VM was re-created (rare — happens if shell rebuilds).
                 _editorWin.DataContext = _shell.ColorThemeEditor;
             }
-            if (!_editorWin.IsVisible) _editorWin.Show(this);
+            if (!_editorWin.IsVisible) _stage.Show(_editorWin);
         }
         else
         {
@@ -1950,7 +1976,7 @@ public sealed partial class MainWindow : Window
             {
                 _watermarkEditorWin.DataContext = _shell.WatermarkEditor;
             }
-            if (!_watermarkEditorWin.IsVisible) _watermarkEditorWin.Show(this);
+            if (!_watermarkEditorWin.IsVisible) _stage.Show(_watermarkEditorWin);
         }
         else
         {
@@ -1989,7 +2015,7 @@ public sealed partial class MainWindow : Window
             {
                 _animationEditorWin.DataContext = _shell.AnimationEditor;
             }
-            if (!_animationEditorWin.IsVisible) _animationEditorWin.Show(this);
+            if (!_animationEditorWin.IsVisible) _stage.Show(_animationEditorWin);
         }
         else
         {
@@ -2030,7 +2056,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.MathStudio, _mathStudioWin);
             }
-            if (!_mathStudioWin.IsVisible) _mathStudioWin.Show(this);
+            if (!_mathStudioWin.IsVisible) _stage.Show(_mathStudioWin);
             else _mathStudioWin.Activate();
         }
         else
@@ -2073,7 +2099,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.PhysicsLab, _physicsLabWin);
             }
-            if (!_physicsLabWin.IsVisible) _physicsLabWin.Show(this);
+            if (!_physicsLabWin.IsVisible) _stage.Show(_physicsLabWin);
             else _physicsLabWin.Activate();
         }
         else
@@ -2115,7 +2141,7 @@ public sealed partial class MainWindow : Window
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     FracturingFog.Models.WindowRole.MathStudio3D, _mathStudio3DWin);
             }
-            if (!_mathStudio3DWin.IsVisible) _mathStudio3DWin.Show(this);
+            if (!_mathStudio3DWin.IsVisible) _stage.Show(_mathStudio3DWin);
             else _mathStudio3DWin.Activate();
         }
         else
@@ -2158,7 +2184,7 @@ public sealed partial class MainWindow : Window
             {
                 _sceneEditorWin.DataContext = _shell.SceneEditor;
             }
-            if (!_sceneEditorWin.IsVisible) _sceneEditorWin.Show(this);
+            if (!_sceneEditorWin.IsVisible) _stage.Show(_sceneEditorWin);
         }
         else
         {
@@ -2197,7 +2223,7 @@ public sealed partial class MainWindow : Window
                 // swap the DataContext so the open window retargets.
                 _regionEditorWin.DataContext = _shell.RegionEditor;
             }
-            if (!_regionEditorWin.IsVisible) _regionEditorWin.Show(this);
+            if (!_regionEditorWin.IsVisible) _stage.Show(_regionEditorWin);
         }
         else
         {
@@ -2235,7 +2261,7 @@ public sealed partial class MainWindow : Window
             {
                 _assetManagerWin.DataContext = _shell.Library;
             }
-            if (!_assetManagerWin.IsVisible) _assetManagerWin.Show(this);
+            if (!_assetManagerWin.IsVisible) _stage.Show(_assetManagerWin);
         }
         else
         {
@@ -2260,7 +2286,7 @@ public sealed partial class MainWindow : Window
         {
             DataContext = vm,
         };
-        win.Show(this);
+        _stage.Show(win);
     }
 
     private void SyncHelp()
@@ -2300,7 +2326,7 @@ public sealed partial class MainWindow : Window
             HookHelp(_shell.Help);
             if (!_helpWin.IsVisible)
             {
-                _helpWin.Show(this);
+                _stage.Show(_helpWin);
                 _helpDock?.Apply();
             }
         }
@@ -2377,7 +2403,7 @@ public sealed partial class MainWindow : Window
             {
                 _ffClientWin.DataContext = _shell.FFClient;
             }
-            if (!_ffClientWin.IsVisible) _ffClientWin.Show(this);
+            if (!_ffClientWin.IsVisible) _stage.Show(_ffClientWin);
         }
         else
         {
@@ -2416,7 +2442,7 @@ public sealed partial class MainWindow : Window
             {
                 _serverAdminWin.DataContext = _shell.ServerAdmin;
             }
-            if (!_serverAdminWin.IsVisible) _serverAdminWin.Show(this);
+            if (!_serverAdminWin.IsVisible) _stage.Show(_serverAdminWin);
         }
         else
         {
@@ -2455,7 +2481,7 @@ public sealed partial class MainWindow : Window
             {
                 _clusterDashboardWin.DataContext = _shell.ClusterDashboard;
             }
-            if (!_clusterDashboardWin.IsVisible) _clusterDashboardWin.Show(this);
+            if (!_clusterDashboardWin.IsVisible) _stage.Show(_clusterDashboardWin);
         }
         else
         {
@@ -2494,7 +2520,7 @@ public sealed partial class MainWindow : Window
             {
                 _jobListWin.DataContext = _shell.JobList;
             }
-            if (!_jobListWin.IsVisible) _jobListWin.Show(this);
+            if (!_jobListWin.IsVisible) _stage.Show(_jobListWin);
         }
         else
         {
@@ -2533,7 +2559,7 @@ public sealed partial class MainWindow : Window
             {
                 _jobDetailWin.DataContext = _shell.JobDetail;
             }
-            if (!_jobDetailWin.IsVisible) _jobDetailWin.Show(this);
+            if (!_jobDetailWin.IsVisible) _stage.Show(_jobDetailWin);
             // Bring to front when re-opened with a different jobId so the
             // user knows the swap landed rather than seeing the same chrome
             // unchanged behind another window.
@@ -2576,7 +2602,7 @@ public sealed partial class MainWindow : Window
             {
                 _workerDetailWin.DataContext = _shell.WorkerDetail;
             }
-            if (!_workerDetailWin.IsVisible) _workerDetailWin.Show(this);
+            if (!_workerDetailWin.IsVisible) _stage.Show(_workerDetailWin);
             else _workerDetailWin.Activate();
         }
         else
@@ -2617,7 +2643,7 @@ public sealed partial class MainWindow : Window
             {
                 _masterConfigWin.DataContext = _shell.MasterConfig;
             }
-            if (!_masterConfigWin.IsVisible) _masterConfigWin.Show(this);
+            if (!_masterConfigWin.IsVisible) _stage.Show(_masterConfigWin);
             else _masterConfigWin.Activate();
         }
         else

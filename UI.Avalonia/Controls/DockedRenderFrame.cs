@@ -9,10 +9,10 @@
 //                         "Render: own window · Snap beside me · Dock here"
 //   < 560      Compact  — editor controls only (workspace panel, #2066)
 //
-// The render window itself stays where it is and keeps rendering; the docked
-// view is a mirror of it (see RenderMirrorView and
-// Docs/Technical/Docked-Render-Host-Spike-2067.md). "Float" in the pill bar
-// keeps the editor floating at any width for the rest of the session.
+// The docked view draws the same pictures as the render window (see RenderMirrorView and
+// Docs/Technical/Docked-Render-Host-Spike-2067.md), at its own size, and the render window can be put
+// away meanwhile (#2467, Services/RenderStage). "Float" in the pill bar keeps the editor floating at any
+// width for the rest of the session.
 
 using System;
 using System.Collections.Generic;
@@ -25,6 +25,7 @@ using Avalonia.Threading;
 
 using FracturingFog.Input;
 using FracturingFog.Render;
+using FracturingFog.UI.Avalonia.Services;
 using FracturingFog.UI.Avalonia.Themes;
 
 namespace FracturingFog.UI.Avalonia.Controls;
@@ -78,7 +79,7 @@ public sealed class DockedRenderFrame : UserControl
         _input = input;
         _client = editor as IDockedRenderClient;
 
-        _mirror = new RenderMirrorView(host, input)
+        _mirror = new RenderMirrorView(host, input, PictureMailbox.Rank.Docked)
         {
             TopOverlay = PillBar(),
             CornerOverlay = new Border { Classes = { "overlayPill" }, Child = _stats },
@@ -126,14 +127,42 @@ public sealed class DockedRenderFrame : UserControl
         _top = TopLevel.GetTopLevel(this);
         if (_top != null) _top.SizeChanged += OnTopSized;
         OnTopSized(null, null);
+        _stage = RenderStage.Of(_renderWindow());
+        _stage?.Enter(this);
+        ShowAwayChoice();
+        RenderStage.ChoiceChanged += OnAwayChoice;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         if (_top != null) _top.SizeChanged -= OnTopSized;
+        RenderStage.ChoiceChanged -= OnAwayChoice;
+        var window = Window;
         _top = null;
+        _stage?.Leave(this, window);
+        _stage = null;
     }
+
+    // ── The render window meanwhile (#2467) ─────────────────────────────────
+
+    private RenderStage? _stage;
+    private CheckBox? _away;
+
+    /// <summary>The editor's window; null while the frame is in none.</summary>
+    public Window? Window => _top as Window;
+
+    private void ShowAwayChoice()
+    {
+        if (_stage == null || _mirror.TopRightOverlay != null) return;
+        _away = new CheckBox { Content = "Minimise render window", IsChecked = RenderStage.PutAwayWhileDocked, FontSize = 11, MinHeight = 0, Padding = new Thickness(6, 0, 0, 0) };
+        Help.SetTopic(_away, "render.docked");
+        ToolTip.SetTip(_away, "Keep the render window minimised while the render is docked in an editor. It comes back when you float the render, close the editor or press F7, and by its taskbar button. Open tool windows stay open.");
+        _away.IsCheckedChanged += (_, _) => { if (_away.IsChecked is { } on && on != RenderStage.PutAwayWhileDocked) _stage?.Choose(on); };
+        _mirror.TopRightOverlay = new Border { Classes = { "overlayPill" }, Child = _away };
+    }
+
+    private void OnAwayChoice(object? s, EventArgs e) { if (_away != null) _away.IsChecked = RenderStage.PutAwayWhileDocked; }
 
     private void OnTopSized(object? sender, SizeChangedEventArgs? e)
     {
@@ -193,6 +222,7 @@ public sealed class DockedRenderFrame : UserControl
             _strip.IsVisible = false;
             Grid.SetColumnSpan(_editor, 3);
             _client.ApplyRenderMode(mode);
+            _stage?.Update();
             return;
         }
         bool docked = mode == DockedRenderMode.Docked;
@@ -208,6 +238,7 @@ public sealed class DockedRenderFrame : UserControl
         {
             MinWidth = docked ? DockedRenderLayout.RenderMinWidth : 0,
         };
+        _stage?.Update();
     }
 
     // ── Overlays ────────────────────────────────────────────────────────────
@@ -265,7 +296,8 @@ public sealed class DockedRenderFrame : UserControl
     {
         var w = _renderWindow();
         if (w == null) return;
-        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        if (_stage != null && w.WindowState == WindowState.Minimized) _stage.CallBack();
+        else if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
         w.Activate();
     }
 
@@ -304,6 +336,7 @@ public sealed class DockedRenderFrame : UserControl
         var wa = screen.WorkingArea;
         var work = new ScreenRect(wa.X / scale, wa.Y / scale, wa.Width / scale, wa.Height / scale);
         var ed = new ScreenRect(editorWin.Position.X / scale, editorWin.Position.Y / scale, editorWin.Bounds.Width, editorWin.Bounds.Height);
+        _stage?.CallBack();
         if (render.WindowState != WindowState.Normal) render.WindowState = WindowState.Normal;
         var place = DockedRenderLayout.SnapBeside(ed, work, render.Bounds.Width, render.Bounds.Height);
         render.Width = place.Width;

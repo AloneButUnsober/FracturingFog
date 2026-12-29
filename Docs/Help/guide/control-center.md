@@ -3,7 +3,7 @@ id: guide/control-center
 title: Control Center sections
 aliases: [Control Center sections]
 category: guide/using
-contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.advanced#advanced, cc.environment#environment, cc.this-fractal#this-fractal]
+contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.advanced#advanced, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
 related: [User/Avalonia-UserGuide.md, User/Capture-Guide.md, Help/guide/batch-cli.md]
 types: []
 ---
@@ -189,6 +189,19 @@ Lighting & FX, and Big Buttons, the three-button screen for children.
 monitor, **Mini Mode** shrinks it to a drag handle, and **Toy Mode** hides the toolbar and
 status bar for a clean canvas. **Size** sets exact dimensions, and **Keep render window on
 top** keeps it above other programs.
+
+### The render docked in an editor
+
+Six editors can hold the live render: the Color Theme Editor, the Scene Editor, the User Bulb editor,
+Math Studio 2D and 3D, and the Physics Lab (#2067). The docked picture is calculated at the size it is
+shown at, one picture pixel to one screen pixel (#2467). The render window shows the same picture,
+fitted, until you float the render or close the editor; then its own size counts again.
+
+**Minimise render window**, at the top right of the docked picture, puts the render window on the
+taskbar whenever an editor has the render. It is off at first and is remembered. **F7** does it once,
+in any window, and fetches the render window back. It also comes back when you float the render, make
+the editor too narrow for it, close the editor, or click its taskbar button. If you fetch it back
+yourself, it stays until the render is docked again. Tool windows that are open stay open.
 
 ### Overlays
 

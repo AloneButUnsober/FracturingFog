@@ -155,6 +155,11 @@ editor shows a small live copy with **Snap render window beside me** and **Dock
 render here**; at the narrowest it keeps only the transport, timeline and
 inspector.
 
+Docked, the render has the size of the docked view, and `F7` or **Minimise render
+window** puts the main window away meanwhile (#2467), see the
+[user guide](Avalonia-UserGuide.md#docked-render-size-2467). **Render video…** is
+not affected: it uses its own width and height.
+
 ---
 
 ## A five-minute first Scene

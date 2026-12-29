@@ -18,41 +18,52 @@ public sealed class SurfaceRenderer : IFractalRenderer
 {
     private readonly IFractalRenderer _native;
     private readonly IPictureSurface _surface;
-    private int _w, _h, _nativeW, _nativeH;
+    private (int W, int H) _size;
 
     public SurfaceRenderer(IFractalRenderer native, IPictureSurface surface)
     {
         _native = native;
         _surface = surface;
-        _w = _nativeW = Math.Max(1, surface.PixelWidth);
-        _h = _nativeH = Math.Max(1, surface.PixelHeight);
+        _size = Fits(surface.OwnPixels);
     }
+
+    public PictureMailbox Pictures => _surface.Pictures;
+
+    // The native window shows it and somebody can see it.
+    private bool ByWindow => !_surface.DrawsPictures && _surface.OnScreen;
 
     public void UpdateTexture(uint[] colorBuffer, int width, int height)
     {
-        if (_surface.DrawsPictures) _surface.Pictures.Write(colorBuffer, width, height);
-        else { FitNative(); _native.UpdateTexture(colorBuffer, width, height); }
+        if (Pictures.Wanted) Pictures.Write(colorBuffer, width, height);
+        else Pictures.Missed();
+        if (ByWindow) { FitNative(); _native.UpdateTexture(colorBuffer, width, height); }
     }
 
     public void Render()
     {
-        if (_surface.DrawsPictures) { _native.CheckDevice(); _surface.Pictures.Hand(VSync); }
-        else { FitNative(); _native.Render(); }
+        if (ByWindow)
+        {
+            Pictures.Hand(pace: false);   // to docked views; the wait for the screen is the window's, below
+            FitNative();
+            _native.Render();
+        }
+        else { _native.CheckDevice(); Pictures.Hand(VSync); }
     }
 
-    public void Resize(int width, int height)
-    {
-        (_w, _h) = (width, height);
-        if (!_surface.DrawsPictures) FitNative();
-    }
+    /// <summary>The size pictures are calculated at. The native window keeps its own, which is another
+    /// one while an editor has the render docked (#2467), and scales them.</summary>
+    public void Resize(int width, int height) { if (ByWindow) FitNative(); }
 
     // The native window's buffers are left as they are while nobody sees them.
     private void FitNative()
     {
-        if (_w == _nativeW && _h == _nativeH) return;
-        (_nativeW, _nativeH) = (_w, _h);
-        _native.Resize(_w, _h);
+        var now = Fits(_surface.OwnPixels);
+        if (now == _size) return;
+        _size = now;
+        _native.Resize(now.W, now.H);
     }
+
+    private static (int W, int H) Fits((int W, int H) p) => (Math.Max(1, p.W), Math.Max(1, p.H));
 
     public string RendererDescription => _native.RendererDescription + (_surface.DrawsPictures ? " · Avalonia surface" : " · native window");
 

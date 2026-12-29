@@ -48,7 +48,8 @@ public sealed class S2439RenderSurfaceTests
     {
         const int w = 160, h = 90, frames = 300;
         var box = new PictureMailbox { Time = new HandClock() };             // stands still: the writer never gives up
-        box.Start();
+        var view = box.Open(PictureMailbox.Rank.Window);
+        view.Start();
         using var stop = new CancellationTokenSource();
         var seen = new List<int>();
         string? wrong = null;
@@ -57,10 +58,10 @@ public sealed class S2439RenderSurfaceTests
             for (bool last = false; !last;)
             {
                 last = stop.IsCancellationRequested;                     // and one more look after that
-                if (box.Next(box.Time.GetTimestamp()) == PictureMailbox.Turn.Draw && box.Take())
-                    seen.Add((int)(box.Held!.Pixels[0] & 0xFFFFFF));
+                if (view.Next(box.Time.GetTimestamp()) == PictureMailbox.Turn.Draw && view.Take())
+                    seen.Add((int)(view.Held!.Pixels[0] & 0xFFFFFF));
                 Thread.Sleep(1);
-                if (box.Held is { Width: > 0 } p && p.Pixels.AsSpan(0, w * h).ContainsAnyExcept(p.Pixels[0])) wrong = "two pictures mixed after number " + seen[^1];
+                if (view.Held is { Width: > 0 } p && p.Pixels.AsSpan(0, w * h).ContainsAnyExcept(p.Pixels[0])) wrong = "two pictures mixed after number " + seen[^1];
             }
         });
         var a = new uint[w * h];
@@ -82,25 +83,31 @@ public sealed class S2439RenderSurfaceTests
 
     // On a clock that stands still, whoever waits with a time limit waits until somebody lets go of
     // them, however busy the machine is.
-    private static (PictureMailbox Box, HandClock Time) Awake(double periodMs)
+    private static (PictureMailbox Box, PictureMailbox.Reader View, HandClock Time) Awake(double periodMs)
     {
         var clock = new HandClock();
         var box = new PictureMailbox { Time = clock };
-        for (int i = 0; i < 6; i++) box.Meter.Add(periodMs, false);
-        box.Start();
-        return (box, clock);
+        return (box, Awake(box, periodMs), clock);
     }
 
-    private static Task Hand(PictureMailbox box, uint number, bool pace = true) => Task.Run(() =>
+    internal static PictureMailbox.Reader Awake(PictureMailbox box, double periodMs, PictureMailbox.Rank rank = PictureMailbox.Rank.Window)
+    {
+        var view = box.Open(rank);
+        for (int i = 0; i < 6; i++) view.Meter.Add(periodMs, false);
+        view.Start();
+        return view;
+    }
+
+    internal static Task Hand(PictureMailbox box, uint number, bool pace = true) => Task.Run(() =>
     {
         box.Write(Fill(64, number), 8, 8);
         box.Hand(pace);
     });
 
-    private static Task Done(Task t) => t.WaitAsync(TimeSpan.FromSeconds(30));
+    internal static Task Done(Task t) => t.WaitAsync(TimeSpan.FromSeconds(30));
 
     // Handed over (or not yet, when the one before is still there), and the writer has not come back.
-    private static async Task Waits(PictureMailbox box, Task t, uint newest)
+    internal static async Task Waits(PictureMailbox box, Task t, uint newest)
     {
         for (var w = Stopwatch.StartNew(); !(box.TryPixel(0, 0, 8, 8, out uint c) && (c & 0xFFFFFF) == newest); await Task.Delay(1))
             Assert.True(w.ElapsedMilliseconds < 30000, $"picture {newest} did not come");
@@ -111,12 +118,12 @@ public sealed class S2439RenderSurfaceTests
     [Fact]
     public async Task A_quick_picture_waits_until_it_is_taken_and_a_slow_one_does_not()
     {
-        var (box, time) = Awake(periodMs: 100);
+        var (box, view, time) = Awake(periodMs: 100);
         await Done(Hand(box, 1, pace: false));
-        Assert.True(box.Take());                                        // from here on the work is counted
+        Assert.True(view.Take());                                        // from here on the work is counted
         var quick = Hand(box, 2);                                       // finished at once
         await Waits(box, quick, 2);
-        Assert.True(box.Take());
+        Assert.True(view.Take());
         await Done(quick);
 
         time.Pass(TimeSpan.FromMilliseconds(90));                                                  // more than 3/4 of a turn of work
@@ -124,50 +131,52 @@ public sealed class S2439RenderSurfaceTests
         time.Pass(TimeSpan.FromMilliseconds(90));
         var second = Hand(box, 4);
         await Waits(box, second, 3);                                    // but never two waiting
-        Assert.True(box.Take());
+        Assert.True(view.Take());
         await Done(second);
-        Assert.True(box.Take());
-        Assert.Equal(0xFF000004u, box.Held!.Pixels[0]);
+        Assert.True(view.Take());
+        Assert.Equal(0xFF000004u, view.Held!.Pixels[0]);
     }
 
     [Fact]
     public async Task Nobody_waits_for_a_reader_that_sleeps_and_it_is_woken_once()
     {
         int woken = 0;
-        var box = new PictureMailbox { Time = new HandClock(), WakeRequested = () => woken++ };
+        var box = new PictureMailbox { Time = new HandClock() };
+        var view = box.Open(PictureMailbox.Rank.Window);
+        view.WakeRequested = () => woken++;
         for (uint i = 1; i <= 5; i++) await Done(Hand(box, i));
         Assert.Equal(1, woken);
-        box.Start();
-        Assert.Equal(PictureMailbox.Turn.Draw, box.Next(box.Time.GetTimestamp()));
-        Assert.True(box.Take());
-        Assert.Equal(0xFF000005u, box.Held!.Pixels[0]);
+        view.Start();
+        Assert.Equal(PictureMailbox.Turn.Draw, view.Next(box.Time.GetTimestamp()));
+        Assert.True(view.Take());
+        Assert.Equal(0xFF000005u, view.Held!.Pixels[0]);
     }
 
     [Fact]
     public async Task A_window_that_is_not_drawn_holds_nobody_up_twice()
     {
-        var (box, time) = Awake(periodMs: 16);
+        var (box, view, time) = Awake(periodMs: 16);
         await Done(Hand(box, 1, pace: false));
         var first = Hand(box, 2);
         await Waits(box, first, 1);                                     // minimised: found out by waiting once
         for (var w = Stopwatch.StartNew(); !first.IsCompleted && w.ElapsedMilliseconds < 30000; await Task.Delay(10)) time.Pass(TimeSpan.FromMilliseconds(PictureMailbox.GiveUpMs + 1));
         await Done(first);
         for (uint i = 3; i < 8; i++) await Done(Hand(box, i));          // the clock stands: these did not wait
-        Assert.True(box.Take());                                        // on the screen again
+        Assert.True(view.Take());                                        // on the screen again
         var next = Hand(box, 8);
         await Waits(box, next, 8);
-        Assert.True(box.Take());
+        Assert.True(view.Take());
         await Done(next);
     }
 
     [Fact]
     public async Task Changing_over_lets_go_of_who_waits()
     {
-        var (box, _) = Awake(periodMs: 100);
+        var (box, view, _) = Awake(periodMs: 100);
         await Done(Hand(box, 1, pace: false));
         var t = Hand(box, 2);
         await Waits(box, t, 1);
-        box.Stop();
+        view.Stop();
         await Done(t);
     }
 
@@ -175,15 +184,17 @@ public sealed class S2439RenderSurfaceTests
     public void Turns_go_on_for_a_second_after_the_last_picture_and_then_stop()
     {
         int woken = 0;
-        var box = new PictureMailbox { Time = new HandClock(), WakeRequested = () => woken++ };
+        var box = new PictureMailbox { Time = new HandClock() };
+        var view = box.Open(PictureMailbox.Rank.Window);
+        view.WakeRequested = () => woken++;
         box.Write(Fill(64, 1), 8, 8); box.Hand(true);
-        box.Start();
+        view.Start();
         long now = box.Time.GetTimestamp();
-        Assert.Equal(PictureMailbox.Turn.Draw, box.Next(now));
-        box.Take();
+        Assert.Equal(PictureMailbox.Turn.Draw, view.Next(now));
+        view.Take();
         long Later(double ms) => now + (long)(ms * Stopwatch.Frequency / 1000);
-        Assert.Equal(PictureMailbox.Turn.Idle, box.Next(Later(PictureMailbox.KeepTurningMs * 0.9)));
-        Assert.Equal(PictureMailbox.Turn.Stop, box.Next(Later(PictureMailbox.KeepTurningMs + 100)));
+        Assert.Equal(PictureMailbox.Turn.Idle, view.Next(Later(PictureMailbox.KeepTurningMs * 0.9)));
+        Assert.Equal(PictureMailbox.Turn.Stop, view.Next(Later(PictureMailbox.KeepTurningMs + 100)));
         box.Write(Fill(64, 2), 8, 8); box.Hand(true);
         Assert.Equal(2, woken);                                          // asked for again
     }
@@ -231,8 +242,9 @@ public sealed class S2439RenderSurfaceTests
     public void Without_a_pause_a_few_pictures_wait_a_turn_so_that_the_screen_can_be_measured(bool judging, int gaps)
     {
         var box = new PictureMailbox();
-        box.Meter.Judging = judging;
-        box.Start();
+        var view = box.Open(PictureMailbox.Rank.Window);
+        view.Meter.Judging = judging;
+        view.Start();
         var px = Fill(64, 1);
         int left = 0;
         double t = 0;
@@ -241,11 +253,11 @@ public sealed class S2439RenderSurfaceTests
         {
             box.Write(px, 8, 8); box.Hand(false);
             t += drew ? 62 : 31;
-            drew = box.Next(At(t)) == PictureMailbox.Turn.Draw;
-            if (drew) box.Take(); else left++;
+            drew = view.Next(At(t)) == PictureMailbox.Turn.Draw;
+            if (drew) view.Take(); else left++;
         }
         Assert.Equal(gaps, left);
-        Assert.Equal(judging, box.Meter.TooSlow);
+        Assert.Equal(judging, view.Meter.TooSlow);
     }
 
     // ── who shows it ────────────────────────────────────────────────────
@@ -297,7 +309,7 @@ public sealed class S2439RenderSurfaceTests
 
     // ── the renderer in between ─────────────────────────────────────────
 
-    private sealed class Native : IFractalRenderer
+    internal sealed class Native : IFractalRenderer
     {
         public readonly List<string> Calls = [];
         public int Generation;
@@ -313,11 +325,16 @@ public sealed class S2439RenderSurfaceTests
         public string[] Take() { var c = Calls.ToArray(); Calls.Clear(); return c; }
     }
 
-    private sealed class Surface : IPictureSurface
+    internal sealed class Surface : IPictureSurface
     {
+        public Surface() => View = Pictures.Open(PictureMailbox.Rank.Window);
+        public readonly PictureMailbox.Reader View;
         public PictureMailbox Pictures { get; } = new();
-        public bool DrawsPictures { get; set; } = true;
+        public bool DrawsPictures { get; set { field = value; if (value) View.Expect(); else View.Stop(); } } = true;
+        public (int W, int H) OwnPixels { get; set; } = (32, 24);
+        public bool OnScreen { get; set; } = true;
         public event EventHandler? DrawsPicturesChanged { add { } remove { } }
+        public event EventHandler? PictureWanted { add { } remove { } }
         public void Use(RenderSurfacePolicy policy) { }
         public bool TryPixel(int x, int y, out byte r, out byte g, out byte b) { r = g = b = 0; return false; }
         public GpuSurfaceKind Kind => GpuSurfaceKind.Win32Hwnd;
@@ -335,20 +352,22 @@ public sealed class S2439RenderSurfaceTests
     {
         var n = new Native(); var s = new Surface();
         var r = new SurfaceRenderer(n, s);
+        s.OwnPixels = (8, 4);
         r.Resize(8, 4);
         r.UpdateTexture(Fill(32, 5), 8, 4);
         r.Render();
         Assert.Equal(["check"], n.Take());                               // its device is looked after, nothing else
-        Assert.True(s.Pictures.Take());
-        Assert.Equal((8, 4, 0xFF000005u), (s.Pictures.Held!.Width, s.Pictures.Held.Height, s.Pictures.Held.Pixels[0]));
+        Assert.True(s.View.Take());
+        Assert.Equal((8, 4, 0xFF000005u), (s.View.Held!.Width, s.View.Held.Height, s.View.Held.Pixels[0]));
 
         s.DrawsPictures = false;
         r.UpdateTexture(Fill(32, 6), 8, 4);
         r.Render();
         Assert.Equal(["resize 8x4", "picture 6 8x4", "present"], n.Take());   // its size is made good first
+        s.OwnPixels = (9, 9);
         r.Resize(9, 9); r.Resize(9, 9);
         Assert.Equal(["resize 9x9"], n.Take());
-        Assert.False(s.Pictures.Take());
+        Assert.False(s.View.Take());
 
         Assert.Contains("native window", r.RendererDescription);
         Assert.Same(n, ((IFractalRenderer)r).DeviceOwner);
@@ -401,11 +420,11 @@ public sealed class S2439RenderSurfaceTests
             host.ShowLastPictureAgain();
             Assert.Contains("picture 9 32x24", n.Calls);
             Assert.Equal("present", n.Calls[^1]);
-            while (s.Pictures.Take()) { }
+            s.View.Take();
             s.DrawsPictures = true;
             host.ShowLastPictureAgain();
-            Assert.True(s.Pictures.Take());
-            Assert.Equal(0xFF000009u, s.Pictures.Held!.Pixels[0]);
+            Assert.True(s.View.Take());
+            Assert.Equal(0xFF000009u, s.View.Held!.Pixels[0]);
         }
     }
 }

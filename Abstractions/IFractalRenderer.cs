@@ -59,4 +59,8 @@ public interface IFractalRenderer : IDisposable
     /// not (#1045). For a renderer that presents nothing for a while; Render,
     /// UpdateTexture and Resize notice a loss by themselves.</summary>
     void CheckDevice() { }
+
+    /// <summary>#2439 / #2467 — the finished pictures, for views the user interface draws itself; null when
+    /// this renderer only shows them in its own window.</summary>
+    FracturingFog.Render.PictureMailbox? Pictures => null;
 }

@@ -194,7 +194,7 @@ Still open: a real 60 Hz screen (§3 expects about 17 ms there), a real 4K view,
 
 | part | what it does |
 |---|---|
-| `Abstractions/Render/PictureMailbox.cs` | Three buffers between the thread that calculated the frame and Avalonia's render thread: one being drawn, one waiting, one to write in. The copy sets alpha to 255. Decides who waits for whom. No user interface types, so the rules are tested by themselves. |
+| `Abstractions/Render/PictureMailbox.cs` | Three buffers between the thread that calculated the frame and Avalonia's render thread: one being drawn, one waiting, one to write in. Since #2467 one reader per view, and one more buffer for each. The copy sets alpha to 255. Decides who waits for whom. No user interface types, so the rules are tested by themselves. |
 | `UI.Avalonia/Controls/RenderSurfaceView.cs` | The control in the main window. Holds the visual that uploads and draws, and the native window (`GpuSurfaceControl`), hidden while Avalonia draws. |
 | `Engine/Rendering/SurfaceRenderer.cs` | Stands in front of the native renderer and gives each frame to the way in use. |
 | `Abstractions/Render/RenderSurfaceChoice.cs` | `RenderSurfacePolicy`: `FF_RENDER_SURFACE=auto\|native\|composition` and when `auto` changes over. |
@@ -255,5 +255,13 @@ i5-13420H, GT 710, 3440x1440, about 32 frames a second, one refresh is 31 ms. Re
 - **`auto`** stays with Avalonia at all three sizes, also at 3360x1320, where it shows 180 of 200: single refreshes missed, as in the spike, and no reason to change over.
 
 So the conditions of #2439 are met on both machines, except for the GT 710 at the machine itself.
+
+### The render docked in an editor, on the GT 710 (#2467, 2026-12-28)
+
+`--rendersurfaceprobe`, Color Theme Editor, over remote desktop. On both ways of showing the main window's picture:
+
+- every pixel of the docked view on the screen is the calculated one, at the view's own size (957x228 and 897x228), after opening, resizing, dragging, and with the main window put away;
+- a drag moves the view by exactly as many pixels as the mouse, at 32 frames a second; in the main window it is 27 to 32, and the remote desktop shows no more than about 32;
+- the main window comes back by `F7`, by switching the choice off, by floating the render and by closing the editor, and has its own size and picture again.
 
 Left: the GT 710 at the machine, a real 60 Hz screen, a real 4K view.

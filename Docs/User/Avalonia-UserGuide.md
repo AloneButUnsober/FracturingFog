@@ -440,15 +440,29 @@ views, a camera view to pick the target on, timing and shape presets. See the
 [Scene Engine guide](SceneEngine-UserGuide.md#the-timeline) and its
 [camera path editor](SceneEngine-UserGuide.md#camera-path-editor) section.
 
-The **Color Theme Editor**, the **User Bulb (3D)** editor and the **Scene Editor** can show the
-live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
+The **Color Theme Editor**, the **User Bulb (3D)** editor, the **Scene Editor**, **Math Studio** 2D
+and 3D and the **Physics Lab** can show the live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
 pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag,
 scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
 window** and a strip offers **Snap render window beside me** and **Dock render here** (docks from
 about 920 px). Below 560 px the editor is a compact panel. **Float** keeps an editor floating for
-the rest of the session; **Dock render here** brings it back. The docked view is a live copy of the
-main render window (same size and shape, letterboxed), not a second render, so it costs no extra
-GPU work.
+the rest of the session; **Dock render here** brings it back.
+
+<a id="docked-render-size-2467"></a>**Size** (#2467). There is one render, and the docked view decides its size: the picture is
+calculated for exactly the pixels the view covers, so it is as sharp as in the main window. The
+main window meanwhile shows the same picture, fitted. With two docked editors the one you used last
+decides. A main window in full screen or Span mode keeps its own size, and the docked view then shows
+the picture fitted. Floating the render or closing the editor gives the size back. A recording that
+is running keeps the size it began with.
+
+**Without the main window** (#2467). Tick **Minimise render window** at the top right of the docked
+picture to keep the main window on the taskbar while an editor has the render, or press `F7` in any
+window to do it once. It comes back when you press `F7` again, float the render, narrow the editor
+until it no longer docks, close the editor, or click the main window's taskbar button. Open tool
+windows stay open, new ones belong to the editor meanwhile, and the main window's shortcuts work over
+the docked picture. The little windows that hang on the main window's edge (Mini Map, Mini Depth, the
+Post-FX HUD) go and come with it. An editor that has the render also stays open when you minimise the
+main window yourself.
 
 ### The Animation Editor (#2080)
 

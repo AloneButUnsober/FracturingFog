@@ -3533,6 +3533,7 @@ namespace FracturingFog.Rendering
                     lock (_d3dGate)
                     {
                         long presT0 = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1762
+                        _presented++;
                         _renderer.UpdateTexture(previewSrc, pw, ph);
                         _renderer.Render();
                         if (presT0 != 0) InteractionTrace.Mark(TraceKind.Present, job.Seq, InteractionTrace.MicrosSince(presT0), level);
@@ -5158,6 +5159,7 @@ namespace FracturingFog.Rendering
             var shown = FracturingFog.Rendering.Lighting.StereoRender.LetterboxFullSbsForDisplay(
                 buf, w, h, _displayWidth, _displayHeight,   // #2223: the window
                 ref _sbsDisplayPool, out int dw, out int dh);
+            _presented++;
             _renderer.UpdateTexture(shown, dw, dh);
         }
 
@@ -6129,15 +6131,25 @@ namespace FracturingFog.Rendering
             }
         }
 
+        /// <summary>#2467 — the pictures on their way to the views the user interface draws.</summary>
+        public PictureMailbox? Pictures => _renderer.Pictures;
+
+        // Pictures given to the renderer so far; under _d3dGate.
+        private long _presented;
+
         /// <summary>#2439 — show the last picture again, after the surface changed the way it
-        /// shows pictures: the new way has not seen it yet.</summary>
+        /// shows pictures, or (#2467) after a view appeared: neither has seen it yet.</summary>
         public void ShowLastPictureAgain()
         {
             if (_disposed) return;
+            long before;
+            lock (_d3dGate) before = _presented;
             var last = SnapshotPresentedFrame(out int w, out int h);
             lock (_d3dGate)
             {
-                if (last.Length > 0) PresentTexture(last, w, h);
+                if (_disposed) return;
+                // One that came in between is newer than the copy, and everybody has got it.
+                if (last.Length > 0 && _presented == before) PresentTexture(last, w, h);
                 _renderer.Render();
             }
         }

@@ -67,6 +67,20 @@ included. Both commands are also in Quick Switch (`Ctrl + K`, then *pause* or *s
 
 ---
 
+## The render docked in an editor
+
+While the Color Theme Editor, the Scene Editor, the User Bulb editor, Math Studio or the Physics Lab
+has the render docked (#2467). Works from **any** window.
+
+| Combo | Action |
+|---|---|
+| `F7` | **Minimise** the main render window; press again to fetch it back |
+
+The main window's own shortcuts (`M`, `G`, `F9`, …) work over the docked picture as well. See
+[the docked render](Avalonia-UserGuide.md#docked-render-size-2467).
+
+---
+
 ## Accessibility — UI Scale
 
 Resize the whole interface — every dialog, menu, and companion window — up or

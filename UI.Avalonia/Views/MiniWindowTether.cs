@@ -31,6 +31,11 @@ internal sealed class MiniWindowTether : IDisposable
     private bool IsRight  => _anchor is AnchorCorner.BottomRight or AnchorCorner.TopRight;
     private bool IsBottom => _anchor is AnchorCorner.BottomLeft or AnchorCorner.BottomRight;
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, MiniWindowTether> s_ties = new();
+
+    /// <summary>#2467 — true for a window that belongs to a corner of the main window and hides with it.</summary>
+    public static bool Ties(Window mini) => s_ties.TryGetValue(mini, out _);
+
     private readonly Window _main;
     private readonly Window _mini;
     private readonly AnchorCorner _anchor;
@@ -57,6 +62,7 @@ internal sealed class MiniWindowTether : IDisposable
         _stateSub  = _main.GetObservable(Window.WindowStateProperty).Subscribe(OnMainStateChanged);
 
         _mini.PositionChanged += OnMiniPositionChanged;
+        s_ties.AddOrUpdate(mini, this);
     }
 
     /// <summary>Position the child window per the current anchor + offset.</summary>
@@ -145,6 +151,7 @@ internal sealed class MiniWindowTether : IDisposable
     {
         _main.PositionChanged -= OnMainPositionChanged;
         _mini.PositionChanged -= OnMiniPositionChanged;
+        s_ties.Remove(_mini);
         _boundsSub.Dispose();
         _stateSub.Dispose();
     }

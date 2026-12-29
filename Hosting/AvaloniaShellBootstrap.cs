@@ -1241,11 +1241,11 @@ namespace FracturingFog.Hosting
             // FfmpegInstaller / FfmpegEncoder), so the routing happens here.
             s_shell.FloatingMenu.FfmpegSetupClick += (_, _) =>
                 Dispatcher.UIThread.Post(() =>
-                    _ = FfmpegSetupDialog.ShowAsync(AvaloniaDialogs.ActiveMainWindow));
+                    _ = FfmpegSetupDialog.ShowAsync(FracturingFog.UI.Avalonia.Services.WindowService.OwnerWindow));
             // #1338 — the Intel Open Image Denoise installer (OidnInstaller in Engine).
             s_shell.FloatingMenu.OidnSetupClick += (_, _) =>
                 Dispatcher.UIThread.Post(() =>
-                    _ = OidnSetupDialog.ShowAsync(AvaloniaDialogs.ActiveMainWindow));
+                    _ = OidnSetupDialog.ShowAsync(FracturingFog.UI.Avalonia.Services.WindowService.OwnerWindow));
 
             // User-data location picker. Lets the user move every FracturingFog
             // settings file (presets, themes, equations, etc.) to a folder of
@@ -1271,7 +1271,11 @@ namespace FracturingFog.Hosting
 
             // ── Surface lifetime ─────────────────────────────────────────
             surface.Resized += OnSurfaceResized;
-            if (surface is IPictureSurface shown) shown.DrawsPicturesChanged += OnPictureSurfaceChanged;   // #2439
+            if (surface is IPictureSurface shown)   // #2439
+            {
+                shown.DrawsPicturesChanged += OnPictureSurfaceChanged;
+                shown.PictureWanted += (_, _) => s_renderHost?.ShowLastPictureAgain();
+            }
             surface.HandleLost += (_, _) => Shutdown();
 
             // ── Assign DataContext on the UI thread ──────────────────────
@@ -1712,6 +1716,12 @@ namespace FracturingFog.Hosting
                     }
                     else if (bridge == null || !bridge.TrySampleClient(s_surface.Handle, clientX, clientY, out r, out g, out b))
                         return false;
+                    return Take(r, g, b);
+                }
+                static bool Take(byte r, byte g, byte b)
+                {
+                    var editor = s_shell?.ColorThemeEditor;
+                    if (editor == null || !editor.AnyInspectActive) return false;
                     bool routeTo3D = editor.Inspect3DActive;
                     bool routeToBand = editor.InspectBandActive;
                     global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -1728,6 +1738,7 @@ namespace FracturingFog.Hosting
                 }
                 if (bridge != null) bridge.InspectClickHook = Inspect;
                 FracturingFog.UI.Avalonia.AvaloniaShell.InspectClickHook = Inspect;
+                FracturingFog.UI.Avalonia.AvaloniaShell.InspectColourHook = Take;   // #2467: clicked in a docked view
             }
 
             // From-image flow: editor wants the host to extract a palette
@@ -2733,8 +2744,11 @@ namespace FracturingFog.Hosting
                 {
                     var win = AvaloniaDialogs.ActiveMainWindow;
                     if (win == null) return;
+                    var stage = FracturingFog.UI.Avalonia.Services.RenderStage.Of(win);   // #2467
+                    if (enter) stage?.CallBack();
                     if (enter) EnterSpanMode(win);
                     else ExitSpanMode(win);
+                    stage?.Update();
                 });
             };
 
@@ -2985,7 +2999,7 @@ namespace FracturingFog.Hosting
                         // Match Span-mode Topmost so the panel floats above the
                         // borderless fullscreen render window instead of behind it.
                         win.Topmost = owner.Topmost;
-                        win.Show(owner);
+                        ShowEditor(win);
                     }
                     else win.Show();
                 });
@@ -3208,7 +3222,7 @@ namespace FracturingFog.Hosting
                         // Match Span-mode Topmost so the panel floats above the
                         // borderless fullscreen render window instead of behind it.
                         win.Topmost = owner.Topmost;
-                        win.Show(owner);
+                        ShowEditor(win);
                     }
                     else win.Show();
                 });
@@ -4047,12 +4061,7 @@ namespace FracturingFog.Hosting
             ShowEditor(win);
         }
 
-        private static void ShowEditor(Window win)
-        {
-            var owner = AvaloniaDialogs.ActiveMainWindow;
-            if (owner != null) win.Show(owner);
-            else win.Show();
-        }
+        private static void ShowEditor(Window win) => FracturingFog.UI.Avalonia.Services.WindowService.ShowTool(win);
 
         // #493 — refresh an open FractalParamsViewModel-backed editor window so it
         // re-reads params mutated underneath it (e.g. after a region jump). No-op
@@ -4347,9 +4356,7 @@ namespace FracturingFog.Hosting
                 FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                     global::FracturingFog.Models.WindowRole.FractalParams, win);
 
-            var owner = AvaloniaDialogs.ActiveMainWindow;
-            if (owner != null) win.Show(owner);
-            else win.Show();
+            ShowEditor(win);
             return win;
         }
 
@@ -4536,7 +4543,7 @@ namespace FracturingFog.Hosting
                 }
                 if (present) return;
                 if (prefs.SuppressStartupPrompt()) return;
-                _ = FfmpegSetupDialog.ShowAsync(AvaloniaDialogs.ActiveMainWindow);
+                _ = FfmpegSetupDialog.ShowAsync(FracturingFog.UI.Avalonia.Services.WindowService.OwnerWindow);
             }
             catch (Exception ex)
             {
@@ -4912,7 +4919,7 @@ namespace FracturingFog.Hosting
                     Background: new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.FromRgb(0x1C, 0x1C, 0x1C))));
             host.Closed += (_, _) => s_posterForm = null;
             s_posterForm = host;
-            WindowService.Show(host, AvaloniaDialogs.ActiveMainWindow);
+            WindowService.Show(host, FracturingFog.UI.Avalonia.Services.WindowService.OwnerWindow);
         }
 
         // Render a (capped) job through the export path and return it as the file
@@ -5517,7 +5524,13 @@ namespace FracturingFog.Hosting
             System.Threading.Volatile.Write(ref s_resizePosted, 0);   // a size arriving from here on posts again
             long packed = System.Threading.Interlocked.Read(ref s_pendingResize);
             double scale = host.DisplayScale;
-            if (packed == s_appliedResize && scale == s_appliedScale) return;   // a second post raced the first; same size
+            if (packed == s_appliedResize && scale == s_appliedScale)   // a second post raced the first; same size
+            {
+                // #2467 — or the main window changed while a docked view decides the size: its native
+                // window scales the picture, and has to do it again.
+                if (s_surface is IPictureSurface { DrawsPictures: false } p && p.OwnPixels != (p.PixelWidth, p.PixelHeight)) host.ShowLastPictureAgain();
+                return;
+            }
             s_appliedScale = scale;
             s_appliedResize = packed;
             host.Resize((int)(packed >> 32), (int)(uint)packed);

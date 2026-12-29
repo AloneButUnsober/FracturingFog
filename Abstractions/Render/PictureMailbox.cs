@@ -6,6 +6,7 @@
 // (who may touch which buffer, who waits for what) can be tested by themselves.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.Intrinsics;
 using System.Threading;
@@ -13,13 +14,15 @@ using System.Threading;
 namespace FracturingFog.Render;
 
 /// <summary>
-/// Three picture buffers between one writer (the render host, under its device lock) and one reader
-/// (the user interface's render thread): one held by the reader, one waiting for it, one to write in.
-/// A writer that is faster than the screen waits here, as it would in Present.
+/// Pictures on their way from one writer (the render host, under its device lock) to the views that show
+/// them (all on the user interface's render thread): the render window, and since #2467 an editor that
+/// has the render docked. Each picture is copied once, however many views there are. A view holds the
+/// picture it drew last; one more is the newest, and one is there to write in.
+/// A writer that is faster than the screen waits here, as it would in Present, and only for one view.
 /// </summary>
 public sealed class PictureMailbox
 {
-    /// <summary>One picture, as the reader sees it. Alpha is 255 everywhere.</summary>
+    /// <summary>One picture, as a view sees it. Alpha is 255 everywhere.</summary>
     public sealed class Picture
     {
         /// <summary>Pinned, and at least Width x Height long.</summary>
@@ -38,6 +41,18 @@ public sealed class PictureMailbox
         Stop,
     }
 
+    /// <summary>Which view the writer waits for: the one of the highest rank that is on the screen. The
+    /// others show the newest picture when their turn comes, and slow nobody.</summary>
+    public enum Rank
+    {
+        /// <summary>A small preview. Never waited for.</summary>
+        Extra,
+        /// <summary>The render window.</summary>
+        Window,
+        /// <summary>An editor with the render docked: there the user works.</summary>
+        Docked,
+    }
+
     /// <summary>Turns go on this long after the last picture, so that a drag never has to wake the reader again.</summary>
     public const double KeepTurningMs = 1000;
 
@@ -49,19 +64,32 @@ public sealed class PictureMailbox
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
     private readonly object _lock = new();
-    private readonly Picture[] _all = [new(), new(), new()];
-    private Picture? _written, _waiting, _held;
-    private bool _awake, _wakeSent, _unseen, _drew;
-    private long _returned, _lastTurn, _lastTaken;
+    private readonly List<Picture> _all = [];
+    private readonly List<Reader> _readers = [];
+    private Picture? _written, _newest;
+    private long _number, _returned;
 
-    /// <summary>Asks the reader to start its turns again. Called on the writer's thread, outside the lock.</summary>
-    public Action? WakeRequested { get; set; }
+    /// <summary>A view that takes pictures from here. It gets the newest one at once.</summary>
+    public Reader Open(Rank rank)
+    {
+        var r = new Reader(this, rank);
+        lock (_lock) _readers.Add(r);
+        return r;
+    }
 
-    /// <summary>How fast the screen turns over, and whether drawing keeps up with it.</summary>
-    public RedrawMeter Meter { get; } = new();
+    /// <summary>Somebody shows what is written.</summary>
+    public bool Wanted { get { lock (_lock) return _readers.Exists(r => r._open); } }
 
-    /// <summary>The window has another size: what was measured does not hold any more.</summary>
-    public void Resized() { lock (_lock) Meter.Reset(); }
+    /// <summary>There is a picture for a view that opens or appears now.</summary>
+    public bool HasPicture { get { lock (_lock) return _newest != null; } }
+
+    /// <summary>All views stop: no more pictures will come.</summary>
+    public void Stop()
+    {
+        Reader[] all;
+        lock (_lock) all = [.. _readers];
+        foreach (var r in all) r.Stop();
+    }
 
     // ── writer ──────────────────────────────────────────────────────────
 
@@ -85,10 +113,16 @@ public sealed class PictureMailbox
         lock (_lock) _written = p;
     }
 
+    /// <summary>A picture went by that nobody here shows: what is kept is no longer the newest.</summary>
+    public void Missed() { lock (_lock) _newest = null; }
+
+    // One per view, one that is the newest, one to write in; made when needed.
     private Picture Free()
     {
-        foreach (var p in _all) if (p != _waiting && p != _held) return p;
-        throw new InvalidOperationException();   // three buffers, two of them taken
+        foreach (var p in _all) if (p != _newest && !_readers.Exists(r => r._held == p)) return p;
+        var made = new Picture();
+        _all.Add(made);
+        return made;
     }
 
     /// <summary>
@@ -100,28 +134,39 @@ public sealed class PictureMailbox
     /// </summary>
     public void Hand(bool pace)
     {
-        bool wake = false;
+        List<Reader>? wake = null;
         lock (_lock)
         {
             if (_written is not { } p) return;
-            bool quick = Ms(Time.GetTimestamp() - _returned) < 0.75 * Meter.PeriodMs;
-            if (pace) WaitWhileWaiting(null);
-            _waiting = p;
+            bool quick = Lead() is { } lead && Ms(Time.GetTimestamp() - _returned) < 0.75 * lead.Meter.PeriodMs;
+            if (pace) WaitForLead();
+            _newest = p;
+            _number++;
             _written = null;
-            if (_awake) { if (pace && quick) WaitWhileWaiting(p); }
-            else if (!_wakeSent) wake = _wakeSent = true;
+            foreach (var r in _readers)
+                if (r is { _open: true, _awake: false, _wakeSent: false }) { r._wakeSent = true; (wake ??= []).Add(r); }
+            if (pace && quick) WaitForLead();
             _returned = Time.GetTimestamp();
         }
-        if (wake) WakeRequested?.Invoke();
+        if (wake != null) foreach (var r in wake) r.WakeRequested?.Invoke();
     }
 
-    private void WaitWhileWaiting(Picture? which)
+    // The view the writer waits for, if any is awake and on the screen.
+    private Reader? Lead()
+    {
+        Reader? best = null;
+        foreach (var r in _readers)
+            if (r is { _awake: true, _unseen: false } && r.Rank != Rank.Extra && (best == null || r.Rank > best.Rank)) best = r;
+        return best;
+    }
+
+    private void WaitForLead()
     {
         long end = Time.GetTimestamp() + GiveUpMs * Stopwatch.Frequency / 1000;
-        while (_awake && !_unseen && _waiting != null && (which == null || _waiting == which))
+        while (Lead() is { } r && r.Waiting)
         {
             int left = (int)Math.Ceiling(Ms(end - Time.GetTimestamp()));
-            if (left <= 0) { _unseen = true; return; }
+            if (left <= 0) { r._unseen = true; return; }
             Monitor.Wait(_lock, left);
         }
     }
@@ -133,7 +178,7 @@ public sealed class PictureMailbox
         bgra = 0;
         lock (_lock)
         {
-            if ((_waiting ?? _held) is not { Width: > 0 } p || x < 0 || y < 0 || x >= viewW || y >= viewH) return false;
+            if (_newest is not { Width: > 0 } p || x < 0 || y < 0 || x >= viewW || y >= viewH) return false;
             bgra = p.Pixels[(int)((long)y * p.Height / viewH) * p.Width + (int)((long)x * p.Width / viewW)];
             return true;
         }
@@ -141,64 +186,106 @@ public sealed class PictureMailbox
 
     // ── reader ──────────────────────────────────────────────────────────
 
-    /// <summary>The reader takes turns from now on.</summary>
-    public void Start()
+    /// <summary>One view's side of the mailbox.</summary>
+    public sealed class Reader
     {
-        lock (_lock)
-        {
-            _wakeSent = false;
-            if (_awake) return;
-            _awake = true;
-            _lastTurn = 0;
-            _lastTaken = Time.GetTimestamp();
-        }
-    }
+        private readonly PictureMailbox _box;
+        internal Picture? _held;
+        internal bool _open = true, _awake, _wakeSent, _unseen;
+        private bool _drew;
+        private long _lastTurn, _lastTaken, _seen;
 
-    /// <summary>The reader is gone (or no longer the one that shows pictures): nobody waits for it.</summary>
-    public void Stop()
-    {
-        lock (_lock)
-        {
-            _awake = _wakeSent = false;
-            Monitor.PulseAll(_lock);
-        }
-    }
+        internal Reader(PictureMailbox box, Rank rank) { _box = box; Rank = rank; }
 
-    /// <summary>One turn of the screen. <paramref name="now"/> is a timestamp of <see cref="Time"/>.</summary>
-    public Turn Next(long now)
-    {
-        lock (_lock)
-        {
-            if (!_awake) return Turn.Stop;
-            if (_lastTurn != 0) Meter.Add(Ms(now - _lastTurn), _drew);
-            _lastTurn = now;
-            _drew = false;
-            if (_waiting != null) return Meter.TakeGap() ? Turn.Idle : Turn.Draw;
-            if (Ms(now - _lastTaken) < KeepTurningMs) return Turn.Idle;
-            _awake = false;
-            return Turn.Stop;
-        }
-    }
+        public Rank Rank { get; }
 
-    /// <summary>Take the waiting picture. True when there was one; <see cref="Held"/> is then new.</summary>
-    public bool Take()
-    {
-        lock (_lock)
-        {
-            if (_waiting is not { } p) return false;
-            _held = p;
-            _waiting = null;
-            _unseen = false;
-            _drew = true;
-            _lastTaken = Time.GetTimestamp();
-            Monitor.PulseAll(_lock);
-            return true;
-        }
-    }
+        /// <summary>Asks this view to start its turns again. Called on the writer's thread, outside the lock.</summary>
+        public Action? WakeRequested { get; set; }
 
-    /// <summary>The picture taken last. It stays as it is until the next <see cref="Take"/>, so it can
-    /// be uploaded again after a driver reset.</summary>
-    public Picture? Held => _held;
+        /// <summary>How fast the screen turns over, and whether drawing keeps up with it.</summary>
+        public RedrawMeter Meter { get; } = new();
+
+        /// <summary>The view has another size: what was measured does not hold any more.</summary>
+        public void Resized() { lock (_box._lock) Meter.Reset(); }
+
+        internal bool Waiting => _box._newest != null && _seen != _box._number;
+
+        /// <summary>The view takes turns from now on.</summary>
+        public void Start()
+        {
+            lock (_box._lock)
+            {
+                _wakeSent = false;
+                _open = true;
+                if (_awake) return;
+                _awake = true;
+                _lastTurn = 0;
+                _lastTaken = _box.Time.GetTimestamp();
+            }
+        }
+
+        /// <summary>The view appears: what is written from now on is for it too. It will start its turns.</summary>
+        public void Expect() { lock (_box._lock) _open = true; }
+
+        /// <summary>The view is gone or hidden: nobody waits for it, and nobody wakes it until it starts again.</summary>
+        public void Stop()
+        {
+            lock (_box._lock)
+            {
+                _open = _awake = _wakeSent = false;
+                Monitor.PulseAll(_box._lock);
+            }
+        }
+
+        /// <summary>The view will not come back. Not before its last picture has been let go of.</summary>
+        public void Close()
+        {
+            Stop();
+            lock (_box._lock)
+            {
+                _held = null;
+                _box._readers.Remove(this);
+                int spare = _box._all.Count - _box._readers.Count - 2;
+                if (spare > 0) _box._all.RemoveAll(p => p != _box._newest && p != _box._written && !_box._readers.Exists(r => r._held == p) && spare-- > 0);
+            }
+        }
+
+        /// <summary>One turn of the screen. <paramref name="now"/> is a timestamp of <see cref="Time"/>.</summary>
+        public Turn Next(long now)
+        {
+            lock (_box._lock)
+            {
+                if (!_awake) return Turn.Stop;
+                if (_lastTurn != 0) Meter.Add(Ms(now - _lastTurn), _drew);
+                _lastTurn = now;
+                _drew = false;
+                if (Waiting) return Meter.TakeGap() ? Turn.Idle : Turn.Draw;
+                if (Ms(now - _lastTaken) < KeepTurningMs) return Turn.Idle;
+                _awake = false;
+                return Turn.Stop;
+            }
+        }
+
+        /// <summary>Take the newest picture. True when it is another one than before.</summary>
+        public bool Take()
+        {
+            lock (_box._lock)
+            {
+                if (!Waiting) return false;
+                _held = _box._newest;
+                _seen = _box._number;
+                _unseen = false;
+                _drew = true;
+                _lastTaken = _box.Time.GetTimestamp();
+                Monitor.PulseAll(_box._lock);
+                return true;
+            }
+        }
+
+        /// <summary>The picture taken last. It stays as it is until the next <see cref="Take"/>, so it can
+        /// be uploaded again after a driver reset.</summary>
+        public Picture? Held => _held;
+    }
 
     private static double Ms(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
 

@@ -25,6 +25,10 @@ namespace FracturingFog.Models
         /// older or missing file — which <see cref="UiScaleLadder.Snap"/>
         /// resolves to 100%.</summary>
         public double Scale { get; set; }
+
+        /// <summary>#2467 — put the render window away (to the taskbar) while an
+        /// editor has the render docked. Off at first.</summary>
+        public bool PutRenderWindowAway { get; set; }
     }
 
     /// <summary>Loads/saves <see cref="UiScalePrefs"/> to
@@ -44,29 +48,36 @@ namespace FracturingFog.Models
         /// <summary>Reads the persisted scale, snapped to a valid ladder step.
         /// Returns <see cref="UiScaleLadder.Default"/> when the file is absent,
         /// unreadable, or holds an out-of-range/unset value.</summary>
-        public static double Load()
+        public static double Load() => UiScaleLadder.Snap(LoadPrefs().Scale);
+
+        /// <summary>Reads everything the file holds; the defaults when it is absent
+        /// or unreadable.</summary>
+        public static UiScalePrefs LoadPrefs()
         {
             try
             {
-                if (!File.Exists(SettingsFile)) return UiScaleLadder.Default;
-                var json = File.ReadAllText(SettingsFile);
-                var prefs = JsonSerializer.Deserialize<UiScalePrefs>(json, JsonOpts);
-                return UiScaleLadder.Snap(prefs?.Scale ?? 0);
+                if (File.Exists(SettingsFile))
+                    return JsonSerializer.Deserialize<UiScalePrefs>(File.ReadAllText(SettingsFile), JsonOpts) ?? new();
             }
-            catch
-            {
-                return UiScaleLadder.Default;
-            }
+            catch { }
+            return new();
         }
 
         /// <summary>Persists <paramref name="scale"/> (snapped to a ladder step).
         /// Silently no-ops on I/O failure.</summary>
         public static void Save(double scale)
         {
+            var prefs = LoadPrefs();
+            prefs.Scale = UiScaleLadder.Snap(scale);
+            SavePrefs(prefs);
+        }
+
+        /// <summary>Persists all preferences. Silently no-ops on I/O failure.</summary>
+        public static void SavePrefs(UiScalePrefs prefs)
+        {
             try
             {
                 Directory.CreateDirectory(SettingsDir);
-                var prefs = new UiScalePrefs { Scale = UiScaleLadder.Snap(scale) };
                 var json = JsonSerializer.Serialize(prefs, JsonOpts);
                 AtomicFile.WriteAllText(SettingsFile, json);
             }

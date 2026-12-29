@@ -26,6 +26,10 @@ public sealed class SurfaceInput
     /// <summary>The theme editor's Inspect: takes a left click at a screen pixel of the picture.</summary>
     public Func<int, int, bool>? Inspect { get; init; }
 
+    /// <summary>A right click opens a menu of the window's own, through <see cref="RightReleased"/>. False:
+    /// it opens Avalonia's, but not after a drag.</summary>
+    public bool OwnMenu { get; init; } = true;
+
     /// <summary>The right button was released; true when it had been dragged.</summary>
     public Action<bool>? RightReleased { get; init; }
 
@@ -43,10 +47,16 @@ public sealed class SurfaceInput
     {
         if (!_right || p.Buttons != PointerButton.Right) return;
         _right = false;
-        RightReleased?.Invoke(RightClickRule.WasDrag(Stopwatch.GetElapsedTime(_rightAt).TotalMilliseconds, p.X - _rightX, p.Y - _rightY));
+        RightReleased?.Invoke(WasDrag(p.X, p.Y));
     }
+
+    private bool WasDrag(int x, int y) => RightClickRule.WasDrag(Stopwatch.GetElapsedTime(_rightAt).TotalMilliseconds, x - _rightX, y - _rightY);
 
     // Avalonia would open the menu after every right button release, a drag included. The menu key and a
     // long touch have no button and open it as usual.
-    internal void MenuAsked(ContextRequestedEventArgs e) { if (_right) e.Handled = true; }
+    internal void MenuAsked(ContextRequestedEventArgs e, Control target, double pixelsPerUnit)
+    {
+        if (!_right) return;
+        if (OwnMenu || (e.TryGetPosition(target, out var at) && WasDrag((int)(at.X * pixelsPerUnit), (int)(at.Y * pixelsPerUnit)))) e.Handled = true;
+    }
 }

@@ -94,7 +94,7 @@ public static class AvaloniaInputAdapter
             surface?.Released(p);
             TraceOut(InputKind.Release, t0);
         }
-        void OnMenu(object? s, ContextRequestedEventArgs e) => surface?.MenuAsked(e);
+        void OnMenu(object? s, ContextRequestedEventArgs e) => surface?.MenuAsked(e, (Control)target, Measure(target, px).K);
         void OnWheel(object? s, PointerWheelEventArgs e)
         {
             long t0 = TraceIn(InputKind.Wheel, e.Timestamp);
@@ -154,9 +154,12 @@ public static class AvaloniaInputAdapter
     private static (double K, int W, int H) Measure(Visual target, bool pixels)
     {
         var size = target.Bounds.Size;
-        double scale = pixels ? TopLevel.GetTopLevel(target)?.RenderScaling ?? 1 : 1;
-        var (w, h) = GpuSurfaceControl.ScreenPixels(size, scale, OperatingSystem.IsMacOS());
-        return (GpuSurfaceControl.PixelsPerUnit(scale, OperatingSystem.IsMacOS()), Math.Max(1, w), Math.Max(1, h));
+        var top = pixels ? TopLevel.GetTopLevel(target) : null;
+        // The screen's scale, and in an editor window the user interface's as well (#2467).
+        double scale = top?.RenderScaling ?? 1;
+        double ui = top != null && target.TransformToVisual(top) is { M11: > 0 } m ? m.M11 : 1;
+        var (w, h) = GpuSurfaceControl.ScreenPixels(size * ui, scale, OperatingSystem.IsMacOS());
+        return (ui * GpuSurfaceControl.PixelsPerUnit(scale, OperatingSystem.IsMacOS()), Math.Max(1, w), Math.Max(1, h));
     }
 
     private static PointerInput At(PointerEventArgs e, Visual target, PointerButton buttons, bool pixels)

@@ -165,6 +165,8 @@ UI.Avalonia/
 ├── AvaloniaShell.cs                   IShell impl — surface ready hook, lifecycle
 ├── Controls/
 │   ├── RenderSurfaceView.cs           The render window: draws the frame on Avalonia's render thread, or shows GpuSurfaceControl (#2439)
+│   ├── PictureView.cs                 One view of the picture, drawn on Avalonia's render thread (#2467)
+│   ├── RenderMirrorView.cs            The render docked in an editor, with its overlays and mouse (#2067, #2467)
 │   ├── GpuSurfaceControl.cs           NativeControlHost wrapping IGpuSurface (the native window)
 │   ├── Help.cs                        Help.Topic and friends; Services/ContextHelpService runs F1 / Shift+F1 / right-click (#2093)
 │   ├── HelpButton.cs                  The "?" in a form header (#2093)

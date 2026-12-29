@@ -141,6 +141,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
         stage.Children.Add(_toolsGlass);
         stage.Children.Add(_moveInGlass);
         stage.Children.Add(_cubeGlass);
+        if (_frame != null) _frame.Mirror.TopRightTaken = _cubeGlass;
         left.Children.Add(stage);
         var under = new StackPanel { Spacing = 2 };
         under.Children.Add(_hint);

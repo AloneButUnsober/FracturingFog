@@ -45,6 +45,22 @@ namespace FracturingFog.UI.Avalonia.Services
         /// on cancel, null when dismissed via the window X / Esc.</summary>
         public bool? DialogResult { get; private set; }
 
+        /// <summary>#2467 — raised just before the window hides or closes. Windows it owns go with it, so
+        /// this is the moment to take back those that are to stay.</summary>
+        public event EventHandler? Leaving;
+
+        public override void Hide()
+        {
+            if (IsVisible) Leaving?.Invoke(this, EventArgs.Empty);
+            base.Hide();
+        }
+
+        protected override void OnClosing(WindowClosingEventArgs e)
+        {
+            base.OnClosing(e);
+            if (!e.Cancel) Leaving?.Invoke(this, EventArgs.Empty);
+        }
+
         public PanelHostWindow(Control panel, PanelHostOptions opts)
         {
             if (panel == null) throw new ArgumentNullException(nameof(panel));

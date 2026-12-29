@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder]
+//   --rendersurfaceprobe [shots=folder] [only=docked]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
-// a second during the drag, the right-click menu, colour inspection, and a driver reset.
+// a second during the drag, the right-click menu, colour inspection, and a driver reset. Then the same with
+// the render docked in the Color Theme Editor (#2467), and the render window put away and fetched back.
 // Without a visible desktop (locked, remote window minimised) the parts that look at the screen are skipped.
 
 using System;
@@ -21,11 +22,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FracturingFog.Abstractions;
 using FracturingFog.Models;
 using FracturingFog.Render;
 using FracturingFog.Rendering;
 using FracturingFog.UI.Avalonia.Controls;
+using FracturingFog.UI.Avalonia.Services;
 using FracturingFog.UI.Avalonia.ViewModels;
 using FracturingFog.UI.Avalonia.Views;
 using FracturingFog.ViewState;
@@ -37,6 +40,7 @@ internal static class RenderSurfaceAppProbe
 {
     private static int s_bad;
     private static string? s_shots;
+    private static bool s_onlyDocked;
 
     /// <summary>Call before the shell starts; the probe closes it and sets the exit code.</summary>
     public static void Arm(string[] args)
@@ -47,6 +51,7 @@ internal static class RenderSurfaceAppProbe
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { Directory.Delete(temp, recursive: true); } catch { } };
         FfmpegPreferences.Instance.Election = FfmpegUserElection.Manual;   // no question about FFmpeg over the window
         s_shots = args.Skip(1).FirstOrDefault(a => a.StartsWith("shots=", StringComparison.Ordinal))?[6..];
+        s_onlyDocked = args.Contains("only=docked");
         new Thread(() =>
         {
             try { Drive().GetAwaiter().GetResult(); }
@@ -99,7 +104,7 @@ internal static class RenderSurfaceAppProbe
         Ok(started == RenderSurfaceExpected(), $"starts {(started ? "drawn by Avalonia" : "in the native window")}, as FF_RENDER_SURFACE={Environment.GetEnvironmentVariable("FF_RENDER_SURFACE") ?? "auto"} says");
 
         var moved = new Dictionary<bool, (double, double)>();
-        foreach (bool draws in new[] { true, false, true })
+        foreach (bool draws in s_onlyDocked ? [] : new[] { true, false, true })
         {
             var t = Stopwatch.StartNew();
             Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
@@ -115,6 +120,10 @@ internal static class RenderSurfaceAppProbe
             if (moved.Count < 2 || !draws) Modes(draws, screen, () => landed);
             if (draws) Inspect("at the end");
         }
+        foreach (bool draws in new[] { true, false }) Docked(draws, screen, () => landed);
+        if (s_onlyDocked) return;
+        Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
+        Settle();
         Ok(Math.Abs(moved[true].Item1 - moved[false].Item1) + Math.Abs(moved[true].Item2 - moved[false].Item2) < 1e-6, $"the same drag moves the view equally far on both ways ({moved[true].Item1:G6}, {moved[true].Item2:G6})");
         Lost(screen);
         await Task.CompletedTask;
@@ -169,10 +178,10 @@ internal static class RenderSurfaceAppProbe
         return px;
     }
 
-    private static void Screen(string when, string name)
+    private static void Screen(string when, string name, Box? at = null)
     {
         var frame = s_host.SnapshotPresentedFrame(out int w, out int h);
-        var (r, _) = ViewRect();
+        var r = at ?? ViewRect().Screen;
         if (w != r.W || h != r.H) { Ok(false, $"{when}: the frame is {w}x{h}, the view {r.W}x{r.H}"); return; }
         int bad = 0; uint[] got = [];
         // The desktop is put together a refresh or two later.
@@ -277,6 +286,139 @@ internal static class RenderSurfaceAppProbe
         Ok(landed() >= n + 3 && t.ElapsedMilliseconds < 5000, $"minimised: three more frames in {t.ElapsedMilliseconds} ms, nobody is held up");
         Ui(() => s_win.WindowState = WindowState.Normal);
         After("restored");
+    }
+
+    // ── the render docked in an editor (#2467) ──────────────────────────
+
+    private static void Docked(bool draws, bool screen, Func<int> landed)
+    {
+        string way = draws ? "avalonia" : "native";
+        Say($"\nDocked in the Color Theme Editor, render window {(draws ? "drawn by Avalonia" : "native")}");
+        Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
+        Settle();
+        var own = (s_view.PixelWidth, s_view.PixelHeight);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        DockedRenderFrame? frame = null;
+        void Open() => Ui(() => { ((ShellViewModel)s_win.DataContext!).ShowColorThemeEditorCommand.Execute().Subscribe(); });
+        Open();
+        bool Found() => Ui(() => (frame = life.Windows.Where(w => w.IsVisible).SelectMany(w => w.GetVisualDescendants().OfType<DockedRenderFrame>()).FirstOrDefault()) != null);
+        if (!Until(Found, 5000)) { Ok(false, "the editor did not open"); return; }
+        var editor = Ui(() => frame!.Window!);
+        var stage = Ui(() => RenderStage.Of(s_win)!);
+        Ui(() =>
+        {
+            editor.Topmost = true;
+            editor.Width = 1500; editor.Height = 800;
+            editor.Position = new PixelPoint(20, 20);
+            frame!.Dock();
+        });
+        Until(() => Ui(() => frame!.Mirror.Decides), 3000);
+        Settle();
+        var mirror = Ui(() => frame!.Mirror);
+        (int W, int H) Own() => Ui(() => (mirror.ScreenSize.W, mirror.ScreenSize.H));
+        Box At() => Ui(() =>
+        {
+            var v = mirror.GetVisualDescendants().OfType<PictureView>().First();
+            var p = v.PointToScreen(default);
+            return new Box { X = p.X, Y = p.Y, W = mirror.ScreenSize.W, H = mirror.ScreenSize.H };
+        });
+        // The controls lie over the picture.
+        void Bare(bool bare) => Ui(() => { foreach (var c in new[] { mirror.TopOverlay, mirror.TopRightOverlay, mirror.BottomOverlay, mirror.CornerOverlay }) if (c is Control k) k.Opacity = bare ? 0 : 1; });
+        void Same(string what)
+        {
+            // The editor's own panels still grow after it opened (its histogram comes with the first frame).
+            var size = Own();
+            var still = Stopwatch.StartNew();
+            Ok(Until(() => { var now = Own(); if (now != size) { size = now; still.Restart(); } return still.ElapsedMilliseconds > 700; }, 10000), $"{what}: the editor's layout has come to rest");
+            Settle();
+            s_host.SnapshotFrame(out int w, out int h);
+            Ok((w, h) == Own(), $"{what}: calculated {w}x{h}, the docked view covers {Own().W}x{Own().H} screen pixels");
+            if (!screen) return;
+            Bare(true);
+            Screen(what + ", docked view", $"docked-{way}-{what.Replace(' ', '-')}", At());
+            Bare(false);
+        }
+        Same("docked");
+        Ui(() => { editor.Width += 87; editor.Height -= 53; });
+        Settle();
+        Same("a larger editor");
+        var fit = Ui(() => s_view.PictureBounds);
+        double wrong = Math.Abs(fit.Width / fit.Height * Own().H / Own().W - 1);
+        Ok(wrong < 0.01 && fit.Width <= Ui(() => s_view.Bounds.Width) + 0.5, $"the render window shows it fitted, {fit.Width:0}x{fit.Height:0}");
+
+        var state = s_host.ViewState;
+        Ui(() => { state.CenterX = -0.5; state.CenterY = 0; state.Zoom = 1; s_host.Trigger(); });
+        Settle();
+        var top = Ui(() => editor.TryGetPlatformHandle()!.Handle);
+        var c = Ui(() => { var o = mirror.GetVisualDescendants().OfType<PictureView>().First().TranslatePoint(default, editor)!.Value * editor.RenderScaling; return ((int)Math.Round(o.X), (int)Math.Round(o.Y)); });
+        void Mouse(uint msg, int keys, int x, int y) => PostMessageW(top, msg, keys, (IntPtr)(((y + c.Item2) << 16) | ((x + c.Item1) & 0xFFFF)));
+        const int steps = 120;
+        int x0 = Own().W / 2, y0 = Own().H / 2, n0 = landed();
+        double cx = state.CenterX, cy = state.CenterY;
+        var t = Stopwatch.StartNew();
+        Mouse(0x0201, 1, x0, y0);
+        for (int i = 1; i <= steps; i++) { Thread.Sleep(8); Mouse(0x0200, 1, x0 + i, y0 + i / 2); }
+        double rate = (landed() - n0) / t.Elapsed.TotalSeconds;
+        Mouse(0x0202, 0, x0 + steps, y0 + steps / 2);
+        Settle();
+        double pitch = ViewCamera.PixelPitch(Own().W, Own().H, 1), off = Math.Max(Math.Abs(Math.Abs(state.CenterX - cx) / pitch - steps), Math.Abs(Math.Abs(state.CenterY - cy) / pitch - steps / 2));
+        Ok(off < 0.005, $"a drag in the docked view moves it by as much (off by {off:0.00} pixels); {rate:0} frames a second while dragging");
+        Same("after the drag");
+
+        // Away and back, every way.
+        bool Away() => Ui(() => s_win.WindowState == WindowState.Minimized);
+        bool Here() => !Away();
+        void Back(string how, Action back, bool docked)
+        {
+            if (!Until(Away, 3000)) { Ok(false, $"before {how}: the render window did not go away"); return; }
+            Settle();
+            Same("render window away");
+            Ui(back);
+            bool ok = Until(Here, 3000);
+            Settle();
+            s_host.SnapshotFrame(out int w, out int h);
+            Ok(ok && (w, h) == (docked ? Own() : own), $"back by {how}: the render is {w}x{h}");
+        }
+        Ui(() => s_win.WindowState = WindowState.Minimized);
+        Thread.Sleep(500);
+        Ok(Ui(() => editor.IsVisible) && Ui(() => mirror.Decides), "minimising the render window leaves the editor alone");
+        Ui(() => s_win.WindowState = WindowState.Normal);
+        Settle();
+        // Open tool windows stay where they are when the render window goes, also the one docked beside it.
+        Ui(() =>
+        {
+            var shell = (ShellViewModel)s_win.DataContext!;
+            shell.ShowControlCenterCommand.Execute().Subscribe();
+            shell.ShowHelpCommand.Execute().Subscribe();
+        });
+        Window[] Tools() => Ui(() => life.Windows.Where(w => w.IsVisible && w.GetVisualDescendants().Any(v => v is ControlCenterView or HelpCentreView)).ToArray());
+        Until(() => Tools().Length == 2, 5000);
+        var tools = Tools();
+        Ui(() => { foreach (var h in tools) if (h.GetVisualDescendants().OfType<HelpCentreView>().FirstOrDefault()?.DataContext is HelpCentreViewModel m) m.IsDocked = true; });
+        Settle();
+        PixelPoint[] Places() => Ui(() => tools.Select(w => w.Position).ToArray());
+        bool[] Shown() => Ui(() => tools.Select(w => IsWindowVisible(w.TryGetPlatformHandle()!.Handle)).ToArray());
+        var places = Places();
+        Ui(() => stage.Toggle());
+        Until(Away, 3000); Settle();
+        Ok(tools.Length == 2 && Shown().All(v => v) && Places().SequenceEqual(places), $"Control Center and the docked Help stay open and in place ({string.Join("; ", places)} then {string.Join("; ", Places())})");
+        Ui(() => stage.Toggle());
+        Until(Here, 3000); Settle();
+        Ok(tools.Length == 2 && Shown().All(v => v) && Ui(() => tools.All(w => w.Owner == s_win)), "and they belong to the render window again");
+        Ui(() => { foreach (var w in tools) w.Close(); });   // they lie over the picture
+        Settle();
+        Ui(() => stage.Toggle());
+        Back("F7", () => stage.Toggle(), true);
+        Ui(() => stage.Choose(true));
+        Back("switching the choice off", () => stage.Choose(false), true);
+        Ui(() => stage.Choose(true));
+        Back("floating the render", () => frame!.Float(), false);
+        Ui(() => frame!.Dock());
+        Back("closing the editor", () => editor.Close(), false);
+        Ui(() => stage.Choose(false));
+        Settle();
+        Size(draws, "without the editor");
+        if (screen) Screen("without the editor", $"docked-{way}-after");
     }
 
     private static void Inspect(string when)

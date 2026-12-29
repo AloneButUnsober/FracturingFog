@@ -162,6 +162,15 @@ namespace FracturingFog.Render
         /// </summary>
         uint[] SnapshotPresentedFrame(out int width, out int height);
 
+        /// <summary>#2467 — every picture that reaches the screen, for views the user interface draws
+        /// itself (the docked render in editor windows). Null when the host has no such surface: then
+        /// use <see cref="SnapshotPresentedFrame"/>.</summary>
+        PictureMailbox? Pictures => null;
+
+        /// <summary>#2439 / #2467 — hand the last picture to whoever shows pictures now: a view that has
+        /// just appeared has none.</summary>
+        void ShowLastPictureAgain() { }
+
         /// <summary>
         /// Upload an externally-prepared BGRA buffer straight to the renderer and
         /// present it — no calculation, no post-FX, no overlay. Used by the

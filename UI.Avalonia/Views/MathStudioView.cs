@@ -139,7 +139,9 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(10, 10, 0, 0),
         });
-        stage.Children.Add(DisplayPills());
+        var pills = DisplayPills();
+        stage.Children.Add(pills);
+        if (_frame != null) _frame.Mirror.TopRightTaken = pills;
         left.Children.Add(stage);
         var hint = new Border { Child = _hint, Padding = new Thickness(10, 4), Background = new SolidColorBrush(Color.Parse("#161616")) };
         Grid.SetRow(hint, 1);

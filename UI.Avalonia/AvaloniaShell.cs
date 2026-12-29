@@ -69,6 +69,10 @@ public static class AvaloniaShell
     /// </summary>
     public static Func<int, int, bool>? InspectClickHook { get; set; }
 
+    /// <summary>#2467: the same with the colour (red, green, blue) already read, for a click in the render
+    /// docked in an editor; true when the theme editor took it.</summary>
+    public static Func<byte, byte, byte, bool>? InspectColourHook { get; set; }
+
     public static int Run(string[] args)
     {
         return BuildAvaloniaApp()
