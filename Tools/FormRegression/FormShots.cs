@@ -120,7 +120,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         // Where three columns had no room for the timeline (#2462).
         foreach (int w in new[] { 560, 640, 900 })
             Panel("scene-" + w, () => new SceneEditorView(), () => new SceneEditorViewModel(themes), w, 760);
-        Panel("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
+        Both("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
         Both("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
         Both("cookbook", () => new PickerFlyoutView(), () => ExamplesPicker.Create((_, _, _, _) => Task.FromResult<global::Avalonia.Media.IImage?>(null)));
         Panel("help", () => new HelpCentreView(), () => new HelpCentreViewModel(help));

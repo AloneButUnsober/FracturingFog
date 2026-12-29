@@ -149,8 +149,15 @@ namespace FracturingFog.Assets
         public static bool Rename(IAssetSource source, string oldName, string newName)
         {
             if (!source.Rename(oldName, newName)) return false;
-            var words = KeywordsFor(source.Kind);
-            if (words.Length == 0) return true;
+            RenameReferences(source.Kind, oldName, newName);
+            return true;
+        }
+
+        /// <summary>The new name in the scenes, slideshows and workspaces that use the old one.</summary>
+        public static void RenameReferences(AssetKind kind, string oldName, string newName)
+        {
+            var words = KeywordsFor(kind);
+            if (words.Length == 0) return;
             newName = newName.Trim();
 
             var opts = SceneLibrary.BuildJsonOptions();
@@ -185,7 +192,6 @@ namespace FracturingFog.Assets
                 try { var w = JsonSerializer.Deserialize<WorkspaceLayout>(updated); if (w != null) { spaces.Layouts[i] = w; spacesDirty = true; } } catch { }
             }
             if (spacesDirty) WorkspaceLayoutLibrary.Save(spaces);
-            return true;
         }
 
         private static string? Retarget(string json, string[] words, string oldName, string newName)

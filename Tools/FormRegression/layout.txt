@@ -16264,40 +16264,134 @@ Button [2] | 862,0 38x31
 
 == colorgen
 ColorGenEditorView | 0,32 1000x760
-TextBlock "ColorGen DSL — `let name = expr;` ... `r.." | 12,44 976x136
-TextBlock "Saved:" | 12,196 45x17
-ComboBox | 65,188 762x32
-Button "Save…" | 835,190 74x27
-AccessText "Save…" | 850,195 44x17
-Button "Delete" | 915,190 73x27
-AccessText "Delete" | 930,195 43x17
-TextBlock "Theme name:" | 12,234 90x17
-TextBox | 110,226 396x32
-TextBlock "Category:" | 518,234 66x17
-TextBox [2] | 592,226 396x32
-TextBlock "Trap shape:" | 12,272 78x17
-ComboBox [2] | 98,264 160x32
-TextBlock "Point" | 110,271 116x17
-TextBlock "Shape measured by the DSL `trap` input. .." | 270,272 718x17
-CheckBox "Out-of-bounds colour" | 12,303 172x32
-AccessText "Out-of-bounds colour" | 40,311 144x17
-ColorPicker | 192,303 64x32
-TextBlock "Colours the flat disk seen when zoomed o.." | 268,302 720x34
-TextBox "Description (optional)" | 12,342 611x32
-Button "Compile & Load" | 631,344 134x27
-AccessText "Compile & Load" | 646,349 104x17
-Button "Generate via ColorGen" | 771,344 181x27
-AccessText "Generate via ColorGen" | 786,349 151x17
-Button "?" | 958,344 30x27
-AccessText "?" | 969,349 8x17
-TextBox [3] | 13,383 974x373
-TextBlock | 12,765 976x15
+CodeEditorShell | 0,32 1000x760
+ContentControl "Render: own window" | 0,32 1000x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,80 64x31
+AccessText "Save" | 255,87 33x17
+Button "Save as…" | 312,80 89x31
+AccessText "Save as…" | 325,87 63x17
+Button "Revert" | 409,80 70x31
+AccessText "Revert" | 422,87 44x17
+Button "⋯" | 487,79 64x33
+AccessText "⋯" | 512,86 14x19
+CheckBox "Auto-apply" | 559,79 102x32
+AccessText "Auto-apply" | 587,87 74x17
+Button "Apply" | 669,80 64x31
+AccessText "Apply" | 682,87 38x17
+TextBlock "Colours by iteration, from 0 to 500." | 12,161 976x14
+TextBlock "Not on the render yet: Apply (Ctrl+Enter.." | 10,189 600x15
+TextBlock "✓ Compiled" | 10,774 600x14
+BottomDrawer | 0,210 620x560
+DslCodeEditor | 0,210 620x341
+TextBox | 0,210 620x341
+ToggleButton "{ }" | 569,212 31x15
+AccessText "{ }" | 575,213 19x13
+Thumb | 0,551 620x5
+Button "▾ Hide" | 555,560 59x23
+AccessText "▾ Hide" | 566,564 37x15
+ScrollViewer | 6,559 549x25
+ToggleButton "Problems" | 6,559 72x25
+TextBlock "Problems" | 15,563 54x15
+ToggleButton "Language" | 80,559 74x25
+TextBlock "Language" | 89,563 56x15
+ContentControl | 0,587 620x0
+ContentControl [2] | 0,587 620x0
+ContentControl "No problems." | 0,587 620x183
+ScrollViewer [2] | 0,587 620x183
+TextBlock "No problems." | 12,597 596x17
+ItemsControl | 10,628 600x0
+ScrollViewer [3] | 621,183 379x609
+ColorGenSectionsView | 631,191 359x593
+SectionHeader "▾" | 632,192 357x33
+TextBlock "▾" | 641,200 15x16
+TextBlock "Theme" | 656,200 47x17
+TextBlock "Name" | 642,236 104x17
+TextBox [2] | 746,229 233x32
+TextBlock "Category" | 642,276 104x17
+ComboBox [2] | 746,269 233x32
+TextBlock "Description" | 642,316 104x17
+TextBox "optional" | 746,309 233x32
+TextBlock "--theme "name" · batch reads the saved t.." | 642,351 337x13
+SectionHeader "▾" [2] | 632,382 357x33
+TextBlock "▾" [2] | 641,390 15x16
+TextBlock "Inputs" | 656,390 43x17
+TextBlock "Trap shape" | 642,426 104x17
+ComboBox [3] | 746,419 233x32
+TextBlock "Point" | 758,426 189x17
+TextBlock "For the input trap; Point is the same as.." | 642,457 337x14
+TextBlock "The source does not read trap, so the sh.." | 642,475 337x27
+TextBlock "Out of bounds" | 642,515 104x17
+CheckBox | 746,507 28x32
+ColorField | 778,507 146x32
+Button | 778,510 34x26
+TextBox [3] | 820,507 104x32
+TextBlock "The disk around the fractal when you zoo.." | 642,544 337x27
+TextBlock "saved with the theme" | 642,579 337x13
 TextBlock "colorgen" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
+Button [2] | 924,0 38x31
+Button [3] | 962,0 38x31
+
+== colorgen-narrow
+ColorGenEditorView | 0,32 540x760
+CodeEditorShell | 0,32 540x760
+ContentControl "Render: own window" | 0,32 540x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,79 64x31
+AccessText "Save" | 255,86 33x17
+Button "Save as…" | 312,79 89x31
+AccessText "Save as…" | 325,86 63x17
+Button "Revert" | 409,79 70x31
+AccessText "Revert" | 422,86 44x17
+Button "⋯" | 12,115 64x33
+AccessText "⋯" | 37,122 14x19
+CheckBox "Auto-apply" | 84,115 102x32
+AccessText "Auto-apply" | 112,123 74x17
+Button "Apply" | 194,116 64x31
+AccessText "Apply" | 207,123 38x17
+TextBlock "Colours by iteration, from 0 to 500." | 12,197 516x14
+Button "‹ Inspector" | 12,223 98x31
+AccessText "‹ Inspector" | 25,230 72x17
+TextBlock "Not on the render yet: Apply (Ctrl+Enter.." | 10,264 520x15
+TextBlock "✓ Compiled" | 10,774 520x14
+BottomDrawer | 0,285 540x485
+DslCodeEditor | 0,285 540x292
+TextBox | 0,285 540x292
+ToggleButton "{ }" | 489,287 31x15
+AccessText "{ }" | 495,288 19x13
+Thumb | 0,577 540x5
+Button "▾ Hide" | 475,586 59x23
+AccessText "▾ Hide" | 486,590 37x15
+ScrollViewer | 6,585 469x25
+ToggleButton "Problems" | 6,585 72x25
+TextBlock "Problems" | 15,589 54x15
+ToggleButton "Language" | 80,585 74x25
+TextBlock "Language" | 89,589 56x15
+ContentControl | 0,613 540x0
+ContentControl [2] | 0,613 540x0
+ContentControl "No problems." | 0,613 540x157
+ScrollViewer [2] | 0,613 540x157
+TextBlock "No problems." | 12,623 516x17
+ItemsControl | 10,654 520x0
+TextBlock "colorgen-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
 == morph
 EquationMorphView | 0,32 1000x760

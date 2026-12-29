@@ -315,7 +315,7 @@ Open them from the region list; each says what it shows. Built-ins never change:
 
 The ColorGen editor (right-click → **ColorGen Editor…**) can read the wave quantities directly, so you can write
 your own colouring of the fringes, the phase or the multifractal. Any program that uses a `wave*` input becomes a
-wave theme: *Compile & Load* it and pick it as the theme.
+wave theme: *Apply* puts it on the render.
 
 | Renderer | Inputs | Where the theme is used |
 |---|---|---|

@@ -145,6 +145,39 @@ namespace FracturingFog.Models
             S("qcoth", "Quaternion hyperbolic cotangent.", "q"),
         };
 
+        /// <summary>#2498 — as CgFunctions (ColorGen/Parser) and CgMath have them.</summary>
+        private static readonly DslSignature[] ColorGen =
+        {
+            S("rgb", "Colour from red, green and blue, 0 to 1.", "r", "g", "b"),
+            S("hsv", "Colour from hue, saturation and value. The hue is in turns and goes round.", "h", "s", "v"),
+            S("hsl", "Colour from hue, saturation and lightness. The hue is in turns and goes round.", "h", "s", "l"),
+            S("oklab", "Colour from OkLab: L 0 to 1, a and b about -0.4 to 0.4.", "L", "a", "b"),
+            S("oklch", "Colour from OkLCh: L 0 to 1, chroma, hue in radians.", "L", "C", "h"),
+            new("palette", new[] { "t", "c0", "c1", "…" }, "Goes round through the colours, once for each 1 of t.") { Optional = 1 },
+            S("cosine", "Cosine palette a + b*cos(tau*(c*t + d)); a, b, c and d are colours.", "t", "a", "b", "c", "d"),
+            S("mix", "From a to b as t goes from 0 to 1; numbers or colours.", "a", "b", "t"),
+            S("mix_oklab", "From one colour to another through OkLab, without a grey middle.", "a", "b", "t"),
+            S("brightness", "Adds s to each channel.", "v", "s"),
+            S("contrast", "Stretches the channels around 0.5; s from -1 to 1.", "v", "s"),
+            S("gamma", "Each channel to the power 1/g.", "v", "g"),
+            S("sin", "Sine.", "x"), S("cos", "Cosine.", "x"), S("tan", "Tangent.", "x"),
+            S("asin", "Inverse sine.", "x"), S("acos", "Inverse cosine.", "x"), S("atan", "Inverse tangent.", "x"),
+            S("sinh", "Hyperbolic sine.", "x"), S("cosh", "Hyperbolic cosine.", "x"), S("tanh", "Hyperbolic tangent.", "x"),
+            S("exp", "e^x.", "x"), S("log", "Natural log.", "x"), S("log2", "Log with base 2.", "x"), S("log10", "Log with base 10.", "x"),
+            S("sqrt", "Square root.", "x"), S("abs", "Absolute value.", "x"), S("sign", "-1, 0 or 1.", "x"),
+            S("floor", "Rounds down.", "x"), S("ceil", "Rounds up.", "x"), S("round", "To the nearest whole number.", "x"),
+            S("fract", "What is after the point: x - floor(x).", "x"), S("saturate", "Limits x to 0 to 1.", "x"),
+            S("radians", "Degrees to radians.", "x"), S("degrees", "Radians to degrees.", "x"),
+            S("atan2", "Angle of the point (x, y) in radians; y first.", "y", "x"), S("hypot", "sqrt(x*x + y*y).", "x", "y"),
+            S("min", "The smaller one.", "a", "b"), S("max", "The larger one.", "a", "b"), S("mod", "What is left of x after whole ys.", "x", "y"),
+            S("pow", "x to the power e.", "x", "e"), S("step", "0 below the edge, else 1.", "edge", "x"),
+            S("clamp", "Limits x to lo to hi.", "x", "lo", "hi"), S("smoothstep", "Smooth step from 0 at edge0 to 1 at edge1.", "edge0", "edge1", "x"),
+            S("hash", "Random-looking number from 0 to 1 that depends on x only.", "x"), S("hash2", "The same for two numbers.", "x", "y"),
+        };
+
+        private static readonly IReadOnlyDictionary<string, DslSignature> MapColorGen =
+            ColorGen.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
+
         private static readonly IReadOnlyDictionary<string, DslSignature> Map2D =
             Complex2D.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
 
@@ -154,7 +187,7 @@ namespace FracturingFog.Models
         /// <summary>All built-in functions of <paramref name="dialect"/>, keyed
         /// case-insensitively (calls are matched that way).</summary>
         public static IReadOnlyDictionary<string, DslSignature> For(DslDialect dialect)
-            => dialect == DslDialect.Bulb3D ? MapBulb : dialect == DslDialect.System ? MapSystem : Map2D;
+            => dialect == DslDialect.Bulb3D ? MapBulb : dialect == DslDialect.System ? MapSystem : dialect == DslDialect.ColorGen ? MapColorGen : Map2D;
 
         /// <summary>#2256 — the system text's functions: the real ones of the 2D list.</summary>
         private static readonly IReadOnlyDictionary<string, DslSignature> MapSystem =

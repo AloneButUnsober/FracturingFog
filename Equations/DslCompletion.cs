@@ -94,7 +94,7 @@ namespace FracturingFog.Models
             while (start > 0 && (char.IsLetterOrDigit(text[start - 1]) || text[start - 1] == '_')) start--;
             if (start < caret && char.IsDigit(text[start])) return null;
             bool member = start > 0 && text[start - 1] == '.';
-            if (member && dialect != DslDialect.Bulb3D) return null;
+            if (member && dialect is not (DslDialect.Bulb3D or DslDialect.ColorGen)) return null;
             // A number then '.', e.g. "2." — not a member access.
             if (member && start >= 2 && char.IsDigit(text[start - 2])) return null;
             return new DslCompletionContext(start, text.Substring(start, caret - start), member);
@@ -109,7 +109,11 @@ namespace FracturingFog.Models
             if (ContextAt(text, caret, dialect) is not { } ctx) return Array.Empty<DslCompletionItem>();
             var all = new List<DslCompletionItem>();
 
-            if (ctx.IsMember)
+            if (ctx.IsMember && dialect == DslDialect.ColorGen)
+            {
+                foreach (var m in ColorGenVocabulary.Channels) all.Add(new DslCompletionItem(m.Name, DslCompletionKind.Member, m.Doc));
+            }
+            else if (ctx.IsMember)
             {
                 foreach (var m in Members)
                     all.Add(new DslCompletionItem(m, DslCompletionKind.Member, m == "w" ? "Quaternion w component." : $"{m} component."));
@@ -125,6 +129,13 @@ namespace FracturingFog.Models
                     foreach (var k in DslTokenizer.KeywordsSystem.OrderBy(x => x, StringComparer.Ordinal))
                         all.Add(new DslCompletionItem(k, DslCompletionKind.Keyword, "Statement keyword."));
                     foreach (var (v, doc) in VarsSystem)
+                        all.Add(new DslCompletionItem(v, DslCompletionKind.Variable, doc));
+                }
+                else if (dialect == DslDialect.ColorGen)   // #2498
+                {
+                    foreach (var k in ColorGenVocabulary.Keywords)
+                        all.Add(new DslCompletionItem(k, DslCompletionKind.Keyword, "Keyword."));
+                    foreach (var (v, doc) in ColorGenVocabulary.Names)
                         all.Add(new DslCompletionItem(v, DslCompletionKind.Variable, doc));
                 }
                 else
@@ -197,6 +208,7 @@ namespace FracturingFog.Models
         public static string? DocFor(string name, DslDialect dialect)
         {
             if (DslSignatures.Find(dialect, name) is { } s) return $"{s.Display} — {s.Doc}";
+            if (dialect == DslDialect.ColorGen) return ColorGenVocabulary.Names.TryGetValue(name, out var line) ? $"{name} — {line}" : null;
             var vars = dialect == DslDialect.Bulb3D ? VarsBulb : dialect == DslDialect.System ? VarsSystem : Vars2D;
             return vars.TryGetValue(name, out var d) ? $"{name} — {d}" : null;
         }

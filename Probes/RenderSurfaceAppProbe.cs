@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -131,6 +131,7 @@ internal static class RenderSurfaceAppProbe
         if (Part("studio")) Studio(screen);
         if (Part("region")) Regions(screen);
         if (Part("watermark")) Watermarks(screen);
+        if (Part("colorgen")) ColorGen(screen);
         if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
@@ -883,6 +884,46 @@ internal static class RenderSurfaceAppProbe
         Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); s_host.Trigger(); });
         Ok(plain.SequenceEqual(Live()), "closed, the render is as it was, without a watermark");
         FracturingFog.Models.UserWatermarkStore.Instance.Remove("Probe mark 2");
+    }
+
+    // #2498: a theme from the editor to the render, the theme list and the saved library.
+    private static void ColorGen(bool screen)
+    {
+        Say("\nColorGen Editor");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => { shell.Main.ShowWatermark = false; shell.Main.SelectedFractalType = FractalType.Mandelbrot; });
+        Settle();
+        var before = Ui(() => s_host.ColorMap)!;
+        Ui(() => ((System.Windows.Input.ICommand)shell.ShowColorGenEditorCommand).Execute(null));
+        Window? win = null;
+        Ok(Until(() => Ui(() => (win = life.Windows.FirstOrDefault(w => w.DataContext is ColorGenEditorViewModel)) != null), 8000), "the editor opens");
+        if (win == null) return;
+        var vm = Ui(() => (ColorGenEditorViewModel)win.DataContext!);
+        Ok(Ui(() => ReferenceEquals(before, s_host.ColorMap) && vm.Strip != null), "with the colours of its theme, and the render as it was");
+        static string Active() => FracturingFog.Models.ColorPalette.GetStaticName(s_host.ColorMap!);
+        static string[] Loaded() => FracturingFog.Models.ColorPalette.HotLoadedPalettes.Select(FracturingFog.Models.ColorPalette.GetStaticName).ToArray();
+        Ui(() => { vm.ThemeName = "Probe colours"; vm.Source = "return rgb(0, isInSet, 1);"; });
+        Ok(Until(() => Ui(() => Active() == "Probe colours"), 8000), "an edit goes to the render by itself");
+        Settle();
+        var pixels = s_host.SnapshotFrame(out _, out _);
+        Ok(pixels.All(p => (p & 0xFFFFFF) is 0x0000FF or 0x00FFFF), "which has its colours and no others");
+        Ui(() => vm.Source = "return rgb(0, isInSte, 1);");
+        Ok(Until(() => Ui(() => vm.Problems.Count == 1), 8000) && Ui(Active) == "Probe colours", "a mistake does not");
+        Ui(() => { ((System.Windows.Input.ICommand)vm.ApplyFixCommand).Execute(null); vm.Category = "Probe"; vm.Save(null); vm.ThemeName = "Probe colours 2"; vm.Save(null); });
+        Ok(Ui(() => Active() == "Probe colours 2" && Loaded().Count(n => n.StartsWith("Probe")) == 1), "saved and renamed, and once in the list");
+        Ok(FracturingFog.Models.ColorGenThemeLoader.RegisterSaved().Count == 0
+           && FracturingFog.Models.ColorPalette.GetStaticCategory(FracturingFog.Models.ColorPalette.HotLoadedPalettes.Single(m => FracturingFog.Models.ColorPalette.GetStaticName(m) == "Probe colours 2")) == "Probe",
+           "batch reads it with its category");
+        if (screen) Shoot("colorgen-editor");
+        Ui(() =>
+        {
+            foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close();
+            FracturingFog.Models.UserColorGenStore.Instance.Remove("Probe colours 2");
+            FracturingFog.Models.ColorPalette.RemoveHotLoaded("Probe colours 2");
+            s_host.ApplyColorMap(before);
+        });
+        Settle();
     }
 
     private static void WaitDrawn()

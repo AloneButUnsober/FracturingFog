@@ -3934,10 +3934,9 @@ namespace FracturingFog.Hosting
 
         // ── ColorGen editor ─────────────────────────────────────────────────
         //
-        // Roslyn-compile an algorithmic colour theme from the DSL the user
-        // types into the editor, then either:
-        //   • HotLoad: register the IColorMap into ColorPalette.HotLoadedPalettes
-        //     and push it onto the active calculator immediately, no rebuild.
+        // A colour theme in the ColorGen language (#2498), which goes two ways:
+        //   • Apply: the interpreted IColorMap goes into ColorPalette.HotLoadedPalettes
+        //     and onto the active calculator, no rebuild.
         //   • Generate: write the rendered C# under
         //     Models/ColorSchemes/Generated/{Name}.cs so it ships with the
         //     next build (and the user keeps a long-lived diffable file).
@@ -3947,74 +3946,76 @@ namespace FracturingFog.Hosting
             if (s_renderHost == null) return;
             if (s_colorGenWin != null) { s_colorGenWin.Activate(); return; }
 
-            var vm = new ColorGenEditorViewModel();
-            vm.NamePromptRequested += def => PromptNameAsync("Save ColorGen Theme", "Enter a name:", def);
-            vm.ConfirmDeleteRequested += name => ConfirmYesNoAsync($"Delete saved theme \"{name}\"?", "Delete Theme");
-            vm.MessageRequested += (title, body, isErr) => ShowInfo(title, body, isErr);
+            static bool Taken(string name) => global::FracturingFog.Models.ColorPalette.BuiltIns
+                .Concat(global::FracturingFog.Models.ColorPalette.UserPalettes)
+                .Any(m => global::FracturingFog.Models.ColorPalette.GetStaticName(m) == name);
 
-            vm.HotLoadRequested += (source, className, themeName, description, trapShape, oobArgb) =>
+            var vm = new ColorGenEditorViewModel
             {
-                try
+                OtherThemeHas = Taken,
+                KnownCategories = global::FracturingFog.Models.ColorPalette.Palettes
+                    .Select(global::FracturingFog.Models.ColorPalette.GetStaticCategory).Distinct().ToList(),
+                // #1684 — the same options batch builds for a saved theme. #27 Phase 4 — the theme runs on the
+                // DSL interpreter: a data object, no compiled assembly.
+                SampleTheme = t => FracturingFog.Assets.ColorMapStrip.SampleArgb(
+                    global::FracturingFog.Models.InterpretedColorMap.TryCreate(t.Source, ColorGenOptions(t), out _), 96),
+                LoadTheme = (t, before) =>
                 {
-                    // #1684 — the same options batch builds for a saved theme (name,
-                    // description, #611 trap shape, #615 out-of-bounds "AARRGGBB").
-                    var opts = FracturingFog.Models.ColorGenThemeLoader.Options(themeName, description, trapShape, oobArgb);
-                    // #27 Phase 4 — the theme runs on the safe DSL INTERPRETER
-                    // (InterpretedColorMap), not Roslyn codegen + AssemblyLoadContext.
-                    // No compile, no assembly load: a custom theme is a data object.
-                    var map = FracturingFog.Models.InterpretedColorMap
-                        .TryCreate(source, opts, out string? cgError);
-                    if (map == null) return cgError ?? "Theme failed to parse.";
-                    FracturingFog.Models.ColorPalette.RegisterHotLoaded(map);
-                    // #1684 — the Command builder compares this load with the saved library.
-                    FracturingFog.Cli.SessionColorGenThemes.Add(map.DisplayName, source, trapShape, oobArgb);
-                    s_renderHost!.ApplyColorMap(map);
-                    // Refresh the FloatingMenu theme combo so the freshly
-                    // registered entry appears in the dropdown without
-                    // requiring the user to close and reopen the picker.
-                    s_shell?.RefreshThemeListsFromService();
-                    return null;
-                }
-                catch (Exception ex)
-                {
-                    return $"Hot-load failed: {ex.GetType().Name}: {ex.Message}";
-                }
-            };
-
-            vm.GenerateRequested += (source, className, themeName, description, trapShape) =>
-            {
-                try
-                {
-                    var opts = new FracturingFog.ColorGen.GenerateOptions
+                    try
                     {
-                        ThemeName = themeName,
-                        Category = "User",
-                        Description = description ?? "",
-                        TrapShape = trapShape ?? "Point",   // #611
-                    };
-                    var gen = FracturingFog.ColorGen.ColorGenApi.Generate(source, className, opts);
-                    if (!gen.Ok) return gen.Error;
-
-                    string outDir = System.IO.Path.Combine(
-                        AppContext.BaseDirectory, "..", "..", "..", "Models", "ColorSchemes", "Generated");
-                    outDir = System.IO.Path.GetFullPath(outDir);
-                    System.IO.Directory.CreateDirectory(outDir);
-                    string outPath = System.IO.Path.Combine(outDir, $"{gen.ClassName}.cs");
-                    System.IO.File.WriteAllText(outPath, gen.Source, new System.Text.UTF8Encoding(false));
-                    return null;
-                }
-                catch (Exception ex)
+                        var map = global::FracturingFog.Models.InterpretedColorMap.TryCreate(t.Source, ColorGenOptions(t), out string? error);
+                        if (map == null) return error ?? "The theme failed to parse.";
+                        if (before != null)
+                        {
+                            global::FracturingFog.Models.ColorPalette.RemoveHotLoaded(before);
+                            FracturingFog.Cli.SessionColorGenThemes.Remove(before);
+                        }
+                        global::FracturingFog.Models.ColorPalette.RegisterHotLoaded(map);
+                        // #1684 — the Command builder compares this load with the saved library.
+                        FracturingFog.Cli.SessionColorGenThemes.Add(map.DisplayName, t.Source, t.TrapShape, t.OutOfBoundsArgb);
+                        s_renderHost!.ApplyColorMap(map);
+                        s_shell?.RefreshThemeListsFromService();
+                        return null;
+                    }
+                    catch (Exception ex)
+                    {
+                        return $"The theme did not load: {ex.GetType().Name}: {ex.Message}";
+                    }
+                },
+                WriteClass = t =>
                 {
-                    return $"Generate failed: {ex.GetType().Name}: {ex.Message}";
-                }
+                    try
+                    {
+                        var gen = FracturingFog.ColorGen.ColorGenApi.Generate(t.Source, t.Name, ColorGenOptions(t));
+                        if (!gen.Ok) return (null, gen.Error);
+                        string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+                            AppContext.BaseDirectory, "..", "..", "..", "Models", "ColorSchemes", "Generated"));
+                        System.IO.Directory.CreateDirectory(dir);
+                        string path = System.IO.Path.Combine(dir, $"{gen.ClassName}.cs");
+                        System.IO.File.WriteAllText(path, gen.Source, new System.Text.UTF8Encoding(false));
+                        return (path, null);
+                    }
+                    catch (Exception ex)
+                    {
+                        return (null, $"The class was not written: {ex.GetType().Name}: {ex.Message}");
+                    }
+                },
+            };
+            vm.ConfirmRequested += question => ConfirmYesNoAsync(question, "ColorGen Editor");
+            vm.Renamed += (from, to) =>
+            {
+                // Where another theme has the old name, a slideshow or a scene means that one.
+                if (!Taken(from)) FracturingFog.Assets.AssetLibraryOps.RenameReferences(FracturingFog.Abstractions.Assets.AssetKind.ColorTheme, from, to);
             };
 
             var win = new PanelHostWindow(
-                new ColorGenEditorView(),
+                new global::FracturingFog.UI.Avalonia.Controls.DockedRenderFrame(   // #2498
+                    new ColorGenEditorView(), "ColorGen", s_renderHost, s_shell?.Main.Input,
+                    () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow),
                 new PanelHostOptions(
                     "ColorGen Editor",
-                    Width: 720, Height: 600, MinWidth: 520, MinHeight: 420,
-                    SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
+                    Width: 1080, Height: 700, MinWidth: 380, MinHeight: 400,
+                    SizeToContentHeight: false, CompactWidth: PanelHostWindow.CompactPanel, CanResize: true, ShowInTaskbar: true,
                     StartupLocation: WindowStartupLocation.CenterOwner,
                     Background: new SolidColorBrush(Color.FromRgb(0x28, 0x28, 0x28))))
             {
@@ -4027,6 +4028,9 @@ namespace FracturingFog.Hosting
 
             ShowEditor(win);
         }
+
+        private static FracturingFog.ColorGen.GenerateOptions ColorGenOptions(ColorGenTheme t)
+            => global::FracturingFog.Models.ColorGenThemeLoader.Options(t.Name, t.Description, t.TrapShape, t.OutOfBoundsArgb, t.Category);
 
         private static void ShowEditor(Window win) => FracturingFog.UI.Avalonia.Services.WindowService.ShowTool(win);
 

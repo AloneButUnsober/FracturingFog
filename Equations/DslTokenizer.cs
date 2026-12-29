@@ -18,6 +18,7 @@
 //   System    — #2256: the user-system text (RealSystem): statement keywords, the
 //               real functions plus d / grad, t / pi / e, and the `'`, `->` and
 //               `+=` operators of `x' = …`, `x -> …` and `x' += …`.
+//   ColorGen  — #2498: a colour theme (`let …; return rgb(…);`), words in ColorGenVocabulary.
 //
 // Word lists come from the parsers' own tables (SandboxExpression,
 // BulbVocabulary), so the highlighter cannot drift from the language.
@@ -33,6 +34,8 @@ namespace FracturingFog.Models
         Bulb3D,
         /// <summary>#2256 — the user-system text (Equations/RealSystem.cs).</summary>
         System,
+        /// <summary>#2498 — a ColorGen colour theme (ColorGen/Parser).</summary>
+        ColorGen,
     }
 
     public enum DslTokenKind
@@ -122,6 +125,7 @@ namespace FracturingFog.Models
             if (string.IsNullOrEmpty(text)) return tokens;
             bool bulb = dialect == DslDialect.Bulb3D;
             bool sys = dialect == DslDialect.System;
+            bool colour = dialect == DslDialect.ColorGen;
             int i = 0, n = text.Length;
             while (i < n)
             {
@@ -171,7 +175,7 @@ namespace FracturingFog.Models
                     int start = i;
                     while (i < n && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) i++;
                     string word = text.Substring(start, i - start);
-                    tokens.Add(new DslToken(sys ? ClassifySystem(word, text, i) : Classify(word, text, tokens, start, i, bulb), start, i - start));
+                    tokens.Add(new DslToken(sys ? ClassifySystem(word, text, i) : colour ? ClassifyColorGen(word, text, tokens, i) : Classify(word, text, tokens, start, i, bulb), start, i - start));
                     continue;
                 }
 
@@ -242,6 +246,15 @@ namespace FracturingFog.Models
             if (NextNonSpace(text, end) == '(' && FunctionsSystem.Contains(word)) return DslTokenKind.Function;
             if (BuiltinsSystem.Contains(word)) return DslTokenKind.Variable;
             return DslTokenKind.Identifier;
+        }
+
+        // Names are case-sensitive here, as in ColorGenParser.
+        private static DslTokenKind ClassifyColorGen(string word, string text, List<DslToken> prior, int end)
+        {
+            if (prior.Count > 0 && IsDot(prior[^1], text)) return DslTokenKind.Member;
+            if (ColorGenVocabulary.Keywords.Contains(word)) return DslTokenKind.Keyword;
+            if (NextNonSpace(text, end) == '(' && DslSignatures.Find(DslDialect.ColorGen, word)?.Name == word) return DslTokenKind.Function;
+            return ColorGenVocabulary.Names.ContainsKey(word) ? DslTokenKind.Variable : DslTokenKind.Identifier;
         }
 
         private static bool IsDot(DslToken t, string text)

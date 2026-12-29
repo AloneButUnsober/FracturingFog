@@ -407,7 +407,7 @@ section and the server windows do not yet; the guard test lists them. What to kn
 | 4 | **U19** #2494 | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + #2495 |
 | 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting. Folds #256 (animation auto-start opt-out). **Built 2026-12-29 (#2496).** Mapping: a saved override always wins, so the "authoritative" box only matters without one; the choices are *Leave*, *Saved* and *Stock* |
 | 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. #1546 done before. **Built 2026-12-29 (#2497)**: the preview is drawn by the code of the real one; another name renames; `ColorField` (swatch + hex) is there for U22 |
-| 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch |
+| 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch. **Built 2026-12-29 (#2498)**: the code box knows the ColorGen language; the category is saved now; another name renames; `CodeEditorShell.RenderTop` is the strip above the render |
 | 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69 |
 
 **U16 result (2026-12-29, #2491).** `Controls/CodeEditorShell` has the layout of the Physics Lab: code with banner, drawer and
@@ -419,7 +419,7 @@ and looks as before; its status line shows from the start now and not only after
 - The header is the host's own. What Equation Studio and the Lab have in common there is taken out when U17 is built.
 - Problems are a list of `CodeProblem`. With `IsHint` the underline is the blue one of a hint, as for C#-style text.
 - `Start` puts one page in place of everything, the header too.
-- Not in the shell yet: a strip above the render (the gradient of U22). Language tabs are not needed: Sandbox stays in its own
+- The strip above the render (the gradient of U22) is `RenderTop` since #2498. Language tabs are not needed: Sandbox stays in its own
   window (user, 2026-12-29).
 
 **U17 result (2026-12-29, #2492).** `UserEquationView` is the Equation Studio, built in C# on the shell. The cards with their

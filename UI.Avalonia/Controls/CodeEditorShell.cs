@@ -133,6 +133,9 @@ public sealed class CodeEditorShell : UserControl, IDockedRenderClient
     /// <summary>What the code column holds, in the tooltip of the button that opens it in a narrow window.</summary>
     public string CodeColumnHolds { get; init; } = "the text and its problems";
 
+    /// <summary>#2498 — above the render: between the columns when it is docked, else below the header.</summary>
+    public Control? RenderTop { get; init; }
+
     public Action? Apply { get; set; }
     public Action? ApplyFix { get; set; }
 
@@ -246,6 +249,7 @@ public sealed class CodeEditorShell : UserControl, IDockedRenderClient
         if (_mode == (DockedRenderMode)(-1)) return;
         foreach (var c in new[] { _header, _codePane, _inspector }) Detach(c);
         if (_frame != null) Detach(_frame.Mirror);
+        if (RenderTop != null) Detach(RenderTop);
         if (_start != null) { _host.Content = _start; return; }
 
         var root = new DockPanel { LastChildFill = true };
@@ -257,6 +261,11 @@ public sealed class CodeEditorShell : UserControl, IDockedRenderClient
         }
         DockPanel.SetDock(_header, Dock.Top);
         root.Children.Add(_header);
+        if (RenderTop != null && _mode != DockedRenderMode.Docked)
+        {
+            DockPanel.SetDock(RenderTop, Dock.Top);
+            root.Children.Add(RenderTop);
+        }
         root.Children.Add(_mode switch
         {
             DockedRenderMode.Docked => BuildDocked(),
@@ -281,12 +290,18 @@ public sealed class CodeEditorShell : UserControl, IDockedRenderClient
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"{CodeWidth},*,{InspectorWidth}") };
         grid.Children.Add(new Border { Child = _codePane, BorderBrush = Rule, BorderThickness = new Thickness(0, 0, 1, 0) });
+        var middle = new DockPanel { LastChildFill = true };
+        Grid.SetColumn(middle, 1);
+        grid.Children.Add(middle);
+        if (RenderTop != null)
+        {
+            DockPanel.SetDock(RenderTop, Dock.Top);
+            middle.Children.Add(RenderTop);
+        }
         if (_frame != null)
         {
-            var m = _frame.Mirror;
-            m.IsVisible = true;
-            Grid.SetColumn(m, 1);
-            grid.Children.Add(m);
+            _frame.Mirror.IsVisible = true;
+            middle.Children.Add(_frame.Mirror);
         }
         grid.Children.Add(RightColumn(2));
         return grid;

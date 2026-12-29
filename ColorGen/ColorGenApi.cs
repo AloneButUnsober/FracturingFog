@@ -154,7 +154,7 @@ public static class ColorGenApi
         if (orbitInputs.Contains("trap"))
             return new GenerateResult(sanitized, "",
                 "The 'trap' input (selectable trap shape, #611) is not yet supported by C# export — " +
-                "use 'Compile & Load' to render it live, or the fixed-shape inputs " +
+                "use Apply to render it live, or the fixed-shape inputs " +
                 "(trapMin / trapCross / trapRing / trapHyperbola / trapHexagon) for export.");
 
         // Both MapWithOrbit and the escape-final Map are method bodies at the

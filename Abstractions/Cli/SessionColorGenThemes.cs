@@ -34,6 +34,9 @@ namespace FracturingFog.Cli
             lock (s_lock) s_loaded[name] = new Loaded(source ?? "", Shape(trapShape), outOfBoundsArgb ?? "");
         }
 
+        /// <summary>The theme left the palette list (#2498).</summary>
+        public static void Remove(string name) { lock (s_lock) s_loaded.Remove(name); }
+
         public static bool Contains(string? name)
         {
             if (string.IsNullOrWhiteSpace(name)) return false;
