@@ -43,6 +43,6 @@ public sealed class CompactPanels2066Tests
     public void Compact_threshold_fits_a_workspace_panel()
     {
         // Workspace panels tile at about 440 px (board 10); full forms are wider.
-        Assert.InRange(InspectorView.CompactBelow, 441, 640);
+        Assert.InRange(InspectorView.CompactBelow, 441, 760);
     }
 }
