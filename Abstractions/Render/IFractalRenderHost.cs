@@ -566,7 +566,11 @@ namespace FracturingFog.Render
         /// selecting a zoom region in 2D. The host re-uploads the most-recent
         /// frame with the rect composited on top — no recompute, so the
         /// preview stays smooth during the drag.</summary>
-        void SetSelectionBox(int? x, int? y, int? w, int? h);
+        /// <param name="clientWidth">#2468: the size of the view the rectangle was drawn in, when that
+        /// may show the frame fitted (the render window while an editor has the render docked). 0: the
+        /// rectangle is in pixels of the frame.</param>
+        /// <param name="clientHeight">See <paramref name="clientWidth"/>.</param>
+        void SetSelectionBox(int? x, int? y, int? w, int? h, int clientWidth = 0, int clientHeight = 0);
 
         /// <summary>#1438 — mark something found in the shown view with a rectangle in render
         /// pixels (Explore's Detect period), or clear it with null. Drawn like the drag rectangle;

@@ -4102,12 +4102,18 @@ namespace FracturingFog.Rendering
         /// a zoom region in 2D. Re-uploads the most recently completed frame
         /// with the rect composited on top — no recompute, so the preview
         /// stays smooth during the drag.</summary>
-        public void SetSelectionBox(int? x, int? y, int? w, int? h)
+        public void SetSelectionBox(int? x, int? y, int? w, int? h, int clientWidth = 0, int clientHeight = 0)
         {
             if (_disposed) return;
-            (int X, int Y, int W, int H)? box = x is null || y is null || w is null || h is null
-                ? null
-                : (x.Value, y.Value, w.Value, h.Value);
+            (int X, int Y, int W, int H)? box = null;
+            if (x is int bx && y is int by && w is int bw && h is int bh)
+            {
+                // #2468: from the pixels of a view that shows the frame fitted to those of the frame.
+                static int To(int v, int from, int to) => from > 0 && to > 0 && from != to ? (int)Math.Round((double)v * to / from) : v;
+                int dw = _displayWidth, dh = _displayHeight;
+                int x0 = To(bx, clientWidth, dw), y0 = To(by, clientHeight, dh);
+                box = (x0, y0, To(bx + bw, clientWidth, dw) - x0, To(by + bh, clientHeight, dh) - y0);
+            }
             bool resume;
             FrameJob held;
             lock (_selBoxLock)

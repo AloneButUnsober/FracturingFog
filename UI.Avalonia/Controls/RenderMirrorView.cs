@@ -124,6 +124,7 @@ public sealed class RenderMirrorView : UserControl
         _fitted.KeyDown += (_, e) => { if (!e.Handled) KeyLeftOver?.Invoke(this, e); };
         ClipToBounds = true;
         Background = new SolidColorBrush(Color.Parse("#0E0E0E"));
+        UnitDragBehavior.SetKeepsRightDrag(this, true);   // #2468: orbit and zoom box, not the workspace
 
         _fitted.Children.Add(_picture);
         _fitted.Children.Add(_aImage);

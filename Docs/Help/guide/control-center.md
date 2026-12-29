@@ -31,6 +31,10 @@ count and quality, beside a small live picture of the view. On a User System vie
 Saved window layouts. **Recall** restores the chosen one; **Save…** stores the current
 arrangement of windows under a name. The Library section manages them.
 
+To move everything at once, drag with the **right** mouse button anywhere on a tool window: all open
+windows, the render window included, move together. Over a docked render the right button belongs to
+the picture instead (#2468).
+
 Below the cards: **Quick actions** (Surprise me, Zoom to minibrot, Save region, Image,
 Record, Slideshow) and **Recent places**, the regions you visited last, each with its picture.
 
@@ -202,6 +206,10 @@ taskbar whenever an editor has the render. It is off at first and is remembered.
 in any window, and fetches the render window back. It also comes back when you float the render, make
 the editor too narrow for it, close the editor, or click its taskbar button. If you fetch it back
 yourself, it stays until the render is docked again. Tool windows that are open stay open.
+
+The mouse works on the docked picture as on the render window. A right-drag orbits the camera in 3D
+and draws the zoom box in 2D. To move all windows together, right-drag on the editor's own controls
+(#2468).
 
 ### Overlays
 

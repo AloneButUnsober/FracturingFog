@@ -284,6 +284,113 @@ public class DockedStudioTests
         finally { AvaloniaShell.InspectColourHook = before; w.Close(); }
     });
 
+    // #2468: a right-drag moves the workspace as one unit, except over the render, where the button is the picture's.
+    [Theory]
+    [InlineData("frame")] [InlineData("2d")] [InlineData("3d")]
+    public void A_right_drag_belongs_to_the_docked_picture_and_moves_the_workspace_elsewhere(string studio) => Ui.Run(() =>
+    {
+        using var s = new Shown();
+        var vs = s.Host.ViewState;
+        vs.FractalType = FractalType.Mandelbulb;
+        var input = new FractalInputController(vs);
+        var shell = new ShellViewModel(s.Host, input, new HostColorThemeService(s.Host), new HostHelpContentProvider());
+        Control view = studio switch { "2d" => new MathStudioView(), "3d" => new MathStudio3DView(), _ => new Border { Background = Brushes.DimGray } };
+        var f = new DockedRenderFrame(view, Guid.NewGuid().ToString("N"), s.Host, input, () => s.Main);
+        var w = new PanelHostWindow(f, new PanelHostOptions("Editor", Width: 1600, Height: 800, MinWidth: 380, MinHeight: 300, SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true))
+        { DataContext = studio switch { "2d" => shell.MathPlane, "3d" => shell.MathPlane3D, _ => null } };
+        w.Show(s.Main); Ui.Pump();
+        WindowService.RegisterWindow(WindowRole.RenderWindow, s.Main);
+        WindowService.RegisterWindow(WindowRole.MathStudio3D, w);
+        try
+        {
+            f.Dock(); Ui.Pump(); Ui.Pump();
+            Assert.Equal(DockedRenderMode.Docked, f.Mode);
+            vs.FractalType = FractalType.Mandelbulb;
+            Rect On(Control c) => new Rect(c.Bounds.Size).TransformToAABB(c.TransformToVisual(w)!.Value);
+            (PixelPoint, PixelPoint) Places() => (s.Main.Position, w.Position);
+            var before = Places();
+            var by = new Vector(60, 25);
+            void Drag(Point p)
+            {
+                w.MouseMove(p); w.MouseDown(p, MouseButton.Right);
+                w.MouseMove(p + by, RawInputModifiers.RightMouseButton); Ui.Pump();
+            }
+
+            // The picture: the camera turns while the button is down, and no longer.
+            double theta = vs.FractalParameters.BulbCameraTheta, phi = vs.FractalParameters.BulbCameraPhi;
+            var at = On(f.Mirror).Center;
+            Drag(at);
+            Assert.Equal(before, Places());
+            double turned = vs.FractalParameters.BulbCameraTheta;
+            Assert.NotEqual((theta, phi), (turned, vs.FractalParameters.BulbCameraPhi));
+            w.MouseUp(at + by, MouseButton.Right);
+            w.MouseMove(at + by * 3); Ui.Pump();
+            Assert.Equal(turned, vs.FractalParameters.BulbCameraTheta);
+
+            // What lies over the picture: a near miss of the picture must not move the windows either.
+            var over = new List<Control?> { f.Mirror.TopOverlay as Control, f.Mirror.TopRightOverlay as Control, f.Mirror.CornerOverlay as Control, f.Mirror.TopRightTaken };
+            Assert.Equal(studio == "frame" ? 3 : 4, over.Count(o => o is { IsEffectivelyVisible: true }));
+            int menus = 0;
+            w.AddHandler(Control.ContextRequestedEvent, (_, _) => menus++);
+            foreach (var o in over)
+            {
+                if (o is not { IsEffectivelyVisible: true }) continue;
+                var p = On(o).Center;
+                Drag(p); w.MouseUp(p + by, MouseButton.Right); Ui.Pump();
+                Assert.Equal((before, 0), (Places(), menus));                 // nor open the help menu where it ends
+                w.MouseDown(p, MouseButton.Right); w.MouseUp(p, MouseButton.Right); Ui.Pump();
+                Assert.Equal((before, 1), (Places(), menus));                 // a click does
+                menus = 0;
+            }
+
+            // The editor's own controls.
+            var form = studio == "frame" ? On(view).Center : new Point(w.Width - 40, w.Height / 2);
+            Assert.False(On(f.Mirror).Contains(form));
+            Drag(form); w.MouseUp(form + by, MouseButton.Right); Ui.Pump();
+            var d = new PixelPoint(60, 25);
+            Assert.Equal((before.Item1 + d, before.Item2 + d), Places());
+        }
+        finally { w.Close(); shell.Dispose(); }
+    });
+
+    // #2468: the render window shows a docked render fitted; the zoom box drawn there belongs to the picture.
+    [Fact]
+    public void The_zoom_box_of_a_fitted_view_is_drawn_under_the_pointer() => Ui.Run(() =>
+    {
+        using var s = new Shown();
+        var input = new FractalInputController(s.Host.ViewState);
+        var shell = new ShellViewModel(s.Host, input, new HostColorThemeService(s.Host), new HostHelpContentProvider());
+        try
+        {
+            const int w = 160, h = 90, k = 4;                                 // the view is four times the picture
+            uint[] Picture()
+            {
+                var px = new uint[w * h];
+                for (int i = 0; i < px.Length; i++) if (!s.Surface.Pictures.TryPixel(i % w, i / w, w, h, out px[i])) return [];
+                return px;
+            }
+            void Until(Func<bool> done, string what)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (!done()) { Assert.True(clock.ElapsedMilliseconds < 15000, what); Thread.Sleep(10); Ui.Pump(); }
+            }
+            bool landed = false;
+            s.Host.FrameCompleted += (_, _) => landed = true;
+            s.Host.Resize(w, h);
+            s.Host.Trigger(progressive: false);
+            Until(() => landed && Picture().Distinct().Count() > 1, "no picture");
+            var before = Picture();
+            input.OnPointerDown(new PointerInput(40 * k, 20 * k, w * k, h * k, PointerButton.Right, InputModifiers.None));
+            input.OnPointerMove(new PointerInput(120 * k, 70 * k, w * k, h * k, PointerButton.Right, InputModifiers.None));
+            Until(() => !Picture().SequenceEqual(before), "no outline");
+            var now = Picture();
+            var drawn = Enumerable.Range(0, w * h).Where(i => now[i] != before[i]).ToList();
+            Assert.InRange(drawn.Min(i => i % w), 37, 40); Assert.InRange(drawn.Max(i => i % w), 119, 123);
+            Assert.InRange(drawn.Min(i => i / w), 17, 20); Assert.InRange(drawn.Max(i => i / w), 69, 73);
+        }
+        finally { shell.Dispose(); }
+    });
+
     // The switch shares the corner with the bar of the frame, Math Studio's pills and the view cube.
     [Theory]
     [InlineData("frame", 1600)] [InlineData("frame", 1250)] [InlineData("frame", 1000)] [InlineData("frame", 930)]

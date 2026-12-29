@@ -107,7 +107,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _input.SelectionBoxChanged += (_, box) =>
         {
             if (box is { } b)
-                _renderHost.SetSelectionBox(b.X, b.Y, b.Width, b.Height);
+                _renderHost.SetSelectionBox(b.X, b.Y, b.Width, b.Height, b.ClientWidth, b.ClientHeight);
             else
                 _renderHost.SetSelectionBox(null, null, null, null);
         };

@@ -212,6 +212,15 @@ undoes the last change to the disks and `Ctrl` + `Y` redoes it (#1528). Click th
 
 ---
 
+## Mouse — Tool Windows
+
+| Input | Action |
+|---|---|
+| **Right-click drag** on a tool window | Moves all open windows together, the render window included |
+| Right-click drag on a render docked in an editor | As on the render window: orbit in 3-D, zoom box in 2-D (#2468) |
+
+---
+
 ## Focus Behavior
 
 Keyboard pan / zoom / camera keys are **ignored** while any text box has keyboard focus (CX, CY, Zoom, Iter, the equation editor, the search boxes in the Type picker, Theme gallery and Quick Switch, …).

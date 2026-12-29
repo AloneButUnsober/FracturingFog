@@ -97,6 +97,9 @@ The follow-up named under *Recommendation* is built. The mirror is no longer a c
 - **Windows.** An editor with the render docked has no owner, so it stays open when the main window is minimised. Otherwise it belongs to the main window, as before.
 - **Putting the main window away** minimises it. Hiding it was the plan, but Avalonia hides every owned window with its owner and refuses to show a dialog on a hidden one, and a hidden window has no taskbar
   button to fetch it back by. Open tool windows are lent to the editor meanwhile.
+- **The right button** belongs to the picture (#2468). A right-drag on a tool window moves the whole workspace (#500), and that also took the drags over the docked picture. `UnitDragBehavior.KeepsRightDrag` marks
+  the areas it leaves alone: `RenderMirrorView` and, in Math Studio, the panel that holds the picture with the tools over it. The outline of the zoom box is drawn into the picture, so it is converted from the
+  pixels of the view it was drawn in (`SetSelectionBox`).
 - **The native window** works the same: it scales the picture to its own size, and the docked view gets its copy from the mailbox.
 
 Checked by `Server.Tests/S2467DockedStudioTests.cs` (readers, pacing), `UI.Tests/DockedStudioTests.cs` (size, pixels at several scales, owners, each way back) and `--rendersurfaceprobe` (the real application).

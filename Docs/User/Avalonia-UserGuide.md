@@ -414,6 +414,12 @@ Basic / Advanced filter, #2115); and the form's own buttons at the bottom. Widen
 and the full layout (section list, footer) comes back. A saved workspace also remembers which
 section each of these panels was showing and how far it was scrolled, and reopens them there.
 
+<a id="move-workspace-2468"></a>**Move everything at once.** Drag with the **right** mouse button anywhere on a tool window: all
+open windows, the render window included, move together and keep their places to each other. A right
+click without a drag still opens the control's menu. The drag does not start on the render window or
+on a render docked in an editor, where the right button orbits the camera (3D) or draws the zoom box
+(2D); start it on the editor's own controls there (#2468).
+
 Rows of choice buttons (light type, transfer, tolerance…) go on in a second row where a panel is too narrow for
 them, so every choice stays in view (#2460).
 
@@ -442,8 +448,8 @@ views, a camera view to pick the target on, timing and shape presets. See the
 
 The **Color Theme Editor**, the **User Bulb (3D)** editor, the **Scene Editor**, **Math Studio** 2D
 and 3D and the **Physics Lab** can show the live render inside their own window (#2067). At 1500 px or wider the render is **docked** beside the controls, with a
-pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag,
-scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
+pill bar (**⧉ Float**, **Render window**) and a corner showing the render size and frame rate; drag
+(left and right button), scroll and double-click work on it as on the main window. Narrower, the render stays in its **own
 window** and a strip offers **Snap render window beside me** and **Dock render here** (docks from
 about 920 px). Below 560 px the editor is a compact panel. **Float** keeps an editor floating for
 the rest of the session; **Dock render here** brings it back.

@@ -88,6 +88,25 @@ public sealed class S1269SelectionBoxRepaintTests
         return d;
     }
 
+    /// <summary>#2468: a view that shows the frame fitted, larger or smaller, gives the box in its own
+    /// pixels; the outline is at the same place of the frame.</summary>
+    [Theory]
+    [InlineData(1, 1)] [InlineData(2, 1)] [InlineData(3, 2)] [InlineData(1, 2)]
+    public void A_Box_From_A_Fitted_View_Is_Drawn_At_Its_Place_In_The_Frame(int num, int den)
+    {
+        var r = new GatedRenderer();
+        using var host = new FractalRenderHost(r, State(QualityPreset.Standard), W, H, ColorPalette.BuiltIns[0]);
+        FirstFrame(host);
+        Assert.True(WaitFor(() => r.Seen.Last != null));
+        var baseFrame = r.Seen.Last!;
+        host.SetSelectionBox(40 * num / den, 30 * num / den, 60 * num / den, 50 * num / den, W * num / den, H * num / den);
+        Assert.True(WaitFor(() => r.Seen.Last is { } l && Diff(baseFrame, l).Count > 0), "the box never reached the screen");
+        var changed = Diff(baseFrame, r.Seen.Last!);
+        Assert.InRange(changed.Min(p => p.X), 37, 40); Assert.InRange(changed.Max(p => p.X), 99, 103);
+        Assert.InRange(changed.Min(p => p.Y), 27, 30); Assert.InRange(changed.Max(p => p.Y), 79, 83);
+        host.SetSelectionBox(null, null, null, null);
+    }
+
     [Fact]
     public void SetSelectionBox_Does_Not_Wait_For_A_Blocked_Present_And_The_Box_Lands()
     {
