@@ -236,4 +236,24 @@ i5-13420H, GT 710, 3440x1440, about 32 frames a second, one refresh is 31 ms. Re
 - **The whole application** (`--rendersurfaceprobe`): at rest, after a drag, after changing over in either direction, in a smaller window, side by side, after Terminal mode, after minimising and after a
   lost device, every pixel on the screen is the calculated one, both ways. 28 to 32 frames a second in a drag with Avalonia, 31 with the native window.
 
-Left: the GT 710 at the machine, the RTX 5080, a real 60 Hz screen, a real 4K view.
+### The shipped code on the RTX 5080, at the machine (2026-12-28)
+
+3440x1440 at 200 Hz, one refresh is 5 ms. Release build of `61c5d632`, run by the user. No BAD line in `--rendersurfaceprobe` or in the measurements, and the smoke test by hand is green.
+
+| 1600x900 unless noted | native window | `app` (Avalonia draws) |
+|---|---|---|
+| pixels, also with random transparency in the frame | equal | equal |
+| frames ready at once: a second / delay | 200 / 10.6 ms | 200 / 9.7 ms |
+| 10 ms of work each | 91 / 4.5 ms | 91 / 7.9 ms |
+| 50 ms of work each | 20 / 4.4 ms | 20 / 7.9 ms |
+| UI thread blocked for 300 ms: longest wait for a picture | 10 ms | 6 ms |
+| 3360x1320 | 200 / 10.7 ms | 180 / 9.7 ms |
+| nothing new to show while something else in the window moves: processor | 19 % of a core | 19 % of a core |
+
+- **10 ms of work** now comes at the full 91 frames a second. Waiting for each frame to land, as the spike's upload route does, still gives 67. That was the open question of §8.
+- **Slow frames** arrive 3.5 ms later, less than one refresh.
+- **`auto`** stays with Avalonia at all three sizes, also at 3360x1320, where it shows 180 of 200: single refreshes missed, as in the spike, and no reason to change over.
+
+So the conditions of #2439 are met on both machines, except for the GT 710 at the machine itself.
+
+Left: the GT 710 at the machine, a real 60 Hz screen, a real 4K view.
