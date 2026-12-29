@@ -95,6 +95,59 @@ public class SceneEditorWidthTests
         w.Close();
     });
 
+    [Theory]
+    [InlineData(1700)]
+    [InlineData(800)]
+    [InlineData(500)]
+    public void The_divider_resizes_what_is_above_and_below_it(double width) => Ui.Run(() =>
+    {
+        using var host = Host();
+        var view = new SceneEditorView();
+        var frame = new DockedRenderFrame(view, Guid.NewGuid().ToString("N"), host, null, () => null);
+        var w = new Window { Content = frame, DataContext = new SceneEditorViewModel(new HostColorThemeService(host)), Width = width, Height = 1000 };
+        w.Show();
+        Ui.Pump();
+        bool docked = width >= DockedRenderLayout.DockedFrom;
+        Assert.Equal(docked, frame.Mode == DockedRenderMode.Docked);
+        var split = w.GetVisualDescendants().OfType<GridSplitter>().Single(s => s.IsEffectivelyVisible && s.ResizeDirection == GridResizeDirection.Rows);
+        Rect Of(Control c) => new(c.TranslatePoint(default, w)!.Value, c.Bounds.Size);
+        var play = w.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("go") && b.Command == ((SceneEditorViewModel)w.DataContext!).PlayPauseCommand);
+        var timeline = w.GetVisualDescendants().OfType<SceneTimelineCanvas>().Single();
+        void Drag(double by)
+        {
+            var at = Of(split).Center;
+            w.MouseMove(at); w.MouseDown(at, MouseButton.Left);
+            for (int i = 1; i <= 10; i++) { w.MouseMove(at + new Vector(0, by * i / 10), RawInputModifiers.LeftMouseButton); Ui.Pump(); }
+            w.MouseUp(at + new Vector(0, by), MouseButton.Left);
+            Ui.Pump();
+        }
+        foreach (double by in new[] { 80.0, -150, 40, 2000, -3000, 200 })
+        {
+            Rect line = Of(split), mirror = docked ? Of(frame.Mirror) : default, button = Of(play), time = Of(timeline);
+            Drag(by);
+            double moved = Of(split).Y - line.Y;
+            if (Math.Abs(by) <= 200) Assert.Equal(by, moved, 1.5);
+            Assert.InRange(Of(split).Y, 120, w.Bounds.Height - 120);
+            if (docked)
+            {
+                // The render keeps its top and takes the height; its controls stay between it and the divider.
+                Assert.Equal(mirror.Y, Of(frame.Mirror).Y, 1.0);
+                Assert.Equal(mirror.Height + moved, Of(frame.Mirror).Height, 1.5);
+                Assert.Equal(button.Y + moved, Of(play).Y, 1.5);
+                Assert.Equal(time.Y + moved, Of(timeline).Y, 1.5);
+                Assert.True(Of(play).Bottom <= Of(split).Y && Of(play).Y >= Of(frame.Mirror).Bottom);
+            }
+            else
+            {
+                Assert.Equal(button, Of(play));
+                Assert.Equal(time.Y, Of(timeline).Y, 1.0);
+            }
+        }
+        w.Content = null;
+        frame.Content = null;
+        w.Close();
+    });
+
     [Fact]
     public void The_Animation_Editor_fits_every_width() => Ui.Run(() =>
     {

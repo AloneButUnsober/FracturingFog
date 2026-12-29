@@ -930,6 +930,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-29 | 4U-D: #2485, #1214, #2461, #2462, #2463, #2482 | U9 at medium. The forms with tight number fields follow the number-field rule; the Kleinian spheres can be read. The Scene Editor and the Animation Editor fit narrow windows, sliders have room in Lighting & FX and Relief 3D, a lost drag on the timeline is undone, and the arrow keys work in the theme gallery from the start. | Smoke test with the batch. #2270 checked: the built sections do not cover board 52, so #2486 (high) and #2487 are filed. Next: those, then the batch's suite and PR. |
 | 2026-12-29 | 4U-D: #2486, #2488 | U9a at high. The User System sections open and close, in the Params form and in the Physics Lab, and closed ones show their values on one line. The axis pickers no longer rewrite the launch line of a newly loaded system. | Next: #2487 (medium), then the batch's suite and PR. |
 | 2026-12-29 | 4U-D: #2487 | U9b at medium. Launch and Integrator are on the Launch tab of the User System form; #2270 is complete with it. | Next: the batch's full suite, smoke test and PR. |
+| 2026-12-29 | 4U-D: #2489 | Smoke test green except for the divider under the docked render of the Scene Editor, which resized the control bar (since #2078). It resizes the render and the timeline now. | Next: the batch's PR. |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1247,6 +1248,7 @@ or tracker; closes with its slices).
 | #2486 | U9a: User System cards that open and close, with a one-line summary | high | 4U-D, built 2026-12-29 |
 | #2487 | U9b: Launch and Integrator cards on the Launch tab of the User System form | medium | 4U-D, built 2026-12-29 |
 | #2488 | User System: the axis pickers rewrite the launch line of a newly loaded system | low | 4U-D, built 2026-12-29 |
+| #2489 | Scene Editor: the divider between docked render and timeline moves the controls, not the render | low | 4U-D, built 2026-12-29 |
 | #2480 | U15: floating toolbox on the main render | high | 4U-C, done 2026-12-29 |
 | #2479 | U14: movable, resizable, pinnable pickers | high | 4U-C, done 2026-12-29 |
 | #2475 | U13: help drawer inside the main window | medium | 4U-C, done 2026-12-29 |

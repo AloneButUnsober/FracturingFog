@@ -190,6 +190,15 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
     private static Border Pane(Control child, Thickness border, Thickness padding)
         => new() { Child = child, BorderBrush = Rule, BorderThickness = border, Padding = padding };
 
+    // The row of the splitter is 5 high; neither row beside it can be pushed out of view.
+    private static RowDefinitions SplitRows(string heights)
+    {
+        var rows = new RowDefinitions(heights);
+        int split = rows.IndexOf(rows.Single(r => r.Height.IsAbsolute && r.Height.Value == 5));
+        rows[split - 1].MinHeight = rows[split + 1].MinHeight = 120;
+        return rows;
+    }
+
     private Control BuildDocked()
     {
         var root = new DockPanel { LastChildFill = true };
@@ -199,24 +208,28 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("238,*,312") };
         grid.Children.Add(Pane(_library, new Thickness(0, 0, 1, 0), new Thickness(12, 10)));
 
-        // Centre: toolbar / render / transport / splitter / timeline.
-        var centre = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto,5,320") };
+        // Centre: toolbar / render and transport / splitter / timeline. A splitter resizes the rows right beside it, so the
+        // transport is in one row with the render (#2489).
+        var centre = new Grid { RowDefinitions = SplitRows("Auto,*,5,320") };
+        var picture = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
+        Grid.SetRow(picture, 1);
+        centre.Children.Add(picture);
         var tb = new Border { Child = _toolbar, Padding = new Thickness(12, 8) };
         centre.Children.Add(tb);
         if (_frame != null)
         {
             var m = _frame.Mirror;
             m.IsVisible = true;
-            Grid.SetRow(m, 1);
-            centre.Children.Add(m);
+            Grid.SetRow(m, 0);
+            picture.Children.Add(m);
             SetOverlayMirror(m);
         }
-        Grid.SetRow(_transport, 2);
-        centre.Children.Add(_transport);
+        Grid.SetRow(_transport, 1);
+        picture.Children.Add(_transport);
         var split = new GridSplitter { Height = 5, Background = new SolidColorBrush(Color.Parse("#2A2A2A")), ResizeDirection = GridResizeDirection.Rows };
-        Grid.SetRow(split, 3);
+        Grid.SetRow(split, 2);
         centre.Children.Add(split);
-        Grid.SetRow(_timelineArea, 4);
+        Grid.SetRow(_timelineArea, 3);
         centre.Children.Add(_timelineArea);
         Grid.SetColumn(centre, 1);
         grid.Children.Add(centre);
@@ -289,7 +302,7 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
     // #2462: 560 to 1000 px.
     private Control BuildNarrow()
     {
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,240,5,*") };
+        var root = new Grid { RowDefinitions = SplitRows("Auto,Auto,Auto,240,5,*") };
         root.Children.Add(_header);
         var tools = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Margin = new Thickness(12, 8) };
         var (snap, dock) = RenderButtons();
@@ -317,7 +330,7 @@ public sealed partial class SceneEditorView : UserControl, IDockedRenderClient
 
     private Control BuildCompact()
     {
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,260,5,*") };
+        var root = new Grid { RowDefinitions = SplitRows("Auto,Auto,260,5,*") };
         root.Children.Add(_header);
         Grid.SetRow(_transport, 1);
         root.Children.Add(_transport);
