@@ -20,6 +20,7 @@ Sources: [Resources-Bibliography.md](../Resources-Bibliography.md#eow-branes), *
   value for genus 2, with McMullen's own algorithm, and with counting.
 - **δ means something.** The sum over images that builds a light field's correlator grows by the same operator's eigenvalue per reflection. It converges
   for weights above δ and not below.
+- **Mirror balls do the same.** The Wada photograph of 1999 and the branes share outlines and the order of the images, not their sizes (section 7).
 - **In 3D the shipped Kleinian type shows the outer hemispheres only.** The images sit inside them. They need a cut.
 
 Next slice: #2419, presets only. A defect found on the way: #2418 (ripples on Kleinian spheres).
@@ -168,7 +169,69 @@ FracturingFog.com --batch --fractal UserEquation --equation-source "<four-holes-
 *Prototype. The branes over four holes, cut open by a vertical plane. Left: T = 0, with images down to seven reflections and the boundary picture on the floor. Middle: nearly
 touching. Right: tension −0.3 without images; the caps reach over their circles towards each other.*
 
-## 7. Slices
+## 7. Branes and mirror balls
+
+*Added 2026-12-29. The author of FF noticed that `nested.jpg` looks like the reflections in the first three balls of a Wada stack, the ones that rest on the
+table. Probe: `--eowbranesprobe mirrors`; pictures: `view`.*
+
+A brane without tension is a mirror, so a stack of mirror balls ([Sweet, Ott & Yorke 1999](../Resources-Bibliography.md#sweet-ott-yorke-1999)) and a set of branes do the same thing: a ray goes from
+mirror to mirror, never twice in a row to the same one, until it finds an opening. We compared both from the middle of the stack.
+
+![Branes above, mirror balls below](EowBranes/mirror-balls.jpg)
+
+*Above: branes. Below: light on mirror balls of the same outline. Left: three mirrors apart. Middle: four nearly touching (54.6°). Right: four touching, coloured by the opening
+through which the ray leaves; darker is more reflections.*
+
+![Three touching](EowBranes/three-balls.jpg)
+
+*Three touching mirrors. Left: branes. Middle: three balls on a table, from above. Right: the same, closer. Between two contact points every ball shows a chain of ever smaller images.*
+
+**What is the same**
+
+- **The outlines.** A ball that touches its three neighbours covers a cap of 54.7356° seen from the middle, the touching cap of section 2. The first mirror is the same at all
+  6 million rays, for all five arrangements.
+- **The order of the images.** All 93 orders of up to five reflections with three mirrors, and all 484 with four, occur in both.
+
+**What is not**
+
+- **The mirrors.** Balls are curved mirrors in flat space; branes are flat mirrors in curved space. A reflection in a brane keeps circles round. Balls flatten them.
+- **The sizes.** Images shrink more slowly in the balls:
+
+| Share of the view after | 1 | 2 | 3 | 4 | 5 reflections or more |
+|---|---|---|---|---|---|
+| three touching, branes | 75.0 % | 40.2 % | 21.9 % | 12.8 % | 8.1 % |
+| three touching, balls | 75.0 % | 49.9 % | 31.5 % | 19.9 % | 12.8 % |
+| four touching, branes | 84.5 % | 57.3 % | 37.2 % | 24.4 % | 16.4 % |
+| four touching, balls | 84.5 % | 68.3 % | 53.6 % | 41.6 % | 32.2 % |
+
+- **The dimension.** About 1.6 for the photograph (Sweet, Ott & Yorke), 1.3057 for the touching branes.
+
+**The Wada property.** It needs three openings or more, with one common boundary.
+
+- **Four touching holes have it.** The plane between them falls into four openings. The reflections keep the gasket and no smaller closed set, and the rest of the plane is the images of
+  four discs ([Lodge, Lyubich, Merenkov & Mukherjee 2023](../Resources-Bibliography.md#lodge-2023)), here one per opening. The edges of one disc's images, with their limit points, are a closed set that the
+  reflections keep, so they are the whole gasket, for each of the four. That step is ours and short. The probe agrees: all four openings lie within 10⁻⁵ of 200 of 200 boundary points, for branes and for balls.
+  Colouring by the first mirror instead, a control that has to fail, gives 0 of 200.
+- **Three holes have it only in the plane through their centres**, where three gaps are left (200 of 200, both). Doubled over the branes this slice is a hyperbolic pair of pants, for which
+  [Rossetto, de Andrade & Muller 2023](../Resources-Bibliography.md#rossetto-2023) had already found Wada boundaries by two numerical tests.
+- **`nested.jpg` does not have it.** Its holes are apart, so the black plane is one opening.
+
+**Is the link known?** On 2026-12-29 we found no paper that connects branes with the Wada property, or that compares the mirror balls with branes. arXiv has no abstract with "Wada" and "brane",
+"holographic", "anti-de Sitter" or "Kleinian". Full-text searches in INSPIRE gave nothing on the subject; how complete they are is not known, and the lists of papers citing Rossetto et al. could not be
+read. So: none found, not none exists. The nearest:
+
+| Paper | Has | We saw nothing on |
+|---|---|---|
+| Rossetto, de Andrade & Muller 2023 | Wada boundaries of geodesics on a hyperbolic surface with three ends | branes, mirrors, limit sets |
+| [Daza, Shipley, Dolan & Sanjuán 2018](../Resources-Bibliography.md#daza-shipley-2018) | Wada parts in the shadow of two charged black holes | branes |
+| [Cornish & Gibbons 1997](../Resources-Bibliography.md#cornish-gibbons-1997) | fractal boundaries for a family of two-centre solutions, with a remark that interest in them comes from intersecting D-branes | Wada |
+| [Reeves et al. 2021](../Resources-Bibliography.md#reeves-2021) | light that bounces off one end-of-the-world brane; apart from that, a remark that some light rays recall chaotic billiards | fractals, Wada |
+| [Barkhofen, Faure & Weich 2014](../Resources-Bibliography.md#barkhofen-2014) | three reflecting discs and hyperbolic surfaces with three ends, treated with one zeta function | branes, Wada |
+
+The second and third together come nearest to a link between branes and Wada. It is indirect, and D-branes are not end-of-the-world branes. Not all of these papers were read in full; the
+bibliography says how far.
+
+## 8. Slices
 
 1. **#2419 presets**: three User Equation presets with regions, one Kleinian region, help and batch. Medium.
 2. **Not filed: circles as mirrors, a family of its own.** Place holes with the mouse; colour by first hole, parity, number of reflections or the sum over images; GPU and
@@ -177,7 +240,7 @@ touching. Right: tension −0.3 without images; the caps reach over their circle
 4. **Not filed: a cut plane for the Kleinian type**, so that images inside show.
 5. **Not filed: tension** as a setting of the 3D view.
 
-## 8. Predictions, written before measuring
+## 9. Predictions, written before measuring
 
 | Prediction | Outcome |
 |---|---|
