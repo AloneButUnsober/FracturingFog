@@ -120,6 +120,10 @@ The timeline's lanes, top to bottom:
 the scroll bar) scrolls it, and **Fit** shows the whole scene. Drags snap to a
 tenth of a second.
 
+A drag starts after about 4 pixels, so a click does not change a clip. If the mouse is lost in the middle of a
+drag (another window comes to the front, or the editor changes its layout), the clip or key goes back to where it
+was (#2463).
+
 The clips sit back to back. A shot's transition is drawn as yellow stripes at
 the start of its clip: it blends in from the shot before over that time (the
 export draws the blend; live playback cuts, see above).

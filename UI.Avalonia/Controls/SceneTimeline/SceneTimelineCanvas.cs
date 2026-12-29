@@ -83,7 +83,11 @@ public sealed class SceneTimelineCanvas : Control
     private SceneGlobalKeyRowViewModel? _dragGlobalKey;
     private (double Top, double Height) _dragLane;
     private Point _pressAt;
-    private bool _reorderMoved;
+    private const double DeadZone = 4;   // a click with a shaking hand changes nothing (#2463)
+    private bool _dragMoved;
+    private Vector _grab;                // from the edge or key to the mouse at the press
+    private double _scrubTo;
+    private Action? _undo;
     private double _reorderX;
     private double _slotStart;
 
@@ -302,7 +306,7 @@ public sealed class SceneTimelineCanvas : Control
         foreach (var s in slots)
         {
             double x0 = _scale.X(s.Start), x1 = _scale.X(s.End);
-            if (_drag == DragKind.Reorder && _reorderMoved && ReferenceEquals(s.Row, _dragShot))
+            if (_drag == DragKind.Reorder && _dragMoved && ReferenceEquals(s.Row, _dragShot))
             {
                 double w = x1 - x0;
                 x0 = _reorderX - w / 2;
@@ -507,6 +511,7 @@ public sealed class SceneTimelineCanvas : Control
         if (LaneAt(p.Y) is not { } hit) return;
         bool left = pt.Properties.IsLeftButtonPressed;
         if (!left && !pt.Properties.IsRightButtonPressed) return;
+        CancelDrag();
         _pressAt = p;
         _dragLane = (hit.Top, hit.Lane.Height);
         double t = _scale.Seconds(p.X);
@@ -516,6 +521,7 @@ public sealed class SceneTimelineCanvas : Control
         {
             case SceneLaneKind.Ruler when left:
                 _drag = DragKind.Scrub;
+                _scrubTo = t;
                 _vm.Scrub(t, commit: false);
                 break;
 
@@ -555,16 +561,22 @@ public sealed class SceneTimelineCanvas : Control
             _vm.SelectShot(s.Row);
             if (!left) return;
             if (e.ClickCount >= 2) { _vm.Scrub(s.Start, commit: true); return; }
-            if (Math.Abs(p.X - x1) <= 6) { _drag = DragKind.Resize; _dragShot = s.Row; _slotStart = s.Start; return; }
+            if (Math.Abs(p.X - x1) <= 6) { GrabClip(DragKind.Resize, s, p.X - x1); return; }
             double tx = x0 + s.TransitionSeconds * _scale.PixelsPerSecond;
             bool canTransition = s.Start > 0;
-            if (canTransition && Math.Abs(p.X - tx) <= 5 && p.X < x1 - 6) { _drag = DragKind.Transition; _dragShot = s.Row; _slotStart = s.Start; return; }
+            if (canTransition && Math.Abs(p.X - tx) <= 5 && p.X < x1 - 6) { GrabClip(DragKind.Transition, s, p.X - tx); return; }
             _drag = DragKind.Reorder;
             _dragShot = s.Row;
-            _reorderMoved = false;
             _reorderX = p.X;
             return;
         }
+    }
+
+    private void GrabClip(DragKind kind, SceneShotSlot s, double grab)
+    {
+        (_drag, _dragShot, _slotStart, _grab) = (kind, s.Row, s.Start, new Vector(grab, 0));
+        var (row, d, t, how) = (s.Row, s.Row.DurationSeconds, s.Row.TransitionSeconds, s.Row.Transition);
+        _undo = () => (row.DurationSeconds, row.Transition, row.TransitionSeconds) = (d, how, t);
     }
 
     private void PressCamera(PointerPressedEventArgs e, Point p, IReadOnlyList<SceneShotSlot> slots)
@@ -584,6 +596,9 @@ public sealed class SceneTimelineCanvas : Control
                     _dragShot = row;
                     _dragCam2DKey = k;
                     _slotStart = slot.Start;
+                    _grab = new Vector(p.X - x, 0);
+                    var (vm, was) = (_vm, k.Time);
+                    _undo = () => { vm.RetimeCamera2DKey(row, k, was); k.Time = was; };
                     return;
                 }
             }
@@ -604,6 +619,9 @@ public sealed class SceneTimelineCanvas : Control
                 _dragShot = row;
                 _dragCamKey = k;
                 _slotStart = slot.Start;
+                _grab = new Vector(p.X - x, 0);
+                var (vm, was) = (_vm, k.Time);
+                _undo = () => { vm.RetimeCameraKey(row, k, was); k.Time = was; };
                 return;
             }
         }
@@ -631,6 +649,9 @@ public sealed class SceneTimelineCanvas : Control
                 _drag = DragKind.GlobalKey;
                 _dragTrack = track;
                 _dragGlobalKey = k;
+                _grab = new Vector(p.X - x, p.Y - y);
+                var (vm, time, value) = (_vm, k.Time, k.Value);
+                _undo = () => { vm.MoveGlobalKey(track, k, time, value); (k.Time, k.Value) = (time, value); };
                 return;
             }
         }
@@ -648,10 +669,19 @@ public sealed class SceneTimelineCanvas : Control
             UpdateCursor(p);
             return;
         }
-        double t = _scale.Seconds(p.X);
+        // The release went to somebody else.
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) { CancelDrag(); UpdateCursor(p); return; }
+        if (!_dragMoved && _drag != DragKind.Scrub)
+        {
+            var d = p - _pressAt;
+            if (Math.Abs(d.X) < DeadZone && (_drag != DragKind.GlobalKey || Math.Abs(d.Y) < DeadZone)) return;
+            _dragMoved = true;
+        }
+        double t = _scale.Seconds(p.X - (_drag is DragKind.Scrub or DragKind.Reorder ? 0 : _grab.X));
         switch (_drag)
         {
             case DragKind.Scrub:
+                _scrubTo = t;
                 _vm.Scrub(t, commit: false);
                 break;
             case DragKind.Resize when _dragShot != null:
@@ -661,8 +691,6 @@ public sealed class SceneTimelineCanvas : Control
                 _vm.SetShotTransition(_dragShot, t - _slotStart);
                 break;
             case DragKind.Reorder:
-                if (!_reorderMoved && Math.Abs(p.X - _pressAt.X) < 5) return;
-                _reorderMoved = true;
                 _reorderX = p.X;
                 break;
             case DragKind.CameraKey when _dragShot != null && _dragCamKey != null:
@@ -672,7 +700,7 @@ public sealed class SceneTimelineCanvas : Control
                 _vm.RetimeCamera2DKey(_dragShot, _dragCam2DKey, t - _slotStart);
                 break;
             case DragKind.GlobalKey when _dragTrack != null && _dragGlobalKey != null:
-                _vm.MoveGlobalKey(_dragTrack, _dragGlobalKey, t, YValue(_dragTrack, p.Y, _dragLane.Top, _dragLane.Height));
+                _vm.MoveGlobalKey(_dragTrack, _dragGlobalKey, t, YValue(_dragTrack, p.Y - _grab.Y, _dragLane.Top, _dragLane.Height));
                 break;
         }
         InvalidateVisual();
@@ -681,19 +709,42 @@ public sealed class SceneTimelineCanvas : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (_vm == null) { _drag = DragKind.None; return; }
+        if (_vm == null) { EndDrag(); return; }
         var p = e.GetPosition(this);
         if (_drag == DragKind.Scrub) _vm.Scrub(_scale.Seconds(p.X), commit: true);
-        if (_drag == DragKind.Reorder && _reorderMoved && _dragShot != null)
+        if (_drag == DragKind.Reorder && _dragMoved && _dragShot != null)
             _vm.MoveShot(_dragShot, ReorderIndex(_dragShot, p.X));
+        EndDrag();
+        e.Pointer.Capture(null);
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        CancelDrag();
+    }
+
+    private void EndDrag()
+    {
         _drag = DragKind.None;
         _dragShot = null;
         _dragCamKey = null;
         _dragCam2DKey = null;
         _dragTrack = null;
         _dragGlobalKey = null;
-        _reorderMoved = false;
-        e.Pointer.Capture(null);
+        _dragMoved = false;
+        _undo = null;
+    }
+
+    /// <summary>A drag that lost the mouse (#2463): what it moved goes back to where it was; the playhead stays.</summary>
+    private void CancelDrag()
+    {
+        if (_drag == DragKind.None) return;
+        var (kind, undo) = (_drag, _dragMoved ? _undo : null);
+        EndDrag();
+        if (kind == DragKind.Scrub) _vm?.Scrub(_scrubTo, commit: true);
+        undo?.Invoke();
         InvalidateVisual();
     }
 
