@@ -77,8 +77,8 @@
             <StackPanel Spacing="4" IsVisible="{Binding SynthControlsEnabled}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="Synth BPM" VerticalAlignment="Center" />
-                    <NumericUpDown Minimum="30" Maximum="240" Increment="1" FormatString="F0"
-                                   Value="{Binding SynthBpm, Mode=TwoWay}" Width="120" />
+                    <NumericUpDown c:Num.Kind="Count" Minimum="30" Maximum="240" Increment="1" FormatString="F0"
+                                   Value="{Binding SynthBpm, Mode=TwoWay}" />
                 </StackPanel>
                 <CheckBox Content="Route fractal synth output through analyzer (closed-loop sync)"
                           IsChecked="{Binding RouteSynth, Mode=TwoWay}" />
@@ -131,13 +131,13 @@
             <WrapPanel ItemSpacing="14" LineSpacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="Beats per theme" VerticalAlignment="Center" />
-                    <NumericUpDown Minimum="1" Maximum="128" Increment="1" FormatString="F0"
-                                   Value="{Binding BeatsPerTheme, Mode=TwoWay}" Width="110" />
+                    <NumericUpDown c:Num.Kind="Count" Minimum="1" Maximum="128" Increment="1" FormatString="F0"
+                                   Value="{Binding BeatsPerTheme, Mode=TwoWay}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="Beats per region" VerticalAlignment="Center" />
-                    <NumericUpDown Minimum="1" Maximum="512" Increment="1" FormatString="F0"
-                                   Value="{Binding BeatsPerRegion, Mode=TwoWay}" Width="110" />
+                    <NumericUpDown c:Num.Kind="Count" Minimum="1" Maximum="512" Increment="1" FormatString="F0"
+                                   Value="{Binding BeatsPerRegion, Mode=TwoWay}" />
                 </StackPanel>
             </WrapPanel>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">

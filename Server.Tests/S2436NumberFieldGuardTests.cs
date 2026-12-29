@@ -15,20 +15,14 @@ namespace FracturingFog.Server.Tests;
 /// lower it (or remove the line) when you convert fields, and give every new field a kind.</summary>
 public class S2436NumberFieldGuardTests
 {
-    // Fields without a kind, by file under UI.Avalonia. They follow in batch 4U-D (U9).
+    // Fields without a kind, by file under UI.Avalonia. The ones in tight places were converted in #2485.
     private static readonly Dictionary<string, int> Allowed = new()
     {
         ["Controls/AudioBindingEditor.axaml"] = 5,
         ["Controls/LabeledNumericField.axaml"] = 1,
-        ["Views/AnimationEditorView.axaml"] = 6,
-        ["Views/AudioSettingsView.axaml"] = 3,
         ["Views/BasinMeasuresView.cs"] = 3,
         ["Views/CameraPathEditorWindow.axaml"] = 6,
         ["Views/ClusterDashboardView.axaml"] = 2,
-        ["Views/ColorThemeEditorView.axaml"] = 37,
-        ["Views/ControlCenterSections/AdvancedSectionView.axaml"] = 1,
-        ["Views/ControlCenterSections/DiscoverSectionView.axaml"] = 6,
-        ["Views/ControlCenterSections/LookSectionView.axaml"] = 3,
         ["Views/ControlCenterSections/MakeSectionView.axaml"] = 17,
         ["Views/ControlCenterSections/WindowsSectionView.axaml"] = 2,
         ["Views/EquationMorphView.axaml"] = 1,
@@ -36,29 +30,18 @@ public class S2436NumberFieldGuardTests
         ["Views/FloatingMenuView.axaml"] = 1,
         ["Views/JobListView.axaml"] = 1,
         ["Views/MasterConfigView.axaml"] = 8,
-        ["Views/MathPlane3DPanel.axaml"] = 11,
-        ["Views/MathPlanePanel.axaml"] = 10,
         ["Views/ParamForms/AdaptiveAa2DPanel.axaml"] = 3,
-        ["Views/ParamForms/BilliardsForm.axaml"] = 21,
         ["Views/ParamForms/ChaosMapsForm.axaml"] = 3,
         ["Views/ParamForms/EscapeTime2DForm.axaml"] = 30,
         ["Views/ParamForms/GenerativeForm.axaml"] = 42,
         ["Views/ParamForms/GravityOpticsForm.axaml"] = 56,
-        ["Views/ParamForms/MarchRelaxationPanel.axaml"] = 1,
         ["Views/ParamForms/OrbitDensityForm.axaml"] = 12,
         ["Views/ParamForms/PhysicsBasinsForm.axaml"] = 82,
         ["Views/ParamForms/PhysicsWavesForm.axaml"] = 28,
-        ["Views/ParamForms/Raymarch3DAaPanel.axaml"] = 2,
-        ["Views/ParamForms/Raymarch3DForm.axaml"] = 92,
         ["Views/ParamForms/SpecialForm.axaml"] = 38,
-        ["Views/PosterView.axaml"] = 3,
-        ["Views/SceneEditorView.axaml"] = 16,
         ["Views/SceneRenderVideoView.axaml"] = 4,
         ["Views/ServerAdminView.axaml"] = 2,
-        ["Views/SlideshowSettingsView.axaml"] = 17,
-        ["Views/UserBulbView.axaml"] = 41,
         ["Views/UserEquationView.axaml"] = 5,
-        ["Views/VideoZoomView.axaml"] = 2,
         ["Views/ZoomPathEditorWindow.axaml"] = 3,
     };
 

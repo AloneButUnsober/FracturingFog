@@ -22,6 +22,7 @@ public sealed class ReliabilityView : UserControl
 {
     private static readonly IBrush Warn = new SolidColorBrush(Color.Parse("#FFCC00"));
 
+    private readonly Expander _open;
     private ReliabilityViewModel? _vm;
     private bool _shown;
 
@@ -38,18 +39,21 @@ public sealed class ReliabilityView : UserControl
         var save = new CheckBox { Content = new TextBlock { Text = "Save the report beside pictures", TextWrapping = TextWrapping.Wrap } };
         save.Bind(ToggleButton.IsCheckedProperty, new AvBinding(nameof(ReliabilityViewModel.SaveBeside)) { Mode = AvBindingMode.TwoWay });
         ToolTip.SetTip(save, "Pictures of types that trace orbits get a file NAME.report.json beside them. In a batch: --run-report off");
-        var open = new Expander
+        _open = new Expander
         {
             Header = "Reliability", HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 8, 0, 0),
             Content = new StackPanel { Spacing = 6, Children = { figures, warnings, check, note, save } },
         };
-        open.Bind(IsVisibleProperty, new AvBinding(nameof(ReliabilityViewModel.Applies)));
-        Content = open;
+        _open.Bind(IsVisibleProperty, new AvBinding(nameof(ReliabilityViewModel.Applies)));
+        Content = _open;
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "params.reliability");
 
         AttachedToVisualTree += (_, _) => { _shown = true; _vm?.Hook(); };
         DetachedFromVisualTree += (_, _) => { _shown = false; _vm?.Unhook(); };
     }
+
+    /// <summary>Unfolded from the start, where it is not one of many (#2484).</summary>
+    public bool StartsOpen { init => _open.IsExpanded = value; }
 
     protected override void OnDataContextChanged(System.EventArgs e)
     {

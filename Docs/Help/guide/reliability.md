@@ -13,7 +13,7 @@ types: [HenonHeilesBasins, ThreeBodyBasins, SpinningBinaryBasins, MixmasterBasin
 The physics types follow one path per pixel, step by step. Every step has a
 small error. Near the boundary between two outcomes a small error is enough to
 end at the other one, so a picture can look sharp and still be wrong in places.
-**Reliability**, under the parameters and in the Physics Lab's Inspector, says
+**Reliability**, under the parameters and on the Physics Lab's Basins tab, says
 how the picture was made and tests whether a more accurate one would differ.
 
 ## The run report

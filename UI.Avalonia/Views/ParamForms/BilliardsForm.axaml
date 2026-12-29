@@ -32,14 +32,14 @@
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Disk count:" VerticalAlignment="Center" />
                 <!-- #1538: Sides (and #1539 Fill) sit beside the count for the Polygon geometry,
                      #1539 Rotation for the lattices. -->
-                <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
-                    <NumericUpDown Grid.Column="0"
+                <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                    <NumericUpDown c:Num.Kind="Count" Grid.Column="0"
                                    Minimum="1" Maximum="256" Increment="1" FormatString="F0"
                                    Value="{Binding BilliardDiskCount, Mode=TwoWay}" Margin="0,2"
                                    ToolTip.Tip="Disk count for NDisk / Ring / Polygon / the lattices (up to 256; more disks trace slower). ThreeDisk ignores this (always 3). NDisk spreads its random field wider when the disks would not fit, so every disk is placed. Polygon puts one disk on each corner and spreads the rest along the edges. A lattice takes the sites nearest the centre, so it grows ring by ring." />
                     <TextBlock Grid.Column="1" Text="Sides:" VerticalAlignment="Center" Margin="8,0,4,0"
                                IsVisible="{Binding IsBilliardPolygon}" />
-                    <NumericUpDown Grid.Column="2" Width="90" IsVisible="{Binding IsBilliardPolygon}"
+                    <NumericUpDown c:Num.Kind="Count" Grid.Column="2" IsVisible="{Binding IsBilliardPolygon}"
                                    Minimum="3" Maximum="12" Increment="1" FormatString="F0"
                                    Value="{Binding BilliardPolygonSides, Mode=TwoWay}" Margin="0,2"
                                    ToolTip.Tip="Polygon sides: 3 triangle, 4 square, 5 pentagon, 6 hexagon, 8 octagon (3-12). Separation is the corner radius." />
@@ -48,23 +48,23 @@
                               ToolTip.Tip="Also fill the inside with disks on a grid at the edge spacing (square grid for 4 and 8 sides, triangular otherwise). The disk count still sets the perimeter; the fill adds to it, up to 256 disks in all." />
                     <TextBlock Grid.Column="4" Text="Rotation:" VerticalAlignment="Center" Margin="8,0,4,0"
                                IsVisible="{Binding IsBilliardLattice}" />
-                    <NumericUpDown Grid.Column="5" Width="100" IsVisible="{Binding IsBilliardLattice}"
+                    <NumericUpDown c:Num.Kind="Short" Grid.Column="5" IsVisible="{Binding IsBilliardLattice}"
                                    Minimum="-180" Maximum="180" Increment="5" FormatString="0.##########"
                                    Value="{Binding BilliardLatticeRotation, Mode=TwoWay}" Margin="0,2"
                                    ToolTip.Tip="Lattice rotation, degrees anticlockwise (-180 to 180)." />
                 </Grid>
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Disk radius:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="4" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Unit" Grid.Row="4" Grid.Column="1"
                                Minimum="0.05" Maximum="1.5" Increment="0.05" FormatString="F2"
                                Value="{Binding BilliardDiskRadius, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Mirror-disk radius in world units. Larger disks narrow the escape gaps toward deeper chaos." />
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Separation:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="5" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Unit" Grid.Row="5" Grid.Column="1"
                                Minimum="0.1" Maximum="3.0" Increment="0.05" FormatString="F2"
                                Value="{Binding BilliardSeparation, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Centre-to-centre spacing (radius of the circle the disk centres sit on; the corner radius for Polygon; the grid spacing for the lattices). Wider = simpler basins; tighter = deeper chaos." />
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Seed:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="6" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Big" Grid.Row="6" Grid.Column="1"
                                Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="F0"
                                Value="{Binding BilliardSeed, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="PRNG seed for the NDisk random arrangement. Same seed + settings = identical field." />
@@ -85,7 +85,7 @@
                             ToolTip.Tip="Redo the change undone last. Ctrl+Y does the same after a click on the diagram." />
                     <CheckBox Content="Snap to grid" IsChecked="{Binding BilliardTable.SnapToGrid, Mode=TwoWay}" Margin="0,0,8,0"
                               ToolTip.Tip="Dragged and added disks go to the nearest grid point. A point too close to another disk is skipped." />
-                    <NumericUpDown Width="140" Minimum="0.01" Maximum="1" Increment="0.05" FormatString="0.0##"
+                    <NumericUpDown c:Num.Kind="Unit" Minimum="0.01" Maximum="1" Increment="0.05" FormatString="0.0##"
                                    IsEnabled="{Binding BilliardTable.SnapToGrid}"
                                    Value="{Binding BilliardTable.GridStep, Mode=TwoWay}" Margin="0,2"
                                    ToolTip.Tip="Grid step in world units (0.01 to 1)." />
@@ -130,7 +130,7 @@
             <Grid IsVisible="{Binding IsBilliardScene}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Max bounces:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="0" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Count" Grid.Row="0" Grid.Column="1"
                                Minimum="1" Maximum="4096" Increment="16" FormatString="F0"
                                Value="{Binding BilliardMaxBounces, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Reflection cap before a trajectory is declared trapped. Higher resolves the trapped (Cantor) set deeper at linear cost." />
@@ -155,48 +155,48 @@
                           Margin="0,2"
                           ToolTip.Tip="How rays enter the disk array. BSweep: parallel beams, impact offset swept across the play circle. AngleSweep: an emitter going round the play circle, aiming inward. PointSource: a fan from one point. RandomFarField: random beams. PhaseSpace: random rays leaving disk 0." />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Rays:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Big" Grid.Row="1" Grid.Column="1"
                                Minimum="1" Maximum="2000000" Increment="1000" FormatString="F0"
                                Value="{Binding BilliardRaysCount, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Total rays emitted. Cost grows with rays x bounces x the length drawn." />
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Beams:" VerticalAlignment="Center" IsVisible="{Binding IsRaysBSweep}" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsRaysBSweep}"
+                <NumericUpDown c:Num.Kind="Count" Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsRaysBSweep}"
                                Minimum="1" Maximum="360" Increment="1" FormatString="F0"
                                Value="{Binding BilliardRaysAngleCount, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Number of beam directions, evenly spaced round the circle from the beam angle. 1 = a single parallel beam; the rays are shared between the beams." />
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Angle (deg):" VerticalAlignment="Center" IsVisible="{Binding RaysUsesAngle}" />
-                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding RaysUsesAngle}"
+                <NumericUpDown c:Num.Kind="Short" Grid.Row="3" Grid.Column="1" IsVisible="{Binding RaysUsesAngle}"
                                Minimum="-360" Maximum="360" Increment="5" FormatString="0.##########"
                                Value="{Binding BilliardRaysAngle, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="BSweep: direction the first beam travels (0 = left to right). AngleSweep: where the emitter starts round the circle. PointSource: the fan's centre direction. Up to 10 decimals are shown and kept (type them in); the tracer works in doubles, so digits past about 15 significant figures change nothing." />
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Spread (deg):" VerticalAlignment="Center" IsVisible="{Binding RaysUsesSpread}" />
-                <NumericUpDown Grid.Row="4" Grid.Column="1" IsVisible="{Binding RaysUsesSpread}"
+                <NumericUpDown c:Num.Kind="Short" Grid.Row="4" Grid.Column="1" IsVisible="{Binding RaysUsesSpread}"
                                Minimum="0" Maximum="360" Increment="5" FormatString="0.##########"
                                Value="{Binding BilliardRaysSpread, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="AngleSweep: rays aim within half this either side of the centre. PointSource: the fan's full width (360 = every direction)." />
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Source X:" VerticalAlignment="Center" IsVisible="{Binding IsRaysPointSource}" />
-                <NumericUpDown Grid.Row="5" Grid.Column="1" IsVisible="{Binding IsRaysPointSource}"
+                <NumericUpDown c:Num.Kind="Short" Grid.Row="5" Grid.Column="1" IsVisible="{Binding IsRaysPointSource}"
                                Minimum="-20" Maximum="20" Increment="0.1" FormatString="0.##########"
                                Value="{Binding BilliardRaysSourceX, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Fan origin, world units. A point inside a disk emits nothing." />
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Source Y:" VerticalAlignment="Center" IsVisible="{Binding IsRaysPointSource}" />
-                <NumericUpDown Grid.Row="6" Grid.Column="1" IsVisible="{Binding IsRaysPointSource}"
+                <NumericUpDown c:Num.Kind="Short" Grid.Row="6" Grid.Column="1" IsVisible="{Binding IsRaysPointSource}"
                                Minimum="-20" Maximum="20" Increment="0.1" FormatString="0.##########"
                                Value="{Binding BilliardRaysSourceY, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Fan origin y, world units. Up to 10 decimals are shown and kept; the tracer works in doubles, so digits past about 15 significant figures change nothing." />
                 <TextBlock Grid.Row="7" Grid.Column="0" Text="Ray seed:" VerticalAlignment="Center" IsVisible="{Binding RaysUsesSeed}" />
-                <NumericUpDown Grid.Row="7" Grid.Column="1" IsVisible="{Binding RaysUsesSeed}"
+                <NumericUpDown c:Num.Kind="Big" Grid.Row="7" Grid.Column="1" IsVisible="{Binding RaysUsesSeed}"
                                Minimum="-2147483648" Maximum="2147483647" Increment="1" FormatString="F0"
                                Value="{Binding BilliardRaysSeed, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Seed for the random sweeps and the AngleSweep aim offsets. Same seed = same rays." />
                 <TextBlock Grid.Row="8" Grid.Column="0" Text="Min bounces:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="8" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Count" Grid.Row="8" Grid.Column="1"
                                Minimum="0" Maximum="4096" Increment="1" FormatString="F0"
                                Value="{Binding BilliardRaysMinBounces, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Rays with fewer reflections are not drawn. 2 (default) drops straight misses and rays that glance off one disk and leave; 0 draws everything." />
                 <!-- #1511: sweep progress (animatable). -->
                 <TextBlock Grid.Row="9" Grid.Column="0" Text="Sweep progress:" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="9" Grid.Column="1"
+                <NumericUpDown c:Num.Kind="Unit" Grid.Row="9" Grid.Column="1"
                                Minimum="0" Maximum="1" Increment="0.05" FormatString="F2"
                                Value="{Binding BilliardRaysProgress, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Fraction of the sweep emitted, in order (1 = all rays). Animate it from 0 to 1 to watch the rays arrive." />
@@ -209,7 +209,7 @@
             <Grid IsVisible="{Binding IsBilliardScene}" ColumnDefinitions="160,*"
                   RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Gate count:" VerticalAlignment="Center" IsVisible="{Binding IsBilliardScene}" />
-                <NumericUpDown Grid.Row="0" Grid.Column="1" IsVisible="{Binding IsBilliardScene}"
+                <NumericUpDown c:Num.Kind="Count" Grid.Row="0" Grid.Column="1" IsVisible="{Binding IsBilliardScene}"
                                Minimum="2" Maximum="64" Increment="1" FormatString="F0"
                                Value="{Binding BilliardGateCount, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Sector gate mode only: number of compass sectors the exit direction is bucketed into. ExitGap mode uses one gate per gap between ring disks." />
@@ -240,7 +240,7 @@
                           Margin="0,2"
                           ToolTip.Tip="Dome: a half sphere. Cylinder: flat top, straight walls (Relief 3D draws vertical walls less cleanly). Rounded: flat top with a rounded rim." />
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Disk height:" VerticalAlignment="Center" IsVisible="{Binding BilliardRaysDiskRelief}" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1" IsVisible="{Binding BilliardRaysDiskRelief}"
+                <NumericUpDown c:Num.Kind="Short" Grid.Row="2" Grid.Column="1" IsVisible="{Binding BilliardRaysDiskRelief}"
                                Minimum="0" Maximum="20" Increment="0.5" FormatString="0.0##"
                                Value="{Binding BilliardRaysDiskHeight, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="How tall the disks are, as a multiple of the highest ray terrain. The relief's Height scale sets the size of the whole scene; this sets how low the rays lie beside the disks." />
@@ -265,7 +265,7 @@
                           Margin="0,2"
                           ToolTip.Tip="Paths: the rays themselves. Crossings: only the points where a ray crosses one drawn shortly before it. Both: crossings over the paths. Divergence: where each ray parts from its sweep neighbour (the ray launched next to it) - the exit-basin boundary in real space; DivergenceOverPaths draws it over the paths. Escaped: rays that leave through a gate without crossing any ray in the crossing window are drawn, the crossings of the rest are marked; the status bar shows how many rays escaped, crossed or were trapped. Crossings and divergence also become the relief height." />
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Crossing window:" VerticalAlignment="Center" IsVisible="{Binding RaysShowsCrossings}" />
-                <NumericUpDown Grid.Row="3" Grid.Column="1" IsVisible="{Binding RaysShowsCrossings}"
+                <NumericUpDown c:Num.Kind="Big" Grid.Row="3" Grid.Column="1" IsVisible="{Binding RaysShowsCrossings}"
                                Minimum="0" Maximum="50000" Increment="10" FormatString="F0"
                                Value="{Binding BilliardRaysCrossingWindow, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Each ray is checked against this many rays drawn just before it in sweep order (0 = none). Larger finds more crossings and costs more; this is the one setting where emission order matters." />
@@ -300,7 +300,7 @@
                           Margin="0,2"
                           ToolTip.Tip="Which crossings stop a ray from counting as escaped. All: every one; rays that hit a mirror side by side cross right at its surface, so few escape. AwayFromMirrors: only crossings farther from every mirror than the distance below. NonAdjacentLegs: not the ones where one ray on its way to a mirror crosses another on its way from the same mirror. All crossings are still drawn." />
                 <TextBlock Grid.Row="9" Grid.Column="0" Text="Mirror distance:" VerticalAlignment="Center" IsVisible="{Binding RaysShowsEscapeDistance}" />
-                <NumericUpDown Grid.Row="9" Grid.Column="1" IsVisible="{Binding RaysShowsEscapeDistance}"
+                <NumericUpDown c:Num.Kind="Unit" Grid.Row="9" Grid.Column="1" IsVisible="{Binding RaysShowsEscapeDistance}"
                                Minimum="0" Maximum="10" Increment="0.05" FormatString="0.00##"
                                Value="{Binding BilliardRaysEscapeDistance, Mode=TwoWay}" Margin="0,2"
                                ToolTip.Tip="Crossings closer than this to a mirror's surface do not count, in radii of that mirror (0.1 = a tenth of its radius)." />

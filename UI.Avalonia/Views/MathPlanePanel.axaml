@@ -320,8 +320,8 @@
                                                     <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,4">
                                                         <TextBlock Classes="scrub mono" Text="{Binding Label}" MinWidth="40" TextAlignment="Right"
                                                                    ToolTip.Tip="Drag left / right to scrub; arrow keys in the box step it" />
-                                                        <NumericUpDown Classes="val" Value="{Binding Value, Mode=TwoWay}" Increment="{Binding Increment}"
-                                                                       FormatString="0.####" Width="120" />
+                                                        <NumericUpDown c:Num.Kind="Short" Value="{Binding Value, Mode=TwoWay}" Increment="{Binding Increment}"
+                                                                       FormatString="0.####" />
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -412,12 +412,12 @@
                         <c:MathPlaneBasisView Width="178" Height="178" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
                             <TextBlock Grid.RowSpan="2" Text="M =" VerticalAlignment="Center" Classes="mono" />
-                            <NumericUpDown Grid.Row="0" Grid.Column="1" Classes="val" Value="{Binding M11}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 1, column 1: î's x (typing makes the matrix Custom)" />
-                            <NumericUpDown Grid.Row="0" Grid.Column="2" Classes="val" Value="{Binding M12}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 1, column 2: ĵ's x" />
-                            <NumericUpDown Grid.Row="1" Grid.Column="1" Classes="val" Value="{Binding M21}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 2, column 1: î's y" />
-                            <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="val" Value="{Binding M22}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 2, column 2: ĵ's y" />
+                            <NumericUpDown c:Num.Kind="Short" Grid.Row="0" Grid.Column="1" Value="{Binding M11}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 1, column 1: î's x (typing makes the matrix Custom)" />
+                            <NumericUpDown c:Num.Kind="Short" Grid.Row="0" Grid.Column="2" Value="{Binding M12}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 1, column 2: ĵ's x" />
+                            <NumericUpDown c:Num.Kind="Short" Grid.Row="1" Grid.Column="1" Value="{Binding M21}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 2, column 1: î's y" />
+                            <NumericUpDown c:Num.Kind="Short" Grid.Row="1" Grid.Column="2" Value="{Binding M22}" Increment="0.1" FormatString="0.###" ToolTip.Tip="Row 2, column 2: ĵ's y" />
                         </Grid>
                         <TextBlock Classes="hint" Text="The columns of M are where î (orange) and ĵ (blue) land: drag them on the mini plane." />
                         <StackPanel Orientation="Horizontal" Spacing="14">
@@ -474,11 +474,11 @@
                         <TextBlock Text="c (also the orbit's and the Julia backdrop's c)" Classes="hint" />
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock Text="Re" VerticalAlignment="Center" Width="22" />
-                            <NumericUpDown Classes="val" Value="{Binding CRe}" Increment="0.05" FormatString="0.####" Width="120" ToolTip.Tip="Real part of c (keyframe MathPlaneCRe)" />
+                            <NumericUpDown c:Num.Kind="Short" Value="{Binding CRe}" Increment="0.05" FormatString="0.####" ToolTip.Tip="Real part of c (keyframe MathPlaneCRe)" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock Text="Im" VerticalAlignment="Center" Width="22" />
-                            <NumericUpDown Classes="val" Value="{Binding CIm}" Increment="0.05" FormatString="0.####" Width="120" ToolTip.Tip="Imaginary part of c (keyframe MathPlaneCIm)" />
+                            <NumericUpDown c:Num.Kind="Short" Value="{Binding CIm}" Increment="0.05" FormatString="0.####" ToolTip.Tip="Imaginary part of c (keyframe MathPlaneCIm)" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -506,15 +506,15 @@
                     <CheckBox Content="Orbit of 0" IsChecked="{Binding OrbitEnabled}"
                               ToolTip.Tip="z0 = 0, z1, z2 ... under the scene's map (z^2 + c without one), with the escape circle |z| = 2. Drag c on the canvas." />
                     <TextBlock Text="steps" VerticalAlignment="Center" />
-                    <NumericUpDown Value="{Binding OrbitSteps}" Minimum="1" Maximum="10000" Increment="10" FormatString="0" Width="110" IsEnabled="{Binding OrbitEnabled}" />
+                    <NumericUpDown c:Num.Kind="Count" Value="{Binding OrbitSteps}" Minimum="1" Maximum="10000" Increment="10" FormatString="0" IsEnabled="{Binding OrbitEnabled}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <CheckBox Content="Cobweb" IsChecked="{Binding CobwebEnabled}"
                               ToolTip.Tip="Graphical iteration of a real map: y = f(x), y = x and the staircase from x0. c is the real part of the plane's c." />
                     <TextBlock Text="x0" VerticalAlignment="Center" Classes="mono" />
-                    <NumericUpDown Value="{Binding CobwebX0}" Increment="0.05" FormatString="0.###" Width="100" IsEnabled="{Binding CobwebEnabled}" />
+                    <NumericUpDown c:Num.Kind="Short" Value="{Binding CobwebX0}" Increment="0.05" FormatString="0.###" IsEnabled="{Binding CobwebEnabled}" />
                     <TextBlock Text="steps" VerticalAlignment="Center" />
-                    <NumericUpDown Value="{Binding CobwebSteps}" Minimum="1" Maximum="10000" Increment="5" FormatString="0" Width="100" IsEnabled="{Binding CobwebEnabled}" />
+                    <NumericUpDown c:Num.Kind="Count" Value="{Binding CobwebSteps}" Minimum="1" Maximum="10000" Increment="5" FormatString="0" IsEnabled="{Binding CobwebEnabled}" />
                 </StackPanel>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding CobwebEnabled}">
                     <TextBlock Text="f(x) =" VerticalAlignment="Center" Classes="mono" />

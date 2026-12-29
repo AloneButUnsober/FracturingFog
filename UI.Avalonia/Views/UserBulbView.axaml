@@ -46,11 +46,6 @@
             <Setter Property="Background" Value="#151515" />
             <Setter Property="Foreground" Value="White" />
         </Style>
-        <Style Selector="NumericUpDown.v">
-            <Setter Property="ShowButtonSpinner" Value="False" />
-            <Setter Property="Width" Value="76" />
-            <Setter Property="HorizontalContentAlignment" Value="Right" />
-        </Style>
         <Style Selector="Grid.rows">
             <Setter Property="ColumnSpacing" Value="8" />
             <Setter Property="RowSpacing" Value="8" />
@@ -285,23 +280,23 @@
                 <ItemsControl ItemsSource="{Binding ParamRows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="vm:UserBulbParamRow">
-                            <Grid ColumnDefinitions="90,*,76,Auto" ColumnSpacing="8" Margin="0,2">
+                            <Grid ColumnDefinitions="90,*,Auto,Auto" ColumnSpacing="8" Margin="0,2">
                                 <TextBox Text="{Binding Name, Mode=TwoWay}" FontFamily="Consolas, monospace" Background="Transparent" BorderThickness="0"
                                          VerticalAlignment="Center" ToolTip.Tip="Click to rename (the source uses this name)" />
                                 <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
                                     <ctrl:UnclampedSlider Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Min}" Maximum="{Binding Max}" Margin="0,-6,0,-8" />
                                     <TextBlock Text="{Binding RangeText}" FontSize="9" Foreground="#7A7A7A" />
                                 </StackPanel>
-                                <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding Value, Mode=TwoWay}" FormatString="0.00##" VerticalAlignment="Center" />
+                                <NumericUpDown ctrl:Num.Kind="Short" Grid.Column="2" Value="{Binding Value, Mode=TwoWay}" FormatString="0.00##" VerticalAlignment="Center" />
                                 <Button Grid.Column="3" Classes="pill" Content="⋯" VerticalAlignment="Center" ToolTip.Tip="Range, remove">
                                     <Button.Flyout>
                                         <Flyout>
                                             <StackPanel Spacing="6" Width="220">
                                                 <Grid ColumnDefinitions="40,*" RowDefinitions="Auto,Auto" RowSpacing="6">
                                                     <TextBlock Classes="lbl" Text="Min" />
-                                                    <NumericUpDown Grid.Column="1" Value="{Binding Min, Mode=TwoWay}" FormatString="0.###" />
+                                                    <NumericUpDown ctrl:Num.Kind="Short" Grid.Column="1" Value="{Binding Min, Mode=TwoWay}" FormatString="0.###" />
                                                     <TextBlock Grid.Row="1" Classes="lbl" Text="Max" />
-                                                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Max, Mode=TwoWay}" FormatString="0.###" />
+                                                    <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="1" Grid.Column="1" Value="{Binding Max, Mode=TwoWay}" FormatString="0.###" />
                                                 </Grid>
                                                 <TextBlock Classes="hint" Text="The range sets the slider ends; typed values may go past it." />
                                                 <Button Classes="pill" Content="Remove param"
@@ -322,54 +317,54 @@
             </StackPanel>
 
             <!-- ── Shape ────────────────────────────────────────────── -->
-            <Grid x:Name="ShapePart" Classes="rows" ColumnDefinitions="90,*,76" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid x:Name="ShapePart" Classes="rows" ColumnDefinitions="90,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Classes="lbl" Text="Iterations" />
                 <ctrl:UnclampedSlider Grid.Column="1" Value="{Binding Iterations}" Minimum="2" Maximum="64" IsSnapToTickEnabled="True" TickFrequency="1" />
-                <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding Iterations}" Minimum="2" Maximum="64" FormatString="0" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Column="2" Value="{Binding Iterations}" Minimum="2" Maximum="64" FormatString="0" />
                 <TextBlock Grid.Row="1" Classes="lbl" Text="Bailout" />
                 <ctrl:UnclampedSlider Grid.Row="1" Grid.Column="1" Value="{Binding Bailout}" Minimum="1" Maximum="100" />
-                <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="v" Value="{Binding Bailout}" Minimum="1" Maximum="100" FormatString="0.0" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="1" Grid.Column="2" Value="{Binding Bailout}" Minimum="1" Maximum="100" FormatString="0.0" />
                 <TextBlock Grid.Row="2" Classes="lbl" Text="K-scale" ToolTip.Tip="Per-iteration scale for the KIFS / Mandelbox distance estimate (0 = off, use DE mode). CPU only." />
                 <ctrl:UnclampedSlider Grid.Row="2" Grid.Column="1" Value="{Binding KifsScale}" Minimum="0" Maximum="20" />
-                <NumericUpDown Grid.Row="2" Grid.Column="2" Classes="v" Value="{Binding KifsScale}" Minimum="0" Maximum="20" FormatString="0.0" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="2" Grid.Column="2" Value="{Binding KifsScale}" Minimum="0" Maximum="20" FormatString="0.0" />
                 <TextBlock Grid.Row="3" Classes="lbl" Text="Slice W" IsEnabled="{Binding QuatEnabled}" ToolTip.Tip="Quat: the 4D hyperplane to slice" />
                 <ctrl:UnclampedSlider Grid.Row="3" Grid.Column="1" Value="{Binding QuatSliceW}" Minimum="-2" Maximum="2" IsEnabled="{Binding QuatEnabled}" />
-                <NumericUpDown Grid.Row="3" Grid.Column="2" Classes="v" Value="{Binding QuatSliceW}" Minimum="-10" Maximum="10" FormatString="0.000" IsEnabled="{Binding QuatEnabled}" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="3" Grid.Column="2" Value="{Binding QuatSliceW}" Minimum="-10" Maximum="10" FormatString="0.000" IsEnabled="{Binding QuatEnabled}" />
                 <TextBlock Grid.Row="4" Classes="lbl" Text="Cull r" ToolTip.Tip="Bounding-sphere radius: rays that miss it are skipped" />
                 <ctrl:UnclampedSlider Grid.Row="4" Grid.Column="1" Value="{Binding CullRadius}" Minimum="0.1" Maximum="10" />
-                <NumericUpDown Grid.Row="4" Grid.Column="2" Classes="v" Value="{Binding CullRadius}" Minimum="0.1" Maximum="50" FormatString="0.00" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="4" Grid.Column="2" Value="{Binding CullRadius}" Minimum="0.1" Maximum="50" FormatString="0.00" />
                 <CheckBox Grid.Row="5" Grid.ColumnSpan="3" Content="Julia mode (fix c)" IsChecked="{Binding JuliaMode}" />
                 <StackPanel Grid.Row="6" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6" IsEnabled="{Binding JuliaMode}">
                     <TextBlock Classes="lbl" Text="c" />
-                    <NumericUpDown Classes="v" Value="{Binding JuliaCX}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.x" />
-                    <NumericUpDown Classes="v" Value="{Binding JuliaCY}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.y" />
-                    <NumericUpDown Classes="v" Value="{Binding JuliaCZ}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.z" />
-                    <NumericUpDown Classes="v" Value="{Binding JuliaCW}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.w (Quat)" IsEnabled="{Binding QuatEnabled}" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding JuliaCX}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.x" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding JuliaCY}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.y" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding JuliaCZ}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.z" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding JuliaCW}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="c.w (Quat)" IsEnabled="{Binding QuatEnabled}" />
                 </StackPanel>
             </Grid>
 
             <!-- ── Quality ──────────────────────────────────────────── -->
-            <Grid x:Name="QualityPart" Classes="rows" ColumnDefinitions="90,*,76" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid x:Name="QualityPart" Classes="rows" ColumnDefinitions="90,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Classes="lbl" Text="Max steps" />
                 <ctrl:UnclampedSlider Grid.Column="1" Value="{Binding MaxSteps}" Minimum="16" Maximum="512" IsSnapToTickEnabled="True" TickFrequency="8" />
-                <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding MaxSteps}" Minimum="16" Maximum="512" FormatString="0" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Column="2" Value="{Binding MaxSteps}" Minimum="16" Maximum="512" FormatString="0" />
                 <TextBlock Grid.Row="1" Classes="lbl" Text="Epsilon" ToolTip.Tip="Surface hit distance" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Epsilon}" Minimum="0.00001" Maximum="0.1" Increment="0.0005" FormatString="0.00000" />
+                <NumericUpDown ctrl:Num.Kind="Sci" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Epsilon}" Minimum="0.00001" Maximum="0.1" Increment="0.0005" FormatString="0.00000" />
                 <TextBlock Grid.Row="2" Classes="lbl" Text="Jac h" ToolTip.Tip="Numerical Jacobian step" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding JacobianH}" Minimum="0.0000001" Maximum="0.01" Increment="0.00005" FormatString="0.0000000" />
+                <NumericUpDown ctrl:Num.Kind="Sci" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding JacobianH}" Minimum="0.0000001" Maximum="0.01" Increment="0.00005" FormatString="0.0000000" />
                 <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Spacing="4" IsVisible="{Binding NonEscapingEnabled}">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Classes="lbl" Text="DE mult" ToolTip.Tip="NonEscaping DE multiplier (reference 0.5)" />
-                    <NumericUpDown Classes="v" Value="{Binding NonEscDEMultiplier}" Minimum="0.01" Maximum="4" Increment="0.05" FormatString="0.00" />
+                    <NumericUpDown ctrl:Num.Kind="Unit" Value="{Binding NonEscDEMultiplier}" Minimum="0.01" Maximum="4" Increment="0.05" FormatString="0.00" />
                     <TextBlock Classes="lbl" Text="Clamp" ToolTip.Tip="Component and limit for the NonEscaping overflow guard (reference 8; limit 0 = none)" />
                     <ComboBox SelectedIndex="{Binding NonEscStabilityAxis}" MinWidth="60">
                         <ComboBoxItem Content="x" /><ComboBoxItem Content="y" /><ComboBoxItem Content="z" />
                     </ComboBox>
-                    <NumericUpDown Classes="v" Value="{Binding NonEscStabilityLimit}" Minimum="0" Maximum="64" Increment="1" FormatString="0.0" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding NonEscStabilityLimit}" Minimum="0" Maximum="64" Increment="1" FormatString="0.0" />
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Classes="lbl" Text="|z| max" ToolTip.Tip="Stop the orbit once |z| passes this, after the step's distance has been taken (0 = off)" />
-                    <NumericUpDown Classes="v" Value="{Binding NonEscBailout}" Minimum="0" Maximum="1000000" Increment="1" FormatString="0.##" />
+                    <NumericUpDown ctrl:Num.Kind="Sci" Value="{Binding NonEscBailout}" Minimum="0" Maximum="1000000" Increment="1" FormatString="0.##" />
                     <CheckBox Content="Distance at the end" IsChecked="{Binding NonEscDistanceAtEnd}"
                               ToolTip.Tip="Take the distance once, after the last step, instead of the smallest over all steps. Escape-time and KIFS distances need this." />
                   </StackPanel>
@@ -378,12 +373,12 @@
                 <ctrl:SegChoice Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding SSIndex}" ItemsText="1×|2×|4×" />
                 <TextBlock Grid.Row="5" Classes="lbl" Text="FOV°" />
                 <ctrl:UnclampedSlider Grid.Row="5" Grid.Column="1" Value="{Binding FovDegrees}" Minimum="5" Maximum="170" />
-                <NumericUpDown Grid.Row="5" Grid.Column="2" Classes="v" Value="{Binding FovDegrees}" Minimum="5" Maximum="170" FormatString="0.0" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="5" Grid.Column="2" Value="{Binding FovDegrees}" Minimum="5" Maximum="170" FormatString="0.0" />
                 <CheckBox Grid.Row="6" Grid.ColumnSpan="3" Content="Clip at +Y (cut-away)" IsChecked="{Binding ClipPlane}" />
             </Grid>
 
             <!-- ── Colour & light ───────────────────────────────────── -->
-            <Grid x:Name="ColourPart" Classes="rows" ColumnDefinitions="90,*,76" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid x:Name="ColourPart" Classes="rows" ColumnDefinitions="90,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Classes="lbl" Text="Colour by" />
                 <ComboBox Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding ColorDriverIndex}" HorizontalAlignment="Stretch">
                     <ComboBoxItem Content="StepDepth" /><ComboBoxItem Content="OrbitTrap" /><ComboBoxItem Content="EscapeAngle" />
@@ -393,25 +388,25 @@
                 <ctrl:SegChoice Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" SelectedIndex="{Binding IterAxis}" ItemsText="X|Y|Z" />
                 <TextBlock Grid.Row="2" Classes="lbl" Text="Trap offset" />
                 <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6">
-                    <NumericUpDown Classes="v" Value="{Binding TrapX}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="tx" />
-                    <NumericUpDown Classes="v" Value="{Binding TrapY}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="ty" />
-                    <NumericUpDown Classes="v" Value="{Binding TrapZ}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="tz" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding TrapX}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="tx" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding TrapY}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="ty" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding TrapZ}" Minimum="-10" Maximum="10" Increment="0.01" FormatString="0.000" ToolTip.Tip="tz" />
                 </StackPanel>
                 <TextBlock Grid.Row="3" Classes="lbl" Text="Light 1" />
                 <ctrl:UnclampedSlider Grid.Row="3" Grid.Column="1" Value="{Binding Light1}" Minimum="0" Maximum="3" />
-                <NumericUpDown Grid.Row="3" Grid.Column="2" Classes="v" Value="{Binding Light1}" Minimum="-10" Maximum="10" FormatString="0.00" />
+                <NumericUpDown ctrl:Num.Kind="Unit" Grid.Row="3" Grid.Column="2" Value="{Binding Light1}" Minimum="-10" Maximum="10" FormatString="0.00" />
                 <TextBlock Grid.Row="4" Classes="lbl" Text="Light 2" />
                 <ctrl:UnclampedSlider Grid.Row="4" Grid.Column="1" Value="{Binding Light2}" Minimum="0" Maximum="3" />
-                <NumericUpDown Grid.Row="4" Grid.Column="2" Classes="v" Value="{Binding Light2}" Minimum="-10" Maximum="10" FormatString="0.00" />
+                <NumericUpDown ctrl:Num.Kind="Unit" Grid.Row="4" Grid.Column="2" Value="{Binding Light2}" Minimum="-10" Maximum="10" FormatString="0.00" />
                 <TextBlock Grid.Row="5" Classes="lbl" Text="Light 3" />
                 <ctrl:UnclampedSlider Grid.Row="5" Grid.Column="1" Value="{Binding Light3}" Minimum="0" Maximum="3" />
-                <NumericUpDown Grid.Row="5" Grid.Column="2" Classes="v" Value="{Binding Light3}" Minimum="-10" Maximum="10" FormatString="0.00" />
+                <NumericUpDown ctrl:Num.Kind="Unit" Grid.Row="5" Grid.Column="2" Value="{Binding Light3}" Minimum="-10" Maximum="10" FormatString="0.00" />
                 <TextBlock Grid.Row="6" Classes="lbl" Text="AO samples" ToolTip.Tip="Ambient occlusion on the bulb (0 = use Lighting &amp; FX's AO)" />
                 <ctrl:UnclampedSlider Grid.Row="6" Grid.Column="1" Value="{Binding AOSamples}" Minimum="0" Maximum="16" IsSnapToTickEnabled="True" TickFrequency="1" />
-                <NumericUpDown Grid.Row="6" Grid.Column="2" Classes="v" Value="{Binding AOSamples}" Minimum="0" Maximum="16" FormatString="0" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="6" Grid.Column="2" Value="{Binding AOSamples}" Minimum="0" Maximum="16" FormatString="0" />
                 <TextBlock Grid.Row="7" Classes="lbl" Text="Fog" ToolTip.Tip="Scene fog density (0 = use Lighting &amp; FX's fog)" />
                 <ctrl:UnclampedSlider Grid.Row="7" Grid.Column="1" Value="{Binding FogDensity}" Minimum="0" Maximum="1" />
-                <NumericUpDown Grid.Row="7" Grid.Column="2" Classes="v" Value="{Binding FogDensity}" Minimum="0" Maximum="5" FormatString="0.000" />
+                <NumericUpDown ctrl:Num.Kind="Unit" Grid.Row="7" Grid.Column="2" Value="{Binding FogDensity}" Minimum="0" Maximum="5" FormatString="0.000" />
             </Grid>
 
             <!-- ── View (camera + light) ────────────────────────────── -->
@@ -421,22 +416,22 @@
                                        ToolTip.Tip="Drag to aim the light (top-down; the centre is straight above)" />
                     <TextBlock Classes="hint" Text="Compass = light θ / φ" HorizontalAlignment="Center" />
                 </StackPanel>
-                <Grid Grid.Column="1" Classes="rows" ColumnDefinitions="60,*,70" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                <Grid Grid.Column="1" Classes="rows" ColumnDefinitions="60,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Classes="lbl" Text="Distance" />
                     <ctrl:UnclampedSlider Grid.Column="1" Value="{Binding CamDistance}" Minimum="0.5" Maximum="20" />
-                    <NumericUpDown Grid.Column="2" Classes="v" Value="{Binding CamDistance}" Minimum="0.1" Maximum="500" FormatString="0.00" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Grid.Column="2" Value="{Binding CamDistance}" Minimum="0.1" Maximum="500" FormatString="0.00" />
                     <TextBlock Grid.Row="1" Classes="lbl" Text="Theta°" />
                     <ctrl:UnclampedSlider Grid.Row="1" Grid.Column="1" Value="{Binding CamThetaDeg}" Minimum="-180" Maximum="180" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="2" Classes="v" Value="{Binding CamThetaDeg}" Minimum="-360" Maximum="360" FormatString="0.0" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="1" Grid.Column="2" Value="{Binding CamThetaDeg}" Minimum="-360" Maximum="360" FormatString="0.0" />
                     <TextBlock Grid.Row="2" Classes="lbl" Text="Phi°" />
                     <ctrl:UnclampedSlider Grid.Row="2" Grid.Column="1" Value="{Binding CamPhiDeg}" Minimum="1" Maximum="179" />
-                    <NumericUpDown Grid.Row="2" Grid.Column="2" Classes="v" Value="{Binding CamPhiDeg}" Minimum="1" Maximum="179" FormatString="0.0" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Grid.Row="2" Grid.Column="2" Value="{Binding CamPhiDeg}" Minimum="1" Maximum="179" FormatString="0.0" />
                     <TextBlock Grid.Row="3" Classes="lbl" Text="Light" />
                     <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6">
                         <TextBlock Classes="lbl" Text="θ" />
-                        <NumericUpDown Classes="v" Value="{Binding LightThetaDeg}" Minimum="-360" Maximum="360" FormatString="0.0" />
+                        <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding LightThetaDeg}" Minimum="-360" Maximum="360" FormatString="0.0" />
                         <TextBlock Classes="lbl" Text="φ" />
-                        <NumericUpDown Classes="v" Value="{Binding LightPhiDeg}" Minimum="1" Maximum="179" FormatString="0.0" />
+                        <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding LightPhiDeg}" Minimum="1" Maximum="179" FormatString="0.0" />
                     </StackPanel>
                     <Button Grid.Row="4" Grid.ColumnSpan="3" Classes="pill" Content="Reset camera" Command="{Binding ResetCameraCommand}" HorizontalAlignment="Left" />
                 </Grid>
@@ -447,21 +442,21 @@
                 <TextBlock Classes="hint" Text="Mesh quality reuses Iterations and Jac h; raise Iterations (11–14) and lower Jac h toward 1e-5 for crisp geometry." />
                 <Grid Classes="rows" ColumnDefinitions="70,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Classes="lbl" Text="Grid" ToolTip.Tip="Marching-cubes resolution per axis (cost ~N³). 96 = native-exporter parity." />
-                    <NumericUpDown Grid.Column="1" Minimum="16" Maximum="512" Increment="16" FormatString="F0" Value="{Binding ExportGridN, Mode=TwoWay}" />
+                    <NumericUpDown ctrl:Num.Kind="Count" Grid.Column="1" Minimum="16" Maximum="512" Increment="16" FormatString="F0" Value="{Binding ExportGridN, Mode=TwoWay}" />
                     <TextBlock Grid.Row="1" Classes="lbl" Text="Range" ToolTip.Tip="Half-extent of the sampled cube; must enclose the fractal" />
                     <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                        <NumericUpDown Minimum="0.25" Maximum="64" Increment="0.25" FormatString="F2" Value="{Binding ExportRange, Mode=TwoWay}" Width="130" />
+                        <NumericUpDown ctrl:Num.Kind="Short" Minimum="0.25" Maximum="64" Increment="0.25" FormatString="F2" Value="{Binding ExportRange, Mode=TwoWay}" />
                         <Button Classes="pill" Content="Auto" Command="{Binding AutoRangeCommand}" ToolTip.Tip="Probe the fractal's extent and set Range to just enclose it" />
                     </StackPanel>
                     <TextBlock Grid.Row="2" Classes="lbl" Text="Iso" ToolTip.Tip="Surface level as a cell fraction (or an object-space distance with abs). Lower (0.1–0.25) hugs filaments; raise to bridge gaps." />
                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                        <NumericUpDown Minimum="0.005" Maximum="2" Increment="0.01" FormatString="F3" Value="{Binding ExportIsoScale, Mode=TwoWay}" Width="130" />
+                        <NumericUpDown ctrl:Num.Kind="Unit" Minimum="0.005" Maximum="2" Increment="0.01" FormatString="F3" Value="{Binding ExportIsoScale, Mode=TwoWay}" />
                         <CheckBox Content="abs" IsChecked="{Binding ExportIsoAbsolute, Mode=TwoWay}" ToolTip.Tip="Iso is an object-space distance (grid-independent)" />
                     </StackPanel>
                     <TextBlock Grid.Row="3" Classes="lbl" Text="SS · crease°" ToolTip.Tip="Supersampling (1 = off, cost ~s³) and the crease angle that keeps hard edges (180 = smooth all)" />
                     <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                        <NumericUpDown Minimum="1" Maximum="4" Increment="1" FormatString="F0" Value="{Binding ExportSuperSamples, Mode=TwoWay}" Width="110" />
-                        <NumericUpDown Minimum="5" Maximum="180" Increment="5" FormatString="F0" Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" Width="130" />
+                        <NumericUpDown ctrl:Num.Kind="Count" Minimum="1" Maximum="4" Increment="1" FormatString="F0" Value="{Binding ExportSuperSamples, Mode=TwoWay}" />
+                        <NumericUpDown ctrl:Num.Kind="Count" Minimum="5" Maximum="180" Increment="5" FormatString="F0" Value="{Binding ExportCreaseDegrees, Mode=TwoWay}" />
                     </StackPanel>
                     <TextBlock Grid.Row="4" Classes="lbl" Text="Mesher" />
                     <ComboBox Grid.Row="4" Grid.Column="1" SelectedIndex="{Binding ExportMeshingModeIndex}" HorizontalAlignment="Stretch"
@@ -476,7 +471,7 @@
                     </StackPanel>
                     <TextBlock Grid.Row="6" Classes="lbl" Text="Pieces ≥" ToolTip.Tip="Leave out loose pieces with fewer triangles than this (0 = keep every piece). The largest is always kept." />
                     <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                        <NumericUpDown Minimum="0" Maximum="10000000" Increment="100" FormatString="F0" Value="{Binding ExportMinPieceTriangles, Mode=TwoWay}" Width="130" IsEnabled="{Binding !ExportLargestPieceOnly}"
+                        <NumericUpDown ctrl:Num.Kind="Big" Minimum="0" Maximum="10000000" Increment="100" FormatString="F0" Value="{Binding ExportMinPieceTriangles, Mode=TwoWay}" IsEnabled="{Binding !ExportLargestPieceOnly}"
                                        ToolTip.Tip="Triangles a piece needs to be written. Noise in a numerical DE makes small shells away from the body; try 200" />
                         <CheckBox Content="Largest only" IsChecked="{Binding ExportLargestPieceOnly, Mode=TwoWay}" ToolTip.Tip="Write only the piece with the most triangles. Closed hollows inside it are separate pieces and are filled" />
                     </StackPanel>
@@ -489,16 +484,18 @@
             </StackPanel>
 
             <!-- ── Animation (t) ────────────────────────────────────── -->
-            <Grid x:Name="AnimPart" ColumnDefinitions="Auto,Auto,*,70,Auto,60,Auto,60" ColumnSpacing="6">
+            <Grid x:Name="AnimPart" ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
                 <Button Classes="pill" Content="{Binding PlayPauseLabel}" Command="{Binding TogglePlayCommand}" MinWidth="36" ToolTip.Tip="Play / pause t" />
                 <TextBlock Grid.Column="1" Classes="lbl" Text="t" FontStyle="Italic" />
                 <ctrl:UnclampedSlider Grid.Column="2" Value="{Binding AnimTime}" Minimum="0" Maximum="{Binding AnimSliderMax}" VerticalAlignment="Center"
                         ToolTip.Tip="Scrub t (0 … the loop length; 10 s when there is no loop)" />
-                <NumericUpDown Grid.Column="3" Classes="v" Value="{Binding AnimTime}" Minimum="-1000000" Maximum="1000000" Increment="0.1" FormatString="0.00" Width="70" />
-                <TextBlock Grid.Column="4" Classes="lbl" Text="Speed" />
-                <NumericUpDown Grid.Column="5" Classes="v" Value="{Binding AnimSpeed}" Minimum="-10" Maximum="10" Increment="0.1" FormatString="0.00" Width="60" />
-                <TextBlock Grid.Column="6" Classes="lbl" Text="Loop s" ToolTip.Tip="Loop length in seconds (0 = no loop)" />
-                <NumericUpDown Grid.Column="7" Classes="v" Value="{Binding AnimLoopSeconds}" Minimum="0" Maximum="600" Increment="0.5" FormatString="0.0" Width="60" />
+                <NumericUpDown ctrl:Num.Kind="Short" Grid.Column="3" Value="{Binding AnimTime}" Minimum="-1000000" Maximum="1000000" Increment="0.1" FormatString="0.00" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                    <TextBlock Classes="lbl" Text="Speed" />
+                    <NumericUpDown ctrl:Num.Kind="Unit" Value="{Binding AnimSpeed}" Minimum="-10" Maximum="10" Increment="0.1" FormatString="0.00" />
+                    <TextBlock Classes="lbl" Text="Loop s" ToolTip.Tip="Loop length in seconds (0 = no loop)" />
+                    <NumericUpDown ctrl:Num.Kind="Short" Value="{Binding AnimLoopSeconds}" Minimum="0" Maximum="600" Increment="0.5" FormatString="0.0" />
+                </StackPanel>
             </Grid>
         </Panel>
     </Panel>

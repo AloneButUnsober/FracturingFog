@@ -13,6 +13,10 @@ order: 4
 
 What each pixel's colour shows.
 
+Pick one by its name; the line under the names says what the chosen
+one shows, which colours it uses and whether it takes longer. Hover a
+name to read about another one (#2486).
+
 ```text
   Fate           which exit or attractor the launch reached
                  (Shade by time: how much darker the latest

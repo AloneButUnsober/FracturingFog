@@ -30,6 +30,7 @@ using System.Text.RegularExpressions;
 
 using FracturingFog;
 using FracturingFog.Models;
+using FracturingFog.UI.Avalonia.Controls;
 
 using ReactiveUI;
 
@@ -429,6 +430,57 @@ public sealed partial class FractalParamsViewModel
     }
 
     private static string Num(double v) => v.ToString("G6", CultureInfo.InvariantCulture);
+
+    // ── #2486 — one line for a closed section ───────────────────────────────────────────────────
+
+    // As its number field shows it.
+    private static string Short(double v) => NumText.TryExact(v, out var m) ? NumText.Short(m, NumKind.Sci) : Num(v);
+
+    /// <summary>The values of a section, for the header of its closed card; a fate comes with its colour.</summary>
+    public (string Text, uint? Colour)[] UserSysSummary(string section)
+    {
+        var parts = new List<(string, uint?)>();
+        void Add(string text) => parts.Add((text, null));
+        switch (section)
+        {
+            case "Params":
+                foreach (var r in UserSysSliders) Add($"{r.Name} {Short(r.Value)}");
+                if (UserSysFrozen.Count > 0) Add($"{UserSysFrozen.Count} fixed");
+                if (parts.Count == 0) Add("none in the text");
+                break;
+            case "Launch":
+                Add($"{_usLaunchNames[0]} ↔");
+                Add($"{_usLaunchNames[1]} ↕");
+                if (UserSysHasThirdLaunch) Add($"{_usLaunchNames[2]} up");
+                Add($"t ≤ {Short(UserSysMaxTime)}");
+                if (!_usOthers.StartsWith('—')) Add(_usOthers);
+                break;
+            case "Outcomes":
+                foreach (var r in UserSysFates)
+                    if (r.Fate >= 0) parts.Add((r.Name, r.Colour));
+                if (parts.Count == 0) Add("none in the text");
+                break;
+            case "Colouring":
+                Add(UserSysColourings.FirstOrDefault(c => c.By == _usColourBy)?.Label ?? _usColourBy.ToString());
+                if (UserSysPicksAngle && _phAngleState < PhysicsAngleNames.Count) Add(PhysicsAngleNames[_phAngleState]);
+                if (PicksLyapunov) Add(PhysicsLyapunovIndex == 0 ? "sum" : PhysicsLyapunovChoices[PhysicsLyapunovIndex].Split(' ')[0]);
+                if (PicksLagrangian) Add($"window {Short(PhysicsLagrangianWindow)}");
+                Add(UserSysColourIsFate ? $"shade {Short(UserSysShadeByTime)}" : $"scale {Short(UserSysChannelScale)}");
+                if (PhysicsShadeFates && UserSysColourIsChannel) Add("hue = fate");
+                if (PhysicsSolidBlocks && IsUserSystemBasins) Add("solid blocks");
+                break;
+            case "Integrator":
+                Add(_usMethod switch
+                {
+                    RealSystemMethod.Verlet => "Verlet", RealSystemMethod.Symplectic4 => "Symplectic 4", RealSystemMethod.Midpoint => "Midpoint", _ => "DP5(4)",
+                });
+                if (UserSysAdaptive) Add($"tol {Short(UserSysTolerance)}");
+                Add($"step ≤ {Short(UserSysMaxStep)}");
+                Add($"budget {(UserSysStepBudget < 10_000 ? Short(UserSysStepBudget) : NumText.Scientific(UserSysStepBudget, 3))}");
+                break;
+        }
+        return parts.ToArray();
+    }
 }
 
 /// <summary>#2257 — one fate of the Outcomes section.</summary>
@@ -471,4 +523,15 @@ public sealed class UserSysFateRow : ViewModelBase
 public sealed record UserSysFrozenParam(string Name, string Value);
 
 /// <summary>#2257 — one colouring of the Colouring section (<see cref="By"/> null: not available yet).</summary>
-public sealed record UserSysColouring(UserSystemColourBy By, string Label, string Description);
+public sealed record UserSysColouring(UserSystemColourBy By, string Label, string Description)
+{
+    /// <summary>#2486 — which colours it uses, and what it costs.</summary>
+    public string Note => By switch
+    {
+        UserSystemColourBy.Fate => "Uses the colours under Outcomes.",
+        UserSystemColourBy.FinalAngle => "Has its own colours.",
+        UserSystemColourBy.Ftle or UserSystemColourBy.Fli or UserSystemColourBy.Megno => "Has its own fixed scale; takes two to four times as long to trace.",
+        UserSystemColourBy.FtleMax or UserSystemColourBy.Lyapunov => "Has its own fixed scale; runs on the CPU and takes two to four times as long to trace.",
+        _ => "Uses the active colour theme.",
+    };
+}

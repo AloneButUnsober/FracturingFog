@@ -271,12 +271,12 @@
                             <CheckBox Content="Label"   IsChecked="{Binding SelectedShowLabel}" />
                             <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding SelectedIsOrbit}">
                                 <TextBlock Text="Steps" VerticalAlignment="Center" />
-                                <NumericUpDown Value="{Binding SelectedSteps}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="110"
+                                <NumericUpDown c:Num.Kind="Count" Value="{Binding SelectedSteps}" Minimum="0" Maximum="1000" Increment="1" FormatString="0"
                                                ToolTip.Tip="Most steps to draw (0: the fractal's own iteration count). The orbit stops sooner when it escapes." />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding SelectedIsSurface}">
                                 <TextBlock Text="Mesh" VerticalAlignment="Center" />
-                                <NumericUpDown Value="{Binding SelectedMesh}" Minimum="2" Maximum="256" Increment="8" FormatString="0" Width="110"
+                                <NumericUpDown c:Num.Kind="Count" Value="{Binding SelectedMesh}" Minimum="2" Maximum="256" Increment="8" FormatString="0"
                                                ToolTip.Tip="Cells a side (2-256). More is smoother and slower." />
                             </StackPanel>
                         </StackPanel>
@@ -331,20 +331,20 @@
                     <TextBlock Grid.Column="2" Classes="mono" Text="{Binding MapPresetValueText}" VerticalAlignment="Center" MinWidth="64" />
                 </Grid>
                 <TextBlock Classes="mono" Text="{Binding MapFormula}" Foreground="#B4B4B4" TextWrapping="Wrap" FontSize="12" />
-                <Grid ColumnDefinitions="Auto,100,100,100" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="4">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="4">
                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="colhead" Text="î goes to" Foreground="#E69F00" />
                     <TextBlock Grid.Row="0" Grid.Column="2" Classes="colhead" Text="ĵ goes to" Foreground="#56B4E9" />
                     <TextBlock Grid.Row="0" Grid.Column="3" Classes="colhead" Text="k̂ goes to" Foreground="#009E73" />
                     <TextBlock Grid.Row="1" Grid.RowSpan="3" Text="M =" VerticalAlignment="Center" Classes="mono" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding M11}" Increment="0.1" FormatString="0.###" BorderBrush="#E69F00" ToolTip.Tip="î's x (typing makes the matrix Custom)" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding M12}" Increment="0.1" FormatString="0.###" BorderBrush="#56B4E9" ToolTip.Tip="ĵ's x" />
-                    <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding M13}" Increment="0.1" FormatString="0.###" BorderBrush="#009E73" ToolTip.Tip="k̂'s x" />
-                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding M21}" Increment="0.1" FormatString="0.###" BorderBrush="#E69F00" ToolTip.Tip="î's y" />
-                    <NumericUpDown Grid.Row="2" Grid.Column="2" Value="{Binding M22}" Increment="0.1" FormatString="0.###" BorderBrush="#56B4E9" ToolTip.Tip="ĵ's y" />
-                    <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding M23}" Increment="0.1" FormatString="0.###" BorderBrush="#009E73" ToolTip.Tip="k̂'s y" />
-                    <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding M31}" Increment="0.1" FormatString="0.###" BorderBrush="#E69F00" ToolTip.Tip="î's z" />
-                    <NumericUpDown Grid.Row="3" Grid.Column="2" Value="{Binding M32}" Increment="0.1" FormatString="0.###" BorderBrush="#56B4E9" ToolTip.Tip="ĵ's z" />
-                    <NumericUpDown Grid.Row="3" Grid.Column="3" Value="{Binding M33}" Increment="0.1" FormatString="0.###" BorderBrush="#009E73" ToolTip.Tip="k̂'s z" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="1" Grid.Column="1" Value="{Binding M11}" Increment="0.1" FormatString="0.###" BorderBrush="#E69F00" ToolTip.Tip="î's x (typing makes the matrix Custom)" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="1" Grid.Column="2" Value="{Binding M12}" Increment="0.1" FormatString="0.###" BorderBrush="#56B4E9" ToolTip.Tip="ĵ's x" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="1" Grid.Column="3" Value="{Binding M13}" Increment="0.1" FormatString="0.###" BorderBrush="#009E73" ToolTip.Tip="k̂'s x" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="2" Grid.Column="1" Value="{Binding M21}" Increment="0.1" FormatString="0.###" BorderBrush="#E69F00" ToolTip.Tip="î's y" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="2" Grid.Column="2" Value="{Binding M22}" Increment="0.1" FormatString="0.###" BorderBrush="#56B4E9" ToolTip.Tip="ĵ's y" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="2" Grid.Column="3" Value="{Binding M23}" Increment="0.1" FormatString="0.###" BorderBrush="#009E73" ToolTip.Tip="k̂'s y" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="3" Grid.Column="1" Value="{Binding M31}" Increment="0.1" FormatString="0.###" BorderBrush="#E69F00" ToolTip.Tip="î's z" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="3" Grid.Column="2" Value="{Binding M32}" Increment="0.1" FormatString="0.###" BorderBrush="#56B4E9" ToolTip.Tip="ĵ's z" />
+                    <NumericUpDown c:Num.Kind="Short" Grid.Row="3" Grid.Column="3" Value="{Binding M33}" Increment="0.1" FormatString="0.###" BorderBrush="#009E73" ToolTip.Tip="k̂'s z" />
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="14">
                     <CheckBox Content="det (volume)" IsChecked="{Binding ShowDet}" ToolTip.Tip="Shade the unit cube's image and print the determinant (its signed volume)" />

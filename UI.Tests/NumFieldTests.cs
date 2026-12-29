@@ -287,6 +287,8 @@ public class NumFieldViewTests
         (w.Width, w.Height, w.DataContext) = (width, 900, vm);
         w.Show();
         Ui.Pump();
+        w.GetVisualDescendants().OfType<UserSystemSectionsView>().FirstOrDefault()?.OpenAll(true);
+        Ui.Pump();
         string before = JsonSerializer.Serialize(p);
         int seen = 0;
         var inspector = w.GetVisualDescendants().OfType<InspectorView>().FirstOrDefault();

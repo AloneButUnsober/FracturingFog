@@ -34,11 +34,6 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="#EEEEEE" />
         </Style>
-        <Style Selector="NumericUpDown">
-            <Setter Property="Width" Value="130" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="HorizontalContentAlignment" Value="Right" />
-        </Style>
         <Style Selector="Button.start">
             <Setter Property="Background" Value="#C8C864" />
             <Setter Property="Foreground" Value="#161616" />
@@ -308,17 +303,17 @@
                             <Border Classes="card" IsVisible="{Binding UsesTimer}">
                                 <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
                                     <TextBlock Grid.Row="0" Classes="label" Text="Time per region (s)" />
-                                    <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="3" Maximum="600" Increment="1"
+                                    <NumericUpDown c:Num.Kind="Count" Grid.Row="0" Grid.Column="1" Minimum="3" Maximum="600" Increment="1"
                                                    Value="{Binding TotalDisplaySec, Mode=TwoWay}"
                                                    ToolTip.Tip="How long each region stays, across its theme changes (Image and Animation)." />
                                     <TextBlock Grid.Row="1" Classes="label" Text="Region fade (ms)" />
-                                    <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="100" Maximum="20000" Increment="100"
+                                    <NumericUpDown c:Num.Kind="Big" Grid.Row="1" Grid.Column="1" Minimum="100" Maximum="20000" Increment="100"
                                                    Value="{Binding RegionFadeMs, Mode=TwoWay}" ToolTip.Tip="Cross-fade from one region to the next." />
                                     <TextBlock Grid.Row="2" Classes="label" Text="Theme fade (ms)" />
-                                    <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="20000" Increment="100"
+                                    <NumericUpDown c:Num.Kind="Big" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="20000" Increment="100"
                                                    Value="{Binding ThemeFadeMs, Mode=TwoWay}" ToolTip.Tip="Cross-fade from one colour theme to the next." />
                                     <TextBlock Grid.Row="3" Classes="label" Text="Fade steps" />
-                                    <NumericUpDown Grid.Row="3" Grid.Column="1" Minimum="2" Maximum="200" Increment="1"
+                                    <NumericUpDown c:Num.Kind="Count" Grid.Row="3" Grid.Column="1" Minimum="2" Maximum="200" Increment="1"
                                                    Value="{Binding FadeSteps, Mode=TwoWay}" ToolTip.Tip="Frames in each cross-fade (more = smoother)." />
                                 </Grid>
                             </Border>
@@ -341,13 +336,13 @@
                                     </Grid>
                                     <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
                                         <TextBlock Grid.Row="0" Classes="label" Text="Beats per region" />
-                                        <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="512" Increment="1"
+                                        <NumericUpDown c:Num.Kind="Count" Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="512" Increment="1"
                                                        Value="{Binding BeatsPerRegion, Mode=TwoWay}" ToolTip.Tip="Move to the next region every this many beats." />
                                         <TextBlock Grid.Row="1" Classes="label" Text="Beats per theme" />
-                                        <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="256" Increment="1"
+                                        <NumericUpDown c:Num.Kind="Count" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="256" Increment="1"
                                                        Value="{Binding BeatsPerTheme, Mode=TwoWay}" ToolTip.Tip="Change colour theme every this many beats." />
                                         <TextBlock Grid.Row="2" Classes="label" Text="Fade × beat" />
-                                        <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0.05" Maximum="8" Increment="0.05" FormatString="0.00"
+                                        <NumericUpDown c:Num.Kind="Unit" Grid.Row="2" Grid.Column="1" Minimum="0.05" Maximum="8" Increment="0.05" FormatString="0.00"
                                                        Value="{Binding FadeBeatFraction, Mode=TwoWay}" ToolTip.Tip="How long a fade lasts, in beats." />
                                     </Grid>
                                     <TextBlock Classes="note" Text="Beats per region / theme and Fade × beat are shared with Fractured Waves; Save or Start keeps them." />
@@ -357,7 +352,7 @@
                             <Border Classes="card">
                                 <Grid ColumnDefinitions="200,Auto,*" ColumnSpacing="0">
                                     <TextBlock Grid.Column="0" Classes="label" Text="Random seed" />
-                                    <NumericUpDown Grid.Column="1" Minimum="0" Maximum="2147483647" Increment="1"
+                                    <NumericUpDown c:Num.Kind="Big" Grid.Column="1" Minimum="0" Maximum="2147483647" Increment="1"
                                                    Value="{Binding RandomSeed, Mode=TwoWay}"
                                                    ToolTip.Tip="A fixed non-zero seed plays the same region and theme order every run (demos, recordings). 0 shuffles fresh each run." />
                                     <TextBlock Grid.Column="2" Classes="note" Text="0 = new order each run" VerticalAlignment="Center" Margin="10,0,0,0" />
@@ -391,13 +386,13 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <NumericUpDown Minimum="0.5" Maximum="600" Increment="1" FormatString="0.#"
+                                        <NumericUpDown c:Num.Kind="Short" Minimum="0.5" Maximum="600" Increment="1" FormatString="0.#"
                                                        Value="{Binding VideoCustomSeconds, Mode=TwoWay}" IsVisible="{Binding IsCustomVideoSpeed}"
                                                        ToolTip.Tip="Seconds per leg (Custom)." />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Classes="label" Text="3D orbit °" />
-                                        <NumericUpDown Minimum="-720" Maximum="720" Increment="15" FormatString="0"
+                                        <NumericUpDown c:Num.Kind="Count" Minimum="-720" Maximum="720" Increment="15" FormatString="0"
                                                        Value="{Binding VideoOrbitDegrees, Mode=TwoWay}"
                                                        ToolTip.Tip="Raymarched 3D legs (Mandelbulb, Mandelbox, KIFS, Quaternion, …): swing the camera around the object this many degrees over the leg, on top of the fly-in. 0 = no orbit." />
                                     </StackPanel>
@@ -435,7 +430,7 @@
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <CheckBox Content="Cross-fade themes during each leg" IsChecked="{Binding VideoThemeFadeEnabled, Mode=TwoWay}" />
                                         <TextBlock Classes="label" Text="Themes per leg" />
-                                        <NumericUpDown Minimum="1" Maximum="12" Increment="1" Value="{Binding VideoThemesPerLeg, Mode=TwoWay}"
+                                        <NumericUpDown c:Num.Kind="Count" Minimum="1" Maximum="12" Increment="1" Value="{Binding VideoThemesPerLeg, Mode=TwoWay}"
                                                        IsEnabled="{Binding VideoThemeFadeEnabled}" />
                                     </StackPanel>
                                 </StackPanel>
@@ -454,11 +449,11 @@
                                     </Grid>
                                     <Grid ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" IsEnabled="{Binding PostFxEnabled}">
                                         <TextBlock Grid.Row="0" Classes="label" Text="Brightness (0..200)" />
-                                        <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="200" Increment="1" Value="{Binding PostFxBrightness, Mode=TwoWay}" />
+                                        <NumericUpDown c:Num.Kind="Count" Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="200" Increment="1" Value="{Binding PostFxBrightness, Mode=TwoWay}" />
                                         <TextBlock Grid.Row="1" Classes="label" Text="Contrast (0..200)" />
-                                        <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="200" Increment="1" Value="{Binding PostFxContrast, Mode=TwoWay}" />
+                                        <NumericUpDown c:Num.Kind="Count" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="200" Increment="1" Value="{Binding PostFxContrast, Mode=TwoWay}" />
                                         <TextBlock Grid.Row="2" Classes="label" Text="Adaptive (0..100)" />
-                                        <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" Value="{Binding PostFxAdaptive, Mode=TwoWay}" />
+                                        <NumericUpDown c:Num.Kind="Count" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Increment="1" Value="{Binding PostFxAdaptive, Mode=TwoWay}" />
                                     </Grid>
                                     <TextBlock Classes="note" Text="Adaptive sweep (below) overrides the Adaptive value when it is on." />
                                 </StackPanel>
@@ -471,9 +466,9 @@
                                     <StackPanel Spacing="8" IsEnabled="{Binding AdaptiveSweepEnabled}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <TextBlock Classes="label" Text="Start → End" Width="200" />
-                                            <NumericUpDown Minimum="0" Maximum="100" Increment="1" Width="100" Value="{Binding AdaptiveSweepStart, Mode=TwoWay}" />
+                                            <NumericUpDown c:Num.Kind="Count" Minimum="0" Maximum="100" Increment="1" Value="{Binding AdaptiveSweepStart, Mode=TwoWay}" />
                                             <TextBlock Classes="label" Text="→" />
-                                            <NumericUpDown Minimum="0" Maximum="100" Increment="1" Width="100" Value="{Binding AdaptiveSweepEnd, Mode=TwoWay}" />
+                                            <NumericUpDown c:Num.Kind="Count" Minimum="0" Maximum="100" Increment="1" Value="{Binding AdaptiveSweepEnd, Mode=TwoWay}" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <TextBlock Classes="label" Text="Direction" Width="200" />
@@ -490,7 +485,7 @@
                                                   ToolTip.Tip="Restart the sweep at each leg instead of stopping at the end value." />
                                         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding UsesMusic}">
                                             <TextBlock Classes="label" Text="Beats per cycle" Width="200" />
-                                            <NumericUpDown Minimum="0.0625" Maximum="32" Increment="0.25" FormatString="0.##"
+                                            <NumericUpDown c:Num.Kind="Short" Minimum="0.0625" Maximum="32" Increment="0.25" FormatString="0.##"
                                                            Value="{Binding AdaptiveSweepBeatFraction, Mode=TwoWay}"
                                                            ToolTip.Tip="Following the music: one full sweep every this many beats." />
                                         </StackPanel>

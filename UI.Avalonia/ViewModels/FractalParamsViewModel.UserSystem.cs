@@ -124,7 +124,7 @@ public sealed partial class FractalParamsViewModel
         {
             int slot = k;
             var param = ps[k];
-            var row = new UserSysSlotRow(slot, param.Name, param.Min, param.Max, _p.GetUserSysSlot(slot));
+            var row = new UserSysSlotRow(slot, param.Name, param.Min, param.Max, _p.GetUserSysSlot(slot), param.Value);
             row.OnChanged = v => { _p.SetUserSysSlot(slot, v); Fire(); };
             UserSysSliders.Add(row);
         }
@@ -318,15 +318,19 @@ public sealed class UserSysSlotRow : ViewModelBase
 {
     private double _value;
 
-    public UserSysSlotRow(int slot, string name, double min, double max, double value)
+    public UserSysSlotRow(int slot, string name, double min, double max, double value, double declared)
     {
-        Slot = slot; Name = name; Min = min; Max = max; _value = value;
+        Slot = slot; Name = name; Min = min; Max = max; _value = value; Declared = declared;
     }
 
     public int Slot { get; }
     public string Name { get; }
     public double Min { get; }
     public double Max { get; }
+    /// <summary>The value in the text.</summary>
+    public double Declared { get; }
+    /// <summary>#2484 — not the text's value.</summary>
+    public bool IsChanged => _value != Declared;
     /// <summary>The slot key (batch / animation name), e.g. UserSysP0.</summary>
     public string SlotKey => "UserSysP" + Slot;
     public string Label => $"{Name} ({SlotKey}):";

@@ -60,6 +60,10 @@
             <Setter Property="ColumnSpacing" Value="10" />
             <Setter Property="RowSpacing" Value="6" />
         </Style>
+        <!-- A FlexPanel gives the free room of a line to items aligned left, as buttons are (#2462). -->
+        <Style Selector="FlexPanel > :is(Control)">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
     </UserControl.Styles>
 
     <Panel>
@@ -71,11 +75,12 @@
 
             <!-- ── Header ──────────────────────────────────────────── -->
             <Border x:Name="HeaderBar" Padding="14,10" Background="#181818" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-                    <ComboBox Grid.Column="0" ItemsSource="{Binding SceneNames}" SelectedItem="{Binding SelectedScene}"
+                <!-- Wraps when the window is narrow (#2462). -->
+                <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="12" RowSpacing="6">
+                    <ComboBox ItemsSource="{Binding SceneNames}" SelectedItem="{Binding SelectedScene}"
                               MinWidth="240" MaxWidth="360" PlaceholderText="(new scene)"
                               ToolTip.Tip="Open a saved scene" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <StackPanel Flex.Shrink="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <TextBlock Text="● edited" Foreground="#FFCC00" FontSize="12" VerticalAlignment="Center"
                                    IsVisible="{Binding IsDirty}" ToolTip.Tip="Changed since it was loaded or saved" />
                         <Button Classes="pill" Content="Revert" Command="{Binding RevertCommand}"
@@ -96,12 +101,12 @@
                             </Button.Flyout>
                         </Button>
                     </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{Binding TotalDurationText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" />
-                    <Button Grid.Column="3" Classes="action" Content="Render video…" Command="{Binding RenderVideoCommand}"
+                    <TextBlock Flex.Grow="1" Flex.Shrink="0" Text="{Binding TotalDurationText}" Classes="hint" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                    <Button Flex.Shrink="0" Classes="action" Content="Render video…" Command="{Binding RenderVideoCommand}"
                             ToolTip.Tip="Render the whole scene to a video file offline: size, frame rate, motion blur, encoder" />
                     <!-- #2093: help on this form (the Scene Engine guide), in the drawer -->
-                    <controls:HelpButton Grid.Column="4" Margin="8,0,0,0" VerticalAlignment="Center" />
-                </Grid>
+                    <controls:HelpButton Flex.Shrink="0" VerticalAlignment="Center" />
+                </FlexPanel>
             </Border>
 
             <!-- ── Add to timeline (library) ───────────────────────── -->
@@ -139,31 +144,30 @@
             </DockPanel>
 
             <!-- ── Preview toolbar ─────────────────────────────────── -->
-            <Grid x:Name="PreviewToolbar" ColumnDefinitions="Auto,*,Auto">
-                <WrapPanel Grid.Column="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
-                    <Border Classes="chipLabel"><TextBlock Text="{Binding PreviewLabel}" FontSize="12" Foreground="#F0F0D0" /></Border>
-                    <ToggleButton Classes="chip" Content="Camera path overlay" IsChecked="{Binding ShowPathOverlay}"
-                                  ToolTip.Tip="Draw the shot's camera path over the preview, as the live camera sees it (3D shots, while the live view shows the shot's fractal)" />
-                    <ToggleButton Classes="chip" Content="Safe frame" IsChecked="{Binding ShowSafeFrame}"
-                                  ToolTip.Tip="Outline the export frame (Render video size) and its title-safe area" />
-                </WrapPanel>
-                <Button Grid.Column="2" Classes="pill" Content="Edit camera path…" Command="{Binding EditCameraPathCommand}"
+            <WrapPanel x:Name="PreviewToolbar" ItemSpacing="6" LineSpacing="4">
+                <Border Classes="chipLabel"><TextBlock Text="{Binding PreviewLabel}" FontSize="12" Foreground="#F0F0D0" TextTrimming="CharacterEllipsis" /></Border>
+                <ToggleButton x:Name="PathChip" Classes="chip" Content="Camera path overlay" IsChecked="{Binding ShowPathOverlay}"
+                              ToolTip.Tip="Draw the shot's camera path over the preview, as the live camera sees it (3D shots, while the live view shows the shot's fractal)" />
+                <ToggleButton x:Name="SafeChip" Classes="chip" Content="Safe frame" IsChecked="{Binding ShowSafeFrame}"
+                              ToolTip.Tip="Outline the export frame (Render video size) and its title-safe area" />
+                <Button Classes="pill" Content="Edit camera path…" Command="{Binding EditCameraPathCommand}"
                         IsEnabled="{Binding SelectedShot.Supports3DCamera, FallbackValue=False}"
                         ToolTip.Tip="Open the camera path editor for the selected shot: top and side views, camera view, timing, shape presets" />
-            </Grid>
+            </WrapPanel>
 
             <!-- ── Transport ───────────────────────────────────────── -->
             <Border x:Name="TransportBar" Padding="12,6" Background="#181818" BorderBrush="#2E2E2E" BorderThickness="0,1,0,1">
-                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto">
-                    <Button Grid.Column="0" Classes="action go" Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}"
+                <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="10" RowSpacing="4">
+                    <Button Flex.Shrink="0" Classes="action go" Content="{Binding PlayButtonText}" Command="{Binding PlayPauseCommand}"
                             MinWidth="40" ToolTip.Tip="Play from the playhead / pause (Space)" />
-                    <Button Grid.Column="1" Classes="pill" Content="■" Command="{Binding StopPlaybackCommand}" Margin="6,0,0,0"
+                    <Button Flex.Shrink="0" Classes="pill" Content="■" Command="{Binding StopPlaybackCommand}"
                             ToolTip.Tip="Stop and go back to the start" />
-                    <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontFamily="Consolas,Menlo,monospace" FontSize="13"
-                               VerticalAlignment="Center" Margin="12,0,0,0" />
-                    <CheckBox Grid.Column="3" Content="Loop shot" IsChecked="{Binding LoopShot}" Margin="14,0,0,0"
+                    <TextBlock Flex.Shrink="0" Text="{Binding TimeText}" FontFamily="Consolas,Menlo,monospace" FontSize="13"
+                               VerticalAlignment="Center" />
+                    <CheckBox Flex.Shrink="0" Content="Loop shot" IsChecked="{Binding LoopShot}"
                               ToolTip.Tip="Play the selected shot over and over instead of the whole scene" />
-                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Panel Flex.Basis="0" Flex.Grow="1" />
+                    <StackPanel Flex.Shrink="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Classes="lbl" Text="Preview quality" />
                         <Border Classes="segbar">
                             <StackPanel Orientation="Horizontal">
@@ -174,11 +178,11 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <CheckBox Grid.Column="6" Content="Debug overlay" IsChecked="{Binding ShowDebugOverlay}" Margin="14,0,0,0"
+                    <CheckBox Flex.Shrink="0" Content="Debug overlay" IsChecked="{Binding ShowDebugOverlay}"
                               ToolTip.Tip="Show scene time, shot, camera key + pose and frame time beside the render window during Play / Preview (not rendered into exports)" />
-                    <Button Grid.Column="7" Classes="pill" Content="Fit" Command="{Binding ZoomToFitCommand}" Margin="10,0,0,0"
+                    <Button Flex.Shrink="0" Classes="pill" Content="Fit" Command="{Binding ZoomToFitCommand}"
                             ToolTip.Tip="Zoom the timeline to show the whole scene (Ctrl + wheel zooms, Shift + wheel scrolls)" />
-                </Grid>
+                </FlexPanel>
             </Border>
 
             <!-- ── Timeline ────────────────────────────────────────── -->
@@ -275,13 +279,13 @@
                                                           ToolTip.Tip="Pin this shot's HDR tone-map operator, or inherit the region lighting's" />
 
                                                 <TextBlock Classes="lbl" Grid.Row="6" Text="Duration (s)" />
-                                                <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding DurationSeconds}"
+                                                <NumericUpDown controls:Num.Kind="Short" Grid.Row="6" Grid.Column="1" Value="{Binding DurationSeconds}"
                                                                Minimum="0" Maximum="3600" Increment="0.5" FormatString="0.###"
-                                                               HorizontalAlignment="Left" MinWidth="130"
+
                                                                ToolTip.Tip="Shot length. On the timeline: drag the clip's right edge" />
 
                                                 <TextBlock Classes="lbl" Grid.Row="7" Text="Transition" />
-                                                <ListBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding TransitionKinds}"
+                                                <ListBox Grid.Row="7" Grid.Column="1" AutoScrollToSelectedItem="False" ItemsSource="{Binding TransitionKinds}"
                                                          SelectedItem="{Binding Transition}" Background="Transparent"
                                                          ToolTip.Tip="How this shot enters from the shot before it (live playback cuts; the exported video blends)">
                                                     <ListBox.ItemsPanel>
@@ -300,20 +304,20 @@
                                                 </ListBox>
 
                                                 <TextBlock Classes="lbl" Grid.Row="8" Text="over (s)" />
-                                                <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding TransitionSeconds}"
+                                                <NumericUpDown controls:Num.Kind="Short" Grid.Row="8" Grid.Column="1" Value="{Binding TransitionSeconds}"
                                                                Minimum="0" Maximum="30" Increment="0.25" FormatString="0.##"
-                                                               HorizontalAlignment="Left" MinWidth="130"
+
                                                                ToolTip.Tip="Transition length. On the timeline: drag the right end of the clip's stripes" />
                                             </Grid>
 
                                             <!-- #1052 — rotate the region's curated themes during the shot -->
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <WrapPanel ItemSpacing="6" LineSpacing="4">
                                                 <CheckBox Content="Rotate region themes" IsChecked="{Binding RotateThemes}"
                                                           ToolTip.Tip="Step through the shot region's curated colour themes during the shot (needs two or more). Same schedule live and in export." />
                                                 <TextBlock Classes="lbl" Text="every (s)" />
-                                                <NumericUpDown Value="{Binding ThemeRotateSeconds}" IsEnabled="{Binding RotateThemes}"
-                                                               Minimum="0.25" Maximum="600" Increment="0.5" FormatString="0.##" MinWidth="90" />
-                                            </StackPanel>
+                                                <NumericUpDown controls:Num.Kind="Short" Value="{Binding ThemeRotateSeconds}" IsEnabled="{Binding RotateThemes}"
+                                                               Minimum="0.25" Maximum="600" Increment="0.5" FormatString="0.##" />
+                                            </WrapPanel>
 
                                             <!-- #1700 — a Math Plane region's script plays on the shot's local time (#2217: Math Plane 3D too) -->
                                             <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasRegionScript}">
@@ -370,11 +374,11 @@
                                                         <DataTemplate x:DataType="vm:View2DKeyRowViewModel">
                                                             <Border BorderThickness="0,0,0,1" BorderBrush="#33FFFFFF" Padding="0,4">
                                                                 <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
-                                                                    <NumericUpDown Grid.Row="0" Grid.Column="0" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###" Width="96"
+                                                                    <NumericUpDown controls:Num.Kind="Short" Grid.Row="0" Grid.Column="0" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###"
                                                                                    ToolTip.Tip="Seconds into the shot" />
                                                                     <WrapPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" Margin="6,0">
                                                                         <TextBox Text="{Binding ZoomText}" Width="120" ToolTip.Tip="Zoom at any depth (2.5E+40, 1e500)" />
-                                                                        <NumericUpDown Value="{Binding RotationDeg}" Increment="5" FormatString="0.##" Width="96"
+                                                                        <NumericUpDown controls:Num.Kind="Short" Value="{Binding RotationDeg}" Increment="5" FormatString="0.##"
                                                                                        ToolTip.Tip="Picture turn in degrees; positive turns it clockwise" />
                                                                         <ComboBox ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding Ease}" MinWidth="96"
                                                                                   ToolTip.Tip="Time easing across the segment starting at this key" />
@@ -427,29 +431,29 @@
                                     <DataTemplate x:DataType="vm:CameraKeyRowViewModel">
                                         <Grid Classes="form" ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                                             <TextBlock Classes="lbl" Grid.Row="0" Text="Time (s)" />
-                                            <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###"
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="0" Grid.Column="1" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###"
                                                            ToolTip.Tip="Seconds into the shot. On the timeline: drag the diamond" />
                                             <TextBlock Classes="lbl" Grid.Row="1" Text="Distance" />
-                                            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Distance}" Increment="0.1" FormatString="0.####" />
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="1" Grid.Column="1" Value="{Binding Distance}" Increment="0.1" FormatString="0.####" />
                                             <TextBlock Classes="lbl" Grid.Row="2" Text="Azimuth θ" />
-                                            <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding Theta}" Increment="0.1" FormatString="0.###" />
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="2" Grid.Column="1" Value="{Binding Theta}" Increment="0.1" FormatString="0.###" />
                                             <TextBlock Classes="lbl" Grid.Row="3" Text="Elevation φ" />
-                                            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding Phi}" Increment="0.05" FormatString="0.###" />
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="3" Grid.Column="1" Value="{Binding Phi}" Increment="0.05" FormatString="0.###" />
                                             <TextBlock Classes="lbl" Grid.Row="4" Text="Ease" />
                                             <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding Ease}"
                                                       ToolTip.Tip="Time easing across the segment starting at this key" />
                                             <TextBlock Classes="lbl" Grid.Row="5" Text="Target x" />
-                                            <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding TargetX}" Increment="0.05" FormatString="0.####"
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="5" Grid.Column="1" Value="{Binding TargetX}" Increment="0.05" FormatString="0.####"
                                                            ToolTip.Tip="The point the camera orbits and looks at (0, 0, 0 = the object's centre). Relief 3D: x across the terrain, y height, z depth (0, 0, 0 = the terrain's centre)" />
                                             <TextBlock Classes="lbl" Grid.Row="6" Text="Target y" />
-                                            <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding TargetY}" Increment="0.05" FormatString="0.####" />
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="6" Grid.Column="1" Value="{Binding TargetY}" Increment="0.05" FormatString="0.####" />
                                             <TextBlock Classes="lbl" Grid.Row="7" Text="Target z" />
-                                            <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding TargetZ}" Increment="0.05" FormatString="0.####" />
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="7" Grid.Column="1" Value="{Binding TargetZ}" Increment="0.05" FormatString="0.####" />
                                             <TextBlock Classes="lbl" Grid.Row="8" Text="Roll" />
-                                            <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding Roll}" Increment="0.05" FormatString="0.###"
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="8" Grid.Column="1" Value="{Binding Roll}" Increment="0.05" FormatString="0.###"
                                                            ToolTip.Tip="Turn about the view direction, radians (positive turns the picture clockwise)" />
                                             <TextBlock Classes="lbl" Grid.Row="9" Text="Field of view°" />
-                                            <NumericUpDown Grid.Row="9" Grid.Column="1" Value="{Binding Fov}" Minimum="0" Maximum="170" Increment="1" FormatString="0.#"
+                                            <NumericUpDown controls:Num.Kind="Short" Grid.Row="9" Grid.Column="1" Value="{Binding Fov}" Minimum="0" Maximum="170" Increment="1" FormatString="0.#"
                                                            ToolTip.Tip="Vertical field of view in degrees; 0 = the type's own (60°, or 45° for Math Plane 3D / Cosmic Web; Relief 3D: the region's own)" />
                                         </Grid>
                                     </DataTemplate>
@@ -464,10 +468,10 @@
                                         <DataTemplate x:DataType="vm:SceneGlobalKeyRowViewModel">
                                             <Grid Classes="form" ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto">
                                                 <TextBlock Classes="lbl" Grid.Row="0" Text="Time (s)" />
-                                                <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###"
+                                                <NumericUpDown controls:Num.Kind="Short" Grid.Row="0" Grid.Column="1" Value="{Binding Time}" Minimum="0" Increment="0.25" FormatString="0.###"
                                                                ToolTip.Tip="Seconds from the start of the scene" />
                                                 <TextBlock Classes="lbl" Grid.Row="1" Text="Value" />
-                                                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Value}" Increment="0.05" FormatString="0.####" />
+                                                <NumericUpDown controls:Num.Kind="Short" Grid.Row="1" Grid.Column="1" Value="{Binding Value}" Increment="0.05" FormatString="0.####" />
                                                 <TextBlock Classes="lbl" Grid.Row="2" Text="Ease" />
                                                 <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding EaseKinds}" SelectedItem="{Binding Ease}"
                                                           ToolTip.Tip="Time easing across the segment starting at this key" />

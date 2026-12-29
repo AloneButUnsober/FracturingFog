@@ -18,7 +18,7 @@ public class S2460PanelWidthGuardTests
     {
         ["Controls/AsciiView.cs"] = "drawing: characters per row and the font size follow from the size",
         ["Controls/DockedRenderFrame.cs"] = "docked render: follows the window's width, the user's Float / Dock choice, and moves the mirror",
-        ["Controls/InspectorView.cs"] = "below 560 other controls are built (section list instead of the rail, small dial); two columns need the rows' widths",
+        ["Controls/InspectorView.cs"] = "below 720 other controls are built (section list instead of the rail, small dial); two columns need the rows' widths",
         ["Controls/MathPlaneStudioVisuals.cs"] = "drawing: handles placed on the plane",
         ["Controls/PictureView.cs"] = "drawing: the picture is calculated for the screen pixels it covers",
         ["Controls/RenderMirrorView.cs"] = "docked render: picture fitted by its aspect",
@@ -29,7 +29,7 @@ public class S2460PanelWidthGuardTests
         ["Views/HelpDockTether.cs"] = "follows the main window",
         ["Views/LibraryView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",
         ["Views/MiniWindowTether.cs"] = "follows the main window",
-        ["Views/SceneEditorView.axaml.cs"] = "scroll bar of the drawn time axis",
+        ["Views/SceneEditorView.axaml.cs"] = "scroll bar of the drawn time axis; below 1000 the parts are put together in another way (#2462)",
         ["Views/ToolboxHost.cs"] = "place of the toolbox: at an edge of the picture, and with the main window",
     };
 

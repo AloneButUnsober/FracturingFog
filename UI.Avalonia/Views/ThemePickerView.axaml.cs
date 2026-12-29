@@ -43,12 +43,18 @@ public sealed partial class ThemePickerView : UserControl, IPickerView
         };
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, (_, e) => Rests(e), RoutingStrategies.Tunnel);
+        // Typing, and a click into the search text, give the keys back to the search box.
+        AddHandler(TextInputEvent, (_, _) => _onCards = false, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, (_, e) => { if ((e.Source as Visual)?.FindAncestorOfType<TextBox>(includeSelf: true) != null) _onCards = false; }, RoutingStrategies.Tunnel);
     }
 
     private ThemeGalleryViewModel? Vm => DataContext as ThemeGalleryViewModel;
 
+    private bool _onCards;   // the arrow keys and digits belong to the cards, also while the search box has the keyboard
+
     public void FocusSearch()
     {
+        _onCards = false;
         var box = this.FindControl<TextBox>("SearchBox");
         Dispatcher.UIThread.Post(() =>
         {
@@ -73,22 +79,31 @@ public sealed partial class ThemePickerView : UserControl, IPickerView
         var vm = Vm;
         if (vm == null) return;
         if (e.Source is Visual v && v.FindAncestorOfType<ListBox>(includeSelf: true)?.Name == "RailList") return;
-        bool inSearch = e.Source is TextBox;
+        // In the search box: Left / Right go to the cards while nothing is typed, after Up / Down, and from the end of
+        // the text to the right; the digits after an arrow key only, so that "3D" can be typed (#2482).
+        var box = e.Source as TextBox;
+        if (box == null) _onCards = true;
+        else if (e.Key is Key.Back or Key.Delete or Key.Home or Key.End) _onCards = false;
+        bool toBox = e.KeyModifiers != KeyModifiers.None;
+        bool empty = string.IsNullOrEmpty(box?.Text);
+        bool atEnd = box != null && box.SelectionStart == box.SelectionEnd && box.CaretIndex >= (box.Text?.Length ?? 0);
+        bool digits = box == null || _onCards && !toBox;
         switch (e.Key)
         {
-            case Key.Right when !inSearch: vm.MoveHighlight(+1, 0, Columns); break;
-            case Key.Left when !inSearch: vm.MoveHighlight(-1, 0, Columns); break;
+            case Key.Right when box == null || !toBox && (_onCards || empty || atEnd): vm.MoveHighlight(+1, 0, Columns); break;
+            case Key.Left when box == null || !toBox && (_onCards || empty): vm.MoveHighlight(-1, 0, Columns); break;
             case Key.Down: vm.MoveHighlight(0, +1, Columns); break;
             case Key.Up: vm.MoveHighlight(0, -1, Columns); break;
             case Key.Enter: vm.ApplyHighlighted(); break;
             case Key.F when (e.KeyModifiers & KeyModifiers.Control) != 0: vm.ToggleFavouriteHighlighted(); break;
-            case Key.D1 or Key.NumPad1 when !inSearch: vm.SelectVariant(0); break;
-            case Key.D2 or Key.NumPad2 when !inSearch: vm.SelectVariant(1); break;
-            case Key.D3 or Key.NumPad3 when !inSearch: vm.SelectVariant(2); break;
-            case Key.D4 or Key.NumPad4 when !inSearch: vm.SelectVariant(3); break;
+            case Key.D1 or Key.NumPad1 when digits: vm.SelectVariant(0); break;
+            case Key.D2 or Key.NumPad2 when digits: vm.SelectVariant(1); break;
+            case Key.D3 or Key.NumPad3 when digits: vm.SelectVariant(2); break;
+            case Key.D4 or Key.NumPad4 when digits: vm.SelectVariant(3); break;
             default: return;
         }
         e.Handled = true;
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down) _onCards = true;
         _byKey = true;
         ScrollHighlightIntoView();
     }

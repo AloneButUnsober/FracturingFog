@@ -88,7 +88,7 @@ public class PanelWidthTests
     [InlineData("rail", 720)]
     [InlineData("math plane", 560)]
     [InlineData("math plane 3d", 560)]
-    [InlineData("inspector", 560)]
+    [InlineData("inspector", InspectorView.CompactBelow)]
     [InlineData("dial card", 0)]
     [InlineData("header bar", 0)]
     [InlineData("chips", 0)]

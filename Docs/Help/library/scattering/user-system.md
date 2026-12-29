@@ -219,6 +219,22 @@ tolerance (1e-6, 1e-8, 1e-10 or a custom value), largest and first
 step, step budget, GPU precision and adaptive AA. Each section names
 its --param keys.
 
+Open and closed sections (#2486): click a section's header, or press
+Enter or Space on it, to open or close it. A closed section shows its
+values on one line, for example DP5(4) · tol 1e-8 · step ≤ 0.25 ·
+budget 2e5; hover for the whole line. Params and Colouring are open at
+first. FF remembers what you left open, for this panel and for the
+Physics Lab separately. Expand all and Collapse all are above the
+sections. The --param keys of a section are at its foot. Under
+Colouring a line says what the chosen colouring shows; hover a name to
+read about another one.
+
+In this panel Launch and Integrator are on the Launch tab (#2487),
+with the third launch variable or the launch box of a volume under
+them; Params, Outcomes and Colouring are on the System tab. The time
+limit is Time span under Launch. The Physics Lab has all five sections
+in one column, with the time limit under Integrator too.
+
 ```text
 Colouring (#2257):
   Fate           the fate's colour, darker for a later fate by

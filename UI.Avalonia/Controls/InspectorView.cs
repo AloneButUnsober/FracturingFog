@@ -52,8 +52,9 @@ public sealed class InspectorView : UserControl, IWorkspacePanelState
     private const double TwoColumnsFrom = 980;
 
     /// <summary>#2066: below this width (a workspace panel is ~440 px) the inspector
-    /// switches to its compact layout by itself.</summary>
-    public const double CompactBelow = 560;
+    /// switches to its compact layout by itself. Narrower than this the full layout has no room for the
+    /// sliders beside its section list (#2461).</summary>
+    public const double CompactBelow = 720;
 
     // Full layout: 170 label · slider · 84 value · ↺. Compact: 104 · slider · 60, no ↺.
     private double LabelWidth => _compact ? 104 : 170;

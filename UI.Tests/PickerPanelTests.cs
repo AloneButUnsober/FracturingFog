@@ -162,6 +162,55 @@ public class PickerPanelTests
         }
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_Arrow_Keys_Move_Between_The_Cards_From_The_Search_Box(bool pinned) => Ui.Run(() =>
+    {
+        Main.Forget();
+        using var m = new Main();
+        m.Themes = [.. Enumerable.Range(0, 30).Select(i => "Theme" + (char)('A' + i / 26) + (char)('A' + i % 26))];
+        m.ThemeSet = "ThemeAA";
+        m.Click(m.Right);
+        m.Wait(80);
+        if (pinned) { m.Theme.Browsing = true; m.Wait(50); }
+        var box = m.Window.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "SearchBox");
+        box.Focus();
+        Ui.Pump();
+        int At() => m.Theme.Cards.IndexOf(m.Theme.Highlighted!);
+        void Type(string s) { m.Window.KeyTextInput(s); Ui.Pump(); }
+
+        // Nothing typed: the arrows are the cards'.
+        int was = Math.Max(0, At());
+        m.Key(PhysicalKey.ArrowRight); m.Key(PhysicalKey.ArrowRight);
+        Assert.Equal(was + 2, At());
+        m.Key(PhysicalKey.ArrowLeft);
+        Assert.Equal(was + 1, At());
+        Assert.True(box.IsFocused);
+
+        // A text is typed: the cursor moves in it, and to the right of its end are the cards.
+        Type("The");
+        Assert.Equal("The", box.Text);
+        int at = At();
+        m.Key(PhysicalKey.ArrowLeft);
+        Assert.Equal((2, at), (box.CaretIndex, At()));
+        m.Key(PhysicalKey.ArrowRight);
+        Assert.Equal((3, at), (box.CaretIndex, At()));
+        m.Key(PhysicalKey.ArrowRight);
+        Assert.NotEqual(at, At());
+        // Now they are the cards', until the next letter.
+        at = At();
+        m.Key(PhysicalKey.ArrowRight);
+        m.Key(PhysicalKey.ArrowLeft);
+        Assert.Equal((3, at), (box.CaretIndex, At()));
+        m.Key(PhysicalKey.Digit1);
+        Assert.Equal("The", box.Text);
+        Type("m");
+        Assert.Equal("Them", box.Text);
+        m.Key(PhysicalKey.ArrowLeft);
+        Assert.Equal(3, box.CaretIndex);
+    });
+
     [Fact]
     public void The_Gallery_Builds_Only_The_Cards_In_View() => Ui.Run(() =>
     {

@@ -88,6 +88,9 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
             Panel($"params-IndrasPearls-{w:0}", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.IndrasPearls, new FractalParameters()), w, 800);
 
         // All of it: in the Params form most sections are below the fold.
+        // The table of custom inversion spheres (#1214).
+        Panel("params-Kleinian-custom", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.Kleinian, new FractalParameters()) { KleinianPreset = KleinianPreset.Custom }, 420, 800);
+        Panel("usersystem-open", () => { var v = new UserSystemSectionsView { Host = "shot" }; v.OpenAll(true); return v; }, () => new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()), 440, 1500);
         Panel("usersystem-sections", () => new UserSystemSectionsView(), () => new FractalParamsViewModel(FractalType.UserSystemBasins, new FractalParameters()), 440, 1800);
         Both("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()));
         Both("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()));
@@ -95,10 +98,22 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("userbulb", () => new UserBulbView(), () => new UserBulbViewModel(new FractalParameters()));
         Both("sandbox", () => new SandboxView(), () => new SandboxViewModel(new FractalParameters()));
         Both("physicslab", () => new PhysicsLabView(), () => new PhysicsLabViewModel(new FractalParameters()));
+        // With a system: the inspector's section names, and the drawer under the code (#2484).
+        Panel("physicslab-system", () => new PhysicsLabView(), () =>
+        {
+            var p = new FractalParameters();
+            var lab = new PhysicsLabViewModel(p, () => FractalType.UserSystemBasins) { SectionsFactory = () => (new FractalParamsViewModel(FractalType.UserSystemBasins, p), () => { }) };
+            lab.RefreshSections();
+            lab.Validate();
+            return lab;
+        }, 1000, 760);
         Both("mathstudio", () => new MathStudioView(), () => shell.MathPlane);
         Both("mathstudio3d", () => new MathStudio3DView(), () => shell.MathPlane3D);
         Both("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null));
         Both("scene", () => new SceneEditorView(), () => new SceneEditorViewModel(themes));
+        // Where three columns had no room for the timeline (#2462).
+        foreach (int w in new[] { 560, 640, 900 })
+            Panel("scene-" + w, () => new SceneEditorView(), () => new SceneEditorViewModel(themes), w, 760);
         Panel("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
         Panel("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
         Panel("cookbook", () => new CookbookView(), () => new CookbookViewModel());
@@ -117,6 +132,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         var assets = FracturingFog.Assets.AssetSourceRegistry.All();
         Panel("library", () => new LibraryView(), () => new LibraryViewModel(new AssetManagerViewModel(assets), assets));
         Both("poster", () => new PosterView(), () => new PosterViewModel(new PosterFormServices { AvailableBytes = () => 16L << 30 }));
+        Panel("animation-860", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()), 860, 760);
         Both("animation", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()));
         Both("slideshow", () => new SlideshowSettingsView(), () => new SlideshowSettingsViewModel(
             new SlideshowConfigFile { Configs = { new SlideshowConfig { Name = "Default" } } }, audioReactive: false));

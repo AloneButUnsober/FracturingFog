@@ -151,12 +151,18 @@ Quick Switch also lists physics systems (#2256: the built-in examples and your s
 
 **Move, pin and resize a picker (#2479)** — the Type picker, Quick Switch and the Theme gallery lie on the picture as panels with a header. Drag the header to move one, also out of the window, where it becomes a window of its own; drop it on the picture to put it back. Drag the corner, or click ⤢ for the narrow list or the full picker; it opens narrow when the full one would cover more than half of the picture. **Pin** it to browse: the arrow keys or a click show an entry at once, `Enter` keeps it, `Esc` closes the picker and puts the view back as it was, × keeps what is shown. A pinned picker turns see-through while the pointer is over the picture. Place, size and pin are remembered for each.
 
+**Keys in the Theme gallery (#2482)** — the keyboard is in the search box when the gallery opens, and the arrows move between the cards
+from there. While you type a search, `←` / `→` move in its text; `→` at its end, `↑` or `↓` go back to the cards until you type
+the next letter. `1`–`4` switch the kind once an arrow key was pressed, so that a search can start with a digit (*3D*).
+
 **Toolbox (#2480)** — `B` puts a column of icons on the picture: the sections of the Control Center as menus, with nested lists, and what the current type cannot do dimmed. Right-click a menu item to keep it in the toolbox as a shortcut. **Open … panel** shows a whole section beside it. Drag the dots to move it; ‹ folds it. It is off at first. See [Toolbox on the picture](../Help/guide/toolbox.md). Quick Switch now lists all of these actions under `>`.
 
 ### Number fields (#2436)
 
-The number fields of **Lighting & FX**, **Relief 3D** and the **User System** sections (Params form and Physics Lab) follow one
-rule; the other forms get it later.
+The number fields of most forms follow one rule: **Lighting & FX**, **Relief 3D**, the **User System** sections (Params form and
+Physics Lab), and since #2485 the Color Theme, User Bulb, Animation and Scene editors, both Math Plane panels, Poster, Audio,
+Slideshow and Video zoom settings, the Look, Discover and Advanced sections of the Control Center, and the Params forms of the 3D
+fractals and the billiards. The remaining forms get it later.
 
 - **Typing.** `0.5`, `1e-8`, `2e5` and `200 000` are all read. A point is always the decimal point. A comma is one too where your
   system writes numbers that way; otherwise `1,234` is one thousand two hundred thirty-four.
@@ -410,7 +416,7 @@ by the real batch parser.
 
 A workspace (Control Center ▸ Home ▸ Workspace, or Library ▸ Workspaces) saves where every tool
 window sits. The inspector-style panels — **Lighting & FX** and **Relief 3D** — switch to a
-**compact layout** by themselves when they are narrower than about 560 px, so they fit side by
+**compact layout** by themselves when they are narrower than about 720 px, so they fit side by
 side in a workspace: a single header with `‹` [*Section · n / N* ▾] `›`, the section's on / off
 switch, **⌕** to find a setting and **⋯** for *Reset <section>* and *Reset all to defaults*; one-line
 rows (label · slider · typeable value, changed values in yellow), every setting listed (there is no
@@ -465,7 +471,8 @@ The **Scene Editor** (#2078) is a timeline: the **Add to timeline** library on t
 render in the middle with the camera path and safe frame drawn over it, the transport (play /
 pause, Loop shot, Draft / Full) and the timeline lanes (Shots, Camera, global tracks, Audio)
 under it, and the Shot / Key / Scene inspector on the right. **Render video…** opens the export
-in its own window. **Edit camera path…** opens the camera path editor (#2079): top and side
+in its own window. With the render in its own window and less than 1000 px, the timeline takes the whole width,
+with the library and the inspector side by side under it; under 560 px the library is left out (#2462). **Edit camera path…** opens the camera path editor (#2079): top and side
 views, a camera view to pick the target on, timing and shape presets. See the
 [Scene Engine guide](SceneEngine-UserGuide.md#the-timeline) and its
 [camera path editor](SceneEngine-UserGuide.md#camera-path-editor) section.

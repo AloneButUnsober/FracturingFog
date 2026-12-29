@@ -28,7 +28,7 @@ public sealed partial class FractalParamsViewModel
     /// <summary>Launch: how a pixel becomes an initial state (direction, angle, axes, speeds).</summary>
     public bool BasLaunchTab => (IsHenonHeilesBasins && HhIsPlane) || (IsThreeBodyBasins && TbIsFates)
         || IsMagnetisedBlackHole || IsSpinningBinaryBasins || IsMixmasterBasins || IsUserHamiltonianBasins
-        || IsUserPotentialBasins || IsBlackHoleRingOrbits || UserSysThirdLaunchRow || IsUserSystemVolume;
+        || IsUserPotentialBasins || IsBlackHoleRingOrbits || IsUserSystemFamily;
 
     /// <summary>View: what the pixel shows and how it is coloured.</summary>
     public bool BasViewTab => IsHenonHeilesBasins || IsThreeBodyBasins || IsMagnetisedBlackHole

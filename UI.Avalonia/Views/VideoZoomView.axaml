@@ -99,8 +99,8 @@
                               HorizontalAlignment="Stretch"
                               ToolTip.Tip="How the zoom moves. Auto = per fractal family: 2D plane zoom (Julia / Phoenix / Glynn also drift their constant), 3D camera fly-in, non-spatial (Flame, Plasma, DLA, …) Ken-Burns and Logistic / Acid Warp sweep. Sweep on Billiard Rays draws the rays one after another. Explicit modes are adapted to the family. For the slideshow this overrides every leg." />
                     <TextBlock Grid.Column="1" Text="3D orbit °" VerticalAlignment="Center" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding OrbitDegrees}" Minimum="-720" Maximum="720" Increment="15"
-                                   FormatString="0" Width="110"
+                    <NumericUpDown c:Num.Kind="Count" Grid.Column="2" Value="{Binding OrbitDegrees}" Minimum="-720" Maximum="720" Increment="15"
+                                   FormatString="0"
                                    ToolTip.Tip="Raymarched 3D only (Mandelbulb, Mandelbox, KIFS, Quaternion, …): swing the camera around the object this many degrees over the zoom / each slideshow leg. 0 = no orbit." />
                 </Grid>
             </StackPanel>
@@ -110,7 +110,7 @@
                 <TextBlock Text="Themes" FontWeight="Bold" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <CheckBox Content="Cycle colour themes during the zoom" IsChecked="{Binding ThemeFade}" />
-                    <NumericUpDown Value="{Binding ThemesPerZoom}" Minimum="2" Maximum="12" Increment="1" FormatString="0" Width="100"
+                    <NumericUpDown c:Num.Kind="Count" Value="{Binding ThemesPerZoom}" Minimum="2" Maximum="12" Increment="1" FormatString="0"
                                    IsEnabled="{Binding ThemeFade}"
                                    ToolTip.Tip="How many themes to cross-fade through over the zoom." />
                 </StackPanel>

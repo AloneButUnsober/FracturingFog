@@ -127,11 +127,11 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <WrapPanel ItemSpacing="6" LineSpacing="6">
-                                <NumericUpDown Classes="val" Width="104" Value="{Binding WidthValue}" FormatString="{Binding ValueFormat}"
+                                <NumericUpDown c:Num.Kind="Short" Value="{Binding WidthValue}" FormatString="{Binding ValueFormat}"
                                                Increment="{Binding ValueIncrement}" Minimum="0.01" Maximum="200000"
                                                ToolTip.Tip="Width of the saved image" />
                                 <TextBlock Text="×" VerticalAlignment="Center" Foreground="#8A8A8A" />
-                                <NumericUpDown Classes="val" Width="104" Value="{Binding HeightValue}" FormatString="{Binding ValueFormat}"
+                                <NumericUpDown c:Num.Kind="Short" Value="{Binding HeightValue}" FormatString="{Binding ValueFormat}"
                                                Increment="{Binding ValueIncrement}" Minimum="0.01" Maximum="200000"
                                                ToolTip.Tip="Height of the saved image" />
                                 <Border Classes="segbar">
@@ -178,7 +178,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </Border>
-                                <NumericUpDown Classes="val" Width="90" Value="{Binding DpiValue}" FormatString="0" Increment="10"
+                                <NumericUpDown c:Num.Kind="Count" Value="{Binding DpiValue}" FormatString="0" Increment="10"
                                                Minimum="1" Maximum="9600" IsEnabled="{Binding IsCustomDpi}"
                                                ToolTip.Tip="Dots per inch. Paper keeps its size (more or fewer pixels); a screen size keeps its pixels. Stamped into the file so a printer scales it. Batch: --dpi." />
                                 <TextBlock Text="DPI" VerticalAlignment="Center" Foreground="#8A8A8A" />

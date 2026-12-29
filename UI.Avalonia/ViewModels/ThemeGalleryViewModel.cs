@@ -374,8 +374,8 @@ public sealed class ThemeGalleryViewModel : ViewModelBase, IPickerModel
 
     /// <summary>The footer's keys as they work now.</summary>
     public string FooterText => _browsing
-        ? "← → ↑ ↓ show at once    Enter keep    Esc back to before    1–4 switch kind    Ctrl+F favourite"
-        : "← → ↑ ↓ move    Enter apply    1–4 switch kind    Ctrl+F favourite    [ ] step themes from the toolbar";
+        ? "← → ↑ ↓ show at once    Enter keep    Esc back to before    1–4 after an arrow: switch kind    Ctrl+F favourite"
+        : "← → ↑ ↓ move    Enter apply    1–4 after an arrow: switch kind    Ctrl+F favourite    [ ] step themes from the toolbar";
 
     public string HoverHint => _browsing
         ? "Hover a card to preview · click or arrow keys set it"

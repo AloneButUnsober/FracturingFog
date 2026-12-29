@@ -294,6 +294,7 @@ See [Physics Lab](../Help/authoring/physics-lab.md). The code box also takes the
 |---|---|
 | `Ctrl+Enter` | **Apply**: render the system text (only when it compiles) |
 | `Ctrl+.` | **Apply fix**: put the problem's suggestion in place |
+| `↑` / `↓` (the line above the tabs under the code) | Drawer higher / lower |
 | `Alt + ←` (Math Studio or the render, after **J** sent a User System path) | Back to the system's view and the Physics Lab |
 
 ### Control Center (main menu)
