@@ -1462,6 +1462,14 @@ whichever you use, the other reflects the change.
   zoom 100 and switches to Metropolis past it; Dual Buddhabrot switches past
   zoom 1.2. Metropolis costs far more per frame (seconds rather than tens of
   milliseconds), so tick it only when you want its look.
+- <a id="controls-on-the-picture-2472"></a>**Controls on the picture** (#2472). With the Avalonia surface, controls can lie on the
+  render: Math Studio's tools while the render is in its own window, and the status line with its badges
+  (Control Center → Windows → Overlays → **Status on the picture**, off at first). Everything beside a control
+  still pans, zooms and opens the menu, and the keyboard goes back to the picture after a click. Screenshots,
+  posters, videos and batch runs never contain them. They are left out in Mini, Toy, Span, Terminal and
+  side-by-side mode. The picture behind them is blurred. On a GeForce GT 710 that halves the frame rate of
+  a drag in a 3440x1288 window and costs nothing at 1280x720. `FF_GLASS_BLUR` = `auto` therefore stops the blur by
+  itself when the card does not keep up.
 - <a id="who-shows-the-picture-2439"></a>**Who shows the picture** (#2439). The finished frame reaches the screen in one of two
   ways. The user interface can draw it like any other control (*Avalonia surface*), or
   Direct3D shows it in a window of its own inside the main window (*native window*, the only

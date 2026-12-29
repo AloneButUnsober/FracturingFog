@@ -76,8 +76,8 @@
              RenderSurfaceView (#2439) draws the picture itself, or shows a native
              window that the OS puts on top of all Avalonia content regardless of
              XAML Z-order. Grid + watermark are CPU-composited into the BGRA buffer by
-             FractalRenderHost before upload, so both ways and every export show them;
-             an Avalonia overlay above this Grid is not visible with the native window. -->
+             FractalRenderHost before upload, so both ways and every export show them.
+             Overlay (#2472) is for controls, which no export shows. -->
         <!-- Two columns so Side-by-side Mode (#228) can place the GPU surface in
              column 0 and the ASCII view in column 1. In Normal / Terminal mode
              the active surface spans both columns. Visibility + Grid.Column /
@@ -102,6 +102,12 @@
                     Background="Transparent"
                     IsHitTestVisible="True"
                     Focusable="True" />
+            <!-- #2472 — controls on the picture: Math Studio's tools, the status line.
+                 Hidden while the native window shows the picture. -->
+            <LayoutTransformControl x:Name="OverlayScale"
+                                    Grid.Column="0" Grid.ColumnSpan="2">
+                <ctrl:RenderOverlay x:Name="Overlay" />
+            </LayoutTransformControl>
             <!-- MiniMap is hoisted into a separate top-level Avalonia Window
                  by MainWindow code-behind (the native render window, where it is
                  in use, would occlude any in-window overlay). -->

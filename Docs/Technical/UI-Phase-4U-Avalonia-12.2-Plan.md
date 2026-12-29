@@ -294,7 +294,7 @@ state first. The surface changes the Present path they measure.
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **U11** #2471 | `PanelHostWindow` v2: drawn decorations + `TitleBarDecorations` (Compact / Pin / F1 / Minimise / Close), `WindowCornerPreference` for minis; fold #825 (keep grip-resize across a UI-scale change) | high | F-S. Board 74 |
-| 2 | **U12** | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
+| 2 | **U12** #2472 | Overlay host on the main render: tool strip (Math Studio), status pills, badges, with backdrop blur | high | Surface route only; window route: n/a. Closes the board 32 deviation |
 | 3 | **U13** | Help drawer in-window (or DrawerPage); retire `HelpDockTether` on the surface route | medium | Board 37 |
 | 4 | **U14** | Movable / pinnable / resizable pickers: `PickerPanelHost` replaces `PickerFlyoutHost.CreateScaled` and `ThemePickerView.Attach`; no fixed 980 × 620 / 1040 × 660; remember position and size per picker; opens compact when the full size would cover > 50 % of the render | high | Board 54. Surface route: in-window panel. Window route: U11 owned window |
 | 5 | **U15** | Floating toolbox: Control Center rail with nested menus built from the Quick Switch command registry; hotkey to choose (T is taken) | high | Board 55. Open questions: default on? which workspaces? |
@@ -311,6 +311,23 @@ the bar, the edges and each button for what they are at 80 % to 200 % UI scale (
   opening write the same properties. `WindowService.AttachUiScale` keeps them apart for #825.
 - Measured on Windows only. Linux and macOS keep the system's bar until someone tries `FF_TOOL_TITLE_BAR=own` there.
 - Camera Path, Zoom Path and ASCII FX are windows of their own, not panels, and still have the system's bar.
+
+**U12 result (2026-12-29, #2472).** `RenderOverlay` lies over the input area of the main window and is transparent for the
+pointer, so only controls take it. Math Studio 2D and 3D put their tools there (`DockedRenderFrame.OnRenderWindow`, a
+`RenderLayer`), and the status line can lie at the bottom (`StatusPill`). `Glass` is the one look for all of it, docked studios
+included, with Avalonia's `BackdropEffect`; it sees the picture through the compositor and follows every frame. What to know for
+U13 to U15:
+
+- Ask `RenderLayer.IsShown`, not the settings: the overlay leaves with the native window, in Mini, Toy, Span and ASCII modes, and
+  when the picture is smaller than `Needs`. A form needs its other place for that (Math Studio: the row in the panel).
+- `RenderOverlay.KeyboardFree` gives the keyboard back to the picture after a click with the pointer. A panel with text boxes
+  (U13, U14) must not go through that way.
+- What has to lie exactly over the picture uses `RenderSurfaceView.BesidePicture`. `Bounds` is the old size while `PictureMoved`
+  is raised; that was #2473.
+- Blur costs by the size of the window more than by that of the glass. GT 710, 3440x1288, frames a second in a drag: 31 without,
+  16 with. At 1280x719 no difference (the remote screen there turns over 32 times a second, so smaller costs do not show).
+  `auto` gives the blur up first and then judges again, before the native window takes over: 29 a second, still drawn by Avalonia.
+  Docked views are not judged; there the choice made for the render window holds, or `FF_GLASS_BLUR`.
 
 ### 4U-D — Long inspectors and numeric rollout (high; 1 suite)
 

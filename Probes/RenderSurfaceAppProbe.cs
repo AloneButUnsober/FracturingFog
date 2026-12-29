@@ -2,12 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
 // a second during the drag, the right-click menu, colour inspection, and a driver reset. Then the same with
 // the render docked in the Color Theme Editor (#2467), and the render window put away and fetched back.
+// Then Math Studio's tools and the status line on the picture (#2472): where they are, whether the pointer
+// gets to them and to the picture beside them, and what they cost a drag, with and without the blur.
 // Without a visible desktop (locked, remote window minimised) the parts that look at the screen are skipped.
 
 using System;
@@ -40,7 +42,7 @@ internal static class RenderSurfaceAppProbe
 {
     private static int s_bad;
     private static string? s_shots;
-    private static bool s_onlyDocked;
+    private static bool s_onlyDocked, s_onlyOverlay;
 
     /// <summary>Call before the shell starts; the probe closes it and sets the exit code.</summary>
     public static void Arm(string[] args)
@@ -52,6 +54,7 @@ internal static class RenderSurfaceAppProbe
         FfmpegPreferences.Instance.Election = FfmpegUserElection.Manual;   // no question about FFmpeg over the window
         s_shots = args.Skip(1).FirstOrDefault(a => a.StartsWith("shots=", StringComparison.Ordinal))?[6..];
         s_onlyDocked = args.Contains("only=docked");
+        s_onlyOverlay = args.Contains("only=overlay");
         new Thread(() =>
         {
             try { Drive().GetAwaiter().GetResult(); }
@@ -104,7 +107,7 @@ internal static class RenderSurfaceAppProbe
         Ok(started == RenderSurfaceExpected(), $"starts {(started ? "drawn by Avalonia" : "in the native window")}, as FF_RENDER_SURFACE={Environment.GetEnvironmentVariable("FF_RENDER_SURFACE") ?? "auto"} says");
 
         var moved = new Dictionary<bool, (double, double)>();
-        foreach (bool draws in s_onlyDocked ? [] : new[] { true, false, true })
+        foreach (bool draws in s_onlyDocked || s_onlyOverlay ? [] : new[] { true, false, true })
         {
             var t = Stopwatch.StartNew();
             Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
@@ -120,8 +123,9 @@ internal static class RenderSurfaceAppProbe
             if (moved.Count < 2 || !draws) Modes(draws, screen, () => landed);
             if (draws) Inspect("at the end");
         }
-        foreach (bool draws in new[] { true, false }) Docked(draws, screen, () => landed);
-        if (s_onlyDocked) return;
+        foreach (bool draws in s_onlyOverlay ? [] : new[] { true, false }) Docked(draws, screen, () => landed);
+        if (!s_onlyDocked) Overlay(screen, () => landed);
+        if (s_onlyDocked || s_onlyOverlay) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
         Ok(Math.Abs(moved[true].Item1 - moved[false].Item1) + Math.Abs(moved[true].Item2 - moved[false].Item2) < 1e-6, $"the same drag moves the view equally far on both ways ({moved[true].Item1:G6}, {moved[true].Item2:G6})");
@@ -194,7 +198,13 @@ internal static class RenderSurfaceAppProbe
             for (int i = 0; i < got.Length; i++) if (((got[i] ^ frame[i]) & 0xFFFFFF) != 0) bad++;
             return bad == 0;
         }, 1200);
-        Ok(bad == 0, $"{when}: {bad} of {got.Length} pixels on the screen differ from the calculated frame");
+        string where = "";
+        if (bad > 0)
+        {
+            var off = Enumerable.Range(0, got.Length).Where(i => ((got[i] ^ frame[i]) & 0xFFFFFF) != 0).ToArray();
+            where = $", between {off.Min(i => i % r.W)}, {off.Min(i => i / r.W)} and {off.Max(i => i % r.W)}, {off.Max(i => i / r.W)}";
+        }
+        Ok(bad == 0, $"{when}: {bad} of {got.Length} pixels on the screen differ from the calculated frame{where}");
         if (s_shots == null) return;
         Directory.CreateDirectory(s_shots);
         for (int i = 0; i < got.Length; i++) got[i] |= 0xFF000000u;
@@ -427,6 +437,138 @@ internal static class RenderSurfaceAppProbe
         Settle();
         Size(draws, "without the editor");
         if (screen) Screen("without the editor", $"docked-{way}-after");
+    }
+
+    // ── controls on the picture (#2472) ─────────────────────────────────
+
+    private static void Overlay(bool screen, Func<int> landed)
+    {
+        Say("\nControls on the picture");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => { s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)); Glass.Choose("on"); });
+        Settle();
+        var type = Ui(() => shell.Main.SelectedFractalType);
+
+        // Cost first, over an ordinary fractal: the status line and its badges along the whole width.
+        var state = s_host.ViewState;
+        double Rate(string what)
+        {
+            Ui(() => { state.CenterX = -0.5; state.CenterY = 0; state.Zoom = 1; s_host.Trigger(); });
+            Settle();
+            int w = s_view.PixelWidth, h = s_view.PixelHeight, x = w / 2, y = h / 2;
+            Send(true, 0x0201, 1, x, y);
+            for (int i = 1; i <= 40; i++) { Thread.Sleep(8); Send(true, 0x0200, 1, x + i % 60, y); }
+            Ui(() => s_view.Meter?.Reset());
+            int n0 = landed();
+            var t = Stopwatch.StartNew();
+            for (int i = 41; t.ElapsedMilliseconds < 4000; i++) { Thread.Sleep(8); Send(true, 0x0200, 1, x + i % 60, y + i / 7 % 40); }
+            double rate = (landed() - n0) / t.Elapsed.TotalSeconds, drawn = Ui(() => s_view.Meter?.DrawnMs ?? 0);
+            Send(true, 0x0202, 0, x, y);
+            Settle();
+            Say($"      {what}: {rate:0} frames a second while dragging, {drawn:0.0} ms from one drawn picture to the next");
+            return rate;
+        }
+        double bare = Rate("nothing on the picture");
+        s_host.SnapshotFrame(out int fw, out int fh);
+        var plain = s_host.SnapshotPresentedFrame(out _, out _).ToArray();
+        Ui(() => shell.StatusBadges.OnPicture = true);
+        Settle();
+        Ok(Until(() => Ui(() => s_win.GetVisualDescendants().OfType<StatusPill>().Any(p => p.IsEffectivelyVisible)), 2000), "the status line lies on the picture");
+        Ok(s_host.SnapshotPresentedFrame(out int pw, out int ph).AsSpan().SequenceEqual(plain) && (pw, ph) == (fw, fh), "the frame that screenshots and videos take is the same with it");
+        double blurred = Rate("status line, blurred");
+        if (screen) Shoot("overlay-status");
+        Ui(() => Glass.Choose("off"));
+        double flat = Rate("status line, not blurred");
+        if (screen) Shoot("overlay-status-flat");
+        Ok(flat > 0.85 * bare, $"without blur a drag keeps its rate ({flat:0} of {bare:0})");
+        Say($"      the blur costs {(flat > 0 ? 100 * (1 - blurred / flat) : 0):0} % of the frames");
+        // The whole screen, where a slow card has the most to do.
+        var normal = Ui(() => s_win.WindowState);
+        Ui(() => s_win.WindowState = WindowState.Maximized);
+        Settle();
+        flat = Rate($"{s_view.PixelWidth}x{s_view.PixelHeight}, not blurred");
+        Ui(() => Glass.Choose("on"));
+        blurred = Rate($"{s_view.PixelWidth}x{s_view.PixelHeight}, blurred");
+        Say($"      the blur costs {(flat > 0 ? 100 * (1 - blurred / flat) : 0):0} % of the frames");
+        // What `auto` does about it: first without the blur, and only then the native window.
+        Ui(() => { Glass.Choose("auto"); s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Auto, true)); });
+        Rate("the same, left to itself");
+        bool blur = Ui(() => Glass.Blur), avalonia = s_view.DrawsPictures;
+        Ok(avalonia || !blur, $"left to itself: blur {(blur ? "kept" : "given up")}, picture {(avalonia ? "still drawn by Avalonia" : "handed to the native window")}");
+        Ui(() => { Glass.Choose("on"); s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)); s_win.WindowState = normal; });
+        Settle();
+        bool There() => Ui(() => s_win.FindControl<RenderOverlay>("Overlay")!.HasSomething);
+        foreach (var (mode, set) in new (string, Action<bool>)[]
+        {
+            ("Mini Mode", on => shell.IsMiniMode = on), ("Toy Mode", on => shell.IsToyMode = on),
+            ("Terminal", on => shell.IsTerminalMode = on), ("Split", on => shell.IsSideBySideMode = on), ("Span", shell.SetSpanState),
+        })
+        {
+            Ui(() => set(true)); Thread.Sleep(250);
+            bool gone = !There();
+            Ui(() => set(false)); Thread.Sleep(250);
+            bool back = Until(There, 3000);
+            Ok(gone && back, $"{mode}: {(gone ? "nothing" : "SOMETHING")} on the picture, and {(back ? "" : "NOT ")}back after it");
+        }
+        Settle();
+
+        foreach (bool three in new[] { false, true })
+        {
+            string name = three ? "Math Studio 3D" : "Math Studio";
+            Ui(() =>
+            {
+                shell.Main.SelectedFractalType = three ? FractalType.MathPlane3D : FractalType.MathPlane;
+                if (three) shell.IsMathStudio3DVisible = true; else shell.IsMathStudioVisible = true;
+            });
+            DockedRenderFrame? frame = null;
+            Until(() => Ui(() => (frame = life.Windows.Where(w => w.IsVisible).SelectMany(w => w.GetVisualDescendants().OfType<DockedRenderFrame>()).FirstOrDefault()) != null), 5000);
+            if (frame == null) { Ok(false, $"{name} did not open"); return; }
+            Ui(() => { frame.Float(); s_win.Activate(); });
+            Settle();
+            Control? Strip() => s_win.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c is MathPlaneToolStrip or MathPlane3DToolStrip && c.IsEffectivelyVisible);
+            Ok(Until(() => Ui(() => Strip() != null), 3000), $"{name}: its tools lie on the render window");
+            if (Ui(Strip) is not { } strip) continue;
+            if (screen)
+            {
+                Ui(() => frame.Window!.Opacity = 0);   // it lies over the render window
+                Shoot(three ? "overlay-3d" : "overlay-2d");
+                Ui(() => frame.Window!.Opacity = 1);
+            }
+            string Tool() => Ui(() => three ? shell.MathPlane3D.ActiveTool.ToString() : shell.MathPlane.ActiveTool.ToString());
+            string before = Tool();
+            var at = Ui(() => { var b = strip.GetVisualDescendants().OfType<Button>().ElementAt(2); var p = b.TranslatePoint(new Point(b.Bounds.Width / 2, b.Bounds.Height / 2), s_view)!.Value * s_win.RenderScaling; return ((int)p.X, (int)p.Y); });
+            Send(true, 0x0200, 0, at.Item1, at.Item2); Send(true, 0x0201, 1, at.Item1, at.Item2); Send(true, 0x0202, 0, at.Item1, at.Item2);
+            Ok(Until(() => Tool() != before, 1500), $"{name}: a click takes the tool ({before} then {Tool()})");
+            Ok(Until(() => Ui(() => s_win.FindControl<Border>("InputSponge")!.IsFocused), 1000), $"{name}: and the keyboard is the picture's again");
+            PostMessageW(s_top, 0x0100, 0x1B, IntPtr.Zero); PostMessageW(s_top, 0x0101, 0x1B, unchecked((IntPtr)(int)0xC0000001));
+            Ok(Until(() => Tool() is "Select", 1500), $"{name}: Esc is Select ({Tool()})");
+            Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Native, true)));
+            Settle();
+            Ok(Ui(() => Strip() == null && frame.GetVisualDescendants().OfType<Control>().Any(c => c is MathPlaneToolStrip or MathPlane3DToolStrip && c.IsEffectivelyVisible)), $"{name}: with the native window they are in the panel");
+            Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
+            Settle();
+            Ok(Ui(() => Strip() != null), $"{name}: and on the picture again");
+            Ui(() => { shell.IsMathStudioVisible = false; shell.IsMathStudio3DVisible = false; });
+            Ok(Until(() => Ui(() => Strip() == null), 2000), $"{name}: closed, they are gone");
+        }
+        Ui(() => { shell.StatusBadges.OnPicture = false; shell.Main.SelectedFractalType = type; Glass.Choose("auto"); });
+        Settle();
+    }
+
+    // What the screen shows, for a look; it is not compared with anything.
+    private static void Shoot(string name)
+    {
+        if (s_shots == null) return;
+        Thread.Sleep(300);
+        var r = ViewRect().Screen;
+        var got = Grab(r);
+        Directory.CreateDirectory(s_shots);
+        for (int i = 0; i < got.Length; i++) got[i] |= 0xFF000000u;
+        using var bmp = new SKBitmap(new SKImageInfo(r.W, r.H, SKColorType.Bgra8888, SKAlphaType.Opaque));
+        Marshal.Copy((int[])(object)got, 0, bmp.GetPixels(), got.Length);
+        using var file = File.Create(Path.Combine(s_shots, name + ".png"));
+        bmp.Encode(file, SKEncodedImageFormat.Png, 90);
     }
 
     private static void Inspect(string when)

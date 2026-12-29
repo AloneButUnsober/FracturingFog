@@ -39,6 +39,13 @@ public sealed class PictureView(PictureMailbox box, PictureMailbox.Rank rank) : 
     /// <summary>See <see cref="RedrawMeter.Judging"/>.</summary>
     public bool Judging { set { _judging = value; if (_reader != null) _reader.Meter.Judging = value; } }
 
+    /// <summary>Something else is drawn from now on: measure anew before saying <see cref="TooSlow"/> again.</summary>
+    public void JudgeAgain()
+    {
+        _reader?.Resized();
+        if (_showing) _visual?.SendHandlerMessage(Handler.Wake);
+    }
+
     /// <summary>The screen pixels the control covers, and the screen's scale. Zero outside a window.</summary>
     public (int W, int H, double Scale) ScreenSize { get; private set; }
 

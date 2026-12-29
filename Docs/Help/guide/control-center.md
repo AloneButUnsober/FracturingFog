@@ -222,6 +222,11 @@ and draws the zoom box in 2D. To move all windows together, right-drag on the ed
 **Math overlay**, which draws the orbit of the point under the pointer (**Follow pointer**
 off keeps it on the pinned point; **Pin last point** pins it).
 
+**Status on the picture** (#2472) lays the status line and its badges along the bottom of the
+picture, also while the status bar is off. Only the badges take the mouse; a drag or the wheel
+over the text still moves the view. Screenshots, posters and videos do not contain it. It needs
+the picture drawn by the user interface (see [Who shows the picture](#who-shows-the-picture)).
+
 ### Trust overlay
 
 Marks the pixels of the shown frame that the render cannot vouch for, in one of three
@@ -315,6 +320,11 @@ the graphics card cannot redraw a window of this size in time, as an old card do
 window. The picture has the same pixels both ways, and exports and batch runs do not depend on it. The window
 title says **Avalonia surface** or **native window**. If the picture stutters or stays black, try
 the other one.
+
+`FF_GLASS_BLUR` is about the controls that lie on the picture: Math Studio's tools, the status
+line, the buttons over a docked render. The picture behind them is blurred, so that they stay
+readable. **auto** (default) stops the blur when the graphics card does not keep up, before the
+native window takes over; **on** keeps it and **off** goes without.
 
 ### Restart
 

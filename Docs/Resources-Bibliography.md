@@ -2704,6 +2704,8 @@ Backs the fractal QR epic (#1305, `Docs/Technical/Fractal-QR-Codes.md`).
   composition brushes, the Fluent2 theme), the 12.1 rendering-default changes and the 12.2 `StreamGeometryImpl`
   removal noted for the upgrade. Product documentation, not an algorithm; the latest stable version (12.2.2,
   2026-12-15) was read from the release trackers on 2026-12-24. Added 2026-12-24.
+  Since 2026-12-29 (#2472) also the API reference of `Visual.BackdropEffect` that ships with the 12.2.2 package: the
+  blur behind the controls that lie on the picture (`UI.Avalonia/Controls/Glass.cs`).
 
 - <a id="fluent2-theme"></a>**AvaloniaUI (Avalonia team).** `Avalonia.Themes.Fluent2` 12.2.2, MIT licence,
   <https://www.nuget.org/packages/Avalonia.Themes.Fluent2>, and the Fluent2 file in `Avalonia.Controls.ColorPicker` 12.2.2.

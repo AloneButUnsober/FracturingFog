@@ -37,7 +37,12 @@ public sealed class RenderSurfaceView : Panel, IPictureSurface
         _picture = new PictureView(Pictures, PictureMailbox.Rank.Window) { IsVisible = false };
         _picture.ScreenSizeChanged += (_, _) => MeasurePicture();
         _picture.PictureWanted += (_, _) => PictureWanted?.Invoke(this, EventArgs.Empty);
-        _picture.TooSlow += (_, _) => { if (_draws && _policy.TooSlow(Area)) Follow(); };
+        _picture.TooSlow += (_, _) =>
+        {
+            if (!_draws) return;
+            if (DrawLess?.Invoke() == true) _picture.JudgeAgain();
+            else if (_policy.TooSlow(Area)) Follow();
+        };
         _picture.NoGraphics += (_, _) => { if (_policy.Unavailable()) Follow(); };
         Children.Add(_native);
         Children.Add(_picture);
@@ -52,6 +57,10 @@ public sealed class RenderSurfaceView : Panel, IPictureSurface
         _settled = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _settled.Tick += (_, _) => { _settled.Stop(); if (_policy.Resized(Area)) Follow(); };
     }
+
+    /// <summary>#2472: asked when drawing does not keep up, before the native window takes over: go without
+    /// something that costs time. True when there was something.</summary>
+    public Func<bool>? DrawLess { get; set; }
 
     /// <summary>The native window exists and a renderer can be made for this surface.</summary>
     public event EventHandler? SurfaceReady;

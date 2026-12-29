@@ -66,8 +66,11 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
         _hint.Bind(TextBlock.TextProperty, new global::Avalonia.Data.Binding(nameof(MathPlaneSectionViewModel.ToolHint)));
         DataContextChanged += (_, _) =>
         {
+            if (_vm != null) _vm.PropertyChanged -= OnVm;
             _vm = DataContext as MathPlaneSectionViewModel;
+            if (_vm != null) _vm.PropertyChanged += OnVm;
             _readout.Attach(_vm);
+            Follow();
         };
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
@@ -92,11 +95,55 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
             DockedRenderMode.Compact => BuildCompact(),
             _ => BuildFloating(),
         };
+        LayOnRender();
     }
+
+    // #2472 — with the render in its own window the same tools lie there, and the panel goes without its row.
+    // The hint and the drag read-out are at the place they have in the docked studio.
+    private void LayOnRender()
+    {
+        if (_frame == null || _mode == DockedRenderMode.Docked) return;
+        var controls = new Panel { DataContext = _vm };
+        controls.Bind(DataContextProperty, new global::Avalonia.Data.Binding(nameof(DataContext)) { Source = this });
+        controls.Children.Add(ToolGlass());
+        controls.Children.Add(DisplayPills());
+        controls.Children.Add(new Glass
+        {
+            Child = _hint, Padding = new Thickness(8, 3), IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10),
+        });
+        var layer = new RenderLayer { Controls = controls, Over = _readout, Needs = new Size(460, 370) };
+        layer.ShownChanged += (_, _) => Follow();
+        _onRender = layer;
+        Follow();
+    }
+
+    private RenderLayer? _onRender;
+
+    private void OnVm(object? s, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MathPlaneSectionViewModel.IsActive)) Follow();
+    }
+
+    // The tools are for the Math Plane only; the studio stays open when another type is chosen.
+    private void Follow()
+    {
+        if (_frame == null || _mode == DockedRenderMode.Docked) return;
+        _frame.OnRenderWindow = _vm?.IsActive == true ? _onRender : null;
+        _panel.ShowToolRow = _onRender is not { IsShown: true };
+    }
+
+    private Glass ToolGlass() => new()
+    {
+        Child = _tools, Padding = new Thickness(3), Margin = new Thickness(10, 10, 0, 0),
+        HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+    };
 
     private void DetachAll()
     {
-        foreach (var c in new Control[] { _panelScroll, _script, _tools, _hint })
+        _onRender = null;
+        if (_frame != null) _frame.OnRenderWindow = null;
+        foreach (var c in new Control[] { _panelScroll, _script, _tools, _hint, _readout })
             Detach(c);
         if (_frame != null)
         {
@@ -132,15 +179,7 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
             m.FrameOverlay = _readout;
             stage.Children.Add(m);
         }
-        stage.Children.Add(new Border
-        {
-            Child = _tools,
-            Background = new SolidColorBrush(Color.FromArgb(0xE0, 0x1C, 0x1C, 0x1C)),
-            BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8), Padding = new Thickness(3),
-            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(10, 10, 0, 0),
-        });
+        stage.Children.Add(ToolGlass());
         var pills = DisplayPills();
         stage.Children.Add(pills);
         if (_frame != null) _frame.Mirror.TopRightTaken = pills;
@@ -158,7 +197,7 @@ public sealed class MathStudioView : UserControl, IDockedRenderClient
         return grid;
     }
 
-    /// <summary>Top-right pills on the docked render: Axes, Grid, Labels, Fit scene.</summary>
+    /// <summary>Top-right pills on the render: Axes, Grid, Labels, Fit scene.</summary>
     private Control DisplayPills()
     {
         var row = new StackPanel

@@ -34,8 +34,8 @@
                     Padding="6,1" FontSize="11"
                     ToolTip.Tip="Cancel the running render" />
         </StackPanel>
-        <!-- #2272 — the frame's badges, for every type (the render surface is a native
-             window, so they sit here rather than over it). -->
+        <!-- #2272 — the frame's badges, for every type. #2472: StatusPill shows the same on
+             the picture. -->
         <ctl:StatusLinePanel MinHeight="21">
             <TextBlock Text="{Binding Main.StatusText}"
                        Foreground="#C0C0C0"

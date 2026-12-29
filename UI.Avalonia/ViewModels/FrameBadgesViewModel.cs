@@ -80,5 +80,18 @@ public sealed class FrameBadgesViewModel : ViewModelBase, IDisposable
         this.RaisePropertyChanged(nameof(Badges));
     }
 
+    /// <summary>#2472: the status line and the badges also lie on the render window's picture.</summary>
+    public bool OnPicture
+    {
+        get => _prefs.OnPicture;
+        set
+        {
+            if (_prefs.OnPicture == value) return;
+            _prefs.OnPicture = value;
+            StatusBadgePrefsStore.Save(_prefs);
+            this.RaisePropertyChanged();
+        }
+    }
+
     public void Dispose() => _subs.Dispose();
 }
