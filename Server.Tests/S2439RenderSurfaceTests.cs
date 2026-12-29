@@ -47,7 +47,7 @@ public sealed class S2439RenderSurfaceTests
     public async Task A_picture_is_never_changed_while_it_is_shown_and_never_shown_late(int workMs, bool pace)
     {
         const int w = 160, h = 90, frames = 300;
-        var box = new PictureMailbox { Time = new Clock() };             // stands still: the writer never gives up
+        var box = new PictureMailbox { Time = new HandClock() };             // stands still: the writer never gives up
         box.Start();
         using var stop = new CancellationTokenSource();
         var seen = new List<int>();
@@ -80,18 +80,11 @@ public sealed class S2439RenderSurfaceTests
         else Assert.True(seen.Count < frames, "nobody waited, so some were replaced");
     }
 
-    // A clock that stands still until it is moved: whoever waits with a time limit then waits until
-    // somebody lets go of them, however busy the machine is.
-    private sealed class Clock : TimeProvider
+    // On a clock that stands still, whoever waits with a time limit waits until somebody lets go of
+    // them, however busy the machine is.
+    private static (PictureMailbox Box, HandClock Time) Awake(double periodMs)
     {
-        private long _now = Stopwatch.Frequency;
-        public override long GetTimestamp() => Volatile.Read(ref _now);
-        public void Pass(double ms) => Interlocked.Add(ref _now, (long)(ms * Stopwatch.Frequency / 1000));
-    }
-
-    private static (PictureMailbox Box, Clock Time) Awake(double periodMs)
-    {
-        var clock = new Clock();
+        var clock = new HandClock();
         var box = new PictureMailbox { Time = clock };
         for (int i = 0; i < 6; i++) box.Meter.Add(periodMs, false);
         box.Start();
@@ -126,9 +119,9 @@ public sealed class S2439RenderSurfaceTests
         Assert.True(box.Take());
         await Done(quick);
 
-        time.Pass(90);                                                  // more than 3/4 of a turn of work
+        time.Pass(TimeSpan.FromMilliseconds(90));                                                  // more than 3/4 of a turn of work
         await Done(Hand(box, 3));                                       // the next one may start at once
-        time.Pass(90);
+        time.Pass(TimeSpan.FromMilliseconds(90));
         var second = Hand(box, 4);
         await Waits(box, second, 3);                                    // but never two waiting
         Assert.True(box.Take());
@@ -141,7 +134,7 @@ public sealed class S2439RenderSurfaceTests
     public async Task Nobody_waits_for_a_reader_that_sleeps_and_it_is_woken_once()
     {
         int woken = 0;
-        var box = new PictureMailbox { Time = new Clock(), WakeRequested = () => woken++ };
+        var box = new PictureMailbox { Time = new HandClock(), WakeRequested = () => woken++ };
         for (uint i = 1; i <= 5; i++) await Done(Hand(box, i));
         Assert.Equal(1, woken);
         box.Start();
@@ -157,7 +150,7 @@ public sealed class S2439RenderSurfaceTests
         await Done(Hand(box, 1, pace: false));
         var first = Hand(box, 2);
         await Waits(box, first, 1);                                     // minimised: found out by waiting once
-        for (var w = Stopwatch.StartNew(); !first.IsCompleted && w.ElapsedMilliseconds < 30000; await Task.Delay(10)) time.Pass(PictureMailbox.GiveUpMs + 1);
+        for (var w = Stopwatch.StartNew(); !first.IsCompleted && w.ElapsedMilliseconds < 30000; await Task.Delay(10)) time.Pass(TimeSpan.FromMilliseconds(PictureMailbox.GiveUpMs + 1));
         await Done(first);
         for (uint i = 3; i < 8; i++) await Done(Hand(box, i));          // the clock stands: these did not wait
         Assert.True(box.Take());                                        // on the screen again
@@ -182,7 +175,7 @@ public sealed class S2439RenderSurfaceTests
     public void Turns_go_on_for_a_second_after_the_last_picture_and_then_stop()
     {
         int woken = 0;
-        var box = new PictureMailbox { Time = new Clock(), WakeRequested = () => woken++ };
+        var box = new PictureMailbox { Time = new HandClock(), WakeRequested = () => woken++ };
         box.Write(Fill(64, 1), 8, 8); box.Hand(true);
         box.Start();
         long now = box.Time.GetTimestamp();

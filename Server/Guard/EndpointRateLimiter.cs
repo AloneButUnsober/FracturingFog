@@ -19,18 +19,24 @@ public sealed class EndpointRateLimiter
     private readonly double _ratePerSecond;
     private readonly double _capacity;
     private readonly ConcurrentDictionary<string, Bucket> _buckets = new();
-    private long _lastSweepTicks = DateTime.UtcNow.Ticks;
+    private readonly TimeProvider _time;
+    private long _lastSweepTicks;
 
     /// <summary>
     /// <paramref name="perMinute"/> = sustained accepts allowed per IP per
     /// minute. <paramref name="burst"/> = bucket capacity (initial allowance
     /// + maximum standing). Disabled when perMinute &lt;= 0.
+    /// <paramref name="time"/> is the clock the buckets refill by (null: the system's).
     /// </summary>
-    public EndpointRateLimiter(int perMinute, int burst)
+    public EndpointRateLimiter(int perMinute, int burst, TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
+        _lastSweepTicks = Now;
         _ratePerSecond = perMinute > 0 ? perMinute / 60.0 : 0.0;
         _capacity = Math.Max(1, burst);
     }
+
+    private long Now => _time.GetUtcNow().UtcTicks;
 
     public bool Enabled => _ratePerSecond > 0;
 
@@ -41,8 +47,8 @@ public sealed class EndpointRateLimiter
     {
         if (!Enabled) return true;
         string key = remote?.Address?.ToString() ?? "(unknown)";
-        var bucket = _buckets.GetOrAdd(key, _ => new Bucket(_capacity));
-        bool ok = bucket.TryTake(_ratePerSecond, _capacity);
+        var bucket = _buckets.GetOrAdd(key, _ => new Bucket(_capacity, Now));
+        bool ok = bucket.TryTake(_ratePerSecond, _capacity, _time);
         SweepIfDue();
         return ok;
     }
@@ -52,12 +58,12 @@ public sealed class EndpointRateLimiter
     /// ever hit the listener. Cheap O(n) walk gated to once per minute.</summary>
     private void SweepIfDue()
     {
-        long now = DateTime.UtcNow.Ticks;
+        long now = Now;
         long last = System.Threading.Interlocked.Read(ref _lastSweepTicks);
         if (new TimeSpan(now - last) < TimeSpan.FromMinutes(1)) return;
         if (System.Threading.Interlocked.CompareExchange(ref _lastSweepTicks, now, last) != last) return;
 
-        var staleCutoffTicks = DateTime.UtcNow.AddMinutes(-10).Ticks;
+        long staleCutoffTicks = now - TimeSpan.FromMinutes(10).Ticks;
         foreach (var kv in _buckets)
         {
             if (kv.Value.IsIdleSince(staleCutoffTicks, _capacity))
@@ -71,13 +77,13 @@ public sealed class EndpointRateLimiter
         private double _tokens;
         private long _lastTicks;
 
-        public Bucket(double initial) { _tokens = initial; _lastTicks = DateTime.UtcNow.Ticks; }
+        public Bucket(double initial, long now) { _tokens = initial; _lastTicks = now; }
 
-        public bool TryTake(double ratePerSec, double capacity)
+        public bool TryTake(double ratePerSec, double capacity, TimeProvider time)
         {
             lock (_lock)
             {
-                long now = DateTime.UtcNow.Ticks;
+                long now = time.GetUtcNow().UtcTicks;
                 double elapsed = new TimeSpan(now - _lastTicks).TotalSeconds;
                 _lastTicks = now;
                 _tokens = Math.Min(capacity, _tokens + elapsed * ratePerSec);
