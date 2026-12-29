@@ -485,6 +485,14 @@ namespace FracturingFog.Hosting
             try
             {
                 s_surface = surface ?? throw new ArgumentNullException(nameof(surface));
+                // #2439 — Avalonia draws the pictures itself where that has been tried and measured:
+                // Windows with the Direct3D 11 presenter. A presenter somebody asked for stays theirs.
+                if (surface is IPictureSurface pictures)
+                    pictures.Use(new RenderSurfacePolicy(
+                        RenderSurfacePolicy.Parse(Environment.GetEnvironmentVariable("FF_RENDER_SURFACE")),
+                        offered: OperatingSystem.IsWindows()
+                            && RendererFactory.PreferredBackend is RendererBackend.Auto or RendererBackend.Dx
+                            && (RendererFactory.ForceD3D11 || !RendererFactory.PreferD3D12)));
                 s_renderer = RendererFactory.Create(surface);
                 global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.RendererCreated);   // #1773
             }
@@ -751,10 +759,11 @@ namespace FracturingFog.Hosting
             FracturingFog.Render.RunDiagnostics.Check = runHost.CheckConvergence;
             s_input = new FractalInputController(viewState);
 
-            // The swap-chain HWND composites on top of all Avalonia content, so
-            // the XAML InputSponge never receives a pointer event. The native
-            // bridge (Windows: subclass via NativeMouseForwarder) forwards its
-            // mouse messages into the controller.
+            // While the native window shows the picture (#2439) it lies on top of all
+            // Avalonia content, so the XAML InputSponge never receives a pointer event.
+            // The native bridge (Windows: subclass via NativeMouseForwarder) forwards
+            // its mouse messages into the controller. While Avalonia draws, that window
+            // is hidden, gets no messages, and the InputSponge feeds the controller.
             // (Runs on the UI thread — OnSurfaceReady fires from the native
             // control's CreateNativeControlCore.)
             //
@@ -967,11 +976,7 @@ namespace FracturingFog.Hosting
             // fires after each setter assignment.
             s_shell.ProgramName = helpProvider.ProgramName;
             s_shell.ProgramVersion = helpProvider.ProgramVersion;
-            s_shell.RendererDescription = s_renderer?.RendererDescription ?? "";
-            // #1455 — say whether the GPU computes (and why not), off Windows' D3D path.
-            if (s_gpuCompute?.Status is { } gpuStatus)
-                s_shell.RendererDescription = string.IsNullOrEmpty(s_shell.RendererDescription)
-                    ? gpuStatus : $"{s_shell.RendererDescription}  ·  {gpuStatus}";
+            DescribeRenderer();
 
             // Dimensions combo: feed the resolution table + handle resize.
             // Lives here (not in ShellViewModel) because the main-project
@@ -1266,6 +1271,7 @@ namespace FracturingFog.Hosting
 
             // ── Surface lifetime ─────────────────────────────────────────
             surface.Resized += OnSurfaceResized;
+            if (surface is IPictureSurface shown) shown.DrawsPicturesChanged += OnPictureSurfaceChanged;   // #2439
             surface.HandleLost += (_, _) => Shutdown();
 
             // ── Assign DataContext on the UI thread ──────────────────────
@@ -1690,16 +1696,21 @@ namespace FracturingFog.Hosting
             // S-X1 carve: pixel sampling (Win32 ClientToScreen + screen GetPixel)
             // lives behind BootstrapHooks.NativeInputBridge.TrySampleClient. The shell-state
             // routing logic stays here.
-            if (BootstrapHooks.NativeInputBridge != null)
+            // #2439: the click comes from the native window or from Avalonia, whichever shows the
+            // picture; when Avalonia does, the colour is read from the picture itself.
             {
                 var bridge = BootstrapHooks.NativeInputBridge;
-                bridge.InspectClickHook = (clientX, clientY) =>
+                bool Inspect(int clientX, int clientY)
                 {
                     var editor = s_shell?.ColorThemeEditor;
                     if (editor == null || !editor.AnyInspectActive) return false;
                     if (s_surface == null) return false;
-                    if (!bridge.TrySampleClient(s_surface.Handle, clientX, clientY,
-                                                 out byte r, out byte g, out byte b))
+                    byte r, g, b;
+                    if (s_surface is IPictureSurface { DrawsPictures: true } drawn)
+                    {
+                        if (!drawn.TryPixel(clientX, clientY, out r, out g, out b)) return false;
+                    }
+                    else if (bridge == null || !bridge.TrySampleClient(s_surface.Handle, clientX, clientY, out r, out g, out b))
                         return false;
                     bool routeTo3D = editor.Inspect3DActive;
                     bool routeToBand = editor.InspectBandActive;
@@ -1714,7 +1725,9 @@ namespace FracturingFog.Hosting
                         catch { }
                     });
                     return true;
-                };
+                }
+                if (bridge != null) bridge.InspectClickHook = Inspect;
+                FracturingFog.UI.Avalonia.AvaloniaShell.InspectClickHook = Inspect;
             }
 
             // From-image flow: editor wants the host to extract a palette
@@ -5457,6 +5470,25 @@ namespace FracturingFog.Hosting
         {
             var sh = s_shell;
             if (sh != null) sh.Main.SetStatus(text);
+        }
+
+        private static void DescribeRenderer()
+        {
+            if (s_shell == null) return;
+            string what = s_renderer?.RendererDescription ?? "";
+            // #1455 — say whether the GPU computes (and why not), off Windows' D3D path.
+            if (s_gpuCompute?.Status is { } gpuStatus)
+                what = what.Length == 0 ? gpuStatus : $"{what}  ·  {gpuStatus}";
+            s_shell.RendererDescription = what;
+        }
+
+        // #2439 — the picture is drawn by Avalonia now, or shown by the native window.
+        private static void OnPictureSurfaceChanged(object? sender, EventArgs e)
+        {
+            s_renderHost?.ShowLastPictureAgain();
+            DescribeRenderer();
+            if (sender is IPictureSurface { DrawsPictures: false } and FracturingFog.UI.Avalonia.Controls.RenderSurfaceView { WhyNative: { } why })
+                SetStatus($"The picture is now shown by the native window: {why}.");
         }
 
         private static void OnSurfaceResized(object? sender, EventArgs e)

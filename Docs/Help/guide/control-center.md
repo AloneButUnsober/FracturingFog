@@ -279,6 +279,17 @@ The switches that change what is rendered also go into the **Command** builder: 
 live view** writes them as an environment prefix before the executable, so a batch run takes
 the same route.
 
+### Who shows the picture
+
+`FF_RENDER_SURFACE` decides how the finished picture gets to the screen. **composition**: the
+user interface draws it, like any other control, so panels and menus can lie over it. **native**:
+Direct3D shows it in a window of its own inside the main window, as before. **auto** (default)
+takes composition on Windows with Direct3D 11 and goes back to the native window by itself when
+the graphics card cannot redraw a window of this size in time, as an old card does with a large
+window. The picture has the same pixels both ways, and exports and batch runs do not depend on it. The window
+title says **Avalonia surface** or **native window**. If the picture stutters or stays black, try
+the other one.
+
 ### Restart
 
 Most switches are read once, when Fracturing Fog starts. **Restart** saves your changes and

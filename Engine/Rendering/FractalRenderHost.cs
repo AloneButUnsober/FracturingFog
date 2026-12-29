@@ -1352,7 +1352,7 @@ namespace FracturingFog.Rendering
                 // Share _d3dGate so a D3D relief dispatch serialises with
                 // renderer.Render on the non-thread-safe immediate context, exactly
                 // as the escape-time kernel does.
-                _reliefKernel = ReliefKernelFactory(_renderer, _d3dGate);
+                _reliefKernel = ReliefKernelFactory(_renderer.DeviceOwner, _d3dGate);
             }
             catch (Exception ex)
             {
@@ -1396,7 +1396,7 @@ namespace FracturingFog.Rendering
             {
                 // Share _d3dGate so the froxel dispatch serialises with the relief
                 // dispatch + renderer.Render on the immediate context.
-                _froxelKernel = FroxelKernelFactory(_renderer, _d3dGate);
+                _froxelKernel = FroxelKernelFactory(_renderer.DeviceOwner, _d3dGate);
             }
             catch (Exception ex)
             {
@@ -1452,7 +1452,7 @@ namespace FracturingFog.Rendering
                         // renderer.Render — the immediate context is not
                         // thread-safe across the calc thread + upload
                         // threadpool calls.
-                        _gpuKernel = GpuKernelFactory(_renderer, _d3dGate);
+                        _gpuKernel = GpuKernelFactory(_renderer.DeviceOwner, _d3dGate);
                         if (_gpuKernel == null) return;
                         _calculator.GpuKernel = _gpuKernel;
                         if (Volatile.Read(ref _escapeCalculatorSlot) is { } esc) esc.GpuKernel = _gpuKernel;   // #1772
@@ -6126,6 +6126,19 @@ namespace FracturingFog.Rendering
                 long presT0 = InteractionTrace.Enabled ? InteractionTrace.Now() : 0;   // #1762
                 _renderer.Render();
                 if (presT0 != 0) InteractionTrace.Mark(TraceKind.Present, -1, InteractionTrace.MicrosSince(presT0), PresentStageRepresent);
+            }
+        }
+
+        /// <summary>#2439 — show the last picture again, after the surface changed the way it
+        /// shows pictures: the new way has not seen it yet.</summary>
+        public void ShowLastPictureAgain()
+        {
+            if (_disposed) return;
+            var last = SnapshotPresentedFrame(out int w, out int h);
+            lock (_d3dGate)
+            {
+                if (last.Length > 0) PresentTexture(last, w, h);
+                _renderer.Render();
             }
         }
 

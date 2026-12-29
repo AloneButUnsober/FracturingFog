@@ -99,6 +99,12 @@ Fracturing Fog auto-picks the best renderer for your host:
 | Linux   | Silk.NET OpenGL (3.3 core / 4.10 fallback) + Vulkan GPU compute when a Vulkan GPU is present | `--renderer vulkan` \| `silk` \| `skia` |
 | macOS   | Silk.NET OpenGL via CGL    | `--renderer silk` \| `skia`                       |
 
+On Windows with DirectX 11 the user interface draws the finished frame itself (#2439);
+with every other renderer in the table the frame is shown in a native window inside the main
+window. `FF_RENDER_SURFACE=composition` asks for the first way on Linux and macOS too, where it
+has not been tested yet; `native` asks for the second everywhere. See
+[Who shows the picture](Avalonia-UserGuide.md#who-shows-the-picture-2439).
+
 Use the `--renderer` CLI flag for parity testing or when the discrete
 GPU is unavailable:
 

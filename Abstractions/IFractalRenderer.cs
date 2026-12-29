@@ -50,4 +50,13 @@ public interface IFractalRenderer : IDisposable
     /// <summary>#1045 — the latest device-loss status for the status bar ("GPU
     /// reset: display restored", "... restart the app"), or null.</summary>
     string? DeviceStatus => null;
+
+    /// <summary>#2439 — the renderer that owns the GPU device the compute kernels
+    /// may borrow: this one, unless it only passes pictures on.</summary>
+    IFractalRenderer DeviceOwner => this;
+
+    /// <summary>#2439 — look whether the GPU device is still there, and rebuild it if
+    /// not (#1045). For a renderer that presents nothing for a while; Render,
+    /// UpdateTexture and Resize notice a loss by themselves.</summary>
+    void CheckDevice() { }
 }

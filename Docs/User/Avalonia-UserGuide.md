@@ -115,8 +115,8 @@ If `--server` has already been launched once on this machine, the status bar sho
 ```
 
 - **Toolbar (top)** — Render / Terminal / Split mode switch, the fractal **Type picker**, quality preset, region / theme lists, record / warp / pulse toggles, modeless-dialog launchers. See [The toolbar](#the-toolbar) below.
-- **Render surface (center)** — Direct3D 11/12 swap-chain hosted in a `NativeControlHost`. An invisible `Border` ("InputSponge") above it captures pointer / key events for the Avalonia input adapter.
-- **Slideshow VCR row** — only visible while a slideshow is running; never occluded by the swap-chain HWND.
+- **Render surface (center)** — the picture. On Windows with Direct3D 11 the user interface draws it itself, so panels and menus can lie over it; otherwise it is a native window (`NativeControlHost`) of its own. See [Who shows the picture](#who-shows-the-picture-2439). An invisible `Border` ("InputSponge") above it captures pointer / key events for the Avalonia input adapter.
+- **Slideshow VCR row** — only visible while a slideshow is running; never covered by the picture, also when it is a native window.
 - **Status bar (bottom)** — live fractal type, Zoom / Iter / CX / CY, the **badges** (#2272) and a colored `● Server` pill. The badges say how the last frame was drawn and how far to trust it: Route (GPU or CPU), Precision (`SP` = plain double; at depth the perturbation tier `DD-PT` to 1e25, `QD-PT` to 1e50, `OD-PT` beyond — other families show their own path labels), Frame (time and size), and per type the undecided launches, the energy drift, the pixels at the iteration cap, or what the type measured. Click one for the reason. Yellow with ⚠ is a warning. In a narrow window they fold behind the **…** button, whose list also chooses which badges the bar shows. The [Toolbar help page](../Help/guide/toolbar.md#badges-2272) describes each one.
 
 Both the toolbar and status bar can be hidden via the Floating Menu (`Status` checkbox). Span mode hides them automatically.
@@ -1422,6 +1422,20 @@ whichever you use, the other reflects the change.
   zoom 100 and switches to Metropolis past it; Dual Buddhabrot switches past
   zoom 1.2. Metropolis costs far more per frame (seconds rather than tens of
   milliseconds), so tick it only when you want its look.
+- <a id="who-shows-the-picture-2439"></a>**Who shows the picture** (#2439). The finished frame reaches the screen in one of two
+  ways. The user interface can draw it like any other control (*Avalonia surface*), or
+  Direct3D shows it in a window of its own inside the main window (*native window*, the only
+  way before). The pixels are the same, one picture pixel to one screen pixel. The window title says
+  which one is in use. `FF_RENDER_SURFACE` in Control Center → System → **Environment**
+  (restart to apply) chooses:
+  **auto** (default) uses the Avalonia surface on Windows with Direct3D 11. It goes back
+  to the native window by itself when the graphics card cannot redraw a window of this
+  size in time, meaning about half the screen's rate or less, and tries again when the window is
+  made a good deal smaller. An old card does that with large windows: a GeForce GT 710
+  above about 2.8 million pixels (2560x1080 is still fine). With Direct3D 12, on Linux and on macOS `auto` is the
+  native window. **composition** always uses the Avalonia surface, unless it cannot work at all;
+  **native** always uses the native window. Rendering, exports, `--batch` and recording do
+  not depend on this switch: they read the same finished frame.
 
 > [!TIP]
 > If you are comparing GPU vs CPU output, open the performance HUD with `H` first
@@ -1473,6 +1487,8 @@ All JSON is human-readable indented output via `System.Text.Json`. Region + them
 **Sweep button is greyed out.** Adaptive must be enabled (not locked at 0 by a theme). Tick the Adaptive checkbox in Post-FX.
 
 **Screen flickered and the status bar says "GPU reset".** The graphics driver reset (a slow GPU job hit the Windows watchdog, another app, or a driver hiccup). With the default DirectX 11 renderer the app rebuilds its display and its GPU compute on its own, and keeps the last frame on screen. The status bar says "display restored". After three resets in one session, or if the driver does not come back, it says to restart the app instead. GPU deep-zoom perturbation stays on the CPU after a reset it caused.
+
+**The picture stutters, stays black or lies over a menu.** Try the other way of showing it: Control Center → System → **Environment**, `FF_RENDER_SURFACE` = `native` (or `composition`), then **Restart**. The window title says which one is in use. See [Who shows the picture](#who-shows-the-picture-2439).
 
 **Ctrl-Z / undo doesn't work in the canvas.** There is no view-history undo. Save important views as regions before exploring further.
 

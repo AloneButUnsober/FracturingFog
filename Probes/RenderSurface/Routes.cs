@@ -5,6 +5,7 @@
 //   native  today: a child window (GpuSurfaceControl) with FF's own DirectXRenderer
 //   shared  a keyed-mutex texture that Avalonia imports (CompositionDrawingSurface)
 //   upload  Avalonia's render thread uploads the frame itself (composition custom visual)
+//   app     what the app uses since #2439: RenderSurfaceView behind SurfaceRenderer
 // Present is called on a worker thread, as FractalRenderHost does, and returns when the next frame
 // may start. API: Avalonia 12.2 documentation and the GpuInterop sample
 // (Docs/Resources-Bibliography.md#avalonia-12x-docs).
@@ -24,6 +25,7 @@ using Avalonia.Platform;
 using Avalonia.Rendering.Composition;
 using Avalonia.Skia;
 using Avalonia.Threading;
+using FracturingFog.Render;
 using FracturingFog.UI.Avalonia.Controls;
 using SkiaSharp;
 using Vortice.Direct3D;
@@ -92,6 +94,41 @@ internal sealed class NativeRoute : IRoute
 
     public void Present(uint[] bgra, int w, int h) { lock (_gate) { _r!.UpdateTexture(bgra, w, h); _r.Render(); } }
 
+    public void Dispose() { lock (_gate) _r?.Dispose(); }
+}
+
+/// <summary>#2439: the shipped surface and the shipped renderer in front of it, wired as AvaloniaShellBootstrap does.</summary>
+internal sealed class AppRoute : IRoute
+{
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly object _gate = new();
+    private SurfaceRenderer? _r;
+    private uint[]? _last;
+    private int _lw, _lh;
+    public readonly RenderSurfaceView Surface = new();
+    /// <summary>When DrawsPictures changed: Stopwatch time and the new value.</summary>
+    public readonly List<(long At, bool Draws)> Changes = [];
+
+    public AppRoute(RenderSurfaceChoice choice = RenderSurfaceChoice.Composition)
+    {
+        Surface.SurfaceReady += (_, _) =>
+        {
+            Surface.Use(new RenderSurfacePolicy(choice, offered: true));
+            _r = new SurfaceRenderer(new DirectXRenderer(Surface.Handle, 1, 1), Surface);
+            Surface.Resized += (_, _) => { lock (_gate) _r.Resize(Surface.PixelWidth, Surface.PixelHeight); _ready.TrySetResult(); };
+            Surface.DrawsPicturesChanged += (_, _) =>
+            {
+                Changes.Add((Stopwatch.GetTimestamp(), Surface.DrawsPictures));
+                lock (_gate) { if (_last != null) _r.UpdateTexture(_last, _lw, _lh); _r.Render(); }
+            };
+        };
+    }
+
+    public string Name => "app";
+    public Control View => Surface;
+    public Task Ready => _ready.Task;
+    public SurfaceRenderer Renderer => _r!;
+    public void Present(uint[] bgra, int w, int h) { lock (_gate) { (_last, _lw, _lh) = (bgra, w, h); _r!.UpdateTexture(bgra, w, h); _r.Render(); } }
     public void Dispose() { lock (_gate) _r?.Dispose(); }
 }
 

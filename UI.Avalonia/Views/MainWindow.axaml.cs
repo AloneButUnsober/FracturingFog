@@ -6,13 +6,13 @@
 // Phase 2.3 F.2. Top-level Avalonia window. Binds to ShellViewModel.
 //
 // Responsibilities:
-//   • Forward the GpuSurfaceControl's SurfaceReady to
+//   • Forward the RenderSurfaceView's SurfaceReady to
 //     AvaloniaShell.OnSurfaceReady — that's how the host bootstrapper
 //     hands the native HWND off to the renderer.
 //   • Attach the IFractalInputController to the InputSponge Border so
-//     pointer/wheel/key events flow into FractalInputController. The
-//     sponge sits above the NativeControlHost because native HWND
-//     children do not forward pointer events back into Avalonia.
+//     pointer/wheel/key events flow into FractalInputController. Over a
+//     native render window (#2439) the mouse goes to that window instead,
+//     and the host's native bridge passes it on.
 //   • Manage three modeless child windows (FloatingMenu /
 //     ColorThemeEditor / Help Centre) by tracking ShellViewModel's
 //     IsXxxVisible flags. Clicking the OS close button cancels the
@@ -128,17 +128,16 @@ public sealed partial class MainWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
 
-        var surface = this.FindControl<GpuSurfaceControl>("GpuSurface");
+        var surface = this.FindControl<RenderSurfaceView>("GpuSurface");
         if (surface != null)
         {
             surface.SurfaceReady += (_, _) =>
             {
-                if (surface.Surface == null) return;
                 // Hand the live native surface to whoever set the bootstrap
                 // callback (the WinExe's Program.cs in --avalonia mode).
                 // The callback owns renderer construction from here.
                 global::FracturingFog.Render.InteractionTrace.Startup(global::FracturingFog.Render.StartupPhase.SurfaceCreated);   // #1773
-                AvaloniaShell.OnSurfaceReady?.Invoke(surface.Surface);
+                AvaloniaShell.OnSurfaceReady?.Invoke(surface);
             };
         }
 
@@ -200,8 +199,8 @@ public sealed partial class MainWindow : Window
         AttachStatusBarDrag();
 
         // Pull keyboard focus back onto the sponge whenever the user clicks
-        // the GPU surface. The native HWND swallows WM_MOUSE* so the
-        // sponge's own PointerPressed → Focus() path never fires — without
+        // the GPU surface. A native render window (#2439) keeps WM_MOUSE* to itself,
+        // so there the sponge's own PointerPressed → Focus() path never fires — without
         // this hook, a focused toolbar ComboBox keeps capturing R/M/T/V
         // type-ahead after the click.
         AvaloniaShell.RenderSurfaceFocusRequested = FocusSponge;
@@ -236,10 +235,11 @@ public sealed partial class MainWindow : Window
     // Right-click menu on the render surface. Built in code-behind because
     // it dispatches against ShellViewModel rather than compiled bindings.
     //
-    // Open path: the GPU swap-chain HWND composites on top of every Avalonia
-    // pixel and intercepts every WM_MOUSE* — so neither the InputSponge's
-    // ContextRequested nor a window-level PointerReleased ever fires for a
-    // click over the render area. NativeMouseForwarder subclasses that HWND,
+    // Open path, picture drawn by Avalonia (#2439): AvaloniaInputAdapter sees the
+    // release and calls SurfaceInput.RightReleased. Open path, native window: it lies
+    // on top of every Avalonia pixel and gets every WM_MOUSE*, so neither the InputSponge's
+    // ContextRequested nor a window-level PointerReleased fires for a click over the
+    // render area. NativeMouseForwarder subclasses that window,
     // and on WM_RBUTTONUP it raises AvaloniaShell.ContextMenuRequested with
     // a drag flag computed from down/up timestamp + distance. MainWindow
     // listens here and pops the menu, suppressing in 3D modes when the click
@@ -758,7 +758,12 @@ public sealed partial class MainWindow : Window
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (_sponge != null)
         {
-            _inputAdapter = AvaloniaInputAdapter.Attach(_sponge, shell.Main.Input);
+            _inputAdapter = AvaloniaInputAdapter.Attach(_sponge, shell.Main.Input, new SurfaceInput   // #2439
+            {
+                DragWindow = ToyDrag,
+                Inspect = (x, y) => AvaloniaShell.InspectClickHook?.Invoke(x, y) ?? false,
+                RightReleased = wasDrag => AvaloniaShell.ContextMenuRequested?.Invoke(wasDrag),
+            });
             // Right-click menu attached to the InputSponge — pops only on the
             // rendered image area, matching legacy MainForm where the
             // ContextMenuStrip lived on _renderPanel.
@@ -1244,9 +1249,9 @@ public sealed partial class MainWindow : Window
     // ── Toy Mode ──────────────────────────────────────────────────────────
     // Tighter than Mini Mode: no toolbar, no status, smaller default size,
     // and left-click-drag on the render surface moves the window itself.
-    // The drag is wired through AvaloniaShell.LeftDragWindowHook so
-    // it intercepts the swap-chain HWND's WM_LBUTTONDOWN BEFORE the pan
-    // controller sees it. Right-click still pops the context menu via the
+    // The drag is wired through SurfaceInput.DragWindow (picture drawn by Avalonia,
+    // #2439) and AvaloniaShell.LeftDragWindowHook (native window), both BEFORE the pan
+    // controller sees the press. Right-click still pops the context menu via the
     // existing ContextMenuRequested path.
     private void OnToyModeToggleRequested(object? sender, bool enter)
     {
@@ -1297,14 +1302,14 @@ public sealed partial class MainWindow : Window
 
     // Position/size the GPU surface, ASCII view, and input sponge for the active
     // mode. Normal: GPU spans both columns, ASCII hidden. Terminal: ASCII spans
-    // both, GPU hidden (native HWND gone so it can't occlude the ASCII). Split:
-    // GPU in column 0, ASCII in column 1 — separate columns, so the native HWND
+    // both, GPU hidden (a native window would occlude the ASCII). Split:
+    // GPU in column 0, ASCII in column 1 — separate columns, so a native window
     // never overlaps the Avalonia ASCII view. The input sponge sits over the GPU
     // side so panning targets the render.
     private void ApplyAsciiLayout()
     {
         if (_shell == null) return;
-        var gpu = this.FindControl<GpuSurfaceControl>("GpuSurface");
+        var gpu = this.FindControl<RenderSurfaceView>("GpuSurface");
         _asciiView ??= this.FindControl<AsciiView>("AsciiSurface");
         _sponge ??= this.FindControl<Border>("InputSponge");
         if (gpu == null || _asciiView == null) return;
@@ -1516,7 +1521,6 @@ public sealed partial class MainWindow : Window
         _shell.IsSlideshowVcrVisible = false;
 
         AvaloniaShell.LeftDragWindowHook = ToyDragWindow;
-        AttachToySpongeDrag();
         _toyModeActive = true;
     }
 
@@ -1525,7 +1529,6 @@ public sealed partial class MainWindow : Window
         if (!_toyModeActive || _shell == null) return;
 
         AvaloniaShell.LeftDragWindowHook = null;
-        DetachToySpongeDrag();
 
         WindowState        = _preToyState;
         WindowDecorations  = _preToyDecorations;
@@ -1551,29 +1554,17 @@ public sealed partial class MainWindow : Window
     // On Linux/macOS (Silk OpenGL composited through Avalonia) and on
     // Windows under `--renderer skia` the event reaches here and
     // BeginMoveDrag drives the move natively.
-    private void AttachToySpongeDrag()
+    // #2439: SurfaceInput asks before the fractal's controller sees the press, so no pan starts.
+    private bool ToyDrag(global::Avalonia.Input.PointerPressedEventArgs e)
     {
-        _sponge ??= this.FindControl<Border>("InputSponge");
-        if (_sponge == null) return;
-        _sponge.PointerPressed += OnToySpongePointerPressed;
-    }
-
-    private void DetachToySpongeDrag()
-    {
-        if (_sponge == null) return;
-        _sponge.PointerPressed -= OnToySpongePointerPressed;
-    }
-
-    private void OnToySpongePointerPressed(object? sender, global::Avalonia.Input.PointerPressedEventArgs e)
-    {
-        if (!_toyModeActive) return;
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (!_toyModeActive) return false;
         try { BeginMoveDrag(e); }
-        catch { /* compositor refused (Wayland seat-focus); fall through */ }
+        catch { return false; /* compositor refused (Wayland seat-focus); fall through */ }
+        return true;
     }
 
     // Win32 window-move kick. Called from NativeMouseForwarder (Win-only by
-    // construction) when a left-click lands on the swap-chain HWND while Toy
+    // construction) when a left-click lands on the native render window while Toy
     // Mode is active. ReleaseCapture undoes whatever the OS auto-set on
     // WM_LBUTTONDOWN; SendMessage(WM_NCLBUTTONDOWN, HTCAPTION) then tells
     // Windows to treat the press as if it had landed on the title bar — the
@@ -1581,9 +1572,9 @@ public sealed partial class MainWindow : Window
     //
     // Phase X.3 / Slice 3.1: `OperatingSystem.IsWindows()` guard so the CA1416
     // analyzer can prove the Win32 calls are unreachable on non-Win hosts.
-    // The Avalonia BeginMoveDrag path above (AttachToySpongeDrag) handles
-    // every other RID; this stays as the Win+DX fallback because the
-    // swap-chain HWND eats pointer events before Avalonia sees them.
+    // The Avalonia BeginMoveDrag path above (ToyDrag) handles
+    // every other case; this stays for the native render window (#2439), which
+    // gets the pointer events before Avalonia sees them.
     private bool ToyDragWindow()
     {
         if (OperatingSystem.IsWindows())
@@ -1600,7 +1591,7 @@ public sealed partial class MainWindow : Window
         }
 
         // Linux: X11InputBridge consumed the ButtonPress before the Avalonia
-        // sponge could see it, so AttachToySpongeDrag's BeginMoveDrag path
+        // sponge could see it, so ToyDrag's BeginMoveDrag path
         // never fires. Signal "yes, drag the window" — the bridge itself
         // issues _NET_WM_MOVERESIZE to the compositor since it owns the X
         // display + window handles.

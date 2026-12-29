@@ -76,6 +76,10 @@ Fracturing Fog is structured as a layered .NET 10 solution:
     • CLI parser (Batch.CommandLine) for headless renders.
 ```
 
+Since #2439 `RenderSurfaceView` holds both ways to show a finished frame: `GpuSurfaceControl` (the
+native window above) and a visual that Avalonia's render thread draws from the frame in memory.
+`SurfaceRenderer` stands in front of the native renderer and passes each frame to the one in use.
+
 ## Build
 
 ```text

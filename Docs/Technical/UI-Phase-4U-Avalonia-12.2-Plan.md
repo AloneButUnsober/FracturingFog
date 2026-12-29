@@ -237,7 +237,7 @@ stay on the card). In U6 a docked form gets a second view of the same frame inst
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U4** #2439 | `CompositionRenderSurface` (upload on Avalonia's render thread) | xhigh | See the issue; the description below is the old plan |
+| 1 | **U4** #2439 | `RenderSurfaceView` (upload on Avalonia's render thread) | xhigh | Built 2026-12-28, see [Render-Surface-Spike.md](Render-Surface-Spike.md) §9; the description below is the old plan |
 | 2 | ~~**U5**~~ | D3D12 and Vulkan export paths: moved to #1371 | xhigh | Proven in the spike. D3D12 via a shared handle; Vulkan via exportable memory. Parity: same pixels as today's present |
 | 3 | **U6** | Docked studios show the same texture; dock-driven render size; **Hide render window while docked** | xhigh | `RenderMirrorView` becomes a second surface visual (CPU path unchanged) |
 

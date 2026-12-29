@@ -2344,8 +2344,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     // ── Terminal Mode (ASCII view, #228) ────────────────────────────────
     // Replaces the GPU render surface with a live ASCII / text-art render of
-    // the same frame. The GPU surface is a native HWND that occludes Avalonia
-    // content, so the host toggles its visibility off and shows the AsciiView
+    // the same frame. The GPU surface can be a native window that covers Avalonia
+    // content (#2439), so the host toggles its visibility off and shows the AsciiView
     // in its place. Input still flows through the InputSponge, driving the real
     // (now hidden) render underneath. The host code-behind owns the per-frame
     // ASCII pump; ShellViewModel just carries the flag + signal.

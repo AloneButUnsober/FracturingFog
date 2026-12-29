@@ -6,10 +6,10 @@
 // CPU-side compositing of the Cartesian grid + region/theme watermark on top
 // of a BGRA32 pixel buffer (the same buffer FractalRenderHost.UploadProcessedBuffer
 // hands to IFractalRenderer.UpdateTexture). The Avalonia shell needs the
-// overlay blended into the texture because GpuSurfaceControl is a
-// NativeControlHost wrapping a real Win32 HWND — on Windows the OS composites
-// the native HWND on top of every Avalonia control regardless of XAML
-// Z-order, so an Avalonia.Media overlay above the surface is invisible.
+// overlay blended into the texture because the native render window
+// (GpuSurfaceControl, one of the two ways of #2439) lies on top of every
+// Avalonia control regardless of XAML Z-order, so an Avalonia overlay above
+// it is invisible. Blended in, it is also part of every export.
 //
 // Phase X.A / Slice A.4: ported off GDI+ (Graphics / Font / Pen / SolidBrush)
 // onto SkiaSharp. SKBitmap.InstallPixels wraps the pinned BGRA buffer; SKCanvas

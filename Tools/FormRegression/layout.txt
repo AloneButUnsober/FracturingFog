@@ -2475,8 +2475,8 @@ AccessText "⧉ Detach section" | 807,21 118x19
 HelpButton "?" | 950,16 26x30
 AccessText "?" | 959,22 8x17
 ScrollViewer#ContentScroll | 230,62 770x698
-TransitioningContentControl#SectionHost "ENVIRONMENT SWITCHES" | 230,62 770x6169
-EnvironmentSectionView | 254,80 722x6133
+TransitioningContentControl#SectionHost "ENVIRONMENT SWITCHES" | 230,62 770x6310
+EnvironmentSectionView | 254,80 722x6274
 TextBlock "ENVIRONMENT SWITCHES" | 271,95 560x14
 TextBlock "FF_* switches change render routes, GPU .." | 271,115 560x40
 TextBox "Search name, description or group" | 271,161 389x32
@@ -2512,7 +2512,7 @@ Button "Rename" | 759,471 72x30
 AccessText "Rename" | 768,477 54x17
 Button "⧉" [2] | 956,278 18x15
 AccessText "⧉" [2] | 959,278 12x15
-ItemsControl | 254,529 722x5684
+ItemsControl | 254,529 722x5825
 TextBlock "FF_FORCE_D3D11" | 271,544 85x13
 TextBlock [2] | 362,544 0x13
 TextBlock "Use the Direct3D 11 presenter even where.." | 271,559 380x14
@@ -2543,311 +2543,318 @@ TextBlock "now: default (off)" [3] | 271,1068 380x13
 TextBlock "D3D12 is opt-in because of past instabil.." | 271,1083 380x25
 CheckBox "set" [3] | 659,1022 45x32
 AccessText "set" [3] | 687,1031 17x14
-TextBlock "FF_GPU_BLACK_HOLE" | 271,1150 103x13
+TextBlock "FF_RENDER_SURFACE" | 271,1150 103x13
 TextBlock [3] | 380,1150 0x13
-TextBlock "Where the black hole shadow tracer runs." | 271,1165 380x14
-TextBlock "GpuCompute · default auto · #1926" | 271,1181 380x13
-TextBlock "now: default (auto)" [2] | 271,1196 380x13
+TextBlock "Who shows the picture: composition = the.." | 271,1165 380x54
+TextBlock "Renderer · default auto · #2439" | 271,1221 380x13
+TextBlock "now: default (auto)" [2] | 271,1236 380x13
 ComboBox [2] | 659,1150 160x32
 TextBlock "(default)" | 671,1158 116x14
-TextBlock "FF_GPU_BLACK_HOLE_BACKEND" | 271,1251 152x13
-TextBlock [4] | 429,1251 0x13
-TextBlock "Which GPU backend the black hole shadow .." | 271,1266 380x27
-TextBlock "GpuCompute · default auto · #1972" | 271,1295 380x13
-TextBlock "now: default (auto)" [3] | 271,1310 380x13
-ComboBox [3] | 659,1251 160x32
-TextBlock "(default)" [2] | 671,1259 116x14
-TextBlock "FF_GPU_BUDDHA" | 271,1365 79x13
-TextBlock [5] | 356,1365 0x13
-TextBlock "Where Buddhabrot-family sampling runs." | 271,1380 380x14
-TextBlock "GpuCompute · default auto" | 271,1396 380x13
-TextBlock "now: default (auto)" [4] | 271,1411 380x13
-ComboBox [4] | 659,1365 160x32
-TextBlock "(default)" [3] | 671,1373 116x14
-TextBlock "FF_GPU_COSMIC_WEB" | 271,1466 103x13
-TextBlock [6] | 380,1466 0x13
-TextBlock "Where the Cosmic Web volume raymarch run.." | 271,1481 380x27
-TextBlock "GpuCompute · default auto · #2024" | 271,1510 380x13
-TextBlock "now: default (auto)" [5] | 271,1525 380x13
-ComboBox [5] | 659,1466 160x32
-TextBlock "(default)" [4] | 671,1474 116x14
-TextBlock "FF_GPU_DEEP_SHADE" | 271,1580 103x13
-TextBlock [7] | 380,1580 0x13
-TextBlock "Colour GPU deep-zoom frames on the GPU w.." | 271,1595 380x40
-TextBlock "GpuCompute · default on · #2028" | 271,1637 380x13
-TextBlock "now: default (on)" | 271,1652 380x13
-CheckBox "set" [4] | 659,1580 45x32
-AccessText "set" [4] | 687,1589 17x14
-TextBlock "FF_GPU_DEFER_READBACK" | 271,1707 128x13
-TextBlock [8] | 405,1707 0x13
-TextBlock "Read iteration / smooth / final-z buffer.." | 271,1722 380x27
-TextBlock "GpuCompute · default on · #1332" | 271,1751 380x13
-TextBlock "now: default (on)" [2] | 271,1766 380x13
-CheckBox "set" [5] | 659,1707 45x32
-AccessText "set" [5] | 687,1716 17x14
-TextBlock "FF_GPU_HENON_HEILES" | 271,1821 115x13
-TextBlock [9] | 392,1821 0x13
-TextBlock "Where the Henon-Heiles basin tracer runs.." | 271,1836 380x40
-TextBlock "GpuCompute · default auto · #2049" | 271,1878 380x13
-TextBlock "now: default (auto)" [6] | 271,1893 380x13
-ComboBox [6] | 659,1821 160x32
-TextBlock "(default)" [5] | 671,1829 116x14
-TextBlock "FF_GPU_MIRROR_SPHERES" | 271,1948 128x13
-TextBlock [10] | 405,1948 0x13
-TextBlock "Where the Wada mirror-spheres tracer run.." | 271,1963 380x14
-TextBlock "GpuCompute · default auto · #1439" | 271,1979 380x13
-TextBlock "now: default (auto)" [7] | 271,1994 380x13
-ComboBox [7] | 659,1948 160x32
-TextBlock "(default)" [6] | 671,1956 116x14
-TextBlock "FF_GPU_ODE" | 271,2049 61x13
-TextBlock [11] | 338,2049 0x13
-TextBlock "Where the ODE families (three-body, ...).." | 271,2064 380x54
-TextBlock "GpuCompute · default auto · #2049" [2] | 271,2120 380x13
+TextBlock "FF_GPU_BLACK_HOLE" | 271,1291 103x13
+TextBlock [4] | 380,1291 0x13
+TextBlock "Where the black hole shadow tracer runs." | 271,1306 380x14
+TextBlock "GpuCompute · default auto · #1926" | 271,1322 380x13
+TextBlock "now: default (auto)" [3] | 271,1337 380x13
+ComboBox [3] | 659,1291 160x32
+TextBlock "(default)" [2] | 671,1299 116x14
+TextBlock "FF_GPU_BLACK_HOLE_BACKEND" | 271,1392 152x13
+TextBlock [5] | 429,1392 0x13
+TextBlock "Which GPU backend the black hole shadow .." | 271,1407 380x27
+TextBlock "GpuCompute · default auto · #1972" | 271,1436 380x13
+TextBlock "now: default (auto)" [4] | 271,1451 380x13
+ComboBox [4] | 659,1392 160x32
+TextBlock "(default)" [3] | 671,1400 116x14
+TextBlock "FF_GPU_BUDDHA" | 271,1506 79x13
+TextBlock [6] | 356,1506 0x13
+TextBlock "Where Buddhabrot-family sampling runs." | 271,1521 380x14
+TextBlock "GpuCompute · default auto" | 271,1537 380x13
+TextBlock "now: default (auto)" [5] | 271,1552 380x13
+ComboBox [5] | 659,1506 160x32
+TextBlock "(default)" [4] | 671,1514 116x14
+TextBlock "FF_GPU_COSMIC_WEB" | 271,1607 103x13
+TextBlock [7] | 380,1607 0x13
+TextBlock "Where the Cosmic Web volume raymarch run.." | 271,1622 380x27
+TextBlock "GpuCompute · default auto · #2024" | 271,1651 380x13
+TextBlock "now: default (auto)" [6] | 271,1666 380x13
+ComboBox [6] | 659,1607 160x32
+TextBlock "(default)" [5] | 671,1615 116x14
+TextBlock "FF_GPU_DEEP_SHADE" | 271,1721 103x13
+TextBlock [8] | 380,1721 0x13
+TextBlock "Colour GPU deep-zoom frames on the GPU w.." | 271,1736 380x40
+TextBlock "GpuCompute · default on · #2028" | 271,1778 380x13
+TextBlock "now: default (on)" | 271,1793 380x13
+CheckBox "set" [4] | 659,1721 45x32
+AccessText "set" [4] | 687,1730 17x14
+TextBlock "FF_GPU_DEFER_READBACK" | 271,1848 128x13
+TextBlock [9] | 405,1848 0x13
+TextBlock "Read iteration / smooth / final-z buffer.." | 271,1863 380x27
+TextBlock "GpuCompute · default on · #1332" | 271,1892 380x13
+TextBlock "now: default (on)" [2] | 271,1907 380x13
+CheckBox "set" [5] | 659,1848 45x32
+AccessText "set" [5] | 687,1857 17x14
+TextBlock "FF_GPU_HENON_HEILES" | 271,1962 115x13
+TextBlock [10] | 392,1962 0x13
+TextBlock "Where the Henon-Heiles basin tracer runs.." | 271,1977 380x40
+TextBlock "GpuCompute · default auto · #2049" | 271,2019 380x13
+TextBlock "now: default (auto)" [7] | 271,2034 380x13
+ComboBox [7] | 659,1962 160x32
+TextBlock "(default)" [6] | 671,1970 116x14
+TextBlock "FF_GPU_MIRROR_SPHERES" | 271,2089 128x13
+TextBlock [11] | 405,2089 0x13
+TextBlock "Where the Wada mirror-spheres tracer run.." | 271,2104 380x14
+TextBlock "GpuCompute · default auto · #1439" | 271,2120 380x13
 TextBlock "now: default (auto)" [8] | 271,2135 380x13
-ComboBox [8] | 659,2049 160x32
-TextBlock "(default)" [7] | 671,2057 116x14
-TextBlock "FF_GPU_ODE_BACKEND" | 271,2190 109x13
-TextBlock [12] | 386,2190 0x13
-TextBlock "Which GPU backend the ODE families (Heno.." | 271,2205 380x27
-TextBlock "GpuCompute · default auto · #2049" [3] | 271,2234 380x13
-TextBlock "now: default (auto)" [9] | 271,2249 380x13
+ComboBox [8] | 659,2089 160x32
+TextBlock "(default)" [7] | 671,2097 116x14
+TextBlock "FF_GPU_ODE" | 271,2190 61x13
+TextBlock [12] | 338,2190 0x13
+TextBlock "Where the ODE families (three-body, ...).." | 271,2205 380x54
+TextBlock "GpuCompute · default auto · #2049" [2] | 271,2261 380x13
+TextBlock "now: default (auto)" [9] | 271,2276 380x13
 ComboBox [9] | 659,2190 160x32
 TextBlock "(default)" [8] | 671,2198 116x14
-TextBlock "FF_GPU_ORBIT" | 271,2304 73x13
-TextBlock [13] | 350,2304 0x13
-TextBlock "Run interpreted orbit colouring on the G.." | 271,2319 380x14
-TextBlock "GpuCompute · default on" | 271,2335 380x13
-TextBlock "now: default (on)" [3] | 271,2350 380x13
-CheckBox "set" [6] | 659,2304 45x32
-AccessText "set" [6] | 687,2313 17x14
-TextBlock "FF_GPU_PERIODICITY" | 271,2405 109x13
-TextBlock [14] | 386,2405 0x13
-TextBlock "Periodicity checking in the GPU kernels .." | 271,2420 380x40
-TextBlock "GpuCompute · default on · #1342" | 271,2462 380x13
-TextBlock "now: default (on)" [4] | 271,2477 380x13
-CheckBox "set" [7] | 659,2405 45x32
-AccessText "set" [7] | 687,2414 17x14
-TextBlock "FF_GPU_USER_SYSTEM" | 271,2532 109x13
-TextBlock [15] | 386,2532 0x13
-TextBlock "Where the User System basin tracer runs .." | 271,2547 380x40
-TextBlock "GpuCompute · default auto · #2162" | 271,2589 380x13
-TextBlock "now: default (auto)" [10] | 271,2604 380x13
-ComboBox [10] | 659,2532 160x32
-TextBlock "(default)" [9] | 671,2540 116x14
-TextBlock "FF_GPU_USER_SYSTEM_VOLUME" | 271,2659 152x13
-TextBlock [16] | 429,2659 0x13
-TextBlock "Where the User System Volume's fate raym.." | 271,2674 380x54
-TextBlock "GpuCompute · default auto · #2253" | 271,2730 380x13
+TextBlock "FF_GPU_ODE_BACKEND" | 271,2331 109x13
+TextBlock [13] | 386,2331 0x13
+TextBlock "Which GPU backend the ODE families (Heno.." | 271,2346 380x27
+TextBlock "GpuCompute · default auto · #2049" [3] | 271,2375 380x13
+TextBlock "now: default (auto)" [10] | 271,2390 380x13
+ComboBox [10] | 659,2331 160x32
+TextBlock "(default)" [9] | 671,2339 116x14
+TextBlock "FF_GPU_ORBIT" | 271,2445 73x13
+TextBlock [14] | 350,2445 0x13
+TextBlock "Run interpreted orbit colouring on the G.." | 271,2460 380x14
+TextBlock "GpuCompute · default on" | 271,2476 380x13
+TextBlock "now: default (on)" [3] | 271,2491 380x13
+CheckBox "set" [6] | 659,2445 45x32
+AccessText "set" [6] | 687,2454 17x14
+TextBlock "FF_GPU_PERIODICITY" | 271,2546 109x13
+TextBlock [15] | 386,2546 0x13
+TextBlock "Periodicity checking in the GPU kernels .." | 271,2561 380x40
+TextBlock "GpuCompute · default on · #1342" | 271,2603 380x13
+TextBlock "now: default (on)" [4] | 271,2618 380x13
+CheckBox "set" [7] | 659,2546 45x32
+AccessText "set" [7] | 687,2555 17x14
+TextBlock "FF_GPU_USER_SYSTEM" | 271,2673 109x13
+TextBlock [16] | 386,2673 0x13
+TextBlock "Where the User System basin tracer runs .." | 271,2688 380x40
+TextBlock "GpuCompute · default auto · #2162" | 271,2730 380x13
 TextBlock "now: default (auto)" [11] | 271,2745 380x13
-ComboBox [11] | 659,2659 160x32
-TextBlock "(default)" [10] | 671,2667 116x14
-TextBlock "FF_GPU_WAVEFRONT" | 271,2800 97x13
-TextBlock [17] | 374,2800 0x13
-TextBlock "Wavefront (work-queue) scheduling in the.." | 271,2815 380x14
-TextBlock "GpuCompute · default on · #1340" | 271,2831 380x13
-TextBlock "now: default (on)" [5] | 271,2846 380x13
-CheckBox "set" [8] | 659,2800 45x32
-AccessText "set" [8] | 687,2809 17x14
-TextBlock "FF_GPU_WAVEFRONT_PERTURB" | 271,2901 146x13
-TextBlock [18] | 423,2901 0x13
-TextBlock "Wavefront scheduling for the GPU perturb.." | 271,2916 380x27
-TextBlock "GpuCompute · default auto · #1384" | 271,2945 380x13
-TextBlock "now: default (auto)" [12] | 271,2960 380x13
-ComboBox [12] | 659,2901 160x32
-TextBlock "(default)" [11] | 671,2909 116x14
-TextBlock "FF_GPU_WAVEFRONT_SEED" | 271,3015 128x13
-TextBlock [19] | 405,3015 0x13
-TextBlock "Seed the wavefront schedule from a previ.." | 271,3030 380x14
-TextBlock "GpuCompute · default off · #1386" | 271,3046 380x13
-TextBlock "now: default (off)" [4] | 271,3061 380x13
-CheckBox "set" [9] | 659,3015 45x32
-AccessText "set" [9] | 687,3024 17x14
-TextBlock "FF_D3D_LA" | 271,3116 55x13
-TextBlock [20] | 332,3116 0x13
-TextBlock "The LA stage kernel on Direct3D 11 (used.." | 271,3131 380x14
-TextBlock "GpuDeepZoom · default on · #1661" | 271,3147 380x13
-TextBlock "now: default (on)" [6] | 271,3162 380x13
-CheckBox "set" [10] | 659,3116 45x32
-AccessText "set" [10] | 687,3125 17x14
-TextBlock "FF_DEEP_ROUTE_CALIBRATION" | 271,3217 152x13
-TextBlock [21] | 429,3217 0x13
-TextBlock "Use the per-device measured deep-zoom ro.." | 271,3232 380x40
-TextBlock "GpuDeepZoom · default on · #1665" | 271,3274 380x13
-TextBlock "now: default (on)" [7] | 271,3289 380x13
-CheckBox "set" [11] | 659,3217 45x32
-AccessText "set" [11] | 687,3226 17x14
-TextBlock "FF_GPU_BLA" | 271,3344 61x13
-TextBlock [22] | 338,3344 0x13
-TextBlock "Bilinear approximation in the GPU pertur.." | 271,3359 380x14
-TextBlock "GpuDeepZoom · default on" | 271,3375 380x13
-TextBlock "now: default (on)" [8] | 271,3390 380x13
-CheckBox "set" [12] | 659,3344 45x32
-AccessText "set" [12] | 687,3353 17x14
-TextBlock "FF_GPU_DEEP_ORBIT" | 271,3445 103x13
-TextBlock [23] | 380,3445 0x13
-TextBlock "GPU deep orbit-colouring kernel (with GP.." | 271,3460 380x14
-TextBlock "GpuDeepZoom · default on" [2] | 271,3476 380x13
-TextBlock "now: default (on)" [9] | 271,3491 380x13
-CheckBox "set" [13] | 659,3445 45x32
-AccessText "set" [13] | 687,3454 17x14
-TextBlock "FF_GPU_FP32_MIN_ULPS" | 271,3546 121x13
-TextBlock [24] | 398,3546 0x13
-TextBlock "Minimum fp32 ulps per pixel before the f.." | 271,3561 380x27
-TextBlock "GpuDeepZoom · default 8 · #1331" | 271,3590 380x13
-TextBlock "now: default (8)" | 271,3605 380x13
-TextBox "default: 8" | 659,3546 172x32
-TextBlock "FF_GPU_LA" | 271,3660 55x13
-TextBlock "caution" [3] | 332,3660 37x13
-TextBlock "GPU deep frames that want LA run the LA .." | 271,3675 380x27
-TextBlock "GpuDeepZoom · default off · #1630" | 271,3704 380x13
-TextBlock "now: default (off)" [5] | 271,3719 380x13
-TextBlock "Slower than SA / BLA on the GPUs measure.." | 271,3734 380x13
-CheckBox "set" [14] | 659,3660 45x32
-AccessText "set" [14] | 687,3669 17x14
-TextBlock "FF_GPU_LA_FX" | 271,3789 73x13
-TextBlock "caution" [4] | 350,3789 37x13
-TextBlock "GPU deep frames that want LA run the LA .." [2] | 271,3804 380x54
-TextBlock "GpuDeepZoom · default off · #1664" | 271,3860 380x13
-TextBlock "now: default (off)" [6] | 271,3875 380x13
-TextBlock "Slower than the CPU's LA rows on most vi.." | 271,3890 380x13
-CheckBox "set" [15] | 659,3789 45x32
-AccessText "set" [15] | 687,3798 17x14
-TextBlock "FF_GPU_PERTURB" | 271,3945 85x13
-TextBlock "caution" [5] | 362,3945 37x13
-TextBlock "Run deep-zoom perturbation on the GPU (f.." | 271,3960 380x40
-TextBlock "GpuDeepZoom · default off · #82" | 271,4002 380x13
-TextBlock "now: default (off)" [7] | 271,4017 380x13
-TextBlock "On a GPU with weak fp64 this is slower t.." | 271,4032 380x13
-CheckBox "set" [16] | 659,3945 45x32
-AccessText "set" [16] | 687,3954 17x14
-TextBlock "FF_GPU_PERTURB_BUDGET_MS" | 271,4087 146x13
-TextBlock "DANGER" [2] | 423,4087 42x13
-TextBlock "Projected GPU deep-frame time above whic.." | 271,4102 380x27
-TextBlock "GpuDeepZoom · default 3000 · #1490" | 271,4131 380x13
-TextBlock "now: default (3000)" | 271,4146 380x13
-TextBlock "0 or a large value lets a slow GPU run i.." | 271,4161 380x25
-TextBox "default: 3000" | 659,4087 172x32
-TextBlock "FF_GPU_PERTURB_PRECISION" | 271,4228 146x13
-TextBlock [25] | 423,4228 0x13
-TextBlock "GPU deep-zoom arithmetic: auto (the meas.." | 271,4243 380x67
-TextBlock "GpuDeepZoom · default auto · #1331" | 271,4312 380x13
-TextBlock "now: default (auto)" [13] | 271,4327 380x13
-ComboBox [13] | 659,4228 160x32
-TextBlock "(default)" [12] | 671,4236 116x14
-TextBlock "FF_GPU_SA" | 271,4382 55x13
-TextBlock [26] | 332,4382 0x13
-TextBlock "Series approximation in the GPU perturba.." | 271,4397 380x14
-TextBlock "GpuDeepZoom · default on" [3] | 271,4413 380x13
-TextBlock "now: default (on)" [10] | 271,4428 380x13
-CheckBox "set" [17] | 659,4382 45x32
-AccessText "set" [17] | 687,4391 17x14
-TextBlock "FF_VK_PIPELINE_CACHE" | 271,4483 121x13
-TextBlock [27] | 398,4483 0x13
-TextBlock "Persist the Vulkan pipeline cache betwee.." | 271,4498 380x14
-TextBlock "Vulkan · default on · #1341" | 271,4514 380x13
-TextBlock "now: default (on)" [11] | 271,4529 380x13
-CheckBox "set" [18] | 659,4483 45x32
-AccessText "set" [18] | 687,4492 17x14
-TextBlock "FF_VULKAN_MEMORY" | 271,4584 97x13
-TextBlock [28] | 374,4584 0x13
-TextBlock "Vulkan buffer placement, for every Vulka.." | 271,4599 380x54
-TextBlock "Vulkan · default auto · #1228" | 271,4655 380x13
-TextBlock "now: default (auto)" [14] | 271,4670 380x13
-ComboBox [14] | 659,4584 160x32
-TextBlock "(default)" [13] | 671,4592 116x14
-TextBlock "FF_AA_REUSE_ORBIT" | 271,4725 103x13
-TextBlock "caution" [6] | 380,4725 37x13
-TextBlock "Anti-aliasing samples reuse the unjitter.." | 271,4740 380x27
-TextBlock "DeepZoomCpu · default on · #1427" | 271,4769 380x13
-TextBlock "now: default (on)" [12] | 271,4784 380x13
-TextBlock "Off rebuilds the deep reference orbit fo.." | 271,4799 380x13
-CheckBox "set" [19] | 659,4725 45x32
-AccessText "set" [19] | 687,4734 17x14
-TextBlock "FF_DEEP_PERIODICITY" | 271,4854 115x13
-TextBlock [29] | 392,4854 0x13
-TextBlock "Periodicity early-out in the CPU deep-zo.." | 271,4869 380x27
-TextBlock "DeepZoomCpu · default on · #1802" | 271,4898 380x13
-TextBlock "now: default (on)" [13] | 271,4913 380x13
-CheckBox "set" [20] | 659,4854 45x32
-AccessText "set" [20] | 687,4863 17x14
-TextBlock "FF_PERIODIC_REFERENCE" | 271,4968 128x13
-TextBlock [30] | 405,4968 0x13
-TextBlock "Stop a periodic reference orbit at its p.." | 271,4983 380x14
-TextBlock "DeepZoomCpu · default on · #1614" | 271,4999 380x13
-TextBlock "now: default (on)" [14] | 271,5014 380x13
-CheckBox "set" [21] | 659,4968 45x32
-AccessText "set" [21] | 687,4977 17x14
-TextBlock "FF_SHARE_ORBIT" | 271,5069 85x13
-TextBlock "caution" [7] | 362,5069 37x13
-TextBlock "Share one deep reference orbit between t.." | 271,5084 380x40
-TextBlock "DeepZoomCpu · default on · #1826" | 271,5126 380x13
-TextBlock "now: default (on)" [15] | 271,5141 380x13
-TextBlock "Off builds the same deep orbit once per .." | 271,5156 380x13
-CheckBox "set" [22] | 659,5069 45x32
-AccessText "set" [22] | 687,5078 17x14
-TextBlock "FF_LA" | 271,5211 31x13
-TextBlock [31] | 308,5211 0x13
-TextBlock "Override the Deep zoom → Evaluator setti.." | 271,5226 380x27
-TextBlock "LinearApproximation · default auto · #16.." | 271,5255 380x13
-TextBlock "now: default (auto)" [15] | 271,5270 380x13
-ComboBox [15] | 659,5211 160x32
-TextBlock "(default)" [14] | 671,5219 116x14
-TextBlock "FF_LA_ASCEND" | 271,5325 73x13
-TextBlock [32] | 350,5325 0x13
-TextBlock "Climb back an LA stage at a step boundar.." | 271,5340 380x27
-TextBlock "LinearApproximation · default on · #1614" | 271,5369 380x13
-TextBlock "now: default (on)" [16] | 271,5384 380x13
-CheckBox "set" [23] | 659,5325 45x32
-AccessText "set" [23] | 687,5334 17x14
-TextBlock "FF_LA_AT" | 271,5439 49x13
-TextBlock [33] | 326,5439 0x13
-TextBlock "Approximation transform (AT) before the .." | 271,5454 380x14
-TextBlock "LinearApproximation · default on · #1627" | 271,5470 380x13
-TextBlock "now: default (on)" [17] | 271,5485 380x13
-CheckBox "set" [24] | 659,5439 45x32
-AccessText "set" [24] | 687,5448 17x14
-TextBlock "FF_LA_CLIMB" | 271,5540 67x13
-TextBlock [34] | 344,5540 0x13
-TextBlock "After a rebase, climb back to the top LA.." | 271,5555 380x14
-TextBlock "LinearApproximation · default on · #1626" | 271,5571 380x13
-TextBlock "now: default (on)" [18] | 271,5586 380x13
-CheckBox "set" [25] | 659,5540 45x32
-AccessText "set" [25] | 687,5549 17x14
-TextBlock "FF_LA_SIMD" | 271,5641 61x13
-TextBlock "caution" [8] | 338,5641 37x13
-TextBlock "4-lane AVX2 LA tail (where AVX2 is prese.." | 271,5656 380x27
-TextBlock "LinearApproximation · default off · #162.." | 271,5685 380x13
-TextBlock "now: default (off)" [8] | 271,5700 380x13
-TextBlock "Gained nothing on the CPU measured (#166.." | 271,5715 380x13
-CheckBox "set" [26] | 659,5641 45x32
-AccessText "set" [26] | 687,5650 17x14
-TextBlock "FF_OIDN_DIR" | 271,5770 67x13
-TextBlock [35] | 344,5770 0x13
-TextBlock "Folder to look for the Intel Open Image .." | 271,5785 380x27
-TextBlock "Denoise · default unset · #1338" | 271,5814 380x13
-TextBlock "now: default (unset)" | 271,5829 380x13
-TextBox "default: unset" | 659,5770 172x32
-TextBlock "FF_OIDN_DISABLE" | 271,5884 91x13
-TextBlock [36] | 368,5884 0x13
-TextBlock "Treat Intel Open Image Denoise as absent.." | 271,5899 380x14
-TextBlock "Denoise · default off · #1338" | 271,5915 380x13
-TextBlock "now: default (off)" [9] | 271,5930 380x13
-CheckBox "set" [27] | 659,5884 45x32
-AccessText "set" [27] | 687,5893 17x14
-TextBlock "FF_ROSLYN_USERCODE" | 271,5985 109x13
-TextBlock "DANGER" [3] | 386,5985 42x13
-TextBlock "Which origins may compile raw C# user co.." | 271,6000 380x14
-TextBlock "Security · default trusted-only" | 271,6016 380x13
-TextBlock "now: default (trusted-only)" | 271,6031 380x13
-TextBlock "allow-all lets externally loaded files c.." | 271,6046 380x13
-ComboBox [16] | 659,5985 160x32
-TextBlock "(default)" [15] | 671,5993 116x14
-TextBlock "FF_HELP_SITE" | 271,6101 73x13
-TextBlock [37] | 350,6101 0x13
-TextBlock "Where the Help Centre's Open in browser .." | 271,6116 380x40
-TextBlock "Diagnostics · default unset · #2092" | 271,6158 380x13
-TextBlock "now: default (unset)" [2] | 271,6173 380x13
-TextBox "default: unset" [2] | 659,6101 172x32
+ComboBox [11] | 659,2673 160x32
+TextBlock "(default)" [10] | 671,2681 116x14
+TextBlock "FF_GPU_USER_SYSTEM_VOLUME" | 271,2800 152x13
+TextBlock [17] | 429,2800 0x13
+TextBlock "Where the User System Volume's fate raym.." | 271,2815 380x54
+TextBlock "GpuCompute · default auto · #2253" | 271,2871 380x13
+TextBlock "now: default (auto)" [12] | 271,2886 380x13
+ComboBox [12] | 659,2800 160x32
+TextBlock "(default)" [11] | 671,2808 116x14
+TextBlock "FF_GPU_WAVEFRONT" | 271,2941 97x13
+TextBlock [18] | 374,2941 0x13
+TextBlock "Wavefront (work-queue) scheduling in the.." | 271,2956 380x14
+TextBlock "GpuCompute · default on · #1340" | 271,2972 380x13
+TextBlock "now: default (on)" [5] | 271,2987 380x13
+CheckBox "set" [8] | 659,2941 45x32
+AccessText "set" [8] | 687,2950 17x14
+TextBlock "FF_GPU_WAVEFRONT_PERTURB" | 271,3042 146x13
+TextBlock [19] | 423,3042 0x13
+TextBlock "Wavefront scheduling for the GPU perturb.." | 271,3057 380x27
+TextBlock "GpuCompute · default auto · #1384" | 271,3086 380x13
+TextBlock "now: default (auto)" [13] | 271,3101 380x13
+ComboBox [13] | 659,3042 160x32
+TextBlock "(default)" [12] | 671,3050 116x14
+TextBlock "FF_GPU_WAVEFRONT_SEED" | 271,3156 128x13
+TextBlock [20] | 405,3156 0x13
+TextBlock "Seed the wavefront schedule from a previ.." | 271,3171 380x14
+TextBlock "GpuCompute · default off · #1386" | 271,3187 380x13
+TextBlock "now: default (off)" [4] | 271,3202 380x13
+CheckBox "set" [9] | 659,3156 45x32
+AccessText "set" [9] | 687,3165 17x14
+TextBlock "FF_D3D_LA" | 271,3257 55x13
+TextBlock [21] | 332,3257 0x13
+TextBlock "The LA stage kernel on Direct3D 11 (used.." | 271,3272 380x14
+TextBlock "GpuDeepZoom · default on · #1661" | 271,3288 380x13
+TextBlock "now: default (on)" [6] | 271,3303 380x13
+CheckBox "set" [10] | 659,3257 45x32
+AccessText "set" [10] | 687,3266 17x14
+TextBlock "FF_DEEP_ROUTE_CALIBRATION" | 271,3358 152x13
+TextBlock [22] | 429,3358 0x13
+TextBlock "Use the per-device measured deep-zoom ro.." | 271,3373 380x40
+TextBlock "GpuDeepZoom · default on · #1665" | 271,3415 380x13
+TextBlock "now: default (on)" [7] | 271,3430 380x13
+CheckBox "set" [11] | 659,3358 45x32
+AccessText "set" [11] | 687,3367 17x14
+TextBlock "FF_GPU_BLA" | 271,3485 61x13
+TextBlock [23] | 338,3485 0x13
+TextBlock "Bilinear approximation in the GPU pertur.." | 271,3500 380x14
+TextBlock "GpuDeepZoom · default on" | 271,3516 380x13
+TextBlock "now: default (on)" [8] | 271,3531 380x13
+CheckBox "set" [12] | 659,3485 45x32
+AccessText "set" [12] | 687,3494 17x14
+TextBlock "FF_GPU_DEEP_ORBIT" | 271,3586 103x13
+TextBlock [24] | 380,3586 0x13
+TextBlock "GPU deep orbit-colouring kernel (with GP.." | 271,3601 380x14
+TextBlock "GpuDeepZoom · default on" [2] | 271,3617 380x13
+TextBlock "now: default (on)" [9] | 271,3632 380x13
+CheckBox "set" [13] | 659,3586 45x32
+AccessText "set" [13] | 687,3595 17x14
+TextBlock "FF_GPU_FP32_MIN_ULPS" | 271,3687 121x13
+TextBlock [25] | 398,3687 0x13
+TextBlock "Minimum fp32 ulps per pixel before the f.." | 271,3702 380x27
+TextBlock "GpuDeepZoom · default 8 · #1331" | 271,3731 380x13
+TextBlock "now: default (8)" | 271,3746 380x13
+TextBox "default: 8" | 659,3687 172x32
+TextBlock "FF_GPU_LA" | 271,3801 55x13
+TextBlock "caution" [3] | 332,3801 37x13
+TextBlock "GPU deep frames that want LA run the LA .." | 271,3816 380x27
+TextBlock "GpuDeepZoom · default off · #1630" | 271,3845 380x13
+TextBlock "now: default (off)" [5] | 271,3860 380x13
+TextBlock "Slower than SA / BLA on the GPUs measure.." | 271,3875 380x13
+CheckBox "set" [14] | 659,3801 45x32
+AccessText "set" [14] | 687,3810 17x14
+TextBlock "FF_GPU_LA_FX" | 271,3930 73x13
+TextBlock "caution" [4] | 350,3930 37x13
+TextBlock "GPU deep frames that want LA run the LA .." [2] | 271,3945 380x54
+TextBlock "GpuDeepZoom · default off · #1664" | 271,4001 380x13
+TextBlock "now: default (off)" [6] | 271,4016 380x13
+TextBlock "Slower than the CPU's LA rows on most vi.." | 271,4031 380x13
+CheckBox "set" [15] | 659,3930 45x32
+AccessText "set" [15] | 687,3939 17x14
+TextBlock "FF_GPU_PERTURB" | 271,4086 85x13
+TextBlock "caution" [5] | 362,4086 37x13
+TextBlock "Run deep-zoom perturbation on the GPU (f.." | 271,4101 380x40
+TextBlock "GpuDeepZoom · default off · #82" | 271,4143 380x13
+TextBlock "now: default (off)" [7] | 271,4158 380x13
+TextBlock "On a GPU with weak fp64 this is slower t.." | 271,4173 380x13
+CheckBox "set" [16] | 659,4086 45x32
+AccessText "set" [16] | 687,4095 17x14
+TextBlock "FF_GPU_PERTURB_BUDGET_MS" | 271,4228 146x13
+TextBlock "DANGER" [2] | 423,4228 42x13
+TextBlock "Projected GPU deep-frame time above whic.." | 271,4243 380x27
+TextBlock "GpuDeepZoom · default 3000 · #1490" | 271,4272 380x13
+TextBlock "now: default (3000)" | 271,4287 380x13
+TextBlock "0 or a large value lets a slow GPU run i.." | 271,4302 380x25
+TextBox "default: 3000" | 659,4228 172x32
+TextBlock "FF_GPU_PERTURB_PRECISION" | 271,4369 146x13
+TextBlock [26] | 423,4369 0x13
+TextBlock "GPU deep-zoom arithmetic: auto (the meas.." | 271,4384 380x67
+TextBlock "GpuDeepZoom · default auto · #1331" | 271,4453 380x13
+TextBlock "now: default (auto)" [14] | 271,4468 380x13
+ComboBox [14] | 659,4369 160x32
+TextBlock "(default)" [13] | 671,4377 116x14
+TextBlock "FF_GPU_SA" | 271,4523 55x13
+TextBlock [27] | 332,4523 0x13
+TextBlock "Series approximation in the GPU perturba.." | 271,4538 380x14
+TextBlock "GpuDeepZoom · default on" [3] | 271,4554 380x13
+TextBlock "now: default (on)" [10] | 271,4569 380x13
+CheckBox "set" [17] | 659,4523 45x32
+AccessText "set" [17] | 687,4532 17x14
+TextBlock "FF_VK_PIPELINE_CACHE" | 271,4624 121x13
+TextBlock [28] | 398,4624 0x13
+TextBlock "Persist the Vulkan pipeline cache betwee.." | 271,4639 380x14
+TextBlock "Vulkan · default on · #1341" | 271,4655 380x13
+TextBlock "now: default (on)" [11] | 271,4670 380x13
+CheckBox "set" [18] | 659,4624 45x32
+AccessText "set" [18] | 687,4633 17x14
+TextBlock "FF_VULKAN_MEMORY" | 271,4725 97x13
+TextBlock [29] | 374,4725 0x13
+TextBlock "Vulkan buffer placement, for every Vulka.." | 271,4740 380x54
+TextBlock "Vulkan · default auto · #1228" | 271,4796 380x13
+TextBlock "now: default (auto)" [15] | 271,4811 380x13
+ComboBox [15] | 659,4725 160x32
+TextBlock "(default)" [14] | 671,4733 116x14
+TextBlock "FF_AA_REUSE_ORBIT" | 271,4866 103x13
+TextBlock "caution" [6] | 380,4866 37x13
+TextBlock "Anti-aliasing samples reuse the unjitter.." | 271,4881 380x27
+TextBlock "DeepZoomCpu · default on · #1427" | 271,4910 380x13
+TextBlock "now: default (on)" [12] | 271,4925 380x13
+TextBlock "Off rebuilds the deep reference orbit fo.." | 271,4940 380x13
+CheckBox "set" [19] | 659,4866 45x32
+AccessText "set" [19] | 687,4875 17x14
+TextBlock "FF_DEEP_PERIODICITY" | 271,4995 115x13
+TextBlock [30] | 392,4995 0x13
+TextBlock "Periodicity early-out in the CPU deep-zo.." | 271,5010 380x27
+TextBlock "DeepZoomCpu · default on · #1802" | 271,5039 380x13
+TextBlock "now: default (on)" [13] | 271,5054 380x13
+CheckBox "set" [20] | 659,4995 45x32
+AccessText "set" [20] | 687,5004 17x14
+TextBlock "FF_PERIODIC_REFERENCE" | 271,5109 128x13
+TextBlock [31] | 405,5109 0x13
+TextBlock "Stop a periodic reference orbit at its p.." | 271,5124 380x14
+TextBlock "DeepZoomCpu · default on · #1614" | 271,5140 380x13
+TextBlock "now: default (on)" [14] | 271,5155 380x13
+CheckBox "set" [21] | 659,5109 45x32
+AccessText "set" [21] | 687,5118 17x14
+TextBlock "FF_SHARE_ORBIT" | 271,5210 85x13
+TextBlock "caution" [7] | 362,5210 37x13
+TextBlock "Share one deep reference orbit between t.." | 271,5225 380x40
+TextBlock "DeepZoomCpu · default on · #1826" | 271,5267 380x13
+TextBlock "now: default (on)" [15] | 271,5282 380x13
+TextBlock "Off builds the same deep orbit once per .." | 271,5297 380x13
+CheckBox "set" [22] | 659,5210 45x32
+AccessText "set" [22] | 687,5219 17x14
+TextBlock "FF_LA" | 271,5352 31x13
+TextBlock [32] | 308,5352 0x13
+TextBlock "Override the Deep zoom → Evaluator setti.." | 271,5367 380x27
+TextBlock "LinearApproximation · default auto · #16.." | 271,5396 380x13
+TextBlock "now: default (auto)" [16] | 271,5411 380x13
+ComboBox [16] | 659,5352 160x32
+TextBlock "(default)" [15] | 671,5360 116x14
+TextBlock "FF_LA_ASCEND" | 271,5466 73x13
+TextBlock [33] | 350,5466 0x13
+TextBlock "Climb back an LA stage at a step boundar.." | 271,5481 380x27
+TextBlock "LinearApproximation · default on · #1614" | 271,5510 380x13
+TextBlock "now: default (on)" [16] | 271,5525 380x13
+CheckBox "set" [23] | 659,5466 45x32
+AccessText "set" [23] | 687,5475 17x14
+TextBlock "FF_LA_AT" | 271,5580 49x13
+TextBlock [34] | 326,5580 0x13
+TextBlock "Approximation transform (AT) before the .." | 271,5595 380x14
+TextBlock "LinearApproximation · default on · #1627" | 271,5611 380x13
+TextBlock "now: default (on)" [17] | 271,5626 380x13
+CheckBox "set" [24] | 659,5580 45x32
+AccessText "set" [24] | 687,5589 17x14
+TextBlock "FF_LA_CLIMB" | 271,5681 67x13
+TextBlock [35] | 344,5681 0x13
+TextBlock "After a rebase, climb back to the top LA.." | 271,5696 380x14
+TextBlock "LinearApproximation · default on · #1626" | 271,5712 380x13
+TextBlock "now: default (on)" [18] | 271,5727 380x13
+CheckBox "set" [25] | 659,5681 45x32
+AccessText "set" [25] | 687,5690 17x14
+TextBlock "FF_LA_SIMD" | 271,5782 61x13
+TextBlock "caution" [8] | 338,5782 37x13
+TextBlock "4-lane AVX2 LA tail (where AVX2 is prese.." | 271,5797 380x27
+TextBlock "LinearApproximation · default off · #162.." | 271,5826 380x13
+TextBlock "now: default (off)" [8] | 271,5841 380x13
+TextBlock "Gained nothing on the CPU measured (#166.." | 271,5856 380x13
+CheckBox "set" [26] | 659,5782 45x32
+AccessText "set" [26] | 687,5791 17x14
+TextBlock "FF_OIDN_DIR" | 271,5911 67x13
+TextBlock [36] | 344,5911 0x13
+TextBlock "Folder to look for the Intel Open Image .." | 271,5926 380x27
+TextBlock "Denoise · default unset · #1338" | 271,5955 380x13
+TextBlock "now: default (unset)" | 271,5970 380x13
+TextBox "default: unset" | 659,5911 172x32
+TextBlock "FF_OIDN_DISABLE" | 271,6025 91x13
+TextBlock [37] | 368,6025 0x13
+TextBlock "Treat Intel Open Image Denoise as absent.." | 271,6040 380x14
+TextBlock "Denoise · default off · #1338" | 271,6056 380x13
+TextBlock "now: default (off)" [9] | 271,6071 380x13
+CheckBox "set" [27] | 659,6025 45x32
+AccessText "set" [27] | 687,6034 17x14
+TextBlock "FF_ROSLYN_USERCODE" | 271,6126 109x13
+TextBlock "DANGER" [3] | 386,6126 42x13
+TextBlock "Which origins may compile raw C# user co.." | 271,6141 380x14
+TextBlock "Security · default trusted-only" | 271,6157 380x13
+TextBlock "now: default (trusted-only)" | 271,6172 380x13
+TextBlock "allow-all lets externally loaded files c.." | 271,6187 380x13
+ComboBox [17] | 659,6126 160x32
+TextBlock "(default)" [16] | 671,6134 116x14
+TextBlock "FF_HELP_SITE" | 271,6242 73x13
+TextBlock [38] | 350,6242 0x13
+TextBlock "Where the Help Centre's Open in browser .." | 271,6257 380x40
+TextBlock "Diagnostics · default unset · #2092" | 271,6299 380x13
+TextBlock "now: default (unset)" [2] | 271,6314 380x13
+TextBox "default: unset" [2] | 659,6242 172x32
 
 == cc-Environment-narrow
 ControlCenterView | 0,0 540x760
@@ -2903,8 +2910,8 @@ AccessText "⧉ Detach section" | 347,21 118x19
 HelpButton "?" | 490,16 26x30
 AccessText "?" | 499,22 8x17
 ScrollViewer#ContentScroll | 52,62 488x698
-TransitioningContentControl#SectionHost "ENVIRONMENT SWITCHES" | 52,62 488x6169
-EnvironmentSectionView | 76,80 440x6133
+TransitioningContentControl#SectionHost "ENVIRONMENT SWITCHES" | 52,62 488x6310
+EnvironmentSectionView | 76,80 440x6274
 TextBlock "ENVIRONMENT SWITCHES" | 93,95 560x14
 TextBlock "FF_* switches change render routes, GPU .." | 93,115 560x40
 TextBox "Search name, description or group" | 93,161 389x32
@@ -2940,7 +2947,7 @@ Button "Rename" | 581,471 72x30
 AccessText "Rename" | 590,477 54x17
 Button "⧉" [2] | 496,278 18x15
 AccessText "⧉" [2] | 499,278 12x15
-ItemsControl | 76,529 440x5684
+ItemsControl | 76,529 440x5825
 TextBlock "FF_FORCE_D3D11" | 93,544 85x13
 TextBlock [2] | 184,544 0x13
 TextBlock "Use the Direct3D 11 presenter even where.." | 93,559 380x14
@@ -2971,311 +2978,318 @@ TextBlock "now: default (off)" [3] | 93,1068 380x13
 TextBlock "D3D12 is opt-in because of past instabil.." | 93,1083 380x25
 CheckBox "set" [3] | 481,1022 45x32
 AccessText "set" [3] | 509,1031 17x14
-TextBlock "FF_GPU_BLACK_HOLE" | 93,1150 103x13
+TextBlock "FF_RENDER_SURFACE" | 93,1150 103x13
 TextBlock [3] | 202,1150 0x13
-TextBlock "Where the black hole shadow tracer runs." | 93,1165 380x14
-TextBlock "GpuCompute · default auto · #1926" | 93,1181 380x13
-TextBlock "now: default (auto)" [2] | 93,1196 380x13
+TextBlock "Who shows the picture: composition = the.." | 93,1165 380x54
+TextBlock "Renderer · default auto · #2439" | 93,1221 380x13
+TextBlock "now: default (auto)" [2] | 93,1236 380x13
 ComboBox [2] | 481,1150 160x32
 TextBlock "(default)" | 493,1158 116x14
-TextBlock "FF_GPU_BLACK_HOLE_BACKEND" | 93,1251 152x13
-TextBlock [4] | 251,1251 0x13
-TextBlock "Which GPU backend the black hole shadow .." | 93,1266 380x27
-TextBlock "GpuCompute · default auto · #1972" | 93,1295 380x13
-TextBlock "now: default (auto)" [3] | 93,1310 380x13
-ComboBox [3] | 481,1251 160x32
-TextBlock "(default)" [2] | 493,1259 116x14
-TextBlock "FF_GPU_BUDDHA" | 93,1365 79x13
-TextBlock [5] | 178,1365 0x13
-TextBlock "Where Buddhabrot-family sampling runs." | 93,1380 380x14
-TextBlock "GpuCompute · default auto" | 93,1396 380x13
-TextBlock "now: default (auto)" [4] | 93,1411 380x13
-ComboBox [4] | 481,1365 160x32
-TextBlock "(default)" [3] | 493,1373 116x14
-TextBlock "FF_GPU_COSMIC_WEB" | 93,1466 103x13
-TextBlock [6] | 202,1466 0x13
-TextBlock "Where the Cosmic Web volume raymarch run.." | 93,1481 380x27
-TextBlock "GpuCompute · default auto · #2024" | 93,1510 380x13
-TextBlock "now: default (auto)" [5] | 93,1525 380x13
-ComboBox [5] | 481,1466 160x32
-TextBlock "(default)" [4] | 493,1474 116x14
-TextBlock "FF_GPU_DEEP_SHADE" | 93,1580 103x13
-TextBlock [7] | 202,1580 0x13
-TextBlock "Colour GPU deep-zoom frames on the GPU w.." | 93,1595 380x40
-TextBlock "GpuCompute · default on · #2028" | 93,1637 380x13
-TextBlock "now: default (on)" | 93,1652 380x13
-CheckBox "set" [4] | 481,1580 45x32
-AccessText "set" [4] | 509,1589 17x14
-TextBlock "FF_GPU_DEFER_READBACK" | 93,1707 128x13
-TextBlock [8] | 227,1707 0x13
-TextBlock "Read iteration / smooth / final-z buffer.." | 93,1722 380x27
-TextBlock "GpuCompute · default on · #1332" | 93,1751 380x13
-TextBlock "now: default (on)" [2] | 93,1766 380x13
-CheckBox "set" [5] | 481,1707 45x32
-AccessText "set" [5] | 509,1716 17x14
-TextBlock "FF_GPU_HENON_HEILES" | 93,1821 115x13
-TextBlock [9] | 214,1821 0x13
-TextBlock "Where the Henon-Heiles basin tracer runs.." | 93,1836 380x40
-TextBlock "GpuCompute · default auto · #2049" | 93,1878 380x13
-TextBlock "now: default (auto)" [6] | 93,1893 380x13
-ComboBox [6] | 481,1821 160x32
-TextBlock "(default)" [5] | 493,1829 116x14
-TextBlock "FF_GPU_MIRROR_SPHERES" | 93,1948 128x13
-TextBlock [10] | 227,1948 0x13
-TextBlock "Where the Wada mirror-spheres tracer run.." | 93,1963 380x14
-TextBlock "GpuCompute · default auto · #1439" | 93,1979 380x13
-TextBlock "now: default (auto)" [7] | 93,1994 380x13
-ComboBox [7] | 481,1948 160x32
-TextBlock "(default)" [6] | 493,1956 116x14
-TextBlock "FF_GPU_ODE" | 93,2049 61x13
-TextBlock [11] | 160,2049 0x13
-TextBlock "Where the ODE families (three-body, ...).." | 93,2064 380x54
-TextBlock "GpuCompute · default auto · #2049" [2] | 93,2120 380x13
+TextBlock "FF_GPU_BLACK_HOLE" | 93,1291 103x13
+TextBlock [4] | 202,1291 0x13
+TextBlock "Where the black hole shadow tracer runs." | 93,1306 380x14
+TextBlock "GpuCompute · default auto · #1926" | 93,1322 380x13
+TextBlock "now: default (auto)" [3] | 93,1337 380x13
+ComboBox [3] | 481,1291 160x32
+TextBlock "(default)" [2] | 493,1299 116x14
+TextBlock "FF_GPU_BLACK_HOLE_BACKEND" | 93,1392 152x13
+TextBlock [5] | 251,1392 0x13
+TextBlock "Which GPU backend the black hole shadow .." | 93,1407 380x27
+TextBlock "GpuCompute · default auto · #1972" | 93,1436 380x13
+TextBlock "now: default (auto)" [4] | 93,1451 380x13
+ComboBox [4] | 481,1392 160x32
+TextBlock "(default)" [3] | 493,1400 116x14
+TextBlock "FF_GPU_BUDDHA" | 93,1506 79x13
+TextBlock [6] | 178,1506 0x13
+TextBlock "Where Buddhabrot-family sampling runs." | 93,1521 380x14
+TextBlock "GpuCompute · default auto" | 93,1537 380x13
+TextBlock "now: default (auto)" [5] | 93,1552 380x13
+ComboBox [5] | 481,1506 160x32
+TextBlock "(default)" [4] | 493,1514 116x14
+TextBlock "FF_GPU_COSMIC_WEB" | 93,1607 103x13
+TextBlock [7] | 202,1607 0x13
+TextBlock "Where the Cosmic Web volume raymarch run.." | 93,1622 380x27
+TextBlock "GpuCompute · default auto · #2024" | 93,1651 380x13
+TextBlock "now: default (auto)" [6] | 93,1666 380x13
+ComboBox [6] | 481,1607 160x32
+TextBlock "(default)" [5] | 493,1615 116x14
+TextBlock "FF_GPU_DEEP_SHADE" | 93,1721 103x13
+TextBlock [8] | 202,1721 0x13
+TextBlock "Colour GPU deep-zoom frames on the GPU w.." | 93,1736 380x40
+TextBlock "GpuCompute · default on · #2028" | 93,1778 380x13
+TextBlock "now: default (on)" | 93,1793 380x13
+CheckBox "set" [4] | 481,1721 45x32
+AccessText "set" [4] | 509,1730 17x14
+TextBlock "FF_GPU_DEFER_READBACK" | 93,1848 128x13
+TextBlock [9] | 227,1848 0x13
+TextBlock "Read iteration / smooth / final-z buffer.." | 93,1863 380x27
+TextBlock "GpuCompute · default on · #1332" | 93,1892 380x13
+TextBlock "now: default (on)" [2] | 93,1907 380x13
+CheckBox "set" [5] | 481,1848 45x32
+AccessText "set" [5] | 509,1857 17x14
+TextBlock "FF_GPU_HENON_HEILES" | 93,1962 115x13
+TextBlock [10] | 214,1962 0x13
+TextBlock "Where the Henon-Heiles basin tracer runs.." | 93,1977 380x40
+TextBlock "GpuCompute · default auto · #2049" | 93,2019 380x13
+TextBlock "now: default (auto)" [7] | 93,2034 380x13
+ComboBox [7] | 481,1962 160x32
+TextBlock "(default)" [6] | 493,1970 116x14
+TextBlock "FF_GPU_MIRROR_SPHERES" | 93,2089 128x13
+TextBlock [11] | 227,2089 0x13
+TextBlock "Where the Wada mirror-spheres tracer run.." | 93,2104 380x14
+TextBlock "GpuCompute · default auto · #1439" | 93,2120 380x13
 TextBlock "now: default (auto)" [8] | 93,2135 380x13
-ComboBox [8] | 481,2049 160x32
-TextBlock "(default)" [7] | 493,2057 116x14
-TextBlock "FF_GPU_ODE_BACKEND" | 93,2190 109x13
-TextBlock [12] | 208,2190 0x13
-TextBlock "Which GPU backend the ODE families (Heno.." | 93,2205 380x27
-TextBlock "GpuCompute · default auto · #2049" [3] | 93,2234 380x13
-TextBlock "now: default (auto)" [9] | 93,2249 380x13
+ComboBox [8] | 481,2089 160x32
+TextBlock "(default)" [7] | 493,2097 116x14
+TextBlock "FF_GPU_ODE" | 93,2190 61x13
+TextBlock [12] | 160,2190 0x13
+TextBlock "Where the ODE families (three-body, ...).." | 93,2205 380x54
+TextBlock "GpuCompute · default auto · #2049" [2] | 93,2261 380x13
+TextBlock "now: default (auto)" [9] | 93,2276 380x13
 ComboBox [9] | 481,2190 160x32
 TextBlock "(default)" [8] | 493,2198 116x14
-TextBlock "FF_GPU_ORBIT" | 93,2304 73x13
-TextBlock [13] | 172,2304 0x13
-TextBlock "Run interpreted orbit colouring on the G.." | 93,2319 380x14
-TextBlock "GpuCompute · default on" | 93,2335 380x13
-TextBlock "now: default (on)" [3] | 93,2350 380x13
-CheckBox "set" [6] | 481,2304 45x32
-AccessText "set" [6] | 509,2313 17x14
-TextBlock "FF_GPU_PERIODICITY" | 93,2405 109x13
-TextBlock [14] | 208,2405 0x13
-TextBlock "Periodicity checking in the GPU kernels .." | 93,2420 380x40
-TextBlock "GpuCompute · default on · #1342" | 93,2462 380x13
-TextBlock "now: default (on)" [4] | 93,2477 380x13
-CheckBox "set" [7] | 481,2405 45x32
-AccessText "set" [7] | 509,2414 17x14
-TextBlock "FF_GPU_USER_SYSTEM" | 93,2532 109x13
-TextBlock [15] | 208,2532 0x13
-TextBlock "Where the User System basin tracer runs .." | 93,2547 380x40
-TextBlock "GpuCompute · default auto · #2162" | 93,2589 380x13
-TextBlock "now: default (auto)" [10] | 93,2604 380x13
-ComboBox [10] | 481,2532 160x32
-TextBlock "(default)" [9] | 493,2540 116x14
-TextBlock "FF_GPU_USER_SYSTEM_VOLUME" | 93,2659 152x13
-TextBlock [16] | 251,2659 0x13
-TextBlock "Where the User System Volume's fate raym.." | 93,2674 380x54
-TextBlock "GpuCompute · default auto · #2253" | 93,2730 380x13
+TextBlock "FF_GPU_ODE_BACKEND" | 93,2331 109x13
+TextBlock [13] | 208,2331 0x13
+TextBlock "Which GPU backend the ODE families (Heno.." | 93,2346 380x27
+TextBlock "GpuCompute · default auto · #2049" [3] | 93,2375 380x13
+TextBlock "now: default (auto)" [10] | 93,2390 380x13
+ComboBox [10] | 481,2331 160x32
+TextBlock "(default)" [9] | 493,2339 116x14
+TextBlock "FF_GPU_ORBIT" | 93,2445 73x13
+TextBlock [14] | 172,2445 0x13
+TextBlock "Run interpreted orbit colouring on the G.." | 93,2460 380x14
+TextBlock "GpuCompute · default on" | 93,2476 380x13
+TextBlock "now: default (on)" [3] | 93,2491 380x13
+CheckBox "set" [6] | 481,2445 45x32
+AccessText "set" [6] | 509,2454 17x14
+TextBlock "FF_GPU_PERIODICITY" | 93,2546 109x13
+TextBlock [15] | 208,2546 0x13
+TextBlock "Periodicity checking in the GPU kernels .." | 93,2561 380x40
+TextBlock "GpuCompute · default on · #1342" | 93,2603 380x13
+TextBlock "now: default (on)" [4] | 93,2618 380x13
+CheckBox "set" [7] | 481,2546 45x32
+AccessText "set" [7] | 509,2555 17x14
+TextBlock "FF_GPU_USER_SYSTEM" | 93,2673 109x13
+TextBlock [16] | 208,2673 0x13
+TextBlock "Where the User System basin tracer runs .." | 93,2688 380x40
+TextBlock "GpuCompute · default auto · #2162" | 93,2730 380x13
 TextBlock "now: default (auto)" [11] | 93,2745 380x13
-ComboBox [11] | 481,2659 160x32
-TextBlock "(default)" [10] | 493,2667 116x14
-TextBlock "FF_GPU_WAVEFRONT" | 93,2800 97x13
-TextBlock [17] | 196,2800 0x13
-TextBlock "Wavefront (work-queue) scheduling in the.." | 93,2815 380x14
-TextBlock "GpuCompute · default on · #1340" | 93,2831 380x13
-TextBlock "now: default (on)" [5] | 93,2846 380x13
-CheckBox "set" [8] | 481,2800 45x32
-AccessText "set" [8] | 509,2809 17x14
-TextBlock "FF_GPU_WAVEFRONT_PERTURB" | 93,2901 146x13
-TextBlock [18] | 245,2901 0x13
-TextBlock "Wavefront scheduling for the GPU perturb.." | 93,2916 380x27
-TextBlock "GpuCompute · default auto · #1384" | 93,2945 380x13
-TextBlock "now: default (auto)" [12] | 93,2960 380x13
-ComboBox [12] | 481,2901 160x32
-TextBlock "(default)" [11] | 493,2909 116x14
-TextBlock "FF_GPU_WAVEFRONT_SEED" | 93,3015 128x13
-TextBlock [19] | 227,3015 0x13
-TextBlock "Seed the wavefront schedule from a previ.." | 93,3030 380x14
-TextBlock "GpuCompute · default off · #1386" | 93,3046 380x13
-TextBlock "now: default (off)" [4] | 93,3061 380x13
-CheckBox "set" [9] | 481,3015 45x32
-AccessText "set" [9] | 509,3024 17x14
-TextBlock "FF_D3D_LA" | 93,3116 55x13
-TextBlock [20] | 154,3116 0x13
-TextBlock "The LA stage kernel on Direct3D 11 (used.." | 93,3131 380x14
-TextBlock "GpuDeepZoom · default on · #1661" | 93,3147 380x13
-TextBlock "now: default (on)" [6] | 93,3162 380x13
-CheckBox "set" [10] | 481,3116 45x32
-AccessText "set" [10] | 509,3125 17x14
-TextBlock "FF_DEEP_ROUTE_CALIBRATION" | 93,3217 152x13
-TextBlock [21] | 251,3217 0x13
-TextBlock "Use the per-device measured deep-zoom ro.." | 93,3232 380x40
-TextBlock "GpuDeepZoom · default on · #1665" | 93,3274 380x13
-TextBlock "now: default (on)" [7] | 93,3289 380x13
-CheckBox "set" [11] | 481,3217 45x32
-AccessText "set" [11] | 509,3226 17x14
-TextBlock "FF_GPU_BLA" | 93,3344 61x13
-TextBlock [22] | 160,3344 0x13
-TextBlock "Bilinear approximation in the GPU pertur.." | 93,3359 380x14
-TextBlock "GpuDeepZoom · default on" | 93,3375 380x13
-TextBlock "now: default (on)" [8] | 93,3390 380x13
-CheckBox "set" [12] | 481,3344 45x32
-AccessText "set" [12] | 509,3353 17x14
-TextBlock "FF_GPU_DEEP_ORBIT" | 93,3445 103x13
-TextBlock [23] | 202,3445 0x13
-TextBlock "GPU deep orbit-colouring kernel (with GP.." | 93,3460 380x14
-TextBlock "GpuDeepZoom · default on" [2] | 93,3476 380x13
-TextBlock "now: default (on)" [9] | 93,3491 380x13
-CheckBox "set" [13] | 481,3445 45x32
-AccessText "set" [13] | 509,3454 17x14
-TextBlock "FF_GPU_FP32_MIN_ULPS" | 93,3546 121x13
-TextBlock [24] | 220,3546 0x13
-TextBlock "Minimum fp32 ulps per pixel before the f.." | 93,3561 380x27
-TextBlock "GpuDeepZoom · default 8 · #1331" | 93,3590 380x13
-TextBlock "now: default (8)" | 93,3605 380x13
-TextBox "default: 8" | 481,3546 172x32
-TextBlock "FF_GPU_LA" | 93,3660 55x13
-TextBlock "caution" [3] | 154,3660 37x13
-TextBlock "GPU deep frames that want LA run the LA .." | 93,3675 380x27
-TextBlock "GpuDeepZoom · default off · #1630" | 93,3704 380x13
-TextBlock "now: default (off)" [5] | 93,3719 380x13
-TextBlock "Slower than SA / BLA on the GPUs measure.." | 93,3734 380x13
-CheckBox "set" [14] | 481,3660 45x32
-AccessText "set" [14] | 509,3669 17x14
-TextBlock "FF_GPU_LA_FX" | 93,3789 73x13
-TextBlock "caution" [4] | 172,3789 37x13
-TextBlock "GPU deep frames that want LA run the LA .." [2] | 93,3804 380x54
-TextBlock "GpuDeepZoom · default off · #1664" | 93,3860 380x13
-TextBlock "now: default (off)" [6] | 93,3875 380x13
-TextBlock "Slower than the CPU's LA rows on most vi.." | 93,3890 380x13
-CheckBox "set" [15] | 481,3789 45x32
-AccessText "set" [15] | 509,3798 17x14
-TextBlock "FF_GPU_PERTURB" | 93,3945 85x13
-TextBlock "caution" [5] | 184,3945 37x13
-TextBlock "Run deep-zoom perturbation on the GPU (f.." | 93,3960 380x40
-TextBlock "GpuDeepZoom · default off · #82" | 93,4002 380x13
-TextBlock "now: default (off)" [7] | 93,4017 380x13
-TextBlock "On a GPU with weak fp64 this is slower t.." | 93,4032 380x13
-CheckBox "set" [16] | 481,3945 45x32
-AccessText "set" [16] | 509,3954 17x14
-TextBlock "FF_GPU_PERTURB_BUDGET_MS" | 93,4087 146x13
-TextBlock "DANGER" [2] | 245,4087 42x13
-TextBlock "Projected GPU deep-frame time above whic.." | 93,4102 380x27
-TextBlock "GpuDeepZoom · default 3000 · #1490" | 93,4131 380x13
-TextBlock "now: default (3000)" | 93,4146 380x13
-TextBlock "0 or a large value lets a slow GPU run i.." | 93,4161 380x25
-TextBox "default: 3000" | 481,4087 172x32
-TextBlock "FF_GPU_PERTURB_PRECISION" | 93,4228 146x13
-TextBlock [25] | 245,4228 0x13
-TextBlock "GPU deep-zoom arithmetic: auto (the meas.." | 93,4243 380x67
-TextBlock "GpuDeepZoom · default auto · #1331" | 93,4312 380x13
-TextBlock "now: default (auto)" [13] | 93,4327 380x13
-ComboBox [13] | 481,4228 160x32
-TextBlock "(default)" [12] | 493,4236 116x14
-TextBlock "FF_GPU_SA" | 93,4382 55x13
-TextBlock [26] | 154,4382 0x13
-TextBlock "Series approximation in the GPU perturba.." | 93,4397 380x14
-TextBlock "GpuDeepZoom · default on" [3] | 93,4413 380x13
-TextBlock "now: default (on)" [10] | 93,4428 380x13
-CheckBox "set" [17] | 481,4382 45x32
-AccessText "set" [17] | 509,4391 17x14
-TextBlock "FF_VK_PIPELINE_CACHE" | 93,4483 121x13
-TextBlock [27] | 220,4483 0x13
-TextBlock "Persist the Vulkan pipeline cache betwee.." | 93,4498 380x14
-TextBlock "Vulkan · default on · #1341" | 93,4514 380x13
-TextBlock "now: default (on)" [11] | 93,4529 380x13
-CheckBox "set" [18] | 481,4483 45x32
-AccessText "set" [18] | 509,4492 17x14
-TextBlock "FF_VULKAN_MEMORY" | 93,4584 97x13
-TextBlock [28] | 196,4584 0x13
-TextBlock "Vulkan buffer placement, for every Vulka.." | 93,4599 380x54
-TextBlock "Vulkan · default auto · #1228" | 93,4655 380x13
-TextBlock "now: default (auto)" [14] | 93,4670 380x13
-ComboBox [14] | 481,4584 160x32
-TextBlock "(default)" [13] | 493,4592 116x14
-TextBlock "FF_AA_REUSE_ORBIT" | 93,4725 103x13
-TextBlock "caution" [6] | 202,4725 37x13
-TextBlock "Anti-aliasing samples reuse the unjitter.." | 93,4740 380x27
-TextBlock "DeepZoomCpu · default on · #1427" | 93,4769 380x13
-TextBlock "now: default (on)" [12] | 93,4784 380x13
-TextBlock "Off rebuilds the deep reference orbit fo.." | 93,4799 380x13
-CheckBox "set" [19] | 481,4725 45x32
-AccessText "set" [19] | 509,4734 17x14
-TextBlock "FF_DEEP_PERIODICITY" | 93,4854 115x13
-TextBlock [29] | 214,4854 0x13
-TextBlock "Periodicity early-out in the CPU deep-zo.." | 93,4869 380x27
-TextBlock "DeepZoomCpu · default on · #1802" | 93,4898 380x13
-TextBlock "now: default (on)" [13] | 93,4913 380x13
-CheckBox "set" [20] | 481,4854 45x32
-AccessText "set" [20] | 509,4863 17x14
-TextBlock "FF_PERIODIC_REFERENCE" | 93,4968 128x13
-TextBlock [30] | 227,4968 0x13
-TextBlock "Stop a periodic reference orbit at its p.." | 93,4983 380x14
-TextBlock "DeepZoomCpu · default on · #1614" | 93,4999 380x13
-TextBlock "now: default (on)" [14] | 93,5014 380x13
-CheckBox "set" [21] | 481,4968 45x32
-AccessText "set" [21] | 509,4977 17x14
-TextBlock "FF_SHARE_ORBIT" | 93,5069 85x13
-TextBlock "caution" [7] | 184,5069 37x13
-TextBlock "Share one deep reference orbit between t.." | 93,5084 380x40
-TextBlock "DeepZoomCpu · default on · #1826" | 93,5126 380x13
-TextBlock "now: default (on)" [15] | 93,5141 380x13
-TextBlock "Off builds the same deep orbit once per .." | 93,5156 380x13
-CheckBox "set" [22] | 481,5069 45x32
-AccessText "set" [22] | 509,5078 17x14
-TextBlock "FF_LA" | 93,5211 31x13
-TextBlock [31] | 130,5211 0x13
-TextBlock "Override the Deep zoom → Evaluator setti.." | 93,5226 380x27
-TextBlock "LinearApproximation · default auto · #16.." | 93,5255 380x13
-TextBlock "now: default (auto)" [15] | 93,5270 380x13
-ComboBox [15] | 481,5211 160x32
-TextBlock "(default)" [14] | 493,5219 116x14
-TextBlock "FF_LA_ASCEND" | 93,5325 73x13
-TextBlock [32] | 172,5325 0x13
-TextBlock "Climb back an LA stage at a step boundar.." | 93,5340 380x27
-TextBlock "LinearApproximation · default on · #1614" | 93,5369 380x13
-TextBlock "now: default (on)" [16] | 93,5384 380x13
-CheckBox "set" [23] | 481,5325 45x32
-AccessText "set" [23] | 509,5334 17x14
-TextBlock "FF_LA_AT" | 93,5439 49x13
-TextBlock [33] | 148,5439 0x13
-TextBlock "Approximation transform (AT) before the .." | 93,5454 380x14
-TextBlock "LinearApproximation · default on · #1627" | 93,5470 380x13
-TextBlock "now: default (on)" [17] | 93,5485 380x13
-CheckBox "set" [24] | 481,5439 45x32
-AccessText "set" [24] | 509,5448 17x14
-TextBlock "FF_LA_CLIMB" | 93,5540 67x13
-TextBlock [34] | 166,5540 0x13
-TextBlock "After a rebase, climb back to the top LA.." | 93,5555 380x14
-TextBlock "LinearApproximation · default on · #1626" | 93,5571 380x13
-TextBlock "now: default (on)" [18] | 93,5586 380x13
-CheckBox "set" [25] | 481,5540 45x32
-AccessText "set" [25] | 509,5549 17x14
-TextBlock "FF_LA_SIMD" | 93,5641 61x13
-TextBlock "caution" [8] | 160,5641 37x13
-TextBlock "4-lane AVX2 LA tail (where AVX2 is prese.." | 93,5656 380x27
-TextBlock "LinearApproximation · default off · #162.." | 93,5685 380x13
-TextBlock "now: default (off)" [8] | 93,5700 380x13
-TextBlock "Gained nothing on the CPU measured (#166.." | 93,5715 380x13
-CheckBox "set" [26] | 481,5641 45x32
-AccessText "set" [26] | 509,5650 17x14
-TextBlock "FF_OIDN_DIR" | 93,5770 67x13
-TextBlock [35] | 166,5770 0x13
-TextBlock "Folder to look for the Intel Open Image .." | 93,5785 380x27
-TextBlock "Denoise · default unset · #1338" | 93,5814 380x13
-TextBlock "now: default (unset)" | 93,5829 380x13
-TextBox "default: unset" | 481,5770 172x32
-TextBlock "FF_OIDN_DISABLE" | 93,5884 91x13
-TextBlock [36] | 190,5884 0x13
-TextBlock "Treat Intel Open Image Denoise as absent.." | 93,5899 380x14
-TextBlock "Denoise · default off · #1338" | 93,5915 380x13
-TextBlock "now: default (off)" [9] | 93,5930 380x13
-CheckBox "set" [27] | 481,5884 45x32
-AccessText "set" [27] | 509,5893 17x14
-TextBlock "FF_ROSLYN_USERCODE" | 93,5985 109x13
-TextBlock "DANGER" [3] | 208,5985 42x13
-TextBlock "Which origins may compile raw C# user co.." | 93,6000 380x14
-TextBlock "Security · default trusted-only" | 93,6016 380x13
-TextBlock "now: default (trusted-only)" | 93,6031 380x13
-TextBlock "allow-all lets externally loaded files c.." | 93,6046 380x13
-ComboBox [16] | 481,5985 160x32
-TextBlock "(default)" [15] | 493,5993 116x14
-TextBlock "FF_HELP_SITE" | 93,6101 73x13
-TextBlock [37] | 172,6101 0x13
-TextBlock "Where the Help Centre's Open in browser .." | 93,6116 380x40
-TextBlock "Diagnostics · default unset · #2092" | 93,6158 380x13
-TextBlock "now: default (unset)" [2] | 93,6173 380x13
-TextBox "default: unset" [2] | 481,6101 172x32
+ComboBox [11] | 481,2673 160x32
+TextBlock "(default)" [10] | 493,2681 116x14
+TextBlock "FF_GPU_USER_SYSTEM_VOLUME" | 93,2800 152x13
+TextBlock [17] | 251,2800 0x13
+TextBlock "Where the User System Volume's fate raym.." | 93,2815 380x54
+TextBlock "GpuCompute · default auto · #2253" | 93,2871 380x13
+TextBlock "now: default (auto)" [12] | 93,2886 380x13
+ComboBox [12] | 481,2800 160x32
+TextBlock "(default)" [11] | 493,2808 116x14
+TextBlock "FF_GPU_WAVEFRONT" | 93,2941 97x13
+TextBlock [18] | 196,2941 0x13
+TextBlock "Wavefront (work-queue) scheduling in the.." | 93,2956 380x14
+TextBlock "GpuCompute · default on · #1340" | 93,2972 380x13
+TextBlock "now: default (on)" [5] | 93,2987 380x13
+CheckBox "set" [8] | 481,2941 45x32
+AccessText "set" [8] | 509,2950 17x14
+TextBlock "FF_GPU_WAVEFRONT_PERTURB" | 93,3042 146x13
+TextBlock [19] | 245,3042 0x13
+TextBlock "Wavefront scheduling for the GPU perturb.." | 93,3057 380x27
+TextBlock "GpuCompute · default auto · #1384" | 93,3086 380x13
+TextBlock "now: default (auto)" [13] | 93,3101 380x13
+ComboBox [13] | 481,3042 160x32
+TextBlock "(default)" [12] | 493,3050 116x14
+TextBlock "FF_GPU_WAVEFRONT_SEED" | 93,3156 128x13
+TextBlock [20] | 227,3156 0x13
+TextBlock "Seed the wavefront schedule from a previ.." | 93,3171 380x14
+TextBlock "GpuCompute · default off · #1386" | 93,3187 380x13
+TextBlock "now: default (off)" [4] | 93,3202 380x13
+CheckBox "set" [9] | 481,3156 45x32
+AccessText "set" [9] | 509,3165 17x14
+TextBlock "FF_D3D_LA" | 93,3257 55x13
+TextBlock [21] | 154,3257 0x13
+TextBlock "The LA stage kernel on Direct3D 11 (used.." | 93,3272 380x14
+TextBlock "GpuDeepZoom · default on · #1661" | 93,3288 380x13
+TextBlock "now: default (on)" [6] | 93,3303 380x13
+CheckBox "set" [10] | 481,3257 45x32
+AccessText "set" [10] | 509,3266 17x14
+TextBlock "FF_DEEP_ROUTE_CALIBRATION" | 93,3358 152x13
+TextBlock [22] | 251,3358 0x13
+TextBlock "Use the per-device measured deep-zoom ro.." | 93,3373 380x40
+TextBlock "GpuDeepZoom · default on · #1665" | 93,3415 380x13
+TextBlock "now: default (on)" [7] | 93,3430 380x13
+CheckBox "set" [11] | 481,3358 45x32
+AccessText "set" [11] | 509,3367 17x14
+TextBlock "FF_GPU_BLA" | 93,3485 61x13
+TextBlock [23] | 160,3485 0x13
+TextBlock "Bilinear approximation in the GPU pertur.." | 93,3500 380x14
+TextBlock "GpuDeepZoom · default on" | 93,3516 380x13
+TextBlock "now: default (on)" [8] | 93,3531 380x13
+CheckBox "set" [12] | 481,3485 45x32
+AccessText "set" [12] | 509,3494 17x14
+TextBlock "FF_GPU_DEEP_ORBIT" | 93,3586 103x13
+TextBlock [24] | 202,3586 0x13
+TextBlock "GPU deep orbit-colouring kernel (with GP.." | 93,3601 380x14
+TextBlock "GpuDeepZoom · default on" [2] | 93,3617 380x13
+TextBlock "now: default (on)" [9] | 93,3632 380x13
+CheckBox "set" [13] | 481,3586 45x32
+AccessText "set" [13] | 509,3595 17x14
+TextBlock "FF_GPU_FP32_MIN_ULPS" | 93,3687 121x13
+TextBlock [25] | 220,3687 0x13
+TextBlock "Minimum fp32 ulps per pixel before the f.." | 93,3702 380x27
+TextBlock "GpuDeepZoom · default 8 · #1331" | 93,3731 380x13
+TextBlock "now: default (8)" | 93,3746 380x13
+TextBox "default: 8" | 481,3687 172x32
+TextBlock "FF_GPU_LA" | 93,3801 55x13
+TextBlock "caution" [3] | 154,3801 37x13
+TextBlock "GPU deep frames that want LA run the LA .." | 93,3816 380x27
+TextBlock "GpuDeepZoom · default off · #1630" | 93,3845 380x13
+TextBlock "now: default (off)" [5] | 93,3860 380x13
+TextBlock "Slower than SA / BLA on the GPUs measure.." | 93,3875 380x13
+CheckBox "set" [14] | 481,3801 45x32
+AccessText "set" [14] | 509,3810 17x14
+TextBlock "FF_GPU_LA_FX" | 93,3930 73x13
+TextBlock "caution" [4] | 172,3930 37x13
+TextBlock "GPU deep frames that want LA run the LA .." [2] | 93,3945 380x54
+TextBlock "GpuDeepZoom · default off · #1664" | 93,4001 380x13
+TextBlock "now: default (off)" [6] | 93,4016 380x13
+TextBlock "Slower than the CPU's LA rows on most vi.." | 93,4031 380x13
+CheckBox "set" [15] | 481,3930 45x32
+AccessText "set" [15] | 509,3939 17x14
+TextBlock "FF_GPU_PERTURB" | 93,4086 85x13
+TextBlock "caution" [5] | 184,4086 37x13
+TextBlock "Run deep-zoom perturbation on the GPU (f.." | 93,4101 380x40
+TextBlock "GpuDeepZoom · default off · #82" | 93,4143 380x13
+TextBlock "now: default (off)" [7] | 93,4158 380x13
+TextBlock "On a GPU with weak fp64 this is slower t.." | 93,4173 380x13
+CheckBox "set" [16] | 481,4086 45x32
+AccessText "set" [16] | 509,4095 17x14
+TextBlock "FF_GPU_PERTURB_BUDGET_MS" | 93,4228 146x13
+TextBlock "DANGER" [2] | 245,4228 42x13
+TextBlock "Projected GPU deep-frame time above whic.." | 93,4243 380x27
+TextBlock "GpuDeepZoom · default 3000 · #1490" | 93,4272 380x13
+TextBlock "now: default (3000)" | 93,4287 380x13
+TextBlock "0 or a large value lets a slow GPU run i.." | 93,4302 380x25
+TextBox "default: 3000" | 481,4228 172x32
+TextBlock "FF_GPU_PERTURB_PRECISION" | 93,4369 146x13
+TextBlock [26] | 245,4369 0x13
+TextBlock "GPU deep-zoom arithmetic: auto (the meas.." | 93,4384 380x67
+TextBlock "GpuDeepZoom · default auto · #1331" | 93,4453 380x13
+TextBlock "now: default (auto)" [14] | 93,4468 380x13
+ComboBox [14] | 481,4369 160x32
+TextBlock "(default)" [13] | 493,4377 116x14
+TextBlock "FF_GPU_SA" | 93,4523 55x13
+TextBlock [27] | 154,4523 0x13
+TextBlock "Series approximation in the GPU perturba.." | 93,4538 380x14
+TextBlock "GpuDeepZoom · default on" [3] | 93,4554 380x13
+TextBlock "now: default (on)" [10] | 93,4569 380x13
+CheckBox "set" [17] | 481,4523 45x32
+AccessText "set" [17] | 509,4532 17x14
+TextBlock "FF_VK_PIPELINE_CACHE" | 93,4624 121x13
+TextBlock [28] | 220,4624 0x13
+TextBlock "Persist the Vulkan pipeline cache betwee.." | 93,4639 380x14
+TextBlock "Vulkan · default on · #1341" | 93,4655 380x13
+TextBlock "now: default (on)" [11] | 93,4670 380x13
+CheckBox "set" [18] | 481,4624 45x32
+AccessText "set" [18] | 509,4633 17x14
+TextBlock "FF_VULKAN_MEMORY" | 93,4725 97x13
+TextBlock [29] | 196,4725 0x13
+TextBlock "Vulkan buffer placement, for every Vulka.." | 93,4740 380x54
+TextBlock "Vulkan · default auto · #1228" | 93,4796 380x13
+TextBlock "now: default (auto)" [15] | 93,4811 380x13
+ComboBox [15] | 481,4725 160x32
+TextBlock "(default)" [14] | 493,4733 116x14
+TextBlock "FF_AA_REUSE_ORBIT" | 93,4866 103x13
+TextBlock "caution" [6] | 202,4866 37x13
+TextBlock "Anti-aliasing samples reuse the unjitter.." | 93,4881 380x27
+TextBlock "DeepZoomCpu · default on · #1427" | 93,4910 380x13
+TextBlock "now: default (on)" [12] | 93,4925 380x13
+TextBlock "Off rebuilds the deep reference orbit fo.." | 93,4940 380x13
+CheckBox "set" [19] | 481,4866 45x32
+AccessText "set" [19] | 509,4875 17x14
+TextBlock "FF_DEEP_PERIODICITY" | 93,4995 115x13
+TextBlock [30] | 214,4995 0x13
+TextBlock "Periodicity early-out in the CPU deep-zo.." | 93,5010 380x27
+TextBlock "DeepZoomCpu · default on · #1802" | 93,5039 380x13
+TextBlock "now: default (on)" [13] | 93,5054 380x13
+CheckBox "set" [20] | 481,4995 45x32
+AccessText "set" [20] | 509,5004 17x14
+TextBlock "FF_PERIODIC_REFERENCE" | 93,5109 128x13
+TextBlock [31] | 227,5109 0x13
+TextBlock "Stop a periodic reference orbit at its p.." | 93,5124 380x14
+TextBlock "DeepZoomCpu · default on · #1614" | 93,5140 380x13
+TextBlock "now: default (on)" [14] | 93,5155 380x13
+CheckBox "set" [21] | 481,5109 45x32
+AccessText "set" [21] | 509,5118 17x14
+TextBlock "FF_SHARE_ORBIT" | 93,5210 85x13
+TextBlock "caution" [7] | 184,5210 37x13
+TextBlock "Share one deep reference orbit between t.." | 93,5225 380x40
+TextBlock "DeepZoomCpu · default on · #1826" | 93,5267 380x13
+TextBlock "now: default (on)" [15] | 93,5282 380x13
+TextBlock "Off builds the same deep orbit once per .." | 93,5297 380x13
+CheckBox "set" [22] | 481,5210 45x32
+AccessText "set" [22] | 509,5219 17x14
+TextBlock "FF_LA" | 93,5352 31x13
+TextBlock [32] | 130,5352 0x13
+TextBlock "Override the Deep zoom → Evaluator setti.." | 93,5367 380x27
+TextBlock "LinearApproximation · default auto · #16.." | 93,5396 380x13
+TextBlock "now: default (auto)" [16] | 93,5411 380x13
+ComboBox [16] | 481,5352 160x32
+TextBlock "(default)" [15] | 493,5360 116x14
+TextBlock "FF_LA_ASCEND" | 93,5466 73x13
+TextBlock [33] | 172,5466 0x13
+TextBlock "Climb back an LA stage at a step boundar.." | 93,5481 380x27
+TextBlock "LinearApproximation · default on · #1614" | 93,5510 380x13
+TextBlock "now: default (on)" [16] | 93,5525 380x13
+CheckBox "set" [23] | 481,5466 45x32
+AccessText "set" [23] | 509,5475 17x14
+TextBlock "FF_LA_AT" | 93,5580 49x13
+TextBlock [34] | 148,5580 0x13
+TextBlock "Approximation transform (AT) before the .." | 93,5595 380x14
+TextBlock "LinearApproximation · default on · #1627" | 93,5611 380x13
+TextBlock "now: default (on)" [17] | 93,5626 380x13
+CheckBox "set" [24] | 481,5580 45x32
+AccessText "set" [24] | 509,5589 17x14
+TextBlock "FF_LA_CLIMB" | 93,5681 67x13
+TextBlock [35] | 166,5681 0x13
+TextBlock "After a rebase, climb back to the top LA.." | 93,5696 380x14
+TextBlock "LinearApproximation · default on · #1626" | 93,5712 380x13
+TextBlock "now: default (on)" [18] | 93,5727 380x13
+CheckBox "set" [25] | 481,5681 45x32
+AccessText "set" [25] | 509,5690 17x14
+TextBlock "FF_LA_SIMD" | 93,5782 61x13
+TextBlock "caution" [8] | 160,5782 37x13
+TextBlock "4-lane AVX2 LA tail (where AVX2 is prese.." | 93,5797 380x27
+TextBlock "LinearApproximation · default off · #162.." | 93,5826 380x13
+TextBlock "now: default (off)" [8] | 93,5841 380x13
+TextBlock "Gained nothing on the CPU measured (#166.." | 93,5856 380x13
+CheckBox "set" [26] | 481,5782 45x32
+AccessText "set" [26] | 509,5791 17x14
+TextBlock "FF_OIDN_DIR" | 93,5911 67x13
+TextBlock [36] | 166,5911 0x13
+TextBlock "Folder to look for the Intel Open Image .." | 93,5926 380x27
+TextBlock "Denoise · default unset · #1338" | 93,5955 380x13
+TextBlock "now: default (unset)" | 93,5970 380x13
+TextBox "default: unset" | 481,5911 172x32
+TextBlock "FF_OIDN_DISABLE" | 93,6025 91x13
+TextBlock [37] | 190,6025 0x13
+TextBlock "Treat Intel Open Image Denoise as absent.." | 93,6040 380x14
+TextBlock "Denoise · default off · #1338" | 93,6056 380x13
+TextBlock "now: default (off)" [9] | 93,6071 380x13
+CheckBox "set" [27] | 481,6025 45x32
+AccessText "set" [27] | 509,6034 17x14
+TextBlock "FF_ROSLYN_USERCODE" | 93,6126 109x13
+TextBlock "DANGER" [3] | 208,6126 42x13
+TextBlock "Which origins may compile raw C# user co.." | 93,6141 380x14
+TextBlock "Security · default trusted-only" | 93,6157 380x13
+TextBlock "now: default (trusted-only)" | 93,6172 380x13
+TextBlock "allow-all lets externally loaded files c.." | 93,6187 380x13
+ComboBox [17] | 481,6126 160x32
+TextBlock "(default)" [16] | 493,6134 116x14
+TextBlock "FF_HELP_SITE" | 93,6242 73x13
+TextBlock [38] | 172,6242 0x13
+TextBlock "Where the Help Centre's Open in browser .." | 93,6257 380x40
+TextBlock "Diagnostics · default unset · #2092" | 93,6299 380x13
+TextBlock "now: default (unset)" [2] | 93,6314 380x13
+TextBox "default: unset" [2] | 481,6242 172x32
 
 == cc-Home
 ControlCenterView | 0,0 1000x760
@@ -14242,51 +14256,53 @@ TextBlock "Hardware and system info" | 61,756 254x17
 TextBlock "About & hardware › About Fracturing Fog" | 276,50 490x15
 HelpViewerView#Page | 274,71 492x681
 ScrollViewer#Scroller | 275,72 490x679
-LayoutTransformControl#Zoom "About Fracturing Fog" | 275,58 490x1054
-ItemsControl#BlocksHost | 289,68 462x1034
+LayoutTransformControl#Zoom "About Fracturing Fog" | 275,58 490x1132
+ItemsControl#BlocksHost | 289,68 462x1112
 SelectableTextBlock "About Fracturing Fog" | 289,78 462x27
 SelectableTextBlock | 289,112 462x34
 SelectableTextBlock [2] | 289,152 462x68
 ScrollViewer | 300,236 440x427
 SelectableTextBlock "text" | 300,236 508x12
 SelectableTextBlock "• UI: Avalonia 12 MVVM shell. Cross-plat.." | 300,252 508x411
-SelectableTextBlock "See also" | 289,686 462x22
-SelectableTextBlock "•" | 291,714 8x17
-SelectableTextBlock [3] | 307,715 444x21
-TextBlock "Avalonia UserGuide" | 307,715 129x17
-SelectableTextBlock "Links" | 289,749 462x22
-SelectableTextBlock "•" [2] | 291,777 8x17
-SelectableTextBlock [4] | 307,778 444x21
-TextBlock "Mandelbrot set (Wikipedia)" | 307,778 179x17
-SelectableTextBlock "•" [3] | 291,804 8x17
-SelectableTextBlock [5] | 307,805 444x21
-TextBlock "Benoit Mandelbrot (Wikipedia)" | 307,805 201x17
-SelectableTextBlock "•" [4] | 291,831 8x17
-SelectableTextBlock [6] | 307,832 444x21
-TextBlock "Mandelbulb (skytopia)" | 307,832 148x17
-SelectableTextBlock "•" [5] | 291,858 8x17
-SelectableTextBlock [7] | 307,859 444x21
-TextBlock "Perturbation theory (K.I. Martin)" | 307,859 212x17
-SelectableTextBlock "•" [6] | 291,885 8x17
-SelectableTextBlock [8] | 307,886 444x21
-TextBlock "Avalonia UI" | 307,886 74x17
-SelectableTextBlock "•" [7] | 291,912 8x17
-SelectableTextBlock [9] | 307,913 444x21
-TextBlock "Vortice.Windows" | 307,913 112x17
-SelectableTextBlock "•" [8] | 291,939 8x17
-SelectableTextBlock [10] | 307,940 444x21
-TextBlock "ffmpeg" | 307,940 48x17
-SelectableTextBlock "•" [9] | 291,966 8x17
-SelectableTextBlock [11] | 307,967 444x21
-TextBlock "ILGPU" | 307,967 41x17
-SelectableTextBlock "•" [10] | 291,993 8x17
-SelectableTextBlock [12] | 307,994 444x21
-TextBlock "FFV1 (Wikipedia)" | 307,994 111x17
-SelectableTextBlock "Sources" | 289,1028 462x22
-SelectableTextBlock [13] | 289,1057 462x17
-SelectableTextBlock "•" [11] | 291,1079 8x17
-SelectableTextBlock [14] | 307,1080 444x21
-TextBlock "Deep zoom: perturbation, approximation, .." | 307,1080 402x17
+SelectableTextBlock [3] | 289,679 462x72
+TextBlock "Who shows the picture" | 289,730 152x17
+SelectableTextBlock "See also" | 289,764 462x22
+SelectableTextBlock "•" | 291,792 8x17
+SelectableTextBlock [4] | 307,793 444x21
+TextBlock "Avalonia UserGuide" | 307,793 129x17
+SelectableTextBlock "Links" | 289,827 462x22
+SelectableTextBlock "•" [2] | 291,855 8x17
+SelectableTextBlock [5] | 307,856 444x21
+TextBlock "Mandelbrot set (Wikipedia)" | 307,856 179x17
+SelectableTextBlock "•" [3] | 291,882 8x17
+SelectableTextBlock [6] | 307,883 444x21
+TextBlock "Benoit Mandelbrot (Wikipedia)" | 307,883 201x17
+SelectableTextBlock "•" [4] | 291,909 8x17
+SelectableTextBlock [7] | 307,910 444x21
+TextBlock "Mandelbulb (skytopia)" | 307,910 148x17
+SelectableTextBlock "•" [5] | 291,936 8x17
+SelectableTextBlock [8] | 307,937 444x21
+TextBlock "Perturbation theory (K.I. Martin)" | 307,937 212x17
+SelectableTextBlock "•" [6] | 291,963 8x17
+SelectableTextBlock [9] | 307,964 444x21
+TextBlock "Avalonia UI" | 307,964 74x17
+SelectableTextBlock "•" [7] | 291,990 8x17
+SelectableTextBlock [10] | 307,991 444x21
+TextBlock "Vortice.Windows" | 307,991 112x17
+SelectableTextBlock "•" [8] | 291,1017 8x17
+SelectableTextBlock [11] | 307,1018 444x21
+TextBlock "ffmpeg" | 307,1018 48x17
+SelectableTextBlock "•" [9] | 291,1044 8x17
+SelectableTextBlock [12] | 307,1045 444x21
+TextBlock "ILGPU" | 307,1045 41x17
+SelectableTextBlock "•" [10] | 291,1071 8x17
+SelectableTextBlock [13] | 307,1072 444x21
+TextBlock "FFV1 (Wikipedia)" | 307,1072 111x17
+SelectableTextBlock "Sources" | 289,1106 462x22
+SelectableTextBlock [14] | 289,1135 462x17
+SelectableTextBlock "•" [11] | 291,1157 8x17
+SelectableTextBlock [15] | 307,1158 444x21
+TextBlock "Deep zoom: perturbation, approximation, .." | 307,1158 402x17
 ScrollViewer [2] | 774,50 218x702
 TextBlock "ON THIS PAGE" | 774,50 218x14
 ItemsControl | 774,68 218x57

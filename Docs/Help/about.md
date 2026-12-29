@@ -47,6 +47,10 @@ view-state, color pipeline, and capture suite.
               on a workstation, drive from a laptop.
 ```
 
+Since #2439 the native window is only one of two ways to show the picture. On Windows with
+Direct3D 11 Avalonia draws the finished frame itself, and the native window is what it goes back to. See
+[Who shows the picture](guide/control-center.md#who-shows-the-picture).
+
 ## See also
 
 - [Avalonia UserGuide](../User/Avalonia-UserGuide.md)

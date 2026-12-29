@@ -189,3 +189,28 @@ For slow frames and long jobs on the card the case against the shared texture is
 For U4 (#2439): start the next frame before the last has landed, and do not let `auto` go back to the native window because a fast screen misses single refreshes.
 
 Still open: a real 60 Hz screen (§3 expects about 17 ms there), a real 4K view, and the GT 710 at the machine.
+
+## 9. What was built (#2439)
+
+| part | what it does |
+|---|---|
+| `Abstractions/Render/PictureMailbox.cs` | Three buffers between the thread that calculated the frame and Avalonia's render thread: one being drawn, one waiting, one to write in. The copy sets alpha to 255. Decides who waits for whom. No user interface types, so the rules are tested by themselves. |
+| `UI.Avalonia/Controls/RenderSurfaceView.cs` | The control in the main window. Holds the visual that uploads and draws, and the native window (`GpuSurfaceControl`), hidden while Avalonia draws. |
+| `Engine/Rendering/SurfaceRenderer.cs` | Stands in front of the native renderer and gives each frame to the way in use. |
+| `Abstractions/Render/RenderSurfaceChoice.cs` | `RenderSurfacePolicy`: `FF_RENDER_SURFACE=auto\|native\|composition` and when `auto` changes over. |
+| `UI.Avalonia/Input/SurfaceInput.cs` | The mouse for the case that Avalonia draws: an ordinary control, no `NativeMouseForwarder`, positions in picture pixels. |
+
+**The native renderer stays alive.** FF's kernels on the card borrow its Direct3D 11 device. So it keeps its (hidden) window, presents nothing, and is asked on each frame whether its
+device is still there (`CheckDevice`), which is what Present did before. The recovery after a driver reset (#1045) is unchanged.
+
+**Pacing.** A calculation that takes less than three quarters of a refresh waits until its frame has been taken, so a fast view runs at the screen's rate and shows the newest input. A slower one
+starts the next frame at once, as §8 asked. Nobody waits when the window is not being drawn (minimised, covered: given up after 150 ms) or when vertical sync is off.
+The render thread asks for new turns until one second after the last frame, then sleeps.
+
+**When `auto` goes back to the native window.** The view measures how long a turn of the screen lasts with a new frame and without one. When the turns with a frame are 1.6 times as long and longer than 18 ms,
+the card cannot redraw a window of this size in time. That is the GT 710 above about 2.8 million pixels (§5: half the rate). A fast screen that misses single refreshes stays below both limits.
+Avalonia gets another try when the view is a quarter smaller. `auto` is the native window with Direct3D 12 and on Linux and macOS, where the new way is not tested.
+
+**Avalonia's own device reset.** The visual keeps the last frame and uploads it again when Skia's context has changed.
+
+`Probes/RenderSurface` measures the shipped code as the routes `app`, `appnative` and `auto` (word `auto`); `--rendersurfaceprobe` runs the whole application both ways ([Probes/README.md](../../Probes/README.md)).
