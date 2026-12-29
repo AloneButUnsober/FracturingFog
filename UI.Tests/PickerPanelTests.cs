@@ -47,6 +47,7 @@ public class PickerPanelTests
         public readonly PickerPanels Panels;
         public readonly PickerViewModel Type, Quick;
         public readonly ThemeGalleryViewModel Theme;
+        public string[] Themes = ["Alpha", "Beta", "Gamma", "Delta"];
         public readonly Undo TypeUndo = new();
         public readonly List<string> Chosen = [];
         public string ThemeSet = "Beta", ThemeSeen = "Beta";
@@ -65,7 +66,7 @@ public class PickerPanelTests
             Quick.SetEntries([new PickerEntry("a", "Alpha", "", "G", "alpha", []), new PickerEntry("run", "Run", "", "G", "run", []), new PickerEntry("b", "Beta", "", "G", "beta", [])]);
             Quick.Chosen += e => { if (e.Key == "run") Ran++; else Chosen.Add(e.Key); };
             ThemeInfo T(string n) => new(n, "GradientLinear", "Cat", "", true, [0xFF000000, 0xFFFFFFFF]);
-            Theme = new ThemeGalleryViewModel(_ => [T("Alpha"), T("Beta"), T("Gamma"), T("Delta")], () => FractalType.Mandelbrot, () => ThemeSet,
+            Theme = new ThemeGalleryViewModel(_ => Themes.Select(T).ToList(), () => FractalType.Mandelbrot, () => ThemeSet,
                 t => ThemeSeen = t, t => ThemeSet = ThemeSeen = t, null);
             var bar = new Panel { Height = 40, Children = { Left, Right } };
             Left.HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Left;
@@ -159,6 +160,42 @@ public class PickerPanelTests
             Ui.Pump();
             Assert.Equal(new Point(700, 430), m.Placed(m.Panels.Quick).Center);
         }
+    });
+
+    [Fact]
+    public void The_Gallery_Builds_Only_The_Cards_In_View() => Ui.Run(() =>
+    {
+        using var m = new Main();
+        m.Themes = Enumerable.Range(0, 300).Select(i => "T" + (char)('A' + i / 26) + (char)('A' + i % 26)).ToArray();
+        m.Click(m.Right);
+        var frame = m.Panels.Theme.Frame!;
+        List<ThemeCardViewModel> Built() => frame.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("card")).Select(b => (ThemeCardViewModel)b.DataContext!).ToList();
+        IEnumerable<ThemeCardViewModel> Rows() => frame.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == "CardsHost").ItemsSource!.Cast<ThemeCardRow>().SelectMany(r => r.Cards);
+        int Across() => frame.GetVisualDescendants().OfType<CardPanel>().First(p => p.Name == "Ruler").Columns;
+        void Whole(int cards, int columns)
+        {
+            Assert.Equal((cards, columns), (m.Theme.Cards.Count, Across()));
+            Assert.Equal(m.Theme.Cards, Rows());
+            Assert.All(frame.GetVisualDescendants().OfType<CardPanel>().Where(p => p.Name != "Ruler"), p => Assert.True(p.Children.Count <= columns));
+            Assert.InRange(Built().Count, 1, 60);
+        }
+        Whole(300, 2);
+        m.Click(frame.Fit); Ui.Pump();
+        Whole(300, 3);
+
+        // Down to the last card, which is then in view.
+        for (int i = 0; i < 110; i++) m.Key(PhysicalKey.ArrowDown);
+        Ui.Pump();
+        Assert.Same(m.Theme.Cards[^1], m.Theme.Highlighted);
+        var last = frame.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("card") && b.DataContext == m.Theme.Cards[^1]);
+        var list = frame.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "CardScroller");
+        double y = last.TranslatePoint(default, list)!.Value.Y;
+        Assert.True(y >= 0 && y + last.Bounds.Height <= list.Bounds.Height + 1, $"{y}, {last.Bounds.Height} of {list.Bounds.Height}");
+
+        m.Theme.Search = "TA"; Ui.Pump();
+        Whole(m.Themes.Count(t => t.Contains("TA")), 3);
+        m.Theme.Search = ""; Ui.Pump();
+        Whole(300, 3);
     });
 
     [Fact]

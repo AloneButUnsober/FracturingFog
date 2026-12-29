@@ -24,10 +24,18 @@ public sealed class CardPanel : Panel
     /// <summary>Cards in a row now.</summary>
     public int Columns { get; private set; } = 1;
 
+    /// <summary>Raised while it is measured: do not change controls in it.</summary>
+    public event Action? ColumnsChanged;
+
     protected override Size MeasureOverride(Size available)
     {
         double room = double.IsInfinity(available.Width) ? CardMinWidth * 3 + Gap * 2 : available.Width;
-        Columns = Math.Max(1, (int)((room + Gap) / (CardMinWidth + Gap)));
+        int columns = Math.Max(1, (int)((room + Gap) / (CardMinWidth + Gap)));
+        if (columns != Columns)
+        {
+            Columns = columns;
+            ColumnsChanged?.Invoke();
+        }
         var one = new Size(Width(room), double.PositiveInfinity);
         foreach (var c in Children) c.Measure(one);
         double y = 0;

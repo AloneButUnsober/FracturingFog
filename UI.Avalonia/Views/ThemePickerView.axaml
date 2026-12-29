@@ -198,52 +198,66 @@
                               HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto"
                               Padding="14,12,14,0">
-                    <ItemsControl x:Name="CardsHost" ItemsSource="{Binding Cards}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><ctl:CardPanel /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="vm:ThemeCardViewModel">
-                                <Border Classes="card" Classes.hi="{Binding IsHighlighted}" Classes.cur="{Binding IsCurrent}"
-                                        ToolTip.Tip="{Binding Description}"
-                                        PointerEntered="OnCardPointerEntered"
-                                        Tapped="OnCardTapped">
-                                    <StackPanel>
-                                        <Border Height="64" Background="{Binding Swatch}" />
-                                        <StackPanel Spacing="6" Margin="12,10,12,12">
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                <Button Grid.Column="1" Classes="star"
-                                                        Content="{Binding IsFavourite, Converter={x:Static vm:PickerStarConverter.Instance}}"
-                                                        Foreground="{Binding IsFavourite, Converter={x:Static vm:ThemeStarBrushConverter.Instance}}"
-                                                        Command="{Binding $parent[UserControl].((vm:ThemeGalleryViewModel)DataContext).ToggleFavouriteCommand}"
-                                                        CommandParameter="{Binding}"
-                                                        ToolTip.Tip="Favourite (Ctrl+F)" />
-                                            </Grid>
-                                            <TextBlock Text="{Binding Category}" FontSize="11" Foreground="#9B9B9B"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <ItemsControl ItemsSource="{Binding Variants}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate DataType="vm:ThemeVariantChipViewModel">
-                                                        <ToggleButton Classes="variant" Content="{Binding Label}" Margin="0,0,6,6"
-                                                                      IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                                                      ToolTip.Tip="{Binding Tip}"
-                                                                      PointerEntered="OnVariantPointerEntered"
-                                                                      Command="{Binding $parent[UserControl].((vm:ThemeGalleryViewModel)DataContext).ApplyVariantCommand}"
-                                                                      CommandParameter="{Binding}" />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <StackPanel>
+                        <!-- Without cards: how many fit in a row. -->
+                        <ctl:CardPanel x:Name="Ruler" Height="0" />
+                        <!-- Only the rows in view exist: a panel that changes its window builds all of its controls again. -->
+                        <ItemsControl x:Name="CardsHost">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:ThemeCardRow">
+                                <ItemsControl ItemsSource="{Binding Cards}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><ctl:CardPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:ThemeCardViewModel">
+                                            <Border Classes="card" Classes.hi="{Binding IsHighlighted}" Classes.cur="{Binding IsCurrent}"
+                                                    ToolTip.Tip="{Binding Description}"
+                                                    PointerEntered="OnCardPointerEntered"
+                                                    Tapped="OnCardTapped">
+                                                <StackPanel>
+                                                    <Border Height="64" Background="{Binding Swatch}" />
+                                                    <StackPanel Spacing="6" Margin="12,10,12,12">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                            <Button Grid.Column="1" Classes="star"
+                                                                    Content="{Binding IsFavourite, Converter={x:Static vm:PickerStarConverter.Instance}}"
+                                                                    Foreground="{Binding IsFavourite, Converter={x:Static vm:ThemeStarBrushConverter.Instance}}"
+                                                                    Command="{Binding $parent[UserControl].((vm:ThemeGalleryViewModel)DataContext).ToggleFavouriteCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip.Tip="Favourite (Ctrl+F)" />
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding Category}" FontSize="11" Foreground="#9B9B9B"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <ItemsControl ItemsSource="{Binding Variants}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="vm:ThemeVariantChipViewModel">
+                                                                    <ToggleButton Classes="variant" Content="{Binding Label}" Margin="0,0,6,6"
+                                                                                  IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                                  ToolTip.Tip="{Binding Tip}"
+                                                                                  PointerEntered="OnVariantPointerEntered"
+                                                                                  Command="{Binding $parent[UserControl].((vm:ThemeGalleryViewModel)DataContext).ApplyVariantCommand}"
+                                                                                  CommandParameter="{Binding}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </ScrollViewer>
             </Grid>
         </DockPanel>

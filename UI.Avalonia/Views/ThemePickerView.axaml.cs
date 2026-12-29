@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 using System;
+using System.ComponentModel;
+using System.Linq;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -21,11 +23,24 @@ namespace FracturingFog.UI.Avalonia.Views;
 public sealed partial class ThemePickerView : UserControl, IPickerView
 {
     private Point _pointer;
+    private readonly ItemsControl _rows;
+    private readonly CardPanel _ruler;
+    private ThemeGalleryViewModel? _shown;
     private bool _byKey;   // the highlight was moved by a key, and the pointer has rested since
 
     public ThemePickerView()
     {
         AvaloniaXamlLoader.Load(this);
+        _rows = this.FindControl<ItemsControl>("CardsHost")!;
+        _ruler = this.FindControl<CardPanel>("Ruler")!;
+        _ruler.ColumnsChanged += () => Dispatcher.UIThread.Post(FillRows, DispatcherPriority.Render);
+        DataContextChanged += (_, _) =>
+        {
+            if (_shown != null) _shown.PropertyChanged -= OnModel;
+            _shown = Vm;
+            if (_shown != null) _shown.PropertyChanged += OnModel;
+            FillRows();
+        };
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, (_, e) => Rests(e), RoutingStrategies.Tunnel);
     }
@@ -43,7 +58,15 @@ public sealed partial class ThemePickerView : UserControl, IPickerView
         }, DispatcherPriority.Background);
     }
 
-    private int Columns => (this.FindControl<ItemsControl>("CardsHost")?.ItemsPanelRoot as CardPanel)?.Columns ?? 1;
+    private int Columns => _ruler.Columns;
+
+    // ResultCount: the cards are others.
+    private void OnModel(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ThemeGalleryViewModel.ResultCount)) FillRows();
+    }
+
+    private void FillRows() => _rows.ItemsSource = Vm?.Cards.Chunk(Columns).Select(c => new ThemeCardRow(c)).ToList();
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
@@ -90,10 +113,9 @@ public sealed partial class ThemePickerView : UserControl, IPickerView
 
     private void ScrollHighlightIntoView()
     {
-        var host = this.FindControl<ItemsControl>("CardsHost");
-        if (host == null || Vm?.Highlighted is not { } card) return;
+        if (Vm?.Highlighted is not { } card) return;
         int idx = Vm.Cards.IndexOf(card);
-        if (idx >= 0 && host.ContainerFromIndex(idx) is Control c) c.BringIntoView();
+        if (idx >= 0) _rows.ScrollIntoView(idx / Columns);
     }
 
     private void OnCardPointerEntered(object? sender, PointerEventArgs e)

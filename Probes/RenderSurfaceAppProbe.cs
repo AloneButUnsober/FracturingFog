@@ -666,7 +666,13 @@ internal static class RenderSurfaceAppProbe
         Ui(() => panels.Theme.Open(s_win.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ThemePickerButton")));
         Settle();
         if (screen) Shoot("picker-theme");
-        Ui(() => panels.Theme.Cancel());
+        Moves(panels.Theme, "Theme gallery", k, DragBy);
+        Ui(() => panels.Type.Open()); Moves(panels.Type, "Type picker", k, DragBy);
+        Ui(shell.RequestQuickSwitch); Moves(panels.Quick, "Quick Switch", k, DragBy);
+        foreach (var s in new[] { ControlCenterSection.Look, ControlCenterSection.Discover, ControlCenterSection.Windows })
+        {
+            Ui(() => panels.Section(s).Open()); Moves(panels.Section(s), $"{s} section", k, DragBy);
+        }
         Ui(() => shell.RequestQuickSwitch());
         Settle();
         if (screen) Shoot("picker-quick");
@@ -784,6 +790,47 @@ internal static class RenderSurfaceAppProbe
         for (int i = 1; i <= 20; i++) { Thread.Sleep(15); MouseTo(win, 0x0200, 1, p + new PixelPoint(dx * i / 20, dy * i / 20)); }
         MouseTo(win, 0x0202, 0, p + new PixelPoint(dx, dy));
         WaitDrawn();
+    }
+
+    // How long the application stands still while a panel leaves the picture and comes back: all of its
+    // controls are built again for the other window. The Theme gallery once had 5400 (#2479).
+    private static void Moves(PickerPanelHost h, string name, double k, Action<Control, int, int, bool> drag)
+    {
+        // The longest time that a key press or a pointer move would have had to wait.
+        static double Held(Action act)
+        {
+            double worst = 0;
+            bool done = false;
+            var beat = new Thread(() =>
+            {
+                while (!Volatile.Read(ref done))
+                {
+                    var t = Stopwatch.StartNew();
+                    Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Input).GetAwaiter().GetResult();
+                    worst = Math.Max(worst, t.Elapsed.TotalMilliseconds);
+                    Thread.Sleep(2);
+                }
+            }) { IsBackground = true };
+            beat.Start();
+            act();
+            Volatile.Write(ref done, true);
+            beat.Join();
+            return worst;
+        }
+        if (!Until(() => Ui(() => h.OnPicture), 3000)) { Ok(false, $"{name}: opens on the picture"); return; }
+        Settle();
+        int up = (int)((Ui(() => h.Frame!.TranslatePoint(default, s_win)!.Value.Y) + 60) * k);
+        double leave = Held(() => { drag(Ui(() => h.Frame!.Header), 0, -up, false); Settle(); });
+        bool left = Ui(() => h.Window != null);
+        int count = Ui(() => h.Frame!.GetVisualDescendants().Count());
+        double back = Held(() => { drag(Ui(() => h.Frame!.Header), 0, up, true); Settle(); });
+        bool returned = Ui(() => h.OnPicture);
+        var list = Ui(() => h.Frame!.GetVisualDescendants().OfType<ScrollViewer>().MaxBy(s => s.Extent.Height));
+        double scroll = Held(() => { for (int j = 0; j < 20; j++) { Ui(() => list!.Offset += new Vector(0, 60)); Thread.Sleep(15); } Settle(); });
+        double size = Held(() => { Ui(() => h.Frame!.Fit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent))); Settle(); });
+        Ok(left && returned && leave < 1500 && back < 1500, $"{name}: out of the picture and back without a long wait (ms: out {leave:F0}, back {back:F0}, scrolled {scroll:F0}, narrow or full {size:F0}; {count} controls)");
+        Ui(h.Cancel);
+        Settle();
     }
 
     // What the screen shows, for a look; it is not compared with anything.

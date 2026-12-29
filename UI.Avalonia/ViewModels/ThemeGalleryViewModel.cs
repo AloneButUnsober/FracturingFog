@@ -89,6 +89,9 @@ public sealed class ThemeCardViewModel : ViewModelBase
     public bool IsHighlighted { get => _isHighlighted; set => this.RaiseAndSetIfChanged(ref _isHighlighted, value); }
 }
 
+/// <summary>The cards side by side in the gallery.</summary>
+public sealed record ThemeCardRow(IReadOnlyList<ThemeCardViewModel> Cards);
+
 /// <summary>Toolbar Color Theme gallery (#2058).</summary>
 public sealed class ThemeGalleryViewModel : ViewModelBase, IPickerModel
 {

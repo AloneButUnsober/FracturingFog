@@ -346,6 +346,9 @@ and for the drawers of forms. For U14 and U15:
 - `Floats` holds any number of panels, above the layers and beside the help drawer. `FloatRoom` is what they have at 100 % UI
   scale, and `FloatRoomChanged` also tells when the overlay goes on or off. `PickerFrame` is not tied to a picker.
 - The host drags by hand: the layer catches the pointer, since the panel may leave the main window during the drag.
+- A panel that changes its window builds all of its controls again. The Theme gallery had 5400, and the smoke test on the
+  RTX 5080 found the application frozen (GT 710: 9.5 s out, 7 s back). It now builds only the rows in view, 400 controls and
+  0.2 s. Long lists in a panel must do the same; the pickers' part of the app probe measures each panel.
 - A picker model says how to browse (`IPickerModel`), and `ShellViewModel.NewBrowseUndo` puts the whole view back.
 - The pointer hits what was drawn last. A probe that clicks must wait for drawn frames (`Pickers.Drawn`), above all in a
   disconnected remote session, where Windows gives the app about three frames a second.
