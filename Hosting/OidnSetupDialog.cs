@@ -3,7 +3,7 @@
 
 // Hosting/OidnSetupDialog.cs
 //
-// #1338 — the Intel Open Image Denoise setup dialog (Control Center → Advanced →
+// #1338 — the Intel Open Image Denoise setup dialog (Control Center → System →
 // "Denoiser (Intel OIDN)…"): shows whether the runtime is installed, and installs
 // it on request through OidnInstaller (the official RenderKit release, pinned and
 // SHA-256 checked, into the user data folder). Modelled on AudioRuntimeSetupDialog.

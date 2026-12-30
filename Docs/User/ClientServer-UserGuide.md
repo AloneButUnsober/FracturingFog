@@ -64,7 +64,7 @@ Imagine your desktop is on `192.168.1.50` and you are on a laptop on the same LA
 **On the laptop:**
 
 5. Move `client.pfx` somewhere private. **Do not put it in source control.**
-6. Open Fracturing Fog (regular UI). Control Center → Advanced → Remote Rendering → **Client…**
+6. Open Fracturing Fog (regular UI). Control Center → Remote → **Client…**
 7. The dialog asks for a *master password* the first time. Pick one; you will type it once per
    session to unlock saved connections.
 8. Click **Add Connection**. Pick:
@@ -143,7 +143,7 @@ the **Server…** admin dialog in the UI edits the same file.
 When `FracturingFog.exe` starts in UI mode and detects the server already
 running on the configured port, the status bar shows a green `● Server`
 indicator (grey = down, red = error — hover for the last error string).
-Control Center → Advanced → Remote Rendering → **Server…** opens the admin dialog:
+Control Center → Remote → **Server…** opens the admin dialog:
 
 * uptime / in-flight count / completed count / last error
 * edit max-minutes, allow-override, queue depth (Apply rewrites config)
@@ -214,7 +214,7 @@ connection — it will be sealed under your master password.
 
 ## 3. Client dialog walkthrough
 
-Open: Control Center → Advanced → Remote Rendering → **Client…**.
+Open: Control Center → Remote → **Client…**.
 
 ### 3.1 Master password
 

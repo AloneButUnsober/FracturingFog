@@ -42,10 +42,20 @@ public static class ControlCenterCards
         title = "";
         int cut = key?.IndexOf('/') ?? -1;
         if (cut <= 0 || !Enum.TryParse(key![..cut], out section) || !Enum.IsDefined(section)) return false;
-        section = ControlCenterViewModel.Canonical(section);
         title = key[(cut + 1)..];
+        if (s_moved.TryGetValue(key, out var now)) (section, title) = now;
+        section = ControlCenterViewModel.Canonical(section);
         return title.Length > 0;
     }
+
+    // Cards that moved to another section or were renamed; saved workspaces still name the old place.
+    private static readonly Dictionary<string, (ControlCenterSection, string)> s_moved = new()
+    {
+        ["Advanced/Remote Rendering"] = (ControlCenterSection.Remote, "Remote Rendering"),   // #2504
+        ["Advanced/GPU / Performance"] = (ControlCenterSection.Performance, "GPU"),
+        ["Advanced/System"] = (ControlCenterSection.System, "System"),
+        ["Advanced/Diagnostics: deep zoom"] = (ControlCenterSection.Performance, "Diagnostics"),
+    };
 
     /// <summary>The cards of a section view that can be detached, with their titles.</summary>
     public static IReadOnlyList<(string Title, Border Card)> CardsIn(Control view)

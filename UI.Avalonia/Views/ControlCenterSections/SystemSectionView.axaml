@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.SystemSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="cc.system"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ System ═══ (#2504) what the app itself needs set up. -->
+    <StackPanel Spacing="0">
+        <Border Classes="group" ctl:Help.Topic="cc.system#system" ctl:Help.Label="System">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="System" />
+                <UniformGrid Columns="2">
+                    <Button Classes="action neutral" Content="App Settings…" Command="{Binding Menu.AppSettingsCommand}" HorizontalAlignment="Stretch" Margin="0,0,3,6" ToolTip.Tip="Application settings" />
+                    <Button Classes="action neutral" Content="FFmpeg…" Command="{Binding Menu.FfmpegSetupCommand}" HorizontalAlignment="Stretch" Margin="3,0,0,6" ToolTip.Tip="Install, update, or skip the FFmpeg video encoder" />
+                    <Button Classes="action neutral" Content="Denoiser (Intel OIDN)…" Command="{Binding Menu.OidnSetupCommand}" HorizontalAlignment="Stretch" Margin="0,0,3,6" ToolTip.Tip="Install Intel Open Image Denoise, the learned denoiser behind Lighting &amp; FX → Denoise (Intel OIDN)" />
+                    <Button Classes="action neutral" Content="AppData Location…" Command="{Binding Menu.AppDataLocationCommand}" HorizontalAlignment="Stretch" Margin="3,0,0,6" ToolTip.Tip="Choose where FracturingFog stores its data" />
+                </UniformGrid>
+                <TextBlock Text="Help is F1 or the ? button. Close Program is Ctrl+Q, or the right-click menu of the picture."
+                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

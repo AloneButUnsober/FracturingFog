@@ -30,6 +30,18 @@ public sealed class StatusPill : Panel
         text.Bind(TextBlock.TextProperty, new Binding($"{nameof(ShellViewModel.Main)}.{nameof(ShellViewModel.Main.StatusText)}"));
         var strip = new FrameBadgeStrip();
         strip.Bind(DataContextProperty, new Binding(nameof(ShellViewModel.StatusBadges)));
-        Children.Add(new StatusLinePanel { Margin = new Thickness(10, 5), MinHeight = 21, Children = { text, strip } });
+        var diagnostics = new TextBlock
+        {
+            Text = "Diagnostics on", FontSize = 12, FontFamily = text.FontFamily, Foreground = BadgeChip.Warn,
+            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+        };
+        diagnostics.Bind(IsVisibleProperty, new Binding($"{nameof(ShellViewModel.FloatingMenu)}.{nameof(FloatingMenuViewModel.DiagnosticsOn)}"));
+        diagnostics.Bind(ToolTip.TipProperty, new Binding($"{nameof(ShellViewModel.FloatingMenu)}.{nameof(FloatingMenuViewModel.DiagnosticsText)}"));
+        DockPanel.SetDock(diagnostics, Dock.Right);
+        Children.Add(new DockPanel
+        {
+            Margin = new Thickness(10, 5),
+            Children = { diagnostics, new StatusLinePanel { MinHeight = 21, Children = { text, strip } } },
+        });
     }
 }

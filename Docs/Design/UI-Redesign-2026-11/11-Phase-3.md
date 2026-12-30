@@ -85,6 +85,7 @@ Boards 47–50 are on the design canvas. Back to the [pack README](README.md).
 ## Open questions
 
 1. Does the environment catalog already know which switches need a restart?
+   *It does: `EnvVarEntry.RequiresRestart`. All but `FF_HELP_SITE` need one (#2504).*
 2. Should the client keep a minimal "send current view" button, or is the Command panel
    always the route?
 3. Does the server protocol report jobs in flight, worker count and build, so the

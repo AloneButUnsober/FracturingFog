@@ -3,7 +3,7 @@ id: guide/control-center
 title: Control Center sections
 aliases: [Control Center sections]
 category: guide/using
-contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.advanced#advanced, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
+contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.remote#remote, cc.performance#performance, cc.system#system, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
 related: [User/Avalonia-UserGuide.md, User/Capture-Guide.md, Help/guide/batch-cli.md]
 types: []
 ---
@@ -278,37 +278,67 @@ Ctrl+0).
 
 ## Advanced
 
+Advanced is now three sections: [Remote](#remote), [Performance](#performance) and
+[System](#system). Nothing went away. A saved workspace with a window of the old section opens
+the part that replaced it.
+
+## Remote
+
 ### Remote Rendering
 
 **Server…** manages the local render server; **Client…** connects to a remote one. See
 [Server admin](server-admin.md) and [Client and server](client-server.md).
 
-### GPU / Performance
+## Performance
 
-Switches for GPU compute, the precision of live physics renders and GPU deep zoom; the
-deep-zoom route measured for this computer (**Re-run calibration** measures again,
-**Reset** forgets it); the frame-time target for **dynamic preview resolution**; temporal
-3D lighting; and the distance-field cache used while moving a 3D camera.
+### GPU
 
-### System
+Switches for GPU compute, the precision of live physics renders and GPU deep zoom.
 
-**App Settings…** (see [Other windows](other-windows.md#app-settings)), **FFmpeg…**
-(install or update the video encoder), **Denoiser (Intel OIDN)…**, **AppData
-Location…** (where Fracturing Fog keeps its data), **Help…** and **Close Program**.
+### Deep-zoom route
 
-### Diagnostics: deep zoom
+The way to render deep views that was measured fastest on this computer. **Re-run calibration**
+measures again, **Reset** forgets it.
+
+### Preview and 3D
+
+**Dynamic preview resolution** sizes the first picture while you drag or zoom, so that it is there
+within the **Preview budget** (milliseconds for one frame); temporal 3D lighting; and the
+distance-field cache used while moving a 3D camera.
+
+### Diagnostics
 
 Switches that turn off one deep-zoom acceleration at a time (BLA and series
 approximation, series approximation, DD-BLA, rebasing), to compare against the slower
-exact path. For testing; leave them off.
+exact path. They are for testing: leave them off, deep views get many times slower. The card is
+closed until you open it. While one of them is on, **Performance** has a yellow dot in the list of
+sections and the status bar says **Diagnostics on**; the tooltip there names the ones that are on.
+
+## System
+
+**App Settings…** (see [Other windows](other-windows.md#app-settings)), **FFmpeg…**
+(install or update the video encoder), **Denoiser (Intel OIDN)…** and **AppData
+Location…** (where Fracturing Fog keeps its data).
+
+Help is **F1** or the **?** button of a window. **Close Program** is in the right-click menu of
+the picture, and **Ctrl+Q** does the same from any window. If an editor (Color Theme, Scene,
+ColorGen, Equation Studio or Sandbox) has unsaved changes, it asks first; **No** keeps Fracturing
+Fog open.
 
 ## Environment
 
 ### Environment switches
 
-The `FF_*` environment settings Fracturing Fog reads, with their current values. Change
-one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** clears them.
-**Show developer switches** also lists the probe, test and diagnostic ones.
+The `FF_*` environment settings Fracturing Fog reads, one in each row, with the value it has now.
+An on / off switch has three positions: **default** leaves it unset, **off** and **on** set it.
+A row that is not at its default, or that you just changed, has a yellow edge. **⟳ restart** at the
+end of a row means that a saved value counts from the next start; **live** means at once.
+
+**Changed** lists only the rows with a yellow edge, **Developer** adds the probe, test and
+diagnostic switches, and **Reset all** puts every switch back to its default.
+
+Nothing is saved until you say so: the bar over the list counts your changes and has **Save and
+restart**, **Save** and **Discard**. It stays in sight while you scroll.
 
 The switches that change what is rendered also go into the **Command** builder: **Seed from
 live view** writes them as an environment prefix before the executable, so a batch run takes
@@ -332,9 +362,10 @@ native window takes over; **on** keeps it and **off** goes without.
 
 ### Restart
 
-Most switches are read once, when Fracturing Fog starts. **Restart** saves your changes and
+Most switches are read once, when Fracturing Fog starts. **Save and restart** saves your changes and
 relaunches Fracturing Fog with them, back at the view you were on: the same fractal, place, zoom,
-equation and look. If the Color Theme Editor or the Scene Editor has unsaved changes, it asks
+equation and look. After a plain **Save** the bar keeps a **Restart** button until the new values
+count. If an editor (Color Theme, Scene, ColorGen, Equation Studio or Sandbox) has unsaved changes, it asks
 first; **No** keeps Fracturing Fog open. Every window closes and Fracturing Fog starts again on
 its own (the splash screen shows while it loads). The new launch reads the saved switches fresh,
 so a switch you turned off is off. A switch set outside Fracturing Fog (in the shell or a
@@ -359,10 +390,10 @@ off**, **LA forced on**, **GPU LA (opt-in kernels)** and **Diagnostics: GPU rout
 in. The two-float recipe needs no double precision on the graphics card and gives the double
 kernel's picture; the plain fp32 one is faster and gets some pixels wrong near minibrots and
 spirals. Pick one to see what it sets
-and what it would change. **Apply recipe** fills the switches with it, and every switch it does
-not name goes back to default, so recipes never pile up. **Save** (or **Apply and restart**) then
-uses it. **Save as recipe** keeps the current switches under a name; **Rename** and **Delete** work
-on your own recipes (the built-in ones are read-only).
+and what it would change. **Apply** fills the switches with it, and every switch it does
+not name goes back to default, so recipes never pile up. **Save** then uses it. The **…** menu has
+**Apply and restart** in one step, **Save the switches as a recipe** under a name, and **Rename** and
+**Delete** for your own recipes (the built-in ones are read-only).
 
 `--env-recipe NAME` applies a recipe to a batch run, or to a launch in place of the saved switches;
 a switch set in the shell still wins. A batch run's log names the recipe and the values that

@@ -14,6 +14,7 @@ Every keyboard binding in the Fracturing Fog Avalonia shell.
 | `V` | Save current view as a new region |
 | `Backspace` | **Back** — pop the most recent view off the navigation history and return to it |
 | `Esc` | Exit Span mode / stop running slideshow / stop video zoom / close active sub-dialog |
+| `Ctrl + Q` | **Close Program**, from any window. Asks first when an editor has unsaved changes. `Q` alone still pans the picture (#2504) |
 
 > [!NOTE]
 > `M` opens the Control Center — the single main menu. The old Floating Menu
@@ -120,7 +121,8 @@ Advanced switches for tuning the Mandelbrot render path. The GPU toggle is an
 everyday speed control; the `Ctrl + Shift` combos are diagnostic — they turn off
 one accelerator at a time so you can tell which math stage is responsible for a
 visual artifact deep in a zoom. While a diagnostic is off, the window title gains
-a suffix such as `[ACCEL OFF]` or `[SA OFF]` so you never forget it is engaged.
+a suffix such as `[ACCEL OFF]` or `[SA OFF]`, the status bar says **Diagnostics on**, and
+**Performance** in the Control Center has a yellow dot, so you never forget it is engaged.
 
 | Combo | Action |
 |---|---|

@@ -129,7 +129,7 @@ with GPU render on (Lighting & FX), and never with --gpu off.
 Live frames (#2197): while you drag, zoom, change a parameter or
 play an animation, a family in double precision can trace in single
 precision (fp32) on the GPU, then renders one more frame in double
-once the view is still. Control Center > Advanced > Physics live
+once the view is still. Control Center > Performance > Physics live
 precision: Auto (fp32 when faster than the CPU), fp32 always, or
 Double (no fp32). The status bar shows [GPU fp32 live: card] on such a
 frame. Export, video, posters and --batch always render final.

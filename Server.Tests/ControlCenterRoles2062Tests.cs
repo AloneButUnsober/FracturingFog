@@ -28,7 +28,10 @@ public sealed class ControlCenterRoles2062Tests
     [InlineData(WindowRole.DetachedMathPlanePanel, 25)]
     [InlineData(WindowRole.DetachedEnvironmentPanel, 26)]
     [InlineData(WindowRole.DetachedMathPlane3DPanel, 27)]
-    public void Pre_2062_section_roles_keep_their_numbers(WindowRole role, int value)
+    [InlineData(WindowRole.DetachedRemotePanel, 41)]
+    [InlineData(WindowRole.DetachedPerformancePanel, 42)]
+    [InlineData(WindowRole.DetachedSystemPanel, 43)]
+    public void Section_roles_keep_their_numbers(WindowRole role, int value)
         => Assert.Equal(value, (int)role);
 
     [Fact]
@@ -49,14 +52,15 @@ public sealed class ControlCenterRoles2062Tests
     {
         var nav = ControlCenterViewModel.FilterNav(null);
         Assert.Equal(ControlCenterViewModel.AllSections.Count, nav.Count);
-        // No Beginner / Power mode: Advanced and Environment are always listed.
-        Assert.Contains(nav, n => n.Section == ControlCenterSection.Advanced);
-        Assert.Contains(nav, n => n.Section == ControlCenterSection.Environment);
+        // No Beginner / Power mode; #2504: what was Advanced is three sections, around Environment.
+        Assert.Equal(new[] { ControlCenterSection.Remote, ControlCenterSection.Performance, ControlCenterSection.Environment, ControlCenterSection.System },
+            nav.Where(n => n.Group == "System").Select(n => n.Section));
+        Assert.Equal(new[] { ControlCenterSection.Performance }, nav.Where(n => n.ShowsDiagnosticsDot).Select(n => n.Section));
         var headers = nav.Where(n => n.HasGroupHeader).Select(n => n.GroupHeader).ToList();
         Assert.Equal(new[] { "Start", "Explore", "Make it look", "Output", "Organise", "System" }, headers);
         // Replaced sections are not listed.
         foreach (var old in new[] { ControlCenterSection.View, ControlCenterSection.Explore, ControlCenterSection.ColorLight,
-                                    ControlCenterSection.Assets, ControlCenterSection.MathPlane, ControlCenterSection.MathPlane3D })
+                                    ControlCenterSection.Assets, ControlCenterSection.MathPlane, ControlCenterSection.MathPlane3D, ControlCenterSection.Advanced })
             Assert.DoesNotContain(nav, n => n.Section == old);
     }
 
@@ -66,6 +70,10 @@ public sealed class ControlCenterRoles2062Tests
     [InlineData("mini map", ControlCenterSection.Windows)]
     [InlineData("watermark", ControlCenterSection.Capture)]
     [InlineData("gamma", ControlCenterSection.Look)]
+    [InlineData("server", ControlCenterSection.Remote)]
+    [InlineData("bypass", ControlCenterSection.Performance)]
+    [InlineData("ffmpeg", ControlCenterSection.System)]
+    [InlineData("advanced", ControlCenterSection.Performance)]
     public void Search_finds_sections_by_their_contents(string query, ControlCenterSection expected)
     {
         var hits = ControlCenterViewModel.FilterNav(query);
@@ -79,6 +87,7 @@ public sealed class ControlCenterRoles2062Tests
     [InlineData(ControlCenterSection.ColorLight, ControlCenterSection.Look)]
     [InlineData(ControlCenterSection.Assets, ControlCenterSection.Library)]
     [InlineData(ControlCenterSection.MathPlane, ControlCenterSection.ThisFractal)]
+    [InlineData(ControlCenterSection.Advanced, ControlCenterSection.Performance)]
     [InlineData(ControlCenterSection.Capture, ControlCenterSection.Capture)]
     public void Replaced_sections_map_to_their_replacement(ControlCenterSection old, ControlCenterSection now)
         => Assert.Equal(now, ControlCenterViewModel.Canonical(old));

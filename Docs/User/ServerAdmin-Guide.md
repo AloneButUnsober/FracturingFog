@@ -65,7 +65,7 @@ The Avalonia shell's status bar shows a green ● Server pill on the right edge 
 
 ## 3. Server Admin Dialog
 
-Control Center → Advanced → Remote Rendering → **Server…** opens the admin dialog (or click the status-bar ● Server pill). The dialog manages **only** the local `--server` process; remote servers must be managed on their own hosts.
+Control Center → Remote → **Server…** opens the admin dialog (or click the status-bar ● Server pill). The dialog manages **only** the local `--server` process; remote servers must be managed on their own hosts.
 
 ### Sections
 

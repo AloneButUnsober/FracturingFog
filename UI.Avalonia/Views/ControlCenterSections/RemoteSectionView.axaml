@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.RemoteSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="cc.remote"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Remote ═══ (#2504) the server and client windows; U25 puts the remote rendering hub here. -->
+    <StackPanel Spacing="0">
+        <Border Classes="group" ctl:Help.Topic="cc.remote#remote-rendering" ctl:Help.Label="Remote Rendering">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Remote Rendering" />
+                <UniformGrid Columns="2">
+                    <Button Classes="action neutral" Content="Server…" Command="{Binding Menu.ServerCommand}" HorizontalAlignment="Stretch" Margin="0,0,4,0" ToolTip.Tip="Local render server: status, metrics, start/restart/kill" />
+                    <Button Classes="action neutral" Content="Client…" Command="{Binding Menu.ClientCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Connect to a remote FracturingFog server" />
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

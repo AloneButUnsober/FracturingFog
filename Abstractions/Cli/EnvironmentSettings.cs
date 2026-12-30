@@ -134,6 +134,30 @@ namespace FracturingFog.Cli
             }
         }
 
+        /// <summary>#2504 — after a save: gives this process the new values of the switches that are read
+        /// while FF runs (<see cref="EnvVarEntry.RequiresRestart"/> false). A value set outside FF still wins.
+        /// Does nothing where <see cref="ApplyAtStartup"/> did not run.</summary>
+        public static void ApplyLive(IReadOnlyCollection<EnvSetting> saved)
+        {
+            if (AppliedAtStartup) StartupStates = ApplyLive(saved, StartupStates, Environment.SetEnvironmentVariable);
+        }
+
+        /// <summary>As above, on given states; returns the new ones.</summary>
+        public static Dictionary<string, EnvVarState> ApplyLive(IReadOnlyCollection<EnvSetting> saved,
+            IReadOnlyDictionary<string, EnvVarState> before, Action<string, string?> set)
+        {
+            var states = new Dictionary<string, EnvVarState>(before, StringComparer.Ordinal);
+            foreach (var e in EnvVarCatalog.All.Where(e => !e.RequiresRestart))
+            {
+                var now = states.GetValueOrDefault(e.Name);
+                string? value = saved.LastOrDefault(s => s.Name == e.Name)?.Value;
+                if (now.Source == EnvVarSource.Shell || now.Value == value) continue;
+                set(e.Name, value);
+                states[e.Name] = value == null ? new(null, EnvVarSource.Default) : new(value, EnvVarSource.Saved);
+            }
+            return states;
+        }
+
         /// <summary>The state of <paramref name="name"/> in this process: the startup
         /// capture, or the live environment when startup did not run.</summary>
         public static EnvVarState Current(string name)

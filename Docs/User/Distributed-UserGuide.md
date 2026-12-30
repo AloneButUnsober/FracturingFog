@@ -350,7 +350,7 @@ out deliberately.
 1. Copy `ca.pfx` + `admin.pfx` to the operator over a trusted channel.
 2. Have them place both files in their own
    `%APPDATA%\FracturingFog\cluster-certs\`.
-3. From the Avalonia shell on their host, Control Center → Advanced → Remote Rendering → **Server…** →
+3. From the Avalonia shell on their host, Control Center → Remote → **Server…** →
    **Cluster Dashboard…**. The dialog points at `127.0.0.1:47823` by default;
    change the **Host** field to the master's address.
 
@@ -577,7 +577,7 @@ patched binary (risk #7 in the dev plan).
 
 ## 8. Admin UI Tour
 
-The cluster windows open from the Server admin dialog (Control Center → Advanced → Remote Rendering →
+The cluster windows open from the Server admin dialog (Control Center → Remote →
 **Server…**), whose **Cluster** group has **Cluster Dashboard…** and **Master
 Config…**; both read `%APPDATA%\FracturingFog\cluster-certs\admin.pfx`:
 
@@ -654,7 +654,7 @@ along the top.
 
 ## 9. Master Config Dialog
 
-Open from the Server admin dialog (Control Center → Advanced → Remote Rendering → **Server…**) → **Master Config…**.
+Open from the Server admin dialog (Control Center → Remote → **Server…**) → **Master Config…**.
 
 This dialog is the live-tuning surface for the three cluster knobs that
 need to change without a master restart:

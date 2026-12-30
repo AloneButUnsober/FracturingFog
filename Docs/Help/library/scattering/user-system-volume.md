@@ -81,7 +81,7 @@ precision runs with the tolerance raised to at least 2e-5 (fp64
 runs at the requested tolerance, so far fewer move). With precision Double (the preset's), a
 grid traced during a live change (a param slider, the box,
 animation) is traced in fp32 on the GPU unless Control Center >
-Advanced > Physics live precision is Double; the still view then
+Performance > Physics live precision is Double; the still view then
 traces it again in double (on the GPU, or the CPU). Orbiting
 never traces again.
 

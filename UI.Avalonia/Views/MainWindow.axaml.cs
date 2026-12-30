@@ -370,7 +370,10 @@ public sealed partial class MainWindow : Window
         menu.Items.Add(new Separator());
 
         AddItem(menu, "Help…",              () => shell.ShowHelpCommand.Execute().Subscribe());
-        AddItem(menu, "Close Program",      () => shell.FloatingMenu.CloseProgramCommand.Execute().Subscribe());
+        // The gesture is shown only; WindowService.CloseProgramKey takes the key, in every window.
+        var closeItem = new MenuItem { Header = "Close Program", InputGesture = new KeyGesture(Key.Q, KeyModifiers.Control) };
+        closeItem.Click += (_, _) => shell.FloatingMenu.CloseProgramCommand.Execute().Subscribe();
+        menu.Items.Add(closeItem);
 
         // Refresh slideshow item state every time the menu opens. Avalonia's
         // MenuItem doesn't have a built-in checked indicator, so we encode

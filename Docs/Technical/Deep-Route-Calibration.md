@@ -115,7 +115,7 @@ This card keeps the CPU, and would keep fp64 on the GPU: its two-float frames wi
 
 ## The UI (S3, #1787; folds in #1493)
 
-- **Control Center → Advanced → GPU / Performance:**
+- **Control Center → Performance:**
   - **GPU deep zoom (perturbation)**, next to GPU compute. It is the user's override: above the env switch, the Vulkan default and the store. Ticking it re-arms the session latch (too slow / device lost). It is disabled, with the reason, when the device can't do deep zoom. Per session, like GPU compute.
   - The stored calibration for this CPU and GPU, plus **Re-run calibration** (background) and **Reset**.
 - **Perf HUD:** on deep frames, a `deep` line shows each choice and where it came from (measured / default / env / set / toggle / session off / Vulkan default). Example: `deep   LA ≥1e27 measured · SIMD on measured · GPU off default`.
@@ -182,7 +182,7 @@ Linux works too, with `FF_DEEPCAL_BACKEND=cpu` or `vulkan`. The probe only measu
 - **AVX-512 or larger-cache CPU:** a different LA crossover.
 - **Hybrid vs non-hybrid CPU:** whether LA SIMD still wins.
 
-In the live app, Control Center → Advanced → GPU / Performance shows the stored result after the background pass.
+In the live app, Control Center → Performance shows the stored result after the background pass.
 
 ## Related
 

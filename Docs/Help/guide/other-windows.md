@@ -14,7 +14,7 @@ Smaller windows that don't have a guide of their own.
 
 ## App Settings
 
-Control Center → Advanced → **App Settings…**. It holds the **Animation** settings.
+Control Center → System → **App Settings…**. It holds the **Animation** settings.
 
 **Animated-param ceiling:** how many animation tracks play at once. A positive value pins
 the ceiling on any hardware; 0 uses the default for this computer, shown underneath. Past

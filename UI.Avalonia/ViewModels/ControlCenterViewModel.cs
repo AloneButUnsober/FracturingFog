@@ -32,6 +32,7 @@ public enum ControlCenterSection
     Command,
     /// <summary>Replaced by <see cref="Library"/> (#2062).</summary>
     Assets,
+    /// <summary>Replaced by <see cref="Remote"/>, <see cref="Performance"/> and <see cref="System"/> (#2504).</summary>
     Advanced,
     /// <summary>Math Plane object editor (#1549); shown inside <see cref="ThisFractal"/> since #2062.</summary>
     MathPlane,
@@ -48,6 +49,10 @@ public enum ControlCenterSection
     Windows,
     Make,
     Library,
+    // ── #2504, was Advanced ──
+    Remote,
+    Performance,
+    System,
 }
 
 /// <summary>A nav-rail entry (#2062): its group, and the group header to draw
@@ -62,6 +67,9 @@ public sealed record ControlCenterNavItem(
 {
     /// <summary>The "This fractal" entry, which shows the current type name at the right of the rail (board 9).</summary>
     public bool ShowsTypeBadge => Section == ControlCenterSection.ThisFractal;
+
+    /// <summary>The entry that gets the yellow dot while a diagnostic bypass is on (#2504).</summary>
+    public bool ShowsDiagnosticsDot => Section == ControlCenterSection.Performance;
 
     /// <summary>Group header shown above this entry, or null.</summary>
     public string? GroupHeader { get; init; }
@@ -82,8 +90,8 @@ public sealed record ControlCenterNavItem(
 /// </summary>
 public sealed partial class ControlCenterViewModel : ViewModelBase
 {
-    // #2062 — task-based sections, grouped. No Beginner / Power mode: Advanced
-    // and Environment are always listed.
+    // #2062 — task-based sections, grouped. No Beginner / Power mode: every
+    // section is always listed.
     private static readonly ControlCenterNavItem[] AllNav =
     {
         new(ControlCenterSection.Home,        "Home",          "⌂", "Start",        "now showing workspace quick actions recent places", "what you are looking at, and the things you do most"),
@@ -96,8 +104,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli", "build --batch commands from the live view"),
         new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor", "everything you have saved"),
         new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale", "tool windows, overlays and layout"),
-        new(ControlCenterSection.Advanced,    "Advanced",      "⚙", "System",       "remote server gpu performance system diagnostics bypass bla sa rebasing close", "remote rendering, GPU and performance, system tools"),
-        new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "environment switches ff_", "environment switches"),
+        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client cluster jobs", "render on another computer, or let others use this one"),
+        new(ControlCenterSection.Performance, "Performance",   "◔", "System",       "advanced gpu compute precision deep zoom route calibration preview temporal distance field cache diagnostics bypass bla sa rebasing", "graphics card, deep-zoom route, previews"),
+        new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "advanced environment switches recipes restart safe mode ff_", "switches read when Fracturing Fog starts"),
+        new(ControlCenterSection.System,      "System",        "⚙", "System",       "advanced app settings ffmpeg denoiser oidn appdata data folder close quit", "settings, FFmpeg, denoiser, data folder"),
     };
 
     /// <summary>The section that replaced a pre-#2062 one (identity otherwise).</summary>
@@ -109,6 +119,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         ControlCenterSection.Assets      => ControlCenterSection.Library,
         ControlCenterSection.MathPlane   => ControlCenterSection.ThisFractal,
         ControlCenterSection.MathPlane3D => ControlCenterSection.ThisFractal,
+        ControlCenterSection.Advanced    => ControlCenterSection.Performance,   // #2504
         _ => s,
     };
 

@@ -358,11 +358,11 @@
    "target": "User/Avalonia-UserGuide.md#the-control-center-2062",
    "blocks": [
     {
-     "n": 437,
-     "h": "083b215c121368ab"
+     "n": 497,
+     "h": "84219fc06def019f"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "FeaturesText",
@@ -423,11 +423,11 @@
    "target": "User/Avalonia-UserGuide.md#gpu-compute",
    "blocks": [
     {
-     "n": 1001,
-     "h": "d4e4b4f972d221b0"
+     "n": 997,
+     "h": "18d2932361faec14"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "FeaturesText",
@@ -2301,11 +2301,11 @@
      "h": "57b802f79846b17a"
     },
     {
-     "n": 51,
-     "h": "075fc823b703631f"
+     "n": 48,
+     "h": "b81ad6a5f3ae2149"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "ClientServerText",
@@ -2498,11 +2498,11 @@
    "target": "User/ServerAdmin-Guide.md#3-server-admin-dialog",
    "blocks": [
     {
-     "n": 37,
-     "h": "544f1793322ec474"
+     "n": 34,
+     "h": "950f368a3e2ab40f"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "ServerAdminText",
@@ -6018,7 +6018,7 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     },
     {
      "n": 62,
@@ -6029,7 +6029,7 @@
      "h": "659a6f7567acb2e7"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathBlackHoleShadowText",
@@ -6170,10 +6170,10 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathHenonHeilesText",
@@ -6349,10 +6349,10 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathThreeBodyText",
@@ -6615,10 +6615,10 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathSpinningBinaryText",
@@ -6976,14 +6976,14 @@
     },
     {
      "n": 327,
-     "h": "00222d91abfa8d10"
+     "h": "b4486e38f5aa1d71"
     },
     {
      "n": 121,
      "h": "ec2893407b3db0f0"
     }
    ],
-   "note": "#2165: paragraphs 1, 2, 5, 6 and 7 reworded to add attractor rules, section every (now used, no longer 'read but not used yet'), discrete maps, the three new presets, the CPU-only note for the GPU route and the new sources; nothing historical or informational removed. #2257: paragraph 1 reworded: undecided launches now use the no-fate colour (#2A2A2A unless set), the old in-set colour rule kept as history in the sentence, and Shade by time named; nothing removed. #2168: unchanged here; a paragraph was added before the language summary pointing to the new System language reference (Help/reference/system-language.md), which gives each statement with a sample checked by DocsSystemSamplesTests. The summary stays on this page. #2163: paragraph 6 reworded: GPU precision Double now traces in fp64 on the GPU (FDLIBM-ported software doubles) instead of always on the CPU, which the sentence keeps as history; the CPU reasons lose 'no double GPU route yet' and gain 'CPU faster' and 'none with double support'; live frames settle in double on the GPU or the CPU. Nothing else removed. #2249: the GPU paragraph no longer says maps, attractor rules and section every run on the CPU for now; that they did before #2249 is kept in it. #2348: it adds that Auto stops a GPU slower than the CPU. Nothing else removed."
+   "note": "#2165: paragraphs 1, 2, 5, 6 and 7 reworded to add attractor rules, section every (now used, no longer 'read but not used yet'), discrete maps, the three new presets, the CPU-only note for the GPU route and the new sources; nothing historical or informational removed. #2257: paragraph 1 reworded: undecided launches now use the no-fate colour (#2A2A2A unless set), the old in-set colour rule kept as history in the sentence, and Shade by time named; nothing removed. #2168: unchanged here; a paragraph was added before the language summary pointing to the new System language reference (Help/reference/system-language.md), which gives each statement with a sample checked by DocsSystemSamplesTests. The summary stays on this page. #2163: paragraph 6 reworded: GPU precision Double now traces in fp64 on the GPU (FDLIBM-ported software doubles) instead of always on the CPU, which the sentence keeps as history; the CPU reasons lose 'no double GPU route yet' and gain 'CPU faster' and 'none with double support'; live frames settle in double on the GPU or the CPU. Nothing else removed. #2249: the GPU paragraph no longer says maps, attractor rules and section every run on the CPU for now; that they did before #2249 is kept in it. #2348: it adds that Auto stops a GPU slower than the CPU. Nothing else removed. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathMicrolensingText",

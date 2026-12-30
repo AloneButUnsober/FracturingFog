@@ -163,7 +163,7 @@ the next letter. `1`–`4` switch the kind once an arrow key was pressed, so tha
 
 The number fields of most forms follow one rule: **Lighting & FX**, **Relief 3D**, the **User System** sections (Params form and
 Physics Lab), and since #2485 the Color Theme, User Bulb, Animation and Scene editors, both Math Plane panels, Poster, Audio,
-Slideshow and Video zoom settings, the Look, Discover and Advanced sections of the Control Center, and the Params forms of the 3D
+Slideshow and Video zoom settings, the Look, Discover and Performance sections of the Control Center, and the Params forms of the 3D
 fractals and the billiards. The remaining forms get it later.
 
 - **Typing.** `0.5`, `1e-8`, `2e5` and `200 000` are all read. A point is always the decimal point. A comma is one too where your
@@ -344,8 +344,10 @@ as cards that use the full width:
 | Output | **Automate** | The Command builder (the `--batch` command line for the current view). |
 | Organise | **Library** | Cards (with counts) that open the Region, Theme, ColorGen, Scene, Animation and Asset editors, and Workspaces. |
 | Organise | **Windows** | Tool windows as toggles that light up while open (Mini Map, Mini Depth, Post-FX HUD, Status Panel, Toolbar Panel, Ray Paths), the render window (Reset, Span, Mini / Toy Mode, Size, Keep on top), overlays (Status, Grid + labels, Math overlay) and UI & text scale. |
-| System | **Advanced** | Remote rendering, GPU / performance, system, and the deep-zoom diagnostics (accelerator bypasses). |
-| System | **Environment** | The `FF_*` environment switches. Probe, test and diagnostic switches are listed only with **Show developer switches** ticked. |
+| System | **Remote** | **Server…** and **Client…**: render on another computer, or let others use this one. |
+| System | **Performance** | GPU compute and precision, the measured deep-zoom route, preview and 3D options, and the deep-zoom diagnostics (for testing only; a yellow dot here and *Diagnostics on* in the status bar while one is on). |
+| System | **Environment** | The `FF_*` environment switches. **Changed** lists only the ones not at their default; **Developer** adds the probe, test and diagnostic ones. |
+| System | **System** | App settings, FFmpeg, the denoiser and the data folder. |
 
 Navigate → Location also has **Turn (°)** and **Level** (#2223): the live view's turn for a flat 2D view, set by a 2-D scene shot's camera track or typed and applied with **Go**; see the [Scene Engine guide](SceneEngine-UserGuide.md#2d-camera-track).
 
@@ -1429,7 +1431,7 @@ whichever you use, the other reflects the change.
   (#2197). Exports, posters and `--batch` keep that rule: the GPU only with *Use GPU
   render* on, and never with `--gpu off`. Their own precision is
   double, and most graphics cards run double many times slower than single, so
-  **Physics live precision** (Control Center → Advanced → GPU / Performance) lets
+  **Physics live precision** (Control Center → Performance) lets
   *live* frames trace in single precision (fp32): while you drag, zoom, change a
   parameter or play an animation. Once the view is still, one more frame renders in
   the family's own precision, the same image an export or `--batch` gives. **Auto**

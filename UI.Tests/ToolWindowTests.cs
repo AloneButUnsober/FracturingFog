@@ -184,7 +184,7 @@ public class ToolWindowTests
     public void F1_in_the_bar_opens_the_help_of_the_panel() => Ui.Run(() =>
     {
         var panel = new Border();
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(panel, "cc.advanced");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(panel, "cc.system");
         var w = Make(panel);
         w.Show(); Ui.Pump();
         try

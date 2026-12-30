@@ -43,8 +43,10 @@ public static class ControlCenterDetachService
         ControlCenterSection.Command     => WindowRole.DetachedCommandPanel,
         ControlCenterSection.Library     => WindowRole.DetachedLibraryPanel,
         ControlCenterSection.Windows     => WindowRole.DetachedWindowsPanel,
-        ControlCenterSection.Advanced    => WindowRole.DetachedAdvancedPanel,
+        ControlCenterSection.Remote      => WindowRole.DetachedRemotePanel,
+        ControlCenterSection.Performance => WindowRole.DetachedPerformancePanel,
         ControlCenterSection.Environment => WindowRole.DetachedEnvironmentPanel,
+        ControlCenterSection.System      => WindowRole.DetachedSystemPanel,
         _                                => WindowRole.DetachedHomePanel,
     };
 
@@ -62,8 +64,11 @@ public static class ControlCenterDetachService
         WindowRole.DetachedCommandPanel     => ControlCenterSection.Command,
         WindowRole.DetachedLibraryPanel     => ControlCenterSection.Library,
         WindowRole.DetachedWindowsPanel     => ControlCenterSection.Windows,
-        WindowRole.DetachedAdvancedPanel    => ControlCenterSection.Advanced,
+        WindowRole.DetachedRemotePanel      => ControlCenterSection.Remote,
+        WindowRole.DetachedPerformancePanel => ControlCenterSection.Performance,
         WindowRole.DetachedEnvironmentPanel => ControlCenterSection.Environment,
+        WindowRole.DetachedSystemPanel      => ControlCenterSection.System,
+        WindowRole.DetachedAdvancedPanel    => ControlCenterSection.Performance,
         WindowRole.DetachedViewPanel        => ControlCenterSection.Windows,
         WindowRole.DetachedExplorePanel     => ControlCenterSection.Navigate,
         WindowRole.DetachedColorLightPanel  => ControlCenterSection.Look,
@@ -86,8 +91,10 @@ public static class ControlCenterDetachService
         ControlCenterSection.Command     => new CommandSectionView(),
         ControlCenterSection.Library     => new LibrarySectionView(),
         ControlCenterSection.Windows     => new WindowsSectionView(),
-        ControlCenterSection.Advanced    => new AdvancedSectionView(),
+        ControlCenterSection.Remote      => new RemoteSectionView(),
+        ControlCenterSection.Performance => new PerformanceSectionView(),
         ControlCenterSection.Environment => new EnvironmentSectionView(),
+        ControlCenterSection.System      => new SystemSectionView(),
         _                                => new HomeSectionView(),
     };
 

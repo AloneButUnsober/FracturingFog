@@ -112,12 +112,15 @@ namespace FracturingFog.Hosting
 
         private static bool s_restartRequested;
 
-        /// <summary>Unsaved work the restart would lose (editors with their own dirty state).</summary>
+        /// <summary>Unsaved work a restart or Close Program would lose (editors with their own dirty state).</summary>
         private static List<string> UnsavedWork()
         {
             var list = new List<string>();
             if (s_shell?.ColorThemeEditor?.IsDirty == true) list.Add("Color Theme Editor");
             if (s_shell?.SceneEditor?.IsDirty == true) list.Add("Scene Editor");
+            if (s_colorGenWin?.DataContext is ColorGenEditorViewModel { IsDirty: true }) list.Add("ColorGen Editor");
+            if (s_userEqWin?.DataContext is UserEquationViewModel { IsDirty: true }) list.Add("Equation Studio");
+            if (s_sandboxWin?.DataContext is SandboxViewModel { IsDirty: true }) list.Add("Sandbox");
             return list;
         }
 
@@ -1839,11 +1842,27 @@ namespace FracturingFog.Hosting
 
             // Close program — preferred path is the classic desktop lifetime
             // Shutdown(0); falls back to closing the main window for IDE-launch
-            // scenarios where no lifetime exists yet.
+            // scenarios where no lifetime exists yet. #2504: Ctrl+Q asks for it from any
+            // window, so unsaved work is asked about, as for a restart.
+            bool closeAsked = false;
             shell.CloseProgramRequested += (_, _) =>
             {
-                Dispatcher.UIThread.Post(() =>
+                Dispatcher.UIThread.Post(async () =>
                 {
+                    if (closeAsked) return;
+                    var unsaved = UnsavedWork();
+                    if (unsaved.Count > 0)
+                    {
+                        closeAsked = true;
+                        try
+                        {
+                            if (!await AvaloniaDialogs.ConfirmAsync("Close Fracturing Fog",
+                                    "Unsaved changes in: " + string.Join(", ", unsaved)
+                                    + ".\n\nClose now and lose them? (No keeps Fracturing Fog open.)"))
+                                return;
+                        }
+                        finally { closeAsked = false; }
+                    }
                     if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desk)
                         desk.Shutdown(0);
                     else
@@ -3387,6 +3406,8 @@ namespace FracturingFog.Hosting
             {
                 if (stop) shell.StopAnimations(); else shell.ToggleAnimationsPaused();
             };
+            FracturingFog.UI.Avalonia.Services.WindowService.CloseProgramKey =   // #2504
+                () => shell.FloatingMenu.CloseProgramCommand.Execute().Subscribe();
             FracturingFog.UI.Avalonia.Views.LibraryView.BundlesDropped = paths => shell.RaiseAssetFilesDropped(paths);
 
             shell.AssetFilesDropped += (_, paths) =>

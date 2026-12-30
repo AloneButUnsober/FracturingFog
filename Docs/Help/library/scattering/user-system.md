@@ -169,7 +169,7 @@ In the live view the GPU is used when GPU compute is on (Ctrl+G).
 Exports, posters and --batch keep the earlier rule: the GPU only
 with GPU render on (Lighting & FX), and never with --gpu off.
 With precision Double, live frames (dragging, zooming, animation)
-still trace in fp32 on the GPU unless Control Center > Advanced >
+still trace in fp32 on the GPU unless Control Center > Performance >
 Physics live precision is Double; the still view then settles in
 double (on the GPU, or the CPU), and the status bar shows
 [GPU fp32 live: card] on the fp32 frames.

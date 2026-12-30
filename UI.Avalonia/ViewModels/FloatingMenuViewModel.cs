@@ -1138,6 +1138,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _bypassAcceleration, value);
+            RaiseDiagnostics();
             BypassAccelerationToggled?.Invoke(this, value);
         }
     }
@@ -1149,6 +1150,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _bypassSeriesApproximation, value);
+            RaiseDiagnostics();
             BypassSeriesApproximationToggled?.Invoke(this, value);
         }
     }
@@ -1160,6 +1162,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _bypassDdBla, value);
+            RaiseDiagnostics();
             BypassDdBlaToggled?.Invoke(this, value);
         }
     }
@@ -1175,8 +1178,24 @@ public sealed class FloatingMenuViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _bypassRebasing, value);
+            RaiseDiagnostics();
             BypassRebasingToggled?.Invoke(this, value);
         }
+    }
+
+    /// <summary>#2504 — a deep-zoom bypass is on: the rail's dot and the words in the status bar.</summary>
+    public bool DiagnosticsOn => _bypassAcceleration || _bypassSeriesApproximation || _bypassDdBla || _bypassRebasing;
+
+    public string DiagnosticsText => "Diagnostics on: " + string.Join(", ", new[]
+    {
+        _bypassAcceleration ? "BLA + SA" : null, _bypassSeriesApproximation ? "SA" : null,
+        _bypassDdBla ? "DD-BLA" : null, _bypassRebasing ? "rebasing" : null,
+    }.Where(x => x != null)) + " bypassed";
+
+    private void RaiseDiagnostics()
+    {
+        this.RaisePropertyChanged(nameof(DiagnosticsOn));
+        this.RaisePropertyChanged(nameof(DiagnosticsText));
     }
 
     // GPU compute (shallow FP32 Mandelbrot path) on/off. Mirrors Ctrl+G.
@@ -1256,7 +1275,7 @@ public sealed class FloatingMenuViewModel : ViewModelBase
 
     // #2197 — the arithmetic of the physics families' live frames on the GPU (host LivePhysicsPrecision).
     private static readonly string[] s_livePhysicsPrecisionChoices =
-        { "Auto (fp32 when faster)", "fp32 always", "Double (no fp32)" };
+        { "Auto", "fp32 always", "Double" };
     /// <summary>#2197 — the choices, in <see cref="LivePrecision"/> order.</summary>
     public IReadOnlyList<string> LivePhysicsPrecisionChoices => s_livePhysicsPrecisionChoices;
     private int _livePhysicsPrecisionIndex;
