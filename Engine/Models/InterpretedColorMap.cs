@@ -56,6 +56,7 @@ public class InterpretedColorMap :
         HlslPrelude = hlslPrelude;
         PaletteId = paletteId;
         _takesDistanceUnit = ReadsBuiltIn(prog, "pxScale");   // #1783
+        ReadsWarp = ReadsBuiltIn(prog, "warp");   // #523
 
         _localSlot = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var s in prog.Statements)
@@ -63,6 +64,10 @@ public class InterpretedColorMap :
                 _localSlot[let.Name] = _localSlot.Count;
         _slotCount = _localSlot.Count;
     }
+
+    /// <summary>#523 — the program reads <c>warp</c>, so it moves its own colours. It has no GPU
+    /// palette (a shader would show it at rest).</summary>
+    public bool ReadsWarp { get; }
 
     // #615 Phase 1 — optional beyond-escape-radius surround colour for the
     // ColorGen theme. Packed ARGB; null ⇒ paint the escape gradient as before
@@ -142,7 +147,7 @@ public class InterpretedColorMap :
             // GPU palette) exactly as all orbit did pre-F16. GPU parity for the
             // full shape set is a follow-up (needs the 19 SDFs in HLSL).
             bool usesSelectableTrap = orbitInputs.Contains("trap");
-            if (InterpretedOrbitColorMap.GpuEnabled && !usesSelectableTrap)
+            if (InterpretedOrbitColorMap.GpuEnabled && !usesSelectableTrap && !ReadsBuiltIn(prog, "warp"))   // #523
             {
                 try
                 {
@@ -170,6 +175,7 @@ public class InterpretedColorMap :
             hlslBody = hlsl.EmitBody(prog);
             hlslPrelude = ColorGenHlslPrelude.Build(hlsl.PaletteArities);
             paletteId = "Interp_" + ShortHash(hlslBody + "\0" + hlslPrelude);
+            if (ReadsBuiltIn(prog, "warp")) hlslBody = hlslPrelude = paletteId = "";   // #523
         }
         catch
         {
@@ -655,6 +661,7 @@ public class InterpretedColorMap :
         "mag"     => inp.Mag,
         "isInSet" => inp.IsInSet,
         "pxScale" => inp.PxScale,
+        "warp"    => GradientColorMap.LivePaletteRotation,   // #523
         // F15 orbit-accumulator inputs (0 on the non-orbit path).
         // #611 — shape-selectable primary trap; reads the same slot-1 value as
         // trapMin (the shape is chosen by the theme, not the input name).

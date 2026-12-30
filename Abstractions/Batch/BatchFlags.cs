@@ -136,6 +136,8 @@ namespace FracturingFog.Batch
         public const string Contrast       = "--contrast";
         public const string Adaptive       = "--adaptive";
         public const string Gamma          = "--gamma";   // #2290 — the live image Gamma slider
+        public const string Warp           = "--warp";        // #523 — the phase of the toolbar's Warp
+        public const string WarpRate       = "--warp-rate";
         public const string InteriorAlpha  = "--interior-alpha";
         public const string Flatten        = "--flatten";   // #1283
 

@@ -90,7 +90,8 @@ public sealed class ColorGenHlslEmitter
         _               => throw new System.InvalidOperationException($"HLSL emitter: unhandled node {n.GetType().Name}"),
     };
 
-    private static string EmitVar(CgVar v) => v.IsBuiltIn ? $"in_{v.Name}" : $"v_{v.Name}";
+    // #523: Warp moves on the CPU only, so its phase is 0 in a shader.
+    private static string EmitVar(CgVar v) => v is { IsBuiltIn: true, Name: "warp" } ? "0.0" : v.IsBuiltIn ? $"in_{v.Name}" : $"v_{v.Name}";
 
     private string EmitUnary(CgUnary u)
     {

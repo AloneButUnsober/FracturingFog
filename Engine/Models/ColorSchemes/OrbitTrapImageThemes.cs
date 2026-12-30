@@ -69,6 +69,8 @@ namespace FracturingFog.Models
             acc.TrapMin = float.MaxValue;
         }
 
+        public override bool ColoursFromPalette => false;   // #523
+
         // Subclasses override Sample with the trap shape AND store the orbit
         // location at which TrapMin is updated (TrapZr / TrapZi).
 

@@ -44,6 +44,7 @@ namespace FracturingFog.Models
                 new("mag", "Size of the last z."),
                 new("isInSet", "1 inside the set, else 0."),
                 new("pxScale", "Width of a pixel in the plane."),
+                new("warp", "How far Warp has turned, 0 to 1; 0 when it is off (CPU only)."),
             ]),
             new("Orbit (CPU only)",
             [

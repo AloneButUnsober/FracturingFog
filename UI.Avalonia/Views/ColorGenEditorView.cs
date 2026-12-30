@@ -95,7 +95,7 @@ public sealed class ColorGenEditorView : UserControl, IDockedRenderClient
     private void ShowStrip()
     {
         _strip.Background = ThemeGalleryViewModel.BuildSwatch(_vm?.Strip);
-        _stripNote.Text = "Colours by iteration, from 0 to 500. " + _vm?.StripNote;
+        _stripNote.Text = "Colours by iteration, from 0 to 500. " + (_vm?.StripNote is { Length: > 0 } note ? note + " " : "") + _vm?.WarpNote;
     }
 
     private void OnHelpRequested(string docId, string? anchor, string title)

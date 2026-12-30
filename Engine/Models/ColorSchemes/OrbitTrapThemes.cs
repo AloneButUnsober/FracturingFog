@@ -289,6 +289,8 @@ namespace FracturingFog.Models
 
         protected override float TrapScale => 0.4f;
 
+        public override bool ColoursFromPalette => false;   // #523
+
         public OrbitTrapPickoverStalksMap()
         {
             // Stops unused — Pickover overrides MapWithOrbit to combine two channels directly.
@@ -361,6 +363,8 @@ namespace FracturingFog.Models
         private const float AxisThreshold = 0.5f;
 
         protected override float TrapScale => 0.5f;
+
+        public override bool ColoursFromPalette => false;   // #523
 
         public OrbitTrapBiomorphMap() { }
 

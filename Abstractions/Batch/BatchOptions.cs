@@ -346,6 +346,13 @@ namespace FracturingFog.Batch
         /// 2^(value/100), applied after brightness / contrast as the live view does.</summary>
         public int? Gamma { get; set; }
 
+        /// <summary>#523 — how far Warp has moved the colours, in turns (0..1): of a still, or at the
+        /// start of a sequence.</summary>
+        public double Warp { get; set; }
+
+        /// <summary>#523 — turns per second Warp moves through a video, slideshow or scene.</summary>
+        public double WarpRate { get; set; }
+
         /// <summary>Output-stage view transform / tonemap (roadmap S2, #389).
         /// Null = leave the FractalViewState default (None = identity, byte-
         /// identical). Applied on the poster buffer after brightness/contrast/
@@ -1223,6 +1230,16 @@ namespace FracturingFog.Batch
                     case BatchFlags.Gamma:   // #2290
                         if (!NextInt(args, ref i, a, out int gmv, out error)) return false;
                         opts.Gamma = gmv;
+                        break;
+
+                    case BatchFlags.Warp:   // #523
+                        if (!NextDouble(args, ref i, a, out double wpv, out error)) return false;
+                        opts.Warp = wpv;
+                        break;
+
+                    case BatchFlags.WarpRate:
+                        if (!NextDouble(args, ref i, a, out double wrv, out error)) return false;
+                        opts.WarpRate = wrv;
                         break;
 
                     case BatchFlags.Adaptive:
@@ -2432,6 +2449,10 @@ namespace FracturingFog.Batch
                 { error = "--contrast must be -100..100."; return false; }
             if (opts.Gamma is < -100 or > 100)
                 { error = "--gamma must be -100..100."; return false; }
+            if (opts.Warp is not (>= 0 and <= 1))   // #523
+                { error = "--warp must be 0..1 (turns)."; return false; }
+            if (opts.WarpRate is not (>= -5 and <= 5))
+                { error = "--warp-rate must be -5..5 (turns per second)."; return false; }
             if (opts.Adaptive is < 0 or > 100)
                 { error = "--adaptive must be 0..100."; return false; }
             if (opts.InteriorAlpha is < 0 or > 255)

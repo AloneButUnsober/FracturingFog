@@ -1105,6 +1105,8 @@ namespace FracturingFog.Rendering
             }
 
             var frameSw = Stopwatch.StartNew();
+            DropWarpFrame();   // #523 — the calculators are the video's now
+            TakeWarpPhase();
 
             ApplyVideoFrameState(cx, cy, zoom);
             if (ct.IsCancellationRequested) { _videoLastFrameMs = frameSw.Elapsed.TotalMilliseconds; return; }
@@ -2382,8 +2384,7 @@ namespace FracturingFog.Rendering
                             && altPre is FracturingFog.Interefaces.ISupportsHistogramEq hePre)
                             hePre.ApplyHistogramEqualization(eqSnapshot / 100.0);
                         var cb = altPre.ColorBuffer;
-                        newLegBuf = new uint[cb.Length];
-                        Array.Copy(cb, newLegBuf, cb.Length);
+                        newLegBuf = WarpedCopy(cb);   // #523
                     }
                     else
                     {
@@ -2391,8 +2392,7 @@ namespace FracturingFog.Rendering
                         if (eqSnapshot > 0) _calculator.ApplyHistogramEqualization(eqSnapshot / 100.0);
                         if (ditherStr > 0.0) _calculator.ApplyBandDitherRecolor(ditherStr);
                         var cb = _calculator.ColorBuffer;
-                        newLegBuf = new uint[cb.Length];
-                        Array.Copy(cb, newLegBuf, cb.Length);
+                        newLegBuf = WarpedCopy(cb);   // #523
                     }
                 }
                 catch (OperationCanceledException)
@@ -2587,8 +2587,7 @@ namespace FracturingFog.Rendering
                         if (eqSnapshot > 0 && altPre is FracturingFog.Interefaces.ISupportsHistogramEq hePre)
                             hePre.ApplyHistogramEqualization(eqSnapshot / 100.0);
                         var cb = altPre.ColorBuffer;
-                        newBuf = new uint[cb.Length];
-                        Array.Copy(cb, newBuf, cb.Length);
+                        newBuf = WarpedCopy(cb);   // #523
                     }
                     else
                     {
@@ -2596,8 +2595,7 @@ namespace FracturingFog.Rendering
                         if (eqSnapshot > 0) _calculator.ApplyHistogramEqualization(eqSnapshot / 100.0);
                         if (ditherStr > 0.0) _calculator.ApplyBandDitherRecolor(ditherStr);
                         var cb = _calculator.ColorBuffer;
-                        newBuf = new uint[cb.Length];
-                        Array.Copy(cb, newBuf, cb.Length);
+                        newBuf = WarpedCopy(cb);   // #523
                     }
                 }
                 catch (OperationCanceledException) { break; }
@@ -2871,6 +2869,7 @@ namespace FracturingFog.Rendering
                     }
 
                     SyncAltCalculatorForVideoFrame(alt);
+                    DropWarpFrame(); TakeWarpPhase();   // #523
                     try { alt.Calculate(ct); }
                     catch (OperationCanceledException) { return; }
                     UploadProcessedBuffer(alt.ColorBuffer, alt.Width, alt.Height);
@@ -2909,7 +2908,7 @@ namespace FracturingFog.Rendering
             alt.ProgressiveBatchesOverride = batches;
             alt.OnBatchComposited = (done, total) =>
             {
-                PresentBuffer(alt.ColorBuffer, alt.Width, alt.Height);
+                PresentBuffer(WarpedCopy(alt.ColorBuffer), alt.Width, alt.Height);
                 // Pace: spread the batches across the leg (interruptible).
                 double target = done * perBatch;
                 double now = sw.Elapsed.TotalSeconds;
@@ -2932,8 +2931,7 @@ namespace FracturingFog.Rendering
             double remaining = seconds - sw.Elapsed.TotalSeconds;
             if (remaining > 0.2 && alt.ColorBuffer.Length > 0)
             {
-                var finalBuf = new uint[alt.ColorBuffer.Length];
-                Array.Copy(alt.ColorBuffer, finalBuf, finalBuf.Length);
+                var finalBuf = WarpedCopy(alt.ColorBuffer);   // #523
                 RunVideoHold(finalBuf, alt.Width, alt.Height, remaining, ct);
             }
         }
@@ -2963,7 +2961,7 @@ namespace FracturingFog.Rendering
             {
                 double wait = seconds * done / total - sw.Elapsed.TotalSeconds;
                 if (wait > 0) ct.WaitHandle.WaitOne((int)(wait * 1000.0));
-                if (!ct.IsCancellationRequested) PresentBuffer(alt.ColorBuffer, alt.Width, alt.Height);
+                if (!ct.IsCancellationRequested) PresentBuffer(WarpedCopy(alt.ColorBuffer), alt.Width, alt.Height);
             };
             try { alt.Calculate(ct); }
             catch (OperationCanceledException) { }

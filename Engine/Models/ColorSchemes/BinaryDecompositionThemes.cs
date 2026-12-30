@@ -73,6 +73,8 @@ namespace FracturingFog.Models
         private static readonly Color NavyHi = Color.FromArgb(120, 160, 220);
         private static readonly Color NavyLo = Color.FromArgb( 10,  15,  40);
 
+        public override bool ColoursFromPalette => false;   // #523
+
         public BinaryDecompGoldMap()
         {
             // Stops unused — kept so JSON export sees something.

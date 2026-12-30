@@ -102,6 +102,7 @@ namespace FracturingFog.Rendering
                 return $"no track of \"{data.Name}\" applies to {ViewState.FractalType}";
             // The live relief raymarch samples the height field of the frame on screen.
             if (p.Relief2DEnabled) return "Relief 3D samples the live frame's height field";
+            if (WarpOn) return "Warp moves the colours";   // #523
             long budget = AnimationLookAheadPlayer.BudgetBytes(settings);
             int minW = Math.Max(1, (int)(w * AnimationFrameCache.MinFitScale)), minH = Math.Max(1, (int)(h * AnimationFrameCache.MinFitScale));
             if (AnimationFrameCache.CapacityFor(minW, minH, budget) < 2)
@@ -117,6 +118,7 @@ namespace FracturingFog.Rendering
             // Relief 3D turned on mid-play: the cache pauses (live frames show) until it is off.
             if (ViewState.FractalParameters.Relief2DEnabled)
                 throw new InvalidOperationException("Relief 3D is on; playing live until it is off");
+            if (WarpOn) throw new InvalidOperationException("Warp is on; playing live until it is off");   // #523
             // The whole loop must fit the budget, or the cache never stops rendering: cache
             // smaller frames when it does not fit at the window's size (scaled up on screen).
             var (cw, ch) = AnimationFrameCache.FitFrameSize(w, h, AnimationLoop.LoopFrames(data, fps), budgetBytes);

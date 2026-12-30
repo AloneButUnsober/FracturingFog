@@ -101,8 +101,8 @@ public sealed class ColorGenParser
         {
             Next();
             var name = Expect(CgTokenKind.Ident, "identifier after 'let'").Lexeme;
-            // #2261: the outcome inputs' short names (time, steps, s0 ...) may be rebound.
-            if ((CgInputs.Scalars.Contains(name) && !CgInputs.OutcomeScalars.Contains(name))
+            // #2261: the outcome inputs' short names (time, steps, s0 ...) may be rebound; #523: warp too.
+            if ((CgInputs.Scalars.Contains(name) && !CgInputs.MayBeRebound(name))
                 || CgInputs.Constants.ContainsKey(name))
                 throw new ColorGenParseException(
                     $"'{name}' is a built-in input/constant — pick another name at {t.Where}.");
@@ -343,7 +343,7 @@ public sealed class ColorGenParser
                 return BuildCall(t, args);
             }
             // Variable / constant. A `let` of an outcome input's name wins over the input (#2261).
-            if (CgInputs.OutcomeScalars.Contains(t.Lexeme) && _locals.TryGetValue(t.Lexeme, out var shadowType))
+            if (CgInputs.MayBeRebound(t.Lexeme) && _locals.TryGetValue(t.Lexeme, out var shadowType))
                 return new CgVar { Name = t.Lexeme, IsBuiltIn = false, Type = shadowType, Line = t.Line, Column = t.Column };
             if (CgInputs.Scalars.Contains(t.Lexeme))
                 return new CgVar { Name = t.Lexeme, IsBuiltIn = true, Type = CgType.Scalar, Line = t.Line, Column = t.Column };
@@ -353,7 +353,7 @@ public sealed class ColorGenParser
                 return new CgVar { Name = t.Lexeme, IsBuiltIn = false, Type = localType, Line = t.Line, Column = t.Column };
             throw new ColorGenParseException(
                 $"Unknown identifier '{t.Lexeme}' at {t.Where}. " +
-                "Inputs: smooth, dist, iter, maxIter, t, nx, ny, zr, zi, dzr, dzi, arg, mag, isInSet. " +
+                "Inputs: smooth, dist, iter, maxIter, t, nx, ny, zr, zi, dzr, dzi, arg, mag, isInSet, pxScale, warp. " +
                 "Constants: pi, tau, e, phi.");
         }
         throw new ColorGenParseException(

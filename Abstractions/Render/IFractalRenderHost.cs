@@ -106,13 +106,12 @@ namespace FracturingFog.Render
         /// back to the renderer via the host's bound IFractalRenderer.</summary>
         void Trigger(bool progressive = false);
 
-        /// <summary>#249 / IDEA-1 — set the global live palette-rotation phase (in
-        /// LUT turns, wraps mod 1) and re-render so the whole palette appears to
-        /// rotate. This animates COLOUR, not the camera: the field is unchanged,
-        /// only its mapping through the gradient LUT is rotated. Cheap for the
-        /// procedural / Acid Warp families (their Calculate is a closed-form
-        /// fill); heavier for escape-time types since it re-runs the map. Pass 0
-        /// to clear the rotation.</summary>
+        /// <summary>#249 / #523 — Warp: show the view with its colours moved by
+        /// <paramref name="turns"/> (wraps mod 1); the camera stays. A gradient theme turns its
+        /// palette, a ColorGen theme that reads <c>warp</c> does what it says, any other turns its
+        /// hue. Drawn from the finished frame where its buffers allow, else calculated again; a
+        /// call while a frame is being calculated is taken up by a later one. Pass 0 to put the
+        /// colours back.</summary>
         void SetLivePaletteRotation(float turns);
 
         /// <summary>Fire a capped-iter render for live-drag responsiveness.

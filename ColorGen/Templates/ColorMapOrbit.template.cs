@@ -218,6 +218,7 @@ public sealed class {{CLASS_NAME}} : IColorMap, INamedColorMap, IColorMapWithPix
         double in_mag     = 0.0;
         double in_isInSet = iterations >= MaxIterations ? 1.0 : 0.0;
         double in_pxScale = _pixelScale;
+        double in_warp    = GradientColorMap.LivePaletteRotation;
 
         // Orbit means (raw — the DSL scales them). Unreferenced ones stay 0.
         double in_trapMin       = acc.TrapMin  == float.MaxValue ? 0.0 : acc.TrapMin;
@@ -267,6 +268,7 @@ public sealed class {{CLASS_NAME}} : IColorMap, INamedColorMap, IColorMapWithPix
         double in_mag     = System.Math.Sqrt((double)finalZr * finalZr + (double)finalZi * finalZi);
         double in_isInSet = iterations >= MaxIterations ? 1.0 : 0.0;
         double in_pxScale = _pixelScale;
+        double in_warp    = GradientColorMap.LivePaletteRotation;
 
         // No orbit accumulator on the escape-final path — orbit inputs are 0.
         double in_trapMin       = 0.0;

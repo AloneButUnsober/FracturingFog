@@ -135,6 +135,9 @@ public static class CgInputs
         "smooth", "dist", "iter", "maxIter", "t",
         "nx", "ny", "zr", "zi", "dzr", "dzi",
         "arg", "mag", "isInSet", "pxScale",
+        // #523 - the phase of Warp in turns, 0 when it is off. A program that reads it says itself
+        // what moves; the hue of any other program's picture turns. CPU-only. A `let` may reuse the name.
+        "warp",
         // F15 (#591) — orbit-accumulator inputs. A program referencing any of
         // these becomes orbit-aware (the host samples the orbit per iteration
         // and binds these at escape); CPU-only (the GPU palette is disabled).
@@ -172,6 +175,10 @@ public static class CgInputs
         "rayDensity", "rayBounces", "rayPath", "rayEntry", "rayExit", "rayGateShare",
         "rayCrossings", "rayCrossValue", "rayDivergences", "rayDivergeValue",
     };
+
+    /// <summary>Inputs that came after themes which may already bind the name: a program's own
+    /// <c>let</c> of it is allowed and wins from that line on (#2261, #523).</summary>
+    public static bool MayBeRebound(string name) => name == "warp" || OutcomeScalars.Contains(name);
 
     /// <summary>#2261 — subset of <see cref="Scalars"/> that are per-pixel outcome inputs. A
     /// ColorGen program referencing any of these is rendered through the outcome-aware

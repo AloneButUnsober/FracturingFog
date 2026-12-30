@@ -747,6 +747,14 @@ namespace FracturingFog.Batch
                 Int(BatchFlags.Contrast, PostFx, FR, "Contrast (0 = none).", -100, 100, enforced: true, def: "0"),
                 Int(BatchFlags.Gamma, PostFx, FR, "Image gamma, as the live Gamma slider: 2^(value/100), after brightness and contrast (0 = none).",
                     -100, 100, enforced: true, def: "0"),
+                Dbl(BatchFlags.Warp, PostFx, FR,
+                    "How far the toolbar's Warp has moved the colours, in turns: a gradient theme turns its palette, "
+                    + "other themes their hue. In a sequence, where it starts (0 = none).",
+                    0, 1, enforced: true, def: "0"),
+                Dbl(BatchFlags.WarpRate, PostFx, BatchModes.Sequence,
+                    "Warp in a video, slideshow or scene: turns per second the colours move (the live Warp runs at 0.15; "
+                    + "negative = backwards). Every frame is rendered, also in held and Ken-Burns shots.",
+                    -5, 5, enforced: true, def: "0"),
                 Int(BatchFlags.Adaptive, PostFx, FR, "Adaptive histogram-equalization strength (escape-time types).",
                     0, 100, enforced: true, def: "0") with { Aliases = new[] { "--histogram-eq" } },
                 Int(BatchFlags.InteriorAlpha, PostFx, FR,

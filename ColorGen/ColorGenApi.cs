@@ -120,6 +120,7 @@ public static class ColorGenApi
         var hlslEmit = new ColorGenHlslEmitter(indent: "    ");
         string hlslBody = hlslEmit.EmitBody(prog);
         string hlslPrelude = ColorGenHlslPrelude.Build(hlslEmit.PaletteArities);
+        if (UsesInputs(prog, new HashSet<string> { "warp" })) hlslBody = hlslPrelude = "";   // #523 — CPU only
         string hlslHash = ShortHash(hlslBody + "\0" + hlslPrelude);
 
         var opts = options ?? new GenerateOptions();

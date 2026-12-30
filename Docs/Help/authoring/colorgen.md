@@ -32,6 +32,10 @@ and [1. Quick start](../../User/ColorGen-UserGuide.md#1-quick-start).
 Escape, orbit, billiard and double-slit wave inputs: [2.3 Inputs](../../User/ColorGen-UserGuide.md#23-inputs-read-only-built-ins);
 constants in [2.4 Constants](../../User/ColorGen-UserGuide.md#24-constants).
 
+`warp` is how far the toolbar's [Warp](../guide/toolbar.md#warp-moving-colours) has turned, 0 to 1 (#523).
+A theme that reads it says itself what moves; Warp turns the hue of any other theme. The line under the
+colour strip says which of the two your text is.
+
 ## Operators (high → low)
 
 [2.5 Operators](../../User/ColorGen-UserGuide.md#25-operators-precedence-high--low).

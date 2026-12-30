@@ -1411,6 +1411,8 @@ namespace FracturingFog.Batch
 
                     uint[] buffer;
                     zoomHdr = null;
+                    WarpFrame(opts, f, opts.VideoFps);   // #523
+                    if (opts.WarpRate != 0) heldBase = null;
                     if (singleRender)
                     {
                         // Render once, then hold or Ken-Burns the frame in image
@@ -1772,6 +1774,7 @@ namespace FracturingFog.Batch
                     if (pair != null)
                     {
                         var (pw, ph) = StereoRender.OutputDims(w, h, tfx.StereoLayout);
+                        PaletteWarp.Turn(pair, pw * ph, theme, frType, fp);   // #523
                         CompositeInteriorAlpha(pair, pw, ph, theme, fp);
                         ApplyMoire(pair, pw, ph, fp, cx, cy, zoom);   // #1488
                         return pair;
@@ -1794,6 +1797,7 @@ namespace FracturingFog.Batch
                 if (depthOut != null) depthOut.Value = (alt as IDepthAovSource)?.DepthBuffer;
                 FracturingFog.Rendering.Supersampling.FinishHistogramEq(alt, in altSs, adaptive);
                 var altBuf = CopyBuffer(alt.ColorBuffer, w, h);
+                PaletteWarp.Turn(altBuf, w * h, theme, frType, fp);   // #523
                 CompositeInteriorAlpha(altBuf, w, h, theme, fp);
                 ApplyMoire(altBuf, w, h, fp, cx, cy, zoom);   // #1488
                 return altBuf;
@@ -1821,6 +1825,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, fp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
+            PaletteWarp.Turn(buf, w * h, theme, FractalType.Mandelbrot, fp);   // #523
             CompositeInteriorAlpha(buf, w, h, theme, fp);
             ApplyMoire(buf, w, h, fp, cx, cy, zoom);   // #1488
             return buf;
@@ -1946,6 +1951,12 @@ namespace FracturingFog.Batch
         // encoder) instead of matching the window. Opaque themes are a no-op
         // (the compositor's gate early-returns), so this is byte-identical for
         // the common case.
+        // #523 — --warp / --warp-rate: the phase of a sequence's frame.
+        private static void WarpFrame(BatchOptions opts, int frame, int fps)
+        {
+            if (opts.WarpRate != 0) PaletteWarp.Set(PaletteWarp.At(opts.Warp, opts.WarpRate, frame / (double)Math.Max(1, fps)));
+        }
+
         private static void CompositeInteriorAlpha(
             uint[] buf, int w, int h, IColorMap? theme, FractalParameters? fp = null)
         {
@@ -2132,6 +2143,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, moireFp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
+            PaletteWarp.Turn(buf, w * h, theme, FractalType.Mandelbrot, moireFp);   // #523
             CompositeInteriorAlpha(buf, w, h, theme, moireFp);
             ApplyMoire(buf, w, h, moireFp, region.CenterX, region.CenterY, zoom);   // #1488
             return buf;
@@ -2448,12 +2460,13 @@ namespace FracturingFog.Batch
                 var heldBySweep = new System.Collections.Generic.Dictionary<(int, int), uint[]>();
                 uint[] HeldBase(int k)
                 {
-                    if (frameAdaptive == heldAdaptive0) return heldBases[k];
-                    if (heldBySweep.TryGetValue((k, frameAdaptive), out var b)) return b;
+                    bool warps = opts.WarpRate != 0;   // #523 — every frame has its own colours
+                    if (!warps && frameAdaptive == heldAdaptive0) return heldBases[k];
+                    if (!warps && heldBySweep.TryGetValue((k, frameAdaptive), out var b)) return b;
                     b = relief
                         ? RenderReliefRegionFrame(region, outW, outH, target, iter, legThemeMaps[k], frameAdaptive, fp, null)
                         : RenderRegionFrame(region, fp, outW, outH, target, iter, legThemeMaps[k], frameAdaptive, zoomLog10: PastDouble(targetLog10));
-                    heldBySweep[(k, frameAdaptive)] = b;
+                    if (!warps) heldBySweep[(k, frameAdaptive)] = b;
                     return b;
                 }
                 uint[] HeldFrame(int k, double e)
@@ -2485,6 +2498,7 @@ namespace FracturingFog.Batch
                     }
                     int seg = Math.Min(legThemes - 1, f / segLen);
                     frameAdaptive = FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, f, legFrames, pfAdaptive);   // #1311
+                    WarpFrame(opts, framesWritten + legFramesWritten, opts.VideoFps);   // #523
 
                     if (!singleRender)
                     {
@@ -2874,7 +2888,7 @@ namespace FracturingFog.Batch
                 // #1688 — the region's audio bindings, read at the show's frame time.
                 var legAudio = BuildSlideshowLegAudioDrive(opts, showAudio, region, regionFrameFp);
                 int regionFrame = 0;   // frames written since the region began (animation clock)
-                bool movingLegs = legAnim != null || sweepLegs || legAudio != null;
+                bool movingLegs = legAnim != null || sweepLegs || legAudio != null || opts.WarpRate != 0;   // #523
                 // Pose of frame k of the region: animation at the region clock, then the
                 // audio at the show's frame (audio wins on a shared setting, as video mode).
                 void PoseAt(int frameInRegion, int showFrame)
@@ -2883,6 +2897,7 @@ namespace FracturingFog.Batch
                         FracturingFog.Abstractions.Animation.AnimationDataExtensions.ApplyAt(
                             legAnim, regionFrameFp, FracturingFog.Slideshow.SlideshowLegMotion.AnimationSeconds(frameInRegion, fps));
                     legAudio?.ApplyFrame(showFrame);
+                    WarpFrame(opts, showFrame, fps);   // #523
                 }
 
                 for (int tIdx = 0; tIdx < themesPerRegion && framesWritten < totalFrames; tIdx++)
@@ -2978,7 +2993,7 @@ namespace FracturingFog.Batch
                         // animation's frames, #987). Sweep-only legs repeat values, so
                         // their finished frames are cached by Adaptive value.
                         var legMap = mapChosen ?? ResolveTheme(themeChosen!);
-                        var sweepCache = legAnim == null && legAudio == null ? new System.Collections.Generic.Dictionary<int, uint[]>() : null;
+                        var sweepCache = legAnim == null && legAudio == null && opts.WarpRate == 0 ? new System.Collections.Generic.Dictionary<int, uint[]>() : null;
                         sweepCache?.Add(FracturingFog.Slideshow.SlideshowLegMotion.AdaptiveAt(cfg, 0, legFrames, pfAdaptive), currFrame);
                         uint[] LegFrame(int k)
                         {
@@ -3021,7 +3036,7 @@ namespace FracturingFog.Batch
                         framesWritten += legFramesWritten;
                         regionFrame += legFramesWritten;
                         prevFrame = last;
-                        Console.WriteLine($"{legFramesWritten} frames ({(legAnim != null ? "animated" : legAudio != null ? "audio" : "swept")}) in {calcMs} ms first frame");
+                        Console.WriteLine($"{legFramesWritten} frames ({(legAnim != null ? "animated" : legAudio != null ? "audio" : opts.WarpRate != 0 ? "warp" : "swept")}) in {calcMs} ms first frame");
                         continue;
                     }
 
@@ -3178,6 +3193,7 @@ namespace FracturingFog.Batch
                 OutputPath = opts.OutputPath,
                 KeepFrames = opts.KeepFrames,
                 DebugOverlay = opts.SceneDebugOverlay,   // #1065
+                Warp = opts.Warp, WarpRate = opts.WarpRate,   // #523
                 Settings = new FracturingFog.Abstractions.Animation.SceneRenderSettings
                 {
                     Fps = opts.VideoFps,
@@ -3348,6 +3364,7 @@ namespace FracturingFog.Batch
             FracturingFog.Rendering.Supersampling.FinishHistogramEq(calc, in ss, adaptive);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, moireFp);   // #1448
             var buf = CopyBuffer(calc.ColorBuffer, w, h);
+            PaletteWarp.Turn(buf, w * h, theme, FractalType.Mandelbrot, moireFp);   // #523
             CompositeInteriorAlpha(buf, w, h, theme, moireFp);
             ApplyMoire(buf, w, h, moireFp, c.Re.X0, c.Im.X0, zoom);   // #1488
             return buf;

@@ -181,6 +181,7 @@ operands and yield `1.0` / `0.0`.
 | `mag`       | scalar | `hypot(zr, zi)` = `|z|`                              |
 | `isInSet`   | scalar | `1.0` if `iter >= maxIter`, else `0.0`               |
 | `pxScale`   | scalar | Width of one pixel (1.0 if unset), in complex-plane units; see §3.6 for themes that read it past zoom ~1e27 |
+| `warp`      | scalar | How far the toolbar's Warp has turned, `0 … 1`; 0 when it is off. See §3.6a. CPU only (no GPU). |
 | `trap`      | scalar | Orbit-trap distance measured against the **shape you pick under Trap shape** (same 20 shapes as the Color Theme Editor: Point, Cross, Circle, Line, Star, Square, Ring, Hyperbola, Lemniscate, Cardioid, DiagonalCross, Triangle, Hexagon, Heart, SineWave, Concentric, Grid, Pinwheel, PolarRose, GaussianPrime — the last at the built-in Gaussian Prime Trap's settings). Point (default) ⇒ identical to `trapMin`. †‡ |
 | `trapMin`   | scalar | Orbit-trap distance: min `\|z_n\|` over the orbit (origin point-trap). †|
 | `trapCross` | scalar | Orbit-trap distance to the nearer coordinate axis: min `min(\|Re\|,\|Im\|)`. †|
@@ -470,6 +471,19 @@ zoom ~1e27 (a float in complex-plane units would underflow to 0 past ~1e45), so
 use the ratio rather than either value on its own. A theme that doesn't read
 `pxScale` gets `dist` in complex-plane units at every depth, as before (#1783). `tanh` gives a
 smooth saturation curve — no hard edge where the glow flattens out.
+
+### 3.6a Colours that move with Warp
+
+```cg
+let bands = smooth * 0.03;
+let glow  = 0.5 + 0.5 * cos(tau * (bands - warp));
+return hsv(bands, 0.8, 0.2 + 0.8 * glow);
+```
+
+The toolbar's **Warp** counts `warp` from 0 to 1 and starts again, so use it where a whole step changes
+nothing: in a hue, or inside `sin` / `cos` of `tau * warp`. Here a band of light runs outwards while the
+hues stay. A theme that does not read `warp` needs no change: Warp turns its hue (#523). A `let` of your
+own called `warp` wins over the input from that line on, so older themes keep their colours.
 
 ### 3.7 Slope (Lambert) shading
 
@@ -1179,6 +1193,8 @@ Ops       + - * / % ^ < <= > >= == != && || ! ?:
 Channels  .r .g .b
 Stmts     let name = expr;     return vec3-expr;
 ```
+
+One more input, not in the card: `warp`, how far the toolbar's Warp has turned, 0 to 1 (#523, §3.6a).
 
 Outcome inputs (#2261), for the physics types; interpreter only:
 

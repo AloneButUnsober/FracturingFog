@@ -2519,6 +2519,15 @@ arXiv records from arXiv, 2026-12-27; "abstract read" is meant literally.
 
 ## Colour theory and palettes
 
+<a id="smith-hsv-1978"></a>
+
+- **Alvy Ray Smith.** "Color Gamut Transform Pairs." *SIGGRAPH '78* (*Computer Graphics* 12(3)), 1978,
+  pp. 12–19. DOI [10.1145/800248.807361](https://doi.org/10.1145/800248.807361);
+  [author's copy](https://www.alvyray.com/Papers/CG/color78.pdf). The hexcone (hue, saturation, value)
+  colour model and its conversions. FF uses it wherever a colour is given by its hue (the `hsv` function of
+  ColorGen, the HSV themes) and in Warp's hue turn (#523, `Engine/Models/PaletteWarp.cs`). Record checked
+  against bibliographic listings; the paper itself was not read for #523.
+
 <a id="linas-vepstas-smooth-iter"></a>
 
 - **Linas Vepstas.** *Renormalizing the Mandelbrot escape*, 1997.
