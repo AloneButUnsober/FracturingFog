@@ -75,7 +75,7 @@ Status: ● built as designed or close · ◐ built with recorded gaps · ○ no
 | 21–24 | Scene, camera path, animation | ◐ | Not in this phase (T-3D: #1279, #1280, #1281, #2193 done) |
 | 25–28 | Slideshow, Video Zoom, Output profile, audio | ● | Container queries only |
 | 29–31 | Poster, Command | ◐ | Container queries; Command recipes in U9 if the user wants them |
-| 32–34 | Math Studio | ◐ | Tool strip on the main render (U5, U12); code editor through the shell (U17 → #2220) |
+| 32–34 | Math Studio | ◐ | Tool strip on the main render (U5, U12); scene text in the code editor (#2220, built 2026-12-29) |
 | 35–38 | Help | ● | In-window drawer (U13) |
 | 39–46 | Physics Lab | ● | Bottom drawer for long inspectors (U10), shell reuse (U16) |
 | 47–50 | Advanced, Environment, Remote, Server / Cluster | ○ | U24–U27 |
@@ -610,7 +610,7 @@ would be built on the old layouts and rebuilt here. Recommendation:
 | #1214 Kleinian Parameters reorg | 3P | Numeric rule + container queries; the sphere table stays editable (TableView is read-only) | **Move to 4U-D** (after U7) |
 | #532 Equation Morph UI adjustments | 3P | Superseded by the Morph panel (board 65) | **Fold into U19**; close with it |
 | #871 Morph video function | 3P | Output profile line in the Morph panel | **Fold into U19** |
-| #2220 Math Plane code editor (DSL editor parity) | 3P | Built on the code-editor shell | **Move after U16** (4U-E tail) |
+| #2220 Math Plane code editor (DSL editor parity) | 3P | Built on the code-editor shell | **Move after U16** (4U-E tail). **Built 2026-12-29** with `DslCodeEditor` in the scene-text pane, not the whole shell: a scene has its panel and render beside it already. `MathPlaneSceneLanguage` (Abstractions) holds colours, completion and marks for both grammars |
 | #525 Color Theme Editor component adjustments | 3P | Overlaps #2118 and board 12–13 as built | **Move to U30**; check against #2068 first |
 | #523 ColorGen warp | 3P | Feature, but lives in the editor rebuilt by U22 | **Keep, after U22** (4U-E tail or Phase 5 T-INF) |
 | #872 Random theme generator | 3P | Unaffected (a generator option) | Keep in 3P |

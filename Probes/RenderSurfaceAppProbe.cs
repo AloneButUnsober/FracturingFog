@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen|asciifx]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen|asciifx|scenetext]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -23,6 +23,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FracturingFog.Abstractions;
@@ -133,6 +134,7 @@ internal static class RenderSurfaceAppProbe
         if (Part("watermark")) Watermarks(screen);
         if (Part("colorgen")) ColorGen(screen);
         if (Part("asciifx")) AsciiFx(screen);
+        if (Part("scenetext")) SceneText(screen);
         if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
@@ -958,6 +960,49 @@ internal static class RenderSurfaceAppProbe
         });
         Ok(Ui(() => Panel() == null && shell.AsciiFxPresetNames.Count == FracturingFog.Imaging.AsciiFxPresets.Names.Count), "closed, and the preset is gone");
         Settle();
+    }
+
+    // #2220: the scene text of both Math Studios: an edit reaches the render when it is applied.
+    private static void SceneText(bool screen)
+    {
+        Say("\nMath Plane scene text");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        foreach (bool three in new[] { false, true })
+        {
+            string z = three ? " 0" : "", tag = three ? "3D" : "2D";
+            Ui(() =>
+            {
+                shell.Main.ShowWatermark = false;
+                shell.Main.SelectedFractalType = three ? FractalType.MathPlane3D : FractalType.MathPlane;
+                if (three) { shell.MathPlane3D.SceneText = $"v1; vector v 1 0{z} #E69F00"; shell.IsMathStudio3DVisible = true; }
+                else { shell.MathPlane.SceneText = $"v1; vector v 1 0{z} #E69F00"; shell.IsMathStudioVisible = true; }
+            });
+            Settle();
+            UserControl? panel = null;
+            Ok(Until(() => Ui(() => (panel = life.Windows.SelectMany(w => w.GetVisualDescendants()).OfType<UserControl>()
+                .FirstOrDefault(p => three ? p is MathPlane3DPanel { InStudio: true } : p is MathPlanePanel { InStudio: true })) != null), 8000), $"{tag}: Math Studio opens");
+            if (panel == null) continue;
+            var box = Ui(() => panel.FindControl<MathPlaneSceneEditor>("SceneEditor")!);
+            Ui(() => panel.FindControl<MenuItem>("MenuSceneText")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)));
+            Ok(Until(() => Ui(() => box.IsEffectivelyVisible && box.Editor.IsCodeView && box.Editor.Text == $"v1\nvector v 1 0{z} #E69F00"), 5000), $"{tag}: the text shows in the code view, a statement on each line");
+            uint[] Live() { Settle(); return (uint[])s_host.SnapshotFrame(out _, out _).Clone(); }
+            bool Has(uint[] f, uint rgb) => f.Any(p => (p & 0xFFFFFF) == rgb);
+            var before = Live();
+            Ok(Has(before, 0xE69F00) && !Has(before, 0x56B4E9), $"{tag}: the picture has the arrow only");
+            Ui(() => box.Editor.Text += $"\nsegment s -1 -1{z} 1 -1{z} #56B4E9");
+            Ok(Ui(() => box.IsPending) && !Has(Live(), 0x56B4E9), $"{tag}: typing does not change the picture yet");
+            Ui(() => box.Apply());
+            Ok(Has(Live(), 0x56B4E9) && Ui(() => box.Error) == null, $"{tag}: applied, the line is drawn");
+            Ui(() => box.Editor.Text += "\nstep 1 move q 1 1" + z);
+            Ok(Until(() => Ui(() => box.Error != null && box.Editor.CurrentError != null), 5000), $"{tag}: a mistake is marked a moment later: {Ui(() => box.Error)}");
+            if (three)
+                Ok(Ui(() => MathPlaneSceneLanguage.Complete("fractal F Mandelbulb Bulb", 25, true,
+                       t => FamilyParamKeys.Of(t, FractalParamsViewModel.FamilyParamsSerializer))?.Items.Any(i => i.Text == "BulbPower=")) == true, "3D: a fractal's settings are listed from the application's own snapshot");
+            if (screen) Shoot("scene-text-" + tag);
+            Ui(() => { shell.IsMathStudioVisible = false; shell.IsMathStudio3DVisible = false; });
+            Settle();
+        }
     }
 
     private static void WaitDrawn()

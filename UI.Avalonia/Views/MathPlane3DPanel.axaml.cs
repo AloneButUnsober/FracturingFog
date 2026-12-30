@@ -58,9 +58,9 @@ public sealed partial class MathPlane3DPanel : UserControl
 
         DataContextChanged += (_, _) =>
         {
-            if (_vm != null) _vm.PropertyChanged -= OnVm;
+            if (_vm != null) { _vm.PropertyChanged -= OnVm; _vm.ScriptRowPicked -= OnScriptRow; }
             _vm = DataContext as MathPlane3DSectionViewModel;
-            if (_vm != null) _vm.PropertyChanged += OnVm;
+            if (_vm != null) { _vm.PropertyChanged += OnVm; _vm.ScriptRowPicked += OnScriptRow; }
             SyncSceneText();
             SyncToolRow();
             SyncForm();
@@ -92,6 +92,12 @@ public sealed partial class MathPlane3DPanel : UserControl
     }
 
     private void SyncToolRow() => _toolRow.IsVisible = ShowToolRow && _vm?.IsActive == true;
+
+    // #2220 — a step picked in the script strip: the caret goes to its line while the text shows.
+    private void OnScriptRow(int index)
+    {
+        if (_sceneTextPane.IsVisible) this.FindControl<Controls.MathPlaneSceneEditor>("SceneEditor")!.GoToStep(index);
+    }
 
     private void SyncSceneText()
         => _sceneTextPane.IsVisible = _vm?.IsActive == true && (_sceneTextWanted || _vm.SceneError != null);

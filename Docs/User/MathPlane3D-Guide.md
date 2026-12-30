@@ -326,8 +326,20 @@ visible surface has nothing to export.
 
 ## 6. Scene text
 
-The **Scene text** box shows the whole scene as it is stored. The same text is what
-`--param MathPlane3DScene=...` takes. Statements are separated by `;` or new lines:
+The **Scene text** box shows the whole scene, one statement on each line. The same text is what
+`--param MathPlane3DScene=...` takes, where `;` separates the statements.
+
+The box is the code editor that the [Math Plane guide](MathPlane-Guide.md) describes under *Scene text*:
+**Ctrl+Enter** or leaving the box applies the text, **Ctrl+Space** lists what fits at the caret, and a mistake
+gets a yellow wavy line with its message below. In 3D the list also holds:
+
+- after `fractal NAME` and `orbit NAME`: the fractal types that can be drawn;
+- after the type: the settings of that fractal, such as `BulbPower=`, each with its default. After `KifsFold=`,
+  and other settings with named choices, it holds those names;
+- after `move` and `draw`: only the objects that can be moved or drawn. Surfaces and fractals can be shown and
+  hidden, not moved.
+
+The statements:
 
 ```
 v1

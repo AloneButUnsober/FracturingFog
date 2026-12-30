@@ -24,7 +24,7 @@ namespace FracturingFog.UI.Avalonia.Services
         public static event Action<string>? CodeViewChanged;
 
         public static bool GetCodeView(string key)
-            => _prefs.CodeView.TryGetValue(key, out bool on) && on;
+            => _prefs.CodeView.TryGetValue(key, out bool on) ? on : key == Controls.MathPlaneSceneEditor.PrefsKey;   // #2220: starts in the code view
 
         public static void SetCodeView(string key, bool on)
         {

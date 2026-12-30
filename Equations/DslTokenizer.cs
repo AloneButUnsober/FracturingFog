@@ -59,6 +59,10 @@ namespace FracturingFog.Models
         Comment,
         /// <summary>A character no dialect accepts, e.g. '@'.</summary>
         Error,
+        /// <summary>#2220 — quoted text (a caption) and the quotes round an expression.</summary>
+        String,
+        /// <summary>#2220 — a colour, #RRGGBB.</summary>
+        Color,
     }
 
     public readonly record struct DslToken(DslTokenKind Kind, int Start, int Length)

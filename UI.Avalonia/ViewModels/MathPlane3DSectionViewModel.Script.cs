@@ -93,8 +93,15 @@ public sealed partial class MathPlane3DSectionViewModel : IMathPlaneScriptStrip
     public MathPlaneScriptRow? SelectedScriptRow
     {
         get => null;
-        set { if (value != null) { PauseScript(); ScriptTime = value.Start; } this.RaisePropertyChanged(); }
+        set
+        {
+            if (value != null) { PauseScript(); ScriptTime = value.Start; ScriptRowPicked?.Invoke(ScriptRows.IndexOf(value)); }
+            this.RaisePropertyChanged();
+        }
     }
+
+    /// <summary>#2220 — a row of the steps list was clicked (its index, the step's place in the text).</summary>
+    public event Action<int>? ScriptRowPicked;
 
     /// <summary>Mid-script the drawn scene differs from the written one, so edits on the render
     /// wait for 0 s.</summary>
