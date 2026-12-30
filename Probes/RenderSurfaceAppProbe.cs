@@ -621,7 +621,13 @@ internal static class RenderSurfaceAppProbe
             WaitDrawn();
             var (win, p) = (Ui(() => HandleOf((Window)TopLevel.GetTopLevel(handle)!)), In(handle, 0.3));
             MouseTo(win, 0x0200, 0, p); MouseTo(win, 0x0201, 1, p);
-            for (int i = 1; i <= 20; i++) { Thread.Sleep(15); MouseTo(win, 0x0200, 1, follows ? p + new PixelPoint(dx / 20, dy / 20) : p + new PixelPoint(dx * i / 20, dy * i / 20)); }
+            // To a place on the screen, as a hand does: a step that went astray (the real pointer lies in the
+            // way, the window snaps to an edge) is put right by the next one.
+            PixelPoint Place() => Ui(() => ((Window)TopLevel.GetTopLevel(handle)!).Position);
+            var from = follows ? Place() : default;
+            void Step(int i) => MouseTo(win, 0x0200, 1, p + new PixelPoint(dx * i / 20, dy * i / 20) - (follows ? Place() - from : default));
+            for (int i = 1; i <= 20; i++) { Thread.Sleep(15); Step(i); }
+            if (follows) { WaitDrawn(); Step(20); }
             MouseTo(win, 0x0202, 0, follows ? p : p + new PixelPoint(dx, dy));
             WaitDrawn();
         }
@@ -723,6 +729,7 @@ internal static class RenderSurfaceAppProbe
         Ok(Until(() => Ui(() => s_win.FindControl<Border>("InputSponge")!.IsFocused && s_win.IsActive), 1500), "then the keyboard is the picture's");
         Ui(() => shell.Main.ShowWatermark = mark);
 
+        Ui(() => PickerPlaces.Set("section-" + ControlCenterSection.Discover, new() { Pinned = true }));   // the pickers' part has moved it
         var h = Ui(() => { var p = panels.Section(ControlCenterSection.Discover); p.Open(box); return p; });
         Ok(Until(() => Ui(() => h.OnPicture), 3000), "a section opens on the picture");
         Settle();
@@ -999,7 +1006,11 @@ internal static class RenderSurfaceAppProbe
             if (three)
                 Ok(Ui(() => MathPlaneSceneLanguage.Complete("fractal F Mandelbulb Bulb", 25, true,
                        t => FamilyParamKeys.Of(t, FractalParamsViewModel.FamilyParamsSerializer))?.Items.Any(i => i.Text == "BulbPower=")) == true, "3D: a fractal's settings are listed from the application's own snapshot");
+            double small = Ui(() => box.Editor.Bounds.Height);
+            DragOn(Ui(() => box.Grip), 0, -120);
+            Ok(Ui(() => Math.Abs(box.Editor.Bounds.Height - small - 120 / s_win.RenderScaling)) < 3, $"{tag}: its grip makes the box taller ({small:F0} to {Ui(() => box.Editor.Bounds.Height):F0})");
             if (screen) Shoot("scene-text-" + tag);
+            Ui(() => DslEditorPrefsService.SetSize(MathPlaneSceneEditor.HeightKey, null));
             Ui(() => { shell.IsMathStudioVisible = false; shell.IsMathStudio3DVisible = false; });
             Settle();
         }

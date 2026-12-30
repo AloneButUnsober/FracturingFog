@@ -171,7 +171,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
     {
         _panel.ShowToolRow = false;
         _panel.ShowScriptStrip = false;   // #2217 — under the render instead
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{PanelWidth}") };
+        var grid = StudioColumns.Build(PanelWidth);
 
         var left = new Grid { RowDefinitions = new RowDefinitions("*,Auto,Auto") };
         var stage = new Panel();
@@ -199,7 +199,7 @@ public sealed class MathStudio3DView : UserControl, IDockedRenderClient
         grid.Children.Add(left);
 
         var right = new Border { Child = _panelScroll, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
-        Grid.SetColumn(right, 1);
+        Grid.SetColumn(right, 2);
         grid.Children.Add(right);
         return grid;
     }

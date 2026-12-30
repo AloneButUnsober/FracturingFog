@@ -317,6 +317,9 @@ The box is the same code editor as the equation windows, with one statement on e
 keeps its one-line form, so a region or `--param MathPlaneScene` does not change when you only look.
 
 - **Apply:** press **Ctrl+Enter** or leave the box. A grey line says when an edit is not applied yet.
+- **Size:** drag the short grey bar above the box to make it taller or shorter; the height is kept. A
+  double-click makes it as tall as its text again. With the render docked in Math Studio, drag the line between
+  the render and the panel to make the panel, and the box in it, wider; a double-click brings the usual width back.
 - **Colours:** statements, actions, options, names, numbers and the expressions in quotes each have their own
   colour, and `#RRGGBB` is drawn on the colour it stands for. A blue bar beside the text marks each `step`, a
   shorter one each `with`.

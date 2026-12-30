@@ -40,6 +40,7 @@ public class MathPlaneSceneEditorTests
         public Rig(bool three, string scene, double width = 420)
         {
             DslEditorPrefsService.SetCodeView(MathPlaneSceneEditor.PrefsKey, true);
+            DslEditorPrefsService.SetSize(MathPlaneSceneEditor.HeightKey, null);
             View = new FractalViewState { FractalType = three ? FractalType.MathPlane3D : FractalType.MathPlane };
             if (three) View.FractalParameters.MathPlane3DScene = scene; else View.FractalParameters.MathPlaneScene = scene;
             Panel = three ? new MathPlane3DPanel() : new MathPlanePanel();
@@ -207,15 +208,63 @@ public class MathPlaneSceneEditorTests
     {
         using var r = new Rig(three, three ? Script3D : Script2D, width);
         Assert.InRange(r.Box.Bounds.Width, 150, width);
-        Assert.InRange(r.Code.Bounds.Height, 84, 262);
+        Assert.InRange(r.Code.Bounds.Height, 138, 422);
         double before = r.Code.Bounds.Height;
         r.Code.Text += string.Concat(Enumerable.Repeat("\nstep 1 wait", 3));   // the box grows with the text
         Ui.Pump();
         Assert.True(r.Code.Bounds.Height > before);
         r.Code.Text += string.Concat(Enumerable.Repeat("\nstep 1 wait", 40));
         Ui.Pump();
-        Assert.InRange(r.Code.Bounds.Height, before, 262);
+        Assert.InRange(r.Code.Bounds.Height, before, 422);
         r.Window.Content = null;
+    });
+
+    // The user found the box small and could not size it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_Grip_Sizes_The_Box_And_The_Height_Is_Kept(bool three) => Ui.Run(() =>
+    {
+        string scene = three ? Script3D : Script2D;
+        Rect On(Rig r, Control c) => new Rect(c.Bounds.Size).TransformToAABB(c.TransformToVisual(r.Window)!.Value);
+        void Drag(Rig r, double by)
+        {
+            var p = On(r, r.Box.Grip).Center;
+            r.Window.MouseMove(p); r.Window.MouseDown(p, MouseButton.Left);
+            for (int i = 1; i <= 5; i++) { r.Window.MouseMove(p + new Point(0, by * i / 5), RawInputModifiers.LeftMouseButton); Ui.Pump(); }
+            r.Window.MouseUp(p + new Point(0, by), MouseButton.Left); Ui.Pump();
+        }
+        double auto, tall;
+        using (var r = new Rig(three, scene))
+        {
+            r.Box.BringIntoView(); Ui.Pump();
+            auto = r.Box.Editor.Bounds.Height;
+            double low = On(r, r.Box.Editor).Bottom;
+            Drag(r, -200);
+            tall = r.Box.Editor.Bounds.Height;
+            Assert.Equal(auto + 200, tall, 1.0);
+            Assert.Equal(low, On(r, r.Box.Editor).Bottom, 1.0);   // it grows upwards, the panel scrolls along
+            Assert.Equal(tall - 2, r.Code.Bounds.Height, 4.0);
+            r.Code.Text += "\nstep 1 wait"; Ui.Pump();
+            Assert.Equal(tall, r.Box.Editor.Bounds.Height, 1.0);
+            Drag(r, -5000);
+            Assert.InRange(On(r, r.Box.Grip).Top, 0, r.Window.Bounds.Height);   // the grip stays in reach
+            Drag(r, 5000);
+            Assert.Equal(60, r.Box.Editor.Bounds.Height, 1.0);
+        }
+        DslEditorPrefsService.SetSize(MathPlaneSceneEditor.HeightKey, tall);
+        Assert.Equal(tall, DslEditorPrefsStore.Load().Sizes[MathPlaneSceneEditor.HeightKey]);
+        var form = new MathPlaneSceneEditor { Text = scene, Is3D = three, GripBelow = true };
+        var w = new Window { Width = 500, Height = 800, WindowDecorations = WindowDecorations.None, Content = new StackPanel { Children = { form } } };
+        w.Show(); Ui.Pump();
+        Assert.Equal(tall, form.Editor.Bounds.Height, 1.0);
+        Assert.True(form.Grip.TranslatePoint(default, w)!.Value.Y > form.Editor.TranslatePoint(new Point(0, form.Editor.Bounds.Height), w)!.Value.Y);
+        var g = form.Grip.TranslatePoint(new Point(20, 5), w)!.Value;
+        w.MouseMove(g); w.MouseDown(g, MouseButton.Left); w.MouseUp(g, MouseButton.Left);
+        w.MouseDown(g, MouseButton.Left); w.MouseUp(g, MouseButton.Left); Ui.Pump();
+        Assert.Equal(auto, form.Editor.Bounds.Height, 1.0);   // a double click: as tall as the text
+        Assert.Null(DslEditorPrefsService.GetSize(MathPlaneSceneEditor.HeightKey));
+        w.Close();
     });
 
     [Theory]

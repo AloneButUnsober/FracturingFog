@@ -35,7 +35,9 @@ a list of what fits at the caret (Ctrl+Space), a yellow wavy line
 under a mistake and its message below. Ctrl+Enter or leaving the
 box applies the text. Format puts each statement on its own line;
 { } switches to a plain text box. A click on a row of Steps puts
-the caret on that step.
+the caret on that step. Drag the grey bar above the box for its
+height, and the line beside the docked render for the panel's
+width; a double-click on either brings the usual size back.
 
 Scripts (#2217): step / with lines in the scene text play the
 scene over time, as in 2D: wait, show / hide NAME..., t V,

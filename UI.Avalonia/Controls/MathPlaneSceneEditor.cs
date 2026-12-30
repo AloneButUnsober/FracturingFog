@@ -16,18 +16,28 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FracturingFog.Models;
+using FracturingFog.UI.Avalonia.Services;
 
 namespace FracturingFog.UI.Avalonia.Controls;
 
 public sealed class MathPlaneSceneEditor : UserControl
 {
     public const string PrefsKey = "MathPlaneScene";
+    /// <summary>The height the user has dragged, shared by 2D and 3D.</summary>
+    public const string HeightKey = PrefsKey + ".Height";
 
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<MathPlaneSceneEditor, string?>(nameof(Text), defaultBindingMode: BindingMode.TwoWay);
     public static readonly StyledProperty<bool> Is3DProperty =
         AvaloniaProperty.Register<MathPlaneSceneEditor, bool>(nameof(Is3D));
+
+    public static readonly StyledProperty<bool> GripBelowProperty =
+        AvaloniaProperty.Register<MathPlaneSceneEditor, bool>(nameof(GripBelow));
+
+    /// <summary>The grip for the height is under the box. Else above it, for a box at the bottom of its panel.</summary>
+    public bool GripBelow { get => GetValue(GripBelowProperty); set => SetValue(GripBelowProperty, value); }
 
     /// <summary>The stored scene text. Written when an edit is applied, not while typing.</summary>
     public string? Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
@@ -37,7 +47,12 @@ public sealed class MathPlaneSceneEditor : UserControl
     /// <summary>The code editor inside.</summary>
     public DslCodeEditor Editor { get; }
 
+    /// <summary>Drag it to size the box; a double click makes the box as tall as its text again.</summary>
+    public Border Grip { get; }
+
     private readonly TextBlock _error, _pending;
+    private readonly StackPanel _rows;
+    private (double Y, double Height, double Low)? _drag;
     private readonly DispatcherTimer _check = new() { Interval = TimeSpan.FromMilliseconds(1200) };
     private bool _loading;
 
@@ -55,10 +70,20 @@ public sealed class MathPlaneSceneEditor : UserControl
             Text = "Not applied yet: press Ctrl+Enter or leave the box.", FontSize = 11, TextWrapping = TextWrapping.Wrap,
             Foreground = new SolidColorBrush(Color.Parse("#9B9B9B")), IsVisible = false,
         };
-        Content = new StackPanel
+        Grip = new Border
+        {
+            Height = 10, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
+            Child = new Border { Width = 44, Height = 3, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Color.Parse("#7A7A7A")), IsHitTestVisible = false },
+        };
+        ToolTip.SetTip(Grip, "Drag to make the box taller or shorter. Double-click: as tall as the text.");
+        Grip.PointerPressed += OnGripPressed;
+        Grip.PointerMoved += OnGripMoved;
+        Grip.PointerReleased += (_, _) => EndDrag();
+        Grip.PointerCaptureLost += (_, _) => EndDrag();
+        Content = _rows = new StackPanel
         {
             Spacing = 4,
-            Children = { new Border { Child = Editor, BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), BorderThickness = new Thickness(1) }, _error, _pending },
+            Children = { Grip, new Border { Child = Editor, BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), BorderThickness = new Thickness(1) }, _error, _pending },
         };
 
         Editor.PropertyChanged += (_, e) =>
@@ -72,14 +97,48 @@ public sealed class MathPlaneSceneEditor : UserControl
         };
         _check.Tick += (_, _) => Check();
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
-        DetachedFromVisualTree += (_, _) => _check.Stop();
+        AttachedToVisualTree += (_, _) => { DslEditorPrefsService.KeptSizeChanged += OnSize; SyncHeight(); };
+        DetachedFromVisualTree += (_, _) => { DslEditorPrefsService.KeptSizeChanged -= OnSize; _check.Stop(); };
     }
 
-    private const double MinHeightPx = 84, MaxHeightPx = 260, LineHeightPx = 17;
+    private const double MinHeightPx = 140, MaxHeightPx = 420, LineHeightPx = 17, SmallestPx = 60;
 
-    // As tall as the text with a line to spare; past the limit the box scrolls.
+    // What the user has dragged; else as tall as the text with a line to spare, and past the limit the box scrolls.
     private void SyncHeight()
-        => Editor.Height = Math.Clamp(((Editor.Text ?? "").AsSpan().Count('\n') + 2) * LineHeightPx + 6, MinHeightPx, MaxHeightPx);
+        => Editor.Height = DslEditorPrefsService.GetSize(HeightKey) ?? Math.Clamp(((Editor.Text ?? "").AsSpan().Count('\n') + 2) * LineHeightPx + 6, MinHeightPx, MaxHeightPx);
+
+    private void OnSize(string key) { if (key == HeightKey && _drag == null) SyncHeight(); }
+
+    private void OnGripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(Grip).Properties.IsLeftButtonPressed || TopLevel.GetTopLevel(this) is not { } top) return;
+        e.Handled = true;
+        if (e.ClickCount == 2) { DslEditorPrefsService.SetSize(HeightKey, null); SyncHeight(); return; }
+        _drag = (e.GetPosition(top).Y, Editor.Bounds.Height, LowerEdge(this.FindAncestorOfType<ScrollViewer>()));
+        e.Pointer.Capture(Grip);
+    }
+
+    private void OnGripMoved(object? sender, PointerEventArgs e)
+    {
+        if (_drag is not { } d || TopLevel.GetTopLevel(this) is not { } top) return;
+        double scale = this.TransformToVisual(top)?.M22 ?? 1;   // the UI scale
+        double by = (e.GetPosition(top).Y - d.Y) / scale;
+        double most = Math.Max(200, top.ClientSize.Height / scale - 120);   // the grip stays in reach
+        Editor.Height = Math.Clamp(d.Height + (GripBelow ? by : -by), SmallestPx, most);
+        // Above the box: its lower edge stays, and the panel scrolls by what the box has grown.
+        if (GripBelow || this.FindAncestorOfType<ScrollViewer>() is not { } panel) return;
+        UpdateLayout();
+        panel.Offset += new Vector(0, LowerEdge(panel) - d.Low);
+    }
+
+    private double LowerEdge(Visual? of) => of == null ? 0 : Editor.TranslatePoint(new Point(0, Editor.Bounds.Height), of)?.Y ?? 0;
+
+    private void EndDrag()
+    {
+        if (_drag is not { } d) return;
+        _drag = null;
+        if (Editor.Height != d.Height) DslEditorPrefsService.SetSize(HeightKey, Editor.Height);
+    }
 
     /// <summary>The box holds an edit that is not applied yet.</summary>
     public bool IsPending
@@ -95,6 +154,7 @@ public sealed class MathPlaneSceneEditor : UserControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == TextProperty) Load();
+        else if (change.Property == GripBelowProperty) _rows.Children.Move(_rows.Children.IndexOf(Grip), GripBelow ? 1 : 0);
         else if (change.Property == Is3DProperty)
         {
             Editor.Language = Is3D ? DslLanguage.MathPlane3DScene : DslLanguage.MathPlaneScene;

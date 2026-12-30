@@ -7240,25 +7240,25 @@ StackPanel#FormTabs "Settings" | 10,82 75x31
 ToggleButton "Settings" | 10,82 75x31
 AccessText "Settings" | 20,88 55x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Scene" | 14,124 872x166
-ContentControl#FormHost "Scene" | 14,124 872x166
-SpecialForm | 14,124 872x166
-StackPanel#OtherPage "Scene" | 14,124 872x166
+StackPanel#SettingsPage "Scene" | 14,124 872x236
+ContentControl#FormHost "Scene" | 14,124 872x236
+SpecialForm | 14,124 872x236
+StackPanel#OtherPage "Scene" | 14,124 872x236
 TextBlock "Scene" | 14,124 872x17
-MathPlaneSceneEditor | 14,145 872x86
-DslCodeEditor | 15,146 870x84
-TextEditor | 15,146 870x84
-TextArea | 17,148 868x82
+MathPlaneSceneEditor | 14,145 872x156
+DslCodeEditor | 15,146 870x140
+TextEditor | 15,146 870x140
+TextArea | 17,148 868x138
 Button "Format" | 782,148 49x15
 AccessText "Format" | 788,149 37x13
 ToggleButton "{ }" | 834,148 31x15
 AccessText "{ }" | 840,149 19x13
-TextBlock "Example: vector v 2 1 #E69F00; point A -.." | 14,235 872x17
-TextBlock "Control Center → Math Plane has the obje.." | 14,256 872x34
-CategoryLegendView#CategoryLegend | 14,290 872x0
-BasinMeasuresView | 14,290 872x0
-LyapunovReadoutView | 14,290 872x0
-ReliabilityView | 14,290 872x0
+TextBlock "Example: vector v 2 1 #E69F00; point A -.." | 14,305 872x17
+TextBlock "Control Center → Math Plane has the obje.." | 14,326 872x34
+CategoryLegendView#CategoryLegend | 14,360 872x0
+BasinMeasuresView | 14,360 872x0
+LyapunovReadoutView | 14,360 872x0
+ReliabilityView | 14,360 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27

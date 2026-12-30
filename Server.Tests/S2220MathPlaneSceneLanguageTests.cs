@@ -265,14 +265,13 @@ public class S2220MathPlaneSceneLanguageTests
     public void Family_Keys_Are_The_Region_Snapshots()
     {
         var all = MathPlane3DScene.FractalTypes.Concat(MathPlane3DScene.PathTypes).ToArray();
-        var clock = System.Diagnostics.Stopwatch.StartNew();
         foreach (var type in all)
         {
             var keys = Families(type);
             Assert.True(keys.Count > 3, $"{type}: {keys.Count} keys");
             Assert.All(keys, k => Assert.NotNull(typeof(RegionFractalParams).GetProperty(k.Key)));
         }
-        Assert.True(clock.Elapsed.TotalSeconds < 0.5 * all.Length, $"{clock.Elapsed.TotalMilliseconds / all.Length:0} ms a type");
+        Assert.All(all, type => Assert.Same(Families(type), Families(type)));   // collected once
         Assert.Contains(Families(FractalType.Mandelbulb), k => k.Key == "BulbPower" && k.Value == "8");
         Assert.Contains(Families(FractalType.Kifs), k => k.Key == "KifsFold");
         Assert.Contains(Families(FractalType.BlackHoleShadow), k => k.Key.StartsWith("BlackHole"));

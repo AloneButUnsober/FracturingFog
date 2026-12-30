@@ -570,7 +570,7 @@
             <!-- Math Plane (#1548): the scene as text. S2 (#1549) adds the object editor. -->
             <StackPanel IsVisible="{Binding IsMathPlane}" Spacing="4">
                 <TextBlock Text="Scene" FontWeight="Bold" ToolTip.Tip="The scene as text (also what --param MathPlaneScene takes). Ctrl+Enter or leaving the box applies it; Ctrl+Space lists what can come next." />
-                <c:MathPlaneSceneEditor Text="{Binding MathPlaneSceneText, Mode=TwoWay}" />
+                <c:MathPlaneSceneEditor GripBelow="True" Text="{Binding MathPlaneSceneText, Mode=TwoWay}" />
                 <TextBlock TextWrapping="Wrap" Foreground="#9B9B9B"
                            Text="Example: vector v 2 1 #E69F00; point A -1 2; segment s 0 0 1 1; polyline p 0 0 1 1 2 0" />
                 <TextBlock TextWrapping="Wrap" Foreground="#9B9B9B"
