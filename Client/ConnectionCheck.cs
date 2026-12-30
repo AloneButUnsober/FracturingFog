@@ -58,7 +58,7 @@ public static class ConnectionCheck
 
     private static ConnectionCheckResult Failed(string why) => new(null, 0, why);
 
-    internal static string Explain(Exception ex, bool connected, FFClientConnection.ConnectOptions opts) => ex switch
+    public static string Explain(Exception ex, bool connected, FFClientConnection.ConnectOptions opts) => ex switch
     {
         FFServerException s => $"The server answered with an error: {s.Error.Message} ({s.Error.Code}).",
         InvalidOperationException { InnerException: SocketException se } => se.SocketErrorCode switch

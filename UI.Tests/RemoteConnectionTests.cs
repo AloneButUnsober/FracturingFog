@@ -265,7 +265,7 @@ public class RemoteConnectionTests
     {
         Do(vm.SkipUnlockCommand);
         var view = new RemoteSectionView();
-        ((StackPanel)view.Content!).Children[0].DataContext = vm;
+        ((StackPanel)((StackPanel)view.Content!).Children.Single(c => c.Name == "ConnectionsPart")).Children[0].DataContext = vm;
         var w = new Window { Width = width, Height = 900, Content = new ScrollViewer { Content = view } };
         w.Show(); Ui.Pump();
         try

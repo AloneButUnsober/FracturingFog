@@ -1,13 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:sec="using:FracturingFog.UI.Avalonia.Views.ControlCenterSections"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.RemoteSectionView"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="cc.remote"
         Container.Name="remote" Container.Sizing="Width"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
-    <!-- ═══ Remote ═══ (#2505, board 49; was the client window). Connections: vault first, then a list with
+    <!-- ═══ Remote ═══ Three parts (#2508): Connections, This computer as server (RemoteServerView) and
+         Cluster (RemoteClusterView).
+         Connections (#2505, board 49; was the client window): vault first, then a list with
          each connection's state and the chosen one beside it. States are a dot and words: blue, orange,
          grey, yellow. A saved certificate password never comes back into a field. -->
     <UserControl.Styles>
@@ -99,6 +102,9 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="0">
+        <ctl:SegChoice x:Name="Parts" ItemsText="Connections|This computer as server|Cluster" SelectedIndex="{Binding RemotePartIndex}" MaxWidth="600" HorizontalAlignment="Left" Margin="0,0,0,12"
+                       AutomationProperties.Name="Part of Remote" />
+        <StackPanel x:Name="ConnectionsPart" Spacing="0" IsVisible="{Binding ShowsConnections}">
         <StackPanel Spacing="0" DataContext="{Binding Remote}" x:DataType="vm:FFClientViewModel">
             <Border Classes="group" ctl:Help.Topic="remote.connection" ctl:Help.Label="Connections">
                 <StackPanel Spacing="8">
@@ -302,13 +308,9 @@
             </StackPanel>
         </Border>
 
-        <Border Classes="group" ctl:Help.Topic="cc.remote#this-computer-as-server" ctl:Help.Label="This computer as server">
-            <StackPanel Spacing="6">
-                <TextBlock Classes="section" Text="This computer as server" />
-                <TextBlock Classes="meta" Text="Let other computers render on this one, and look after a render cluster." />
-                <Button Classes="action neutral" Content="Server…" Command="{Binding Menu.ServerCommand}" HorizontalAlignment="Left"
-                        ToolTip.Tip="The render server of this computer: status, start, restart, cluster" />
-            </StackPanel>
-        </Border>
+        </StackPanel>
+
+        <sec:RemoteServerView x:Name="ServerPart" DataContext="{Binding Server}" IsVisible="{Binding $parent[StackPanel].((vm:ControlCenterViewModel)DataContext).ShowsServer}" />
+        <sec:RemoteClusterView x:Name="ClusterPart" DataContext="{Binding Cluster}" IsVisible="{Binding $parent[StackPanel].((vm:ControlCenterViewModel)DataContext).ShowsCluster}" />
     </StackPanel>
 </UserControl>

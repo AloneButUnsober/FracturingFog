@@ -194,7 +194,9 @@ UI.Avalonia/
 │   ├── SlideshowSettingsViewModel.cs  Slideshow timing config
 │   ├── SlideshowVcrViewModel.cs       VCR transport state
 │   ├── ImagePaletteViewModel.cs       Image → palette helper
-│   ├── ServerAdminViewModel.cs        Local server admin dialog
+│   ├── ServerAdminViewModel.cs        Remote section: the server of this computer
+│   ├── ClusterViewModel.cs            Remote section: master, workers, jobs (#2508)
+│   ├── MasterConfigViewModel.cs       Its master settings
 │   ├── FFClientViewModel.cs           Remote section: connections, live cluster, render request
 │   ├── MiniMapViewModel.cs            Mini map state
 │   ├── MiniDepthViewModel.cs          Mini depth heatmap state
@@ -218,7 +220,8 @@ UI.Avalonia/
     ├── AudioSettingsView.axaml        Audio config
     ├── SlideshowSettingsView.axaml    Slideshow config
     ├── ImagePaletteView.axaml         Image palette helper
-    ├── ServerAdminView.axaml          Local server admin
+    ├── ControlCenterSections/RemoteServerView.axaml   This computer as server (#2508)
+    ├── ControlCenterSections/RemoteClusterView.axaml  Cluster: workers, jobs, master settings
     ├── MiniMapWindow.axaml            Mini map inset
     └── MiniDepthWindow.axaml          Mini depth inset
 ```

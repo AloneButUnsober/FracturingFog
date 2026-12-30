@@ -303,8 +303,17 @@ Command panel** open the Command panel with that connection:
 
 ### This computer as server
 
-**Server…** manages the local render server. See [Server admin](server-admin.md) and
-[Client and server](client-server.md).
+The second of the section's three parts. It starts, restarts and stops the render server of this computer, shows
+what the server reports, and holds its settings:
+[Server Admin guide, section 3](../../User/ServerAdmin-Guide.md#3-this-computer-as-server). See also
+[Server admin](server-admin.md) and [Client and server](client-server.md).
+
+### Cluster
+
+The third part: a cluster's master, the table of its workers, the table of its jobs, and the details of the worker and
+the job you click, with the map of its tiles:
+[Distributed rendering guide, section 8](../../User/Distributed-UserGuide.md#8-the-cluster-page).
+**Master settings…** changes the master's limits: [section 9](../../User/Distributed-UserGuide.md#9-master-settings).
 
 ## Performance
 

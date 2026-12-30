@@ -17,6 +17,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -105,10 +106,16 @@ public static class ControlCenterCards
         if (card == null) return null;
         card.IsVisible = true;
         for (Control c = card; !ReferenceEquals(c, view) && c.Parent is Control parent; c = parent)
+        {
+            Show(c, true);   // a part of the section that is not on show (#2508)
             if (parent is Panel p)
                 foreach (var other in p.Children)
-                    if (!ReferenceEquals(other, c)) other.IsVisible = false;
+                    if (!ReferenceEquals(other, c)) Show(other, false);
+        }
         return view;
+
+        // Above a binding, which would set it back as soon as the view gets its data.
+        static void Show(Control c, bool on) => c.SetValue(Visual.IsVisibleProperty, on, BindingPriority.Animation);
     }
 
     /// <summary>Open the card in its own window, or bring the open one forward. False when the key names no card.</summary>

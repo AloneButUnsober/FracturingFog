@@ -3,7 +3,7 @@
 
 // Server/Cluster/Protocol/ClusterConfigDto.cs
 // Admin → Master. Read / write live-tunable cluster knobs surfaced by the
-// MasterConfigView in UI.Avalonia.
+// the master settings (RemoteClusterView) in UI.Avalonia.
 //
 // D-5e knobs:
 //   - clusterMaxJobs                    (concurrent-job cap; 0 = unlimited)

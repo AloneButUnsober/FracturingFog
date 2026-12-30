@@ -4685,41 +4685,43 @@ AccessText "⧉ Detach section" | 807,53 118x19
 HelpButton "?" | 950,48 26x30
 AccessText "?" | 959,54 8x17
 ScrollViewer#ContentScroll | 230,94 770x698
-TransitioningContentControl#SectionHost "CONNECTIONS" | 230,94 770x698
+TransitioningContentControl#SectionHost "Connections" | 230,94 770x698
 RemoteSectionView | 254,112 722x662
-TextBlock "CONNECTIONS" | 271,127 688x14
-Grid#Hub "+ Add" | 271,149 688x57
-Button "+ Add" | 271,149 67x31
-AccessText "+ Add" | 284,156 41x17
-ListBox#Links | 271,186 220x0
-TextBlock "No certificate password saved" | 271,192 159x14
-TextBlock "No connection yet. Add one: the server's.." | 507,149 452x57
-Button "⧉" | 956,114 18x15
-AccessText "⧉" | 959,114 12x15
-TextBlock "LIVE CLUSTER" | 271,248 688x14
-TextBlock "Hands the live view's heavy frames to th.." | 271,268 688x54
-CheckBox "Use the chosen connection's cluster for .." | 271,328 377x32
-AccessText "Use the chosen connection's cluster for .." | 299,336 349x17
-TextBlock "Frames slower than" | 271,372 112x15
-NumericUpDown | 391,366 96x28
-RepeatButton#PART_NumUp | 468,367 18x13
-RepeatButton#PART_NumDown | 468,380 18x13
-Button "⧉" [2] | 956,235 18x15
-AccessText "⧉" [2] | 959,235 12x15
-TextBlock "RENDER ON THIS SERVER" | 271,436 688x14
-TextBlock "Compose an image or a video in the Comma.." | 271,458 688x27
-Button#RenderLiveButton "Render the live view" | 271,493 160x31
-AccessText "Render the live view" | 284,500 134x17
-Button#OpenCommandButton "Open in Command panel" | 439,493 189x31
-AccessText "Open in Command panel" | 452,500 163x17
-Button "⧉" [3] | 956,423 18x15
-AccessText "⧉" [3] | 959,423 12x15
-TextBlock "THIS COMPUTER AS SERVER" | 271,566 688x14
-TextBlock "Let other computers render on this one, .." | 271,586 688x14
-Button "Server…" | 271,606 81x31
-AccessText "Server…" | 284,613 55x17
-Button "⧉" [4] | 956,553 18x15
-AccessText "⧉" [4] | 959,553 12x15
+SegChoice#Parts | 254,112 561x31
+RadioButton "Connections" | 257,115 185x25
+TextBlock "Connections" | 307,119 84x17
+RadioButton "This computer as server" | 442,115 185x25
+TextBlock "This computer as server" | 454,119 161x17
+RadioButton "Cluster" | 627,115 185x25
+TextBlock "Cluster" | 695,119 48x17
+StackPanel#ConnectionsPart "CONNECTIONS" | 254,155 722x439
+TextBlock "CONNECTIONS" | 271,170 688x14
+Grid#Hub "+ Add" | 271,192 688x57
+Button "+ Add" | 271,192 67x31
+AccessText "+ Add" | 284,199 41x17
+ListBox#Links | 271,229 220x0
+TextBlock "No certificate password saved" | 271,235 159x14
+TextBlock "No connection yet. Add one: the server's.." | 507,192 452x57
+Button "⧉" | 956,157 18x15
+AccessText "⧉" | 959,157 12x15
+TextBlock "LIVE CLUSTER" | 271,291 688x14
+TextBlock "Hands the live view's heavy frames to th.." | 271,311 688x54
+CheckBox "Use the chosen connection's cluster for .." | 271,371 377x32
+AccessText "Use the chosen connection's cluster for .." | 299,379 349x17
+TextBlock "Frames slower than" | 271,415 112x15
+NumericUpDown | 391,409 96x28
+RepeatButton#PART_NumUp | 468,410 18x13
+RepeatButton#PART_NumDown | 468,423 18x13
+Button "⧉" [2] | 956,278 18x15
+AccessText "⧉" [2] | 959,278 12x15
+TextBlock "RENDER ON THIS SERVER" | 271,479 688x14
+TextBlock "Compose an image or a video in the Comma.." | 271,501 688x27
+Button#RenderLiveButton "Render the live view" | 271,536 160x31
+AccessText "Render the live view" | 284,543 134x17
+Button#OpenCommandButton "Open in Command panel" | 439,536 189x31
+AccessText "Open in Command panel" | 452,543 163x17
+Button "⧉" [3] | 956,466 18x15
+AccessText "⧉" [3] | 959,466 12x15
 TextBlock "cc-Remote" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -4787,41 +4789,43 @@ AccessText "⧉ Detach section" | 347,53 118x19
 HelpButton "?" | 490,48 26x30
 AccessText "?" | 499,54 8x17
 ScrollViewer#ContentScroll | 52,94 488x698
-TransitioningContentControl#SectionHost "CONNECTIONS" | 52,94 488x698
+TransitioningContentControl#SectionHost "Connections" | 52,94 488x698
 RemoteSectionView | 76,112 440x662
-TextBlock "CONNECTIONS" | 93,127 406x14
-Grid#Hub "+ Add" | 93,149 406x94
-Button "+ Add" | 93,149 67x31
-AccessText "+ Add" | 106,156 41x17
-ListBox#Links | 93,186 406x0
-TextBlock "No certificate password saved" | 93,192 159x14
-TextBlock "No connection yet. Add one: the server's.." | 93,216 406x27
-Button "⧉" | 496,114 18x15
-AccessText "⧉" | 499,114 12x15
-TextBlock "LIVE CLUSTER" | 93,285 406x14
-TextBlock "Hands the live view's heavy frames to th.." | 93,305 406x80
-CheckBox "Use the chosen connection's cluster for .." | 93,391 377x32
-AccessText "Use the chosen connection's cluster for .." | 121,399 349x17
-TextBlock "Frames slower than" | 93,435 112x15
-NumericUpDown | 213,429 96x28
-RepeatButton#PART_NumUp | 290,430 18x13
-RepeatButton#PART_NumDown | 290,443 18x13
-Button "⧉" [2] | 496,272 18x15
-AccessText "⧉" [2] | 499,272 12x15
-TextBlock "RENDER ON THIS SERVER" | 93,499 406x14
-TextBlock "Compose an image or a video in the Comma.." | 93,521 406x27
-Button#RenderLiveButton "Render the live view" | 93,556 160x31
-AccessText "Render the live view" | 106,563 134x17
-Button#OpenCommandButton "Open in Command panel" | 261,556 189x31
-AccessText "Open in Command panel" | 274,563 163x17
-Button "⧉" [3] | 496,486 18x15
-AccessText "⧉" [3] | 499,486 12x15
-TextBlock "THIS COMPUTER AS SERVER" | 93,629 406x14
-TextBlock "Let other computers render on this one, .." | 93,649 406x14
-Button "Server…" | 93,669 81x31
-AccessText "Server…" | 106,676 55x17
-Button "⧉" [4] | 496,616 18x15
-AccessText "⧉" [4] | 499,616 12x15
+SegChoice#Parts | 76,112 371x31
+RadioButton "Connections" | 79,115 108x25
+TextBlock "Connections" | 91,119 84x17
+RadioButton "This computer as server" | 187,115 185x25
+TextBlock "This computer as server" | 199,119 161x17
+RadioButton "Cluster" | 372,115 72x25
+TextBlock "Cluster" | 384,119 48x17
+StackPanel#ConnectionsPart "CONNECTIONS" | 76,155 440x502
+TextBlock "CONNECTIONS" | 93,170 406x14
+Grid#Hub "+ Add" | 93,192 406x94
+Button "+ Add" | 93,192 67x31
+AccessText "+ Add" | 106,199 41x17
+ListBox#Links | 93,229 406x0
+TextBlock "No certificate password saved" | 93,235 159x14
+TextBlock "No connection yet. Add one: the server's.." | 93,259 406x27
+Button "⧉" | 496,157 18x15
+AccessText "⧉" | 499,157 12x15
+TextBlock "LIVE CLUSTER" | 93,328 406x14
+TextBlock "Hands the live view's heavy frames to th.." | 93,348 406x80
+CheckBox "Use the chosen connection's cluster for .." | 93,434 377x32
+AccessText "Use the chosen connection's cluster for .." | 121,442 349x17
+TextBlock "Frames slower than" | 93,478 112x15
+NumericUpDown | 213,472 96x28
+RepeatButton#PART_NumUp | 290,473 18x13
+RepeatButton#PART_NumDown | 290,486 18x13
+Button "⧉" [2] | 496,315 18x15
+AccessText "⧉" [2] | 499,315 12x15
+TextBlock "RENDER ON THIS SERVER" | 93,542 406x14
+TextBlock "Compose an image or a video in the Comma.." | 93,564 406x27
+Button#RenderLiveButton "Render the live view" | 93,599 160x31
+AccessText "Render the live view" | 106,606 134x17
+Button#OpenCommandButton "Open in Command panel" | 261,599 189x31
+AccessText "Open in Command panel" | 274,606 163x17
+Button "⧉" [3] | 496,529 18x15
+AccessText "⧉" [3] | 499,529 12x15
 TextBlock "cc-Remote-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
@@ -17872,14 +17876,14 @@ RadioButton "Right" | 929,557 59x25
 TextBlock "Right" | 941,561 35x17
 RadioButton "Bottom" | 844,602 73x25
 TextBlock "Bottom" | 856,606 49x17
-TextBlock "Justify" | 685,644 86x52
-SegChoice [2] | 779,638 207x58
-RadioButton "Left" [2] | 782,641 101x25
-TextBlock "Left" [2] | 819,645 27x17
-RadioButton "Center" | 882,641 101x25
-TextBlock "Center" | 910,645 45x17
-RadioButton "Right" [2] | 782,668 201x25
-TextBlock "Right" [2] | 865,672 35x17
+TextBlock "Justify" | 685,644 86x25
+SegChoice [2] | 779,638 207x31
+RadioButton "Left" [2] | 782,641 59x25
+TextBlock "Left" [2] | 798,645 27x17
+RadioButton "Center" | 840,641 77x25
+TextBlock "Center" | 856,645 45x17
+RadioButton "Right" [2] | 917,641 67x25
+TextBlock "Right" [2] | 933,645 35x17
 TextBlock "watermark" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -18046,212 +18050,1320 @@ TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
 
-== serveradmin
-ServerAdminView | 0,32 1000x760
-ScrollViewer | 0,32 1000x760
-TextBlock "Local Server Status" | 23,63 954x17
-TextBlock "State" | 126,88 37x17
-TextBlock "Unknown" | 163,88 814x17
-TextBlock "Uptime (s)" | 90,109 73x17
-TextBlock "0" | 163,109 814x17
-TextBlock "In-flight" | 107,130 56x17
-TextBlock "0" [2] | 163,130 814x17
-TextBlock "Completed" | 87,151 76x17
-TextBlock "0" [3] | 163,151 814x17
-TextBlock "Failed" | 121,172 42x17
-TextBlock "0" [4] | 163,172 814x17
-TextBlock "Last error" | 96,193 67x17
-TextBlock | 163,193 814x17
-TextBlock "Configuration" | 23,248 954x17
-TextBlock "Port" | 133,281 30x17
-NumericUpDown | 163,273 814x32
-TextBlock "Max minutes" | 75,317 88x17
-NumericUpDown [2] | 163,309 814x32
-TextBlock "Allow override" | 64,353 99x17
-CheckBox | 163,345 28x32
-Button "Apply (saves config)" | 816,389 161x29
-AccessText "Apply (saves config)" | 829,395 135x17
-TextBlock "Custom Paths" | 23,456 954x17
-TextBlock "Blank = use default under %APPDATA%\Frac.." | 23,481 954x14
-TextBlock "Server certs dir" | 36,511 107x17
-TextBox | 143,503 749x32
-Button "Browse…" | 898,504 79x30
-AccessText "Browse…" | 907,510 61x17
-TextBlock "Server logs dir" | 43,549 100x17
-TextBox [2] | 143,541 749x32
-Button "Browse…" [2] | 898,542 79x30
-AccessText "Browse…" [2] | 907,548 61x17
-TextBlock "Server work dir" | 38,587 105x17
-TextBox [3] | 143,579 749x32
-Button "Browse…" [3] | 898,580 79x30
-AccessText "Browse…" [3] | 907,586 61x17
-TextBlock "Watermark" | 23,649 954x17
-TextBlock "Decides which watermark the server compo.." | 23,676 954x14
-RadioButton "Default" | 23,700 76x32
-AccessText "Default" | 51,708 48x17
-RadioButton "Custom" | 113,700 80x32
-AccessText "Custom" | 141,708 52x17
-RadioButton "Client" | 207,700 67x32
-AccessText "Client" | 235,708 39x17
-ComboBox | 23,742 954x32
-TextBlock "Lifecycle" | 23,812 954x17
-Button "Start" | 23,839 59x29
-AccessText "Start" | 36,845 33x17
-Button "Restart" | 88,839 75x29
-AccessText "Restart" | 101,845 49x17
-Button "Kill" | 169,839 46x29
-AccessText "Kill" | 182,845 20x17
-Button "Refresh" | 221,839 77x29
-AccessText "Refresh" | 234,845 51x17
-TextBlock "Cluster" | 23,906 954x17
-TextBlock "Live workers + recent-jobs dashboard and.." | 23,933 954x14
-Button "Cluster Dashboard…" | 23,953 161x29
-AccessText "Cluster Dashboard…" | 36,959 135x17
-Button "Master Config…" | 190,953 132x29
-AccessText "Master Config…" | 203,959 106x17
-Button "?" | 888,1002 30x27
-AccessText "?" | 899,1007 8x17
-Button "Close" | 924,1001 64x29
-AccessText "Close" | 937,1007 38x17
-TextBlock "serveradmin" | 12,8 828x15
+== remote-server
+ControlCenterView | 0,32 1000x760
+SplitView#Split "Control Center" | 0,32 1000x760
+TextBlock#RailTitle "Control Center" | 18,48 197x19
+StackPanel#SearchBlock "⌕ Search settings & tools" | 12,77 205x32
+TextBox#NavSearchBox "⌕ Search settings & tools" | 12,77 205x32
+TextBlock#RailHint "M opens the Control Center" | 18,764 199x14
+ListBox | 0,117 229x639
+ListBoxItem "START" | 8,118 213x57
+TextBlock "START" | 18,128 203x13
+TextBlock "⌂" | 18,151 26x17
+TextBlock "Home" | 44,152 167x16
+ListBoxItem "EXPLORE" | 8,177 213x57
+TextBlock "EXPLORE" | 18,187 203x13
+TextBlock "⌖" | 18,209 26x19
+TextBlock "Navigate" | 44,211 167x16
+ListBoxItem "✧" | 8,236 213x31
+TextBlock "✧" | 18,242 26x19
+TextBlock "Discover" | 44,244 167x16
+ListBoxItem "ƒ" | 8,269 213x31
+TextBlock "ƒ" | 18,276 26x17
+TextBlock "This fractal" | 44,277 107x16
+TextBlock "Mandelbrot" | 151,277 60x14
+ListBoxItem "MAKE IT LOOK" | 8,302 213x57
+TextBlock "MAKE IT LOOK" | 18,312 203x13
+TextBlock "◐" | 18,335 26x17
+TextBlock "Look" | 44,336 167x16
+ListBoxItem "OUTPUT" | 8,361 213x57
+TextBlock "OUTPUT" | 18,371 203x13
+TextBlock "◉" | 18,394 26x17
+TextBlock "Capture" | 44,395 167x16
+ListBoxItem "▣" | 8,420 213x31
+TextBlock "▣" | 18,427 26x17
+TextBlock "Make" | 44,428 167x16
+ListBoxItem "⌨" | 8,453 213x31
+TextBlock "⌨" | 18,459 26x19
+TextBlock "Automate" | 44,461 167x16
+ListBoxItem "ORGANISE" | 8,486 213x57
+TextBlock "ORGANISE" | 18,496 203x13
+TextBlock "▤" | 18,519 26x17
+TextBlock "Library" | 44,520 167x16
+ListBoxItem "▦" | 8,545 213x31
+TextBlock "▦" | 18,552 26x17
+TextBlock "Windows" | 44,553 167x16
+ListBoxItem "SYSTEM" | 8,578 213x57
+TextBlock "SYSTEM" | 18,588 203x13
+TextBlock "⇄" | 18,610 26x19
+TextBlock "Remote" | 44,612 167x16
+ListBoxItem "◔" | 8,637 213x31
+TextBlock "◔" | 18,644 26x17
+TextBlock "Performance" | 44,645 167x16
+ListBoxItem "≡" | 8,670 213x31
+TextBlock "≡" | 18,676 26x19
+TextBlock "Environment" | 44,678 167x16
+ListBoxItem "⚙" | 8,703 213x31
+TextBlock "⚙" | 18,709 26x19
+TextBlock "System" | 44,711 167x16
+TextBlock "Remote" [2] | 254,50 75x25
+TextBlock "render on another computer, or let other.." | 341,54 441x16
+Button#DetachButton "⧉ Detach section" | 794,46 144x33
+AccessText "⧉ Detach section" | 807,53 118x19
+HelpButton "?" | 950,48 26x30
+AccessText "?" | 959,54 8x17
+ScrollViewer#ContentScroll | 230,94 770x698
+TransitioningContentControl#SectionHost "Connections" | 230,94 770x698
+RemoteSectionView | 254,112 722x662
+SegChoice#Parts | 254,112 561x31
+RadioButton "Connections" | 257,115 185x25
+TextBlock "Connections" | 307,119 84x17
+RadioButton "This computer as server" | 442,115 185x25
+TextBlock "This computer as server" | 454,119 161x17
+RadioButton "Cluster" | 627,115 185x25
+TextBlock "Cluster" | 695,119 48x17
+RemoteServerView#ServerPart | 254,155 722x434
+TextBlock "THIS COMPUTER AS SERVER" | 271,170 688x14
+TextBlock "Lets other computers, and this one, send.." | 271,192 688x14
+StateDot#ServerState "Rendering, on port 47823" | 271,222 160x15
+TextBlock "Rendering, on port 47823" | 285,222 146x15
+Button#ServerMore "…" | 447,214 38x31
+AccessText "…" | 460,221 12x17
+ToggleButton "Pause" | 493,218 61x23
+AccessText "Pause" | 506,222 35x15
+TextBlock "refreshes every 5 s" | 562,222 100x14
+TextBlock "This server was not started from this wi.." | 271,253 688x14
+WrapPanel#ServerTiles "25 h 50 min" | 271,275 688x54
+TextBlock "25 h 50 min" | 281,281 91x20
+TextBlock "running for" | 281,301 91x14
+TextBlock "2" | 400,281 143x20
+TextBlock "rendering now, of 4 at once" | 400,301 143x14
+TextBlock "1,204" | 571,281 72x20
+TextBlock "done" | 571,301 72x14
+TextBlock "3" | 671,281 72x20
+TextBlock "failed" | 671,301 72x14
+TextBlock "4 h" | 771,281 101x20
+TextBlock "longest job allowed" | 771,301 101x14
+Grid#ServerProblem "Last error: the render took longer than .." | 271,337 688x31
+TextBlock "Last error: the render took longer than .." | 271,345 619x15
+Button "Copy" | 898,337 61x31
+AccessText "Copy" | 911,344 35x17
+TextBlock "SETTINGS" | 271,382 688x14
+TextBlock "Port" | 271,410 118x15
+NumericUpDown | 397,404 84x28
+TextBlock "Longest job" | 271,448 118x15
+NumericUpDown [2] | 397,442 96x28
+RepeatButton#PART_NumUp | 474,443 18x13
+RepeatButton#PART_NumDown | 474,456 18x13
+CheckBox "Let clients ask for longer" | 503,440 191x32
+AccessText "Let clients ask for longer" | 531,448 163x17
+TextBlock "Folders" | 271,484 118x15
+TextBlock "certificates, logs, work: the usual plac.." | 397,484 209x14
+ToggleButton#FoldersButton "Change…" | 616,480 80x23
+AccessText "Change…" | 629,484 54x15
+TextBlock "Watermark" | 271,529 118x15
+SegChoice | 397,511 234x31
+RadioButton "Default" | 400,514 76x25
+TextBlock "Default" | 414,518 48x17
+RadioButton "Custom" | 476,514 76x25
+TextBlock "Custom" | 488,518 52x17
+RadioButton "Client's" | 552,514 76x25
+TextBlock "Client's" | 566,518 49x17
+TextBlock "As the region or the theme says, with a .." | 397,548 562x14
+Button "⧉" | 956,157 18x15
+AccessText "⧉" | 959,157 12x15
+TextBlock "remote-server" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
 
-== cluster
-ClusterDashboardView | 0,32 1000x760
-TextBlock "Master Connection" | 23,63 954x17
-TextBlock "Status" | 118,94 45x17
-TextBlock "Unknown" | 163,88 641x29
-Button "All Jobs…" | 804,88 90x29
-AccessText "All Jobs…" | 817,94 64x17
-Button "Refresh" | 900,88 77x29
-AccessText "Refresh" | 913,94 51x17
-TextBlock "Host" | 130,128 33x17
-TextBox | 163,121 641x32
-TextBlock "Port" | 133,164 30x17
-NumericUpDown | 163,157 641x32
-TextBlock "Recent jobs cap" | 53,200 110x17
-NumericUpDown [2] | 163,193 641x32
-TextBlock "Live workers:" | 23,233 92x17
-TextBlock "0" | 129,233 8x17
-TextBlock "Heartbeat (s):" | 151,233 97x17
-TextBlock "5" | 262,233 8x17
-TextBlock "Server time:" | 284,233 84x17
-TextBlock "0" [2] | 382,233 8x17
-TextBlock "Workers" | 23,288 954x17
-TextBlock "Worker" | 29,313 161x17
-TextBlock "State" | 190,313 91x17
-TextBlock "OS" | 281,313 81x17
-TextBlock "Cores" | 362,313 61x17
-TextBlock "RAM" | 423,313 91x17
-TextBlock "In flight" | 514,313 81x17
-TextBlock "CPU" | 595,313 81x17
-TextBlock "ms/kpx" | 676,313 81x17
-TextBlock "HB age (s)" | 757,313 91x17
-TextBlock "Detail" | 848,313 71x17
-ScrollViewer | 23,335 954x152
-ItemsControl | 23,335 954x152
-TextBlock "Recent Jobs" | 23,533 954x17
-TextBlock "Job ID" | 29,558 220x17
-TextBlock "Mode" | 249,558 80x17
-TextBlock "State" [2] | 329,558 90x17
-TextBlock "Tiles" | 419,558 160x17
-TextBlock "Done %" | 579,558 70x17
-TextBlock "Created" | 649,558 110x17
-TextBlock "Detail" [2] | 759,558 70x17
-TextBlock "Fail reason" | 829,558 142x17
-ScrollViewer [2] | 23,580 954x152
-ItemsControl [2] | 23,580 954x152
-Button "Close" | 924,751 64x29
-AccessText "Close" | 937,757 38x17
-TextBlock "cluster" | 12,8 828x15
-ToggleButton | 848,0 38x31
-Button "F1" | 886,0 38x31
-TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
+== remote-server-narrow
+ControlCenterView | 0,32 540x760
+SplitView#Split "START" | 0,32 540x760
+ListBox | 0,32 51x760
+ListBoxItem "START" | 8,33 35x57
+TextBlock "START" | 18,43 25x13
+TextBlock "⌂" | 18,66 26x17
+TextBlock "Home" | 44,67 0x16
+ListBoxItem "EXPLORE" | 8,92 35x57
+TextBlock "EXPLORE" | 18,102 25x13
+TextBlock "⌖" | 18,124 26x19
+TextBlock "Navigate" | 44,126 0x16
+ListBoxItem "✧" | 8,151 35x31
+TextBlock "✧" | 18,157 26x19
+TextBlock "Discover" | 44,159 0x16
+ListBoxItem "ƒ" | 8,184 35x31
+TextBlock "ƒ" | 18,191 26x17
+TextBlock "This fractal" | 44,192 0x16
+TextBlock "Mandelbrot" | 44,192 60x14
+ListBoxItem "MAKE IT LOOK" | 8,217 35x57
+TextBlock "MAKE IT LOOK" | 18,227 25x13
+TextBlock "◐" | 18,250 26x17
+TextBlock "Look" | 44,251 0x16
+ListBoxItem "OUTPUT" | 8,276 35x57
+TextBlock "OUTPUT" | 18,286 25x13
+TextBlock "◉" | 18,309 26x17
+TextBlock "Capture" | 44,310 0x16
+ListBoxItem "▣" | 8,335 35x31
+TextBlock "▣" | 18,342 26x17
+TextBlock "Make" | 44,343 0x16
+ListBoxItem "⌨" | 8,368 35x31
+TextBlock "⌨" | 18,374 26x19
+TextBlock "Automate" | 44,376 0x16
+ListBoxItem "ORGANISE" | 8,401 35x57
+TextBlock "ORGANISE" | 18,411 25x13
+TextBlock "▤" | 18,434 26x17
+TextBlock "Library" | 44,435 0x16
+ListBoxItem "▦" | 8,460 35x31
+TextBlock "▦" | 18,467 26x17
+TextBlock "Windows" | 44,468 0x16
+ListBoxItem "SYSTEM" | 8,493 35x57
+TextBlock "SYSTEM" | 18,503 25x13
+TextBlock "⇄" | 18,525 26x19
+TextBlock "Remote" | 44,527 0x16
+ListBoxItem "◔" | 8,552 35x31
+TextBlock "◔" | 18,559 26x17
+TextBlock "Performance" | 44,560 0x16
+ListBoxItem "≡" | 8,585 35x31
+TextBlock "≡" | 18,591 26x19
+TextBlock "Environment" | 44,593 0x16
+ListBoxItem "⚙" | 8,618 35x31
+TextBlock "⚙" | 18,624 26x19
+TextBlock "System" | 44,626 0x16
+TextBlock "Remote" [2] | 76,50 75x25
+TextBlock "render on another computer, or let other.." | 163,54 159x16
+Button#DetachButton "⧉ Detach section" | 334,46 144x33
+AccessText "⧉ Detach section" | 347,53 118x19
+HelpButton "?" | 490,48 26x30
+AccessText "?" | 499,54 8x17
+ScrollViewer#ContentScroll | 52,94 488x698
+TransitioningContentControl#SectionHost "Connections" | 52,94 488x698
+RemoteSectionView | 76,112 440x662
+SegChoice#Parts | 76,112 371x31
+RadioButton "Connections" | 79,115 108x25
+TextBlock "Connections" | 91,119 84x17
+RadioButton "This computer as server" | 187,115 185x25
+TextBlock "This computer as server" | 199,119 161x17
+RadioButton "Cluster" | 372,115 72x25
+TextBlock "Cluster" | 384,119 48x17
+RemoteServerView#ServerPart | 76,155 440x586
+TextBlock "THIS COMPUTER AS SERVER" | 93,170 406x14
+TextBlock "Lets other computers, and this one, send.." | 93,192 406x27
+StateDot#ServerState "Rendering, on port 47823" | 93,235 160x15
+TextBlock "Rendering, on port 47823" | 107,235 146x15
+Button#ServerMore "…" | 269,227 38x31
+AccessText "…" | 282,234 12x17
+ToggleButton "Pause" | 315,231 61x23
+AccessText "Pause" | 328,235 35x15
+TextBlock "refreshes every 5 s" | 384,235 100x14
+TextBlock "This server was not started from this wi.." | 93,266 406x27
+WrapPanel#ServerTiles "25 h 50 min" | 93,301 406x108
+TextBlock "25 h 50 min" | 103,307 91x20
+TextBlock "running for" | 103,327 91x14
+TextBlock "2" | 222,307 143x20
+TextBlock "rendering now, of 4 at once" | 222,327 143x14
+TextBlock "1,204" | 393,307 72x20
+TextBlock "done" | 393,327 72x14
+TextBlock "3" | 103,361 72x20
+TextBlock "failed" | 103,381 72x14
+TextBlock "4 h" | 203,361 101x20
+TextBlock "longest job allowed" | 203,381 101x14
+Grid#ServerProblem "Last error: the render took longer than .." | 93,417 406x31
+TextBlock "Last error: the render took longer than .." | 93,417 337x30
+Button "Copy" | 438,417 61x31
+AccessText "Copy" | 451,424 35x17
+TextBlock "SETTINGS" | 93,462 406x14
+TextBlock "Port" | 93,484 406x15
+NumericUpDown | 93,502 84x28
+TextBlock "Longest job" | 93,538 406x15
+NumericUpDown [2] | 93,558 96x28
+RepeatButton#PART_NumUp | 170,559 18x13
+RepeatButton#PART_NumDown | 170,572 18x13
+CheckBox "Let clients ask for longer" | 199,556 191x32
+AccessText "Let clients ask for longer" | 227,564 163x17
+TextBlock "Folders" | 93,596 406x15
+TextBlock "certificates, logs, work: the usual plac.." | 93,618 209x14
+ToggleButton#FoldersButton "Change…" | 312,614 80x23
+AccessText "Change…" | 325,618 54x15
+TextBlock "Watermark" | 93,645 406x15
+SegChoice | 93,663 234x31
+RadioButton "Default" | 96,666 76x25
+TextBlock "Default" | 110,670 48x17
+RadioButton "Custom" | 172,666 76x25
+TextBlock "Custom" | 184,670 52x17
+RadioButton "Client's" | 248,666 76x25
+TextBlock "Client's" | 262,670 49x17
+TextBlock "As the region or the theme says, with a .." | 93,700 406x14
+Button "⧉" | 496,157 18x15
+AccessText "⧉" | 499,157 12x15
+TextBlock "remote-server-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
-== jobs
-JobListView | 0,32 1000x760
-TextBlock "Filters" | 23,63 954x17
-TextBlock "State" | 106,96 37x17
-ComboBox | 143,88 749x32
-TextBlock "(all)" | 155,95 705x17
-Button "Refresh" | 900,90 77x29
-AccessText "Refresh" | 913,96 51x17
-TextBlock "Include terminal" | 32,132 111x17
-CheckBox | 143,124 28x32
-TextBlock "Limit" | 109,168 34x17
-NumericUpDown | 143,160 749x32
-TextBlock "Status" | 98,196 45x17
-TextBlock "Unknown" | 143,196 749x17
-TextBlock "Jobs" | 23,251 954x17
-TextBlock "Job ID" | 29,276 220x17
-TextBlock "Mode" | 249,276 80x17
-TextBlock "State" [2] | 329,276 90x17
-TextBlock "Tiles" | 419,276 160x17
-TextBlock "Done %" | 579,276 70x17
-TextBlock "Created" | 649,276 150x17
-TextBlock "Artifact" | 799,276 90x17
-TextBlock "Detail" | 889,276 80x17
-TextBlock "Fail reason" | 969,276 2x17
-ScrollViewer | 23,298 954x434
-ItemsControl | 23,298 954x434
-Button "Close" | 924,751 64x29
-AccessText "Close" | 937,757 38x17
-TextBlock "jobs" | 12,8 828x15
-ToggleButton | 848,0 38x31
-Button "F1" | 886,0 38x31
-TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
+== remote-cluster
+ControlCenterView | 0,32 1240x1000
+SplitView#Split "Control Center" | 0,32 1240x1000
+TextBlock#RailTitle "Control Center" | 18,48 197x19
+StackPanel#SearchBlock "⌕ Search settings & tools" | 12,77 205x32
+TextBox#NavSearchBox "⌕ Search settings & tools" | 12,77 205x32
+TextBlock#RailHint "M opens the Control Center" | 18,1004 199x14
+ListBox | 0,117 229x879
+ListBoxItem "START" | 8,118 213x57
+TextBlock "START" | 18,128 203x13
+TextBlock "⌂" | 18,151 26x17
+TextBlock "Home" | 44,152 167x16
+ListBoxItem "EXPLORE" | 8,177 213x57
+TextBlock "EXPLORE" | 18,187 203x13
+TextBlock "⌖" | 18,209 26x19
+TextBlock "Navigate" | 44,211 167x16
+ListBoxItem "✧" | 8,236 213x31
+TextBlock "✧" | 18,242 26x19
+TextBlock "Discover" | 44,244 167x16
+ListBoxItem "ƒ" | 8,269 213x31
+TextBlock "ƒ" | 18,276 26x17
+TextBlock "This fractal" | 44,277 107x16
+TextBlock "Mandelbrot" | 151,277 60x14
+ListBoxItem "MAKE IT LOOK" | 8,302 213x57
+TextBlock "MAKE IT LOOK" | 18,312 203x13
+TextBlock "◐" | 18,335 26x17
+TextBlock "Look" | 44,336 167x16
+ListBoxItem "OUTPUT" | 8,361 213x57
+TextBlock "OUTPUT" | 18,371 203x13
+TextBlock "◉" | 18,394 26x17
+TextBlock "Capture" | 44,395 167x16
+ListBoxItem "▣" | 8,420 213x31
+TextBlock "▣" | 18,427 26x17
+TextBlock "Make" | 44,428 167x16
+ListBoxItem "⌨" | 8,453 213x31
+TextBlock "⌨" | 18,459 26x19
+TextBlock "Automate" | 44,461 167x16
+ListBoxItem "ORGANISE" | 8,486 213x57
+TextBlock "ORGANISE" | 18,496 203x13
+TextBlock "▤" | 18,519 26x17
+TextBlock "Library" | 44,520 167x16
+ListBoxItem "▦" | 8,545 213x31
+TextBlock "▦" | 18,552 26x17
+TextBlock "Windows" | 44,553 167x16
+ListBoxItem "SYSTEM" | 8,578 213x57
+TextBlock "SYSTEM" | 18,588 203x13
+TextBlock "⇄" | 18,610 26x19
+TextBlock "Remote" | 44,612 167x16
+ListBoxItem "◔" | 8,637 213x31
+TextBlock "◔" | 18,644 26x17
+TextBlock "Performance" | 44,645 167x16
+ListBoxItem "≡" | 8,670 213x31
+TextBlock "≡" | 18,676 26x19
+TextBlock "Environment" | 44,678 167x16
+ListBoxItem "⚙" | 8,703 213x31
+TextBlock "⚙" | 18,709 26x19
+TextBlock "System" | 44,711 167x16
+TextBlock "Remote" [2] | 254,50 75x25
+TextBlock "render on another computer, or let other.." | 341,54 681x16
+Button#DetachButton "⧉ Detach section" | 1034,46 144x33
+AccessText "⧉ Detach section" | 1047,53 118x19
+HelpButton "?" | 1190,48 26x30
+AccessText "?" | 1199,54 8x17
+ScrollViewer#ContentScroll | 230,94 1010x938
+TransitioningContentControl#SectionHost "Connections" | 230,94 1010x938
+RemoteSectionView | 254,112 962x902
+SegChoice#Parts | 254,112 561x31
+RadioButton "Connections" | 257,115 185x25
+TextBlock "Connections" | 307,119 84x17
+RadioButton "This computer as server" | 442,115 185x25
+TextBlock "This computer as server" | 454,119 161x17
+RadioButton "Cluster" | 627,115 185x25
+TextBlock "Cluster" | 695,119 48x17
+RemoteClusterView#ClusterPart | 254,155 962x761
+TextBlock "CLUSTER" | 271,170 928x14
+TextBlock "One computer, the master, splits a rende.." | 271,192 928x14
+StateDot#ClusterState "Master 127.0.0.1:47823, 3 live workers" | 271,222 229x15
+TextBlock "Master 127.0.0.1:47823, 3 live workers" | 285,222 215x15
+Button#MasterButton "Master settings…" | 516,214 141x31
+AccessText "Master settings…" | 529,221 115x17
+Button "Refresh" | 665,214 77x31
+AccessText "Refresh" | 678,221 51x17
+ToggleButton "Pause" | 750,218 61x23
+AccessText "Pause" | 763,222 35x15
+TextBlock "refreshes every 5 s" | 819,222 100x14
+TextBlock "Master" | 271,261 118x15
+TextBox | 397,253 180x32
+NumericUpDown | 583,255 84x28
+WrapPanel#ClusterTiles "3" | 271,293 928x54
+TextBlock "3" | 281,299 72x20
+TextBlock "live workers" | 281,319 72x14
+TextBlock "3" [2] | 381,299 72x20
+TextBlock "tiles in flight" | 381,319 72x14
+TextBlock "2" | 481,299 87x20
+TextBlock "jobs not finished" | 481,319 87x14
+TextBlock "5 s" | 596,299 106x20
+TextBlock "between heartbeats" | 596,319 106x14
+TextBlock "03:00:00" | 730,299 95x20
+TextBlock "the master's clock" | 730,319 95x14
+Button "⧉" | 1196,157 18x15
+AccessText "⧉" | 1199,157 12x15
+TextBlock "WORKERS" | 271,389 928x14
+ListTable#WorkersTable "Worker" | 271,411 928x187
+TableView | 271,411 928x187
+TableViewColumnHeader "Worker" | 277,420 159x14
+Button "Worker" | 283,420 39x14
+AccessText "Worker" | 283,420 39x14
+TableViewColumnHeader "State" | 436,420 213x14
+Button "State" | 442,420 29x14
+AccessText "State" | 442,420 29x14
+TableViewColumnHeader "CPU" | 649,420 104x14
+Button "CPU" | 655,420 24x14
+AccessText "CPU" | 655,420 24x14
+TableViewColumnHeader "Tiles" | 753,420 58x14
+Button "Tiles" | 779,420 26x14
+AccessText "Tiles" | 779,420 26x14
+TableViewColumnHeader "ms/kpx" | 811,420 70x14
+Button "ms/kpx" | 835,420 40x14
+AccessText "ms/kpx" | 835,420 40x14
+TableViewColumnHeader "Heartbeat" | 881,420 84x14
+Button "Heartbeat" | 905,420 54x14
+AccessText "Heartbeat" | 905,420 54x14
+TableViewColumnHeader "System" | 965,420 80x14
+Button "System" | 971,420 41x14
+AccessText "System" | 971,420 41x14
+TableViewColumnHeader "Threads" | 1045,420 70x14
+Button "Threads" | 1065,420 44x14
+AccessText "Threads" | 1065,420 44x14
+TableViewColumnHeader "Memory" | 1115,420 78x14
+Button "Memory" | 1143,420 44x14
+AccessText "Memory" | 1143,420 44x14
+TableViewRow "ws-01" | 271,446 928x38
+TableViewCell "ws-01" | 277,456 159x16
+TextBlock "ws-01" | 283,456 36x16
+TableViewCell "busy, 3 tiles" | 436,456 213x16
+TextBlock "busy, 3 tiles" | 456,456 69x16
+TableViewCell | 649,456 104x16
+TableViewCell "3" | 753,456 58x16
+TextBlock "3" [3] | 797,456 8x16
+TableViewCell "3.4" | 811,456 70x16
+TextBlock "3.4" | 856,456 19x16
+TableViewCell "2 s" | 881,456 84x16
+TextBlock "2 s" | 942,456 17x16
+TableViewCell "Windows" | 965,456 80x16
+TextBlock "Windows" [2] | 971,456 52x16
+TableViewCell "16" | 1045,456 70x16
+TextBlock "16" | 1095,456 14x16
+TableViewCell "64.0 GB" | 1115,456 78x16
+TextBlock "64.0 GB" | 1141,456 46x16
+TableViewRow "ws-02" | 271,484 928x38
+TableViewCell "ws-02" | 277,494 159x16
+TextBlock "ws-02" | 283,494 38x16
+TableViewCell "ready" | 436,494 213x16
+TextBlock "ready" | 456,494 33x16
+TableViewCell [2] | 649,494 104x16
+TableViewCell "0" | 753,494 58x16
+TextBlock "0" | 797,494 8x16
+TableViewCell "3.4" [2] | 811,494 70x16
+TextBlock "3.4" [2] | 856,494 19x16
+TableViewCell "2 s" [2] | 881,494 84x16
+TextBlock "2 s" [2] | 942,494 17x16
+TableViewCell "Linux" | 965,494 80x16
+TextBlock "Linux" | 971,494 31x16
+TableViewCell "32" | 1045,494 70x16
+TextBlock "32" | 1094,494 15x16
+TableViewCell "64.0 GB" [2] | 1115,494 78x16
+TextBlock "64.0 GB" [2] | 1141,494 46x16
+TableViewRow "nas" | 271,522 928x38
+TableViewCell "nas" | 277,532 159x16
+TextBlock "nas" | 283,532 21x16
+TableViewCell "heartbeat late, 41 s" | 436,532 213x16
+TextBlock "heartbeat late, 41 s" | 456,532 110x16
+TableViewCell [3] | 649,532 104x16
+TableViewCell "0" [2] | 753,532 58x16
+TextBlock "0" [2] | 797,532 8x16
+TableViewCell "–" | 811,532 70x16
+TextBlock "–" | 869,532 6x16
+TableViewCell "41 s" | 881,532 84x16
+TextBlock "41 s" | 936,532 23x16
+TableViewCell "Linux" [2] | 965,532 80x16
+TextBlock "Linux" [2] | 971,532 31x16
+TableViewCell "4" | 1045,532 70x16
+TextBlock "4" | 1101,532 8x16
+TableViewCell "64.0 GB" [3] | 1115,532 78x16
+TextBlock "64.0 GB" [3] | 1141,532 46x16
+TableViewRow "laptop" | 271,560 928x38
+TableViewCell "laptop" | 277,570 159x16
+TextBlock "laptop" | 283,570 37x16
+TableViewCell "quiesced" | 436,570 213x16
+TextBlock "quiesced" | 456,570 52x16
+TableViewCell [4] | 649,570 104x16
+TableViewCell "0" [3] | 753,570 58x16
+TextBlock "0" [3] | 797,570 8x16
+TableViewCell "3.4" [3] | 811,570 70x16
+TextBlock "3.4" [3] | 856,570 19x16
+TableViewCell "2 s" [3] | 881,570 84x16
+TextBlock "2 s" [3] | 942,570 17x16
+TableViewCell "Windows" [2] | 965,570 80x16
+TextBlock "Windows" [3] | 971,570 52x16
+TableViewCell "8" | 1045,570 70x16
+TextBlock "8" | 1101,570 8x16
+TableViewCell "64.0 GB" [4] | 1115,570 78x16
+TextBlock "64.0 GB" [4] | 1141,570 46x16
+Button "⧉" [2] | 1196,376 18x15
+AccessText "⧉" [2] | 1199,376 12x15
+TextBlock "JOBS" | 271,640 928x14
+ComboBox#JobFilterBox | 271,662 130x32
+TextBlock "All jobs" | 283,669 86x17
+TextBlock "at most" | 409,671 40x14
+NumericUpDown [2] | 457,664 96x28
+RepeatButton#PART_NumUp | 534,665 18x13
+RepeatButton#PART_NumDown | 534,678 18x13
+TextBlock "4 in all" | 561,671 34x14
+ListTable#JobsTable "Job" | 271,702 928x187
+TableView [2] | 271,702 928x187
+TableViewColumnHeader "Job" | 277,711 166x14
+Button "Job" | 283,711 20x14
+AccessText "Job" | 283,711 20x14
+TableViewColumnHeader "Kind" | 443,711 82x14
+Button "Kind" | 449,711 25x14
+AccessText "Kind" | 449,711 25x14
+TableViewColumnHeader "State" [2] | 525,711 250x14
+Button "State" [2] | 531,711 29x14
+AccessText "State" [2] | 531,711 29x14
+TableViewColumnHeader "Progress" | 775,711 112x14
+Button "Progress" | 781,711 48x14
+AccessText "Progress" | 781,711 48x14
+TableViewColumnHeader "Tiles" [2] | 887,711 96x14
+Button "Tiles" [2] | 951,711 26x14
+AccessText "Tiles" [2] | 951,711 26x14
+TableViewColumnHeader "Created" | 983,711 130x14
+Button "Created" | 1064,711 43x14
+AccessText "Created" | 1064,711 43x14
+TableViewColumnHeader "Result" | 1113,711 80x14
+Button "Result" | 1153,711 34x14
+AccessText "Result" | 1153,711 34x14
+TableViewRow "7F3K9QX2" | 271,737 928x38
+TableViewCell "7F3K9QX2" | 277,747 166x16
+TextBlock "7F3K9QX2" | 283,747 53x16
+TableViewCell "image" | 443,747 82x16
+TextBlock "image" | 449,747 35x16
+TableViewCell "Rendering" | 525,747 250x16
+TextBlock "Rendering" | 545,747 58x16
+TableViewCell [5] | 775,747 112x16
+TableViewCell "64 of 100" | 887,747 96x16
+TextBlock "64 of 100" | 923,747 54x16
+TableViewCell "2027-01-15 02:45" | 983,747 130x16
+TextBlock "2027-01-15 02:45" | 1004,747 103x16
+TableViewCell "–" [2] | 1113,747 80x16
+TextBlock "–" [2] | 1181,747 6x16
+TableViewRow "5B1M7TZ8" | 271,775 928x38
+TableViewCell "5B1M7TZ8" | 277,785 166x16
+TextBlock "5B1M7TZ8" | 283,785 53x16
+TableViewCell "video" | 443,785 82x16
+TextBlock "video" | 449,785 32x16
+TableViewCell "Queued" | 525,785 250x16
+TextBlock "Queued" | 545,785 45x16
+TableViewCell [6] | 775,785 112x16
+TableViewCell "0 of 100" | 887,785 96x16
+TextBlock "0 of 100" | 930,785 47x16
+TableViewCell "2027-01-15 02:45" [2] | 983,785 130x16
+TextBlock "2027-01-15 02:45" [2] | 1004,785 103x16
+TableViewCell "–" [3] | 1113,785 80x16
+TextBlock "–" [3] | 1181,785 6x16
+TableViewRow "2C9P4RW6" | 271,813 928x38
+TableViewCell "2C9P4RW6" | 277,823 166x16
+TextBlock "2C9P4RW6" | 283,823 53x16
+TableViewCell "image" [2] | 443,823 82x16
+TextBlock "image" [2] | 449,823 35x16
+TableViewCell "Done" | 525,823 250x16
+TextBlock "Done" | 545,823 30x16
+TableViewCell [7] | 775,823 112x16
+TableViewCell "100 of 100" | 887,823 96x16
+TextBlock "100 of 100" | 917,823 60x16
+TableViewCell "2027-01-15 02:45" [3] | 983,823 130x16
+TextBlock "2027-01-15 02:45" [3] | 1004,823 103x16
+TableViewCell "46 MB" | 1113,823 80x16
+TextBlock "46 MB" | 1149,823 38x16
+TableViewRow "8D2N6VY1" | 271,851 928x38
+TableViewCell "8D2N6VY1" | 277,861 166x16
+TextBlock "8D2N6VY1" | 283,861 53x16
+TableViewCell "video" [2] | 443,861 82x16
+TextBlock "video" [2] | 449,861 32x16
+TableViewCell "Failed: merge-failed: no space left" | 525,861 250x16
+TextBlock "Failed: merge-failed: no space left" | 545,861 194x16
+TableViewCell [8] | 775,861 112x16
+TableViewCell "41 of 100" | 887,861 96x16
+TextBlock "41 of 100" | 925,861 52x16
+TableViewCell "2027-01-15 02:45" [4] | 983,861 130x16
+TextBlock "2027-01-15 02:45" [4] | 1004,861 103x16
+TableViewCell "–" [4] | 1113,861 80x16
+TextBlock "–" [4] | 1181,861 6x16
+Button "⧉" [3] | 1196,627 18x15
+AccessText "⧉" [3] | 1199,627 12x15
+TextBlock "remote-cluster" | 12,8 1068x15
+ToggleButton | 1088,0 38x31
+Button "F1" | 1126,0 38x31
+TextBlock "F1" | 1139,8 12x14
+Button | 1164,0 38x31
+Button [2] | 1202,0 38x31
 
-== master
-MasterConfigView | 0,32 1000x760
-ScrollViewer | 0,32 1000x760
-TextBlock "Master" | 23,63 954x17
-TextBlock "Host" | 130,96 33x17
-TextBox | 163,88 814x32
-TextBlock "Port" | 133,132 30x17
-NumericUpDown | 163,124 814x32
-TextBlock "State" | 126,160 37x17
-TextBlock "no cluster cert bundle" | 163,160 814x17
-TextBlock "missing admin.pfx or ca.pfx under (data).." | 23,185 954x17
-TextBlock "Cluster Limits" | 23,240 954x17
-TextBlock "Live-tunable on the running master. Appl.." | 23,267 954x14
-TextBlock "Max concurrent jobs" | 102,299 141x17
-NumericUpDown [2] | 243,291 734x32
-TextBlock "Artifact retention (minutes)" | 54,337 189x17
-NumericUpDown [3] | 243,329 734x32
-TextBlock "Tile target (pixels)" | 117,375 126x17
-NumericUpDown [4] | 243,367 734x32
-TextBlock "Per-Role Rate Limits" | 23,437 954x17
-TextBlock "Live-tunable token-bucket limits. perMin.." | 23,464 954x14
-TextBlock "Client call / minute (per IP)" | 61,496 182x17
-NumericUpDown [5] | 243,488 734x32
-TextBlock "Client call burst" | 135,534 108x17
-NumericUpDown [6] | 243,526 734x32
-TextBlock "Worker tile.next / minute" | 74,572 169x17
-NumericUpDown [7] | 243,564 734x32
-TextBlock "Worker tile.next burst" | 93,610 150x17
-NumericUpDown [8] | 243,602 734x32
-Button "?" | 12,653 32x28
-AccessText "?" | 13,654 30x26
-Button "Load" | 789,653 59x29
-AccessText "Load" | 802,659 33x17
-Button "Apply" | 854,653 64x29
-AccessText "Apply" | 867,659 38x17
-Button "Close" | 924,653 64x29
-AccessText "Close" | 937,659 38x17
-TextBlock "master" | 12,8 828x15
-ToggleButton | 848,0 38x31
-Button "F1" | 886,0 38x31
-TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
+== remote-cluster-narrow
+ControlCenterView | 0,32 540x1000
+SplitView#Split "START" | 0,32 540x1000
+ListBox | 0,32 51x1000
+ListBoxItem "START" | 8,33 35x57
+TextBlock "START" | 18,43 25x13
+TextBlock "⌂" | 18,66 26x17
+TextBlock "Home" | 44,67 0x16
+ListBoxItem "EXPLORE" | 8,92 35x57
+TextBlock "EXPLORE" | 18,102 25x13
+TextBlock "⌖" | 18,124 26x19
+TextBlock "Navigate" | 44,126 0x16
+ListBoxItem "✧" | 8,151 35x31
+TextBlock "✧" | 18,157 26x19
+TextBlock "Discover" | 44,159 0x16
+ListBoxItem "ƒ" | 8,184 35x31
+TextBlock "ƒ" | 18,191 26x17
+TextBlock "This fractal" | 44,192 0x16
+TextBlock "Mandelbrot" | 44,192 60x14
+ListBoxItem "MAKE IT LOOK" | 8,217 35x57
+TextBlock "MAKE IT LOOK" | 18,227 25x13
+TextBlock "◐" | 18,250 26x17
+TextBlock "Look" | 44,251 0x16
+ListBoxItem "OUTPUT" | 8,276 35x57
+TextBlock "OUTPUT" | 18,286 25x13
+TextBlock "◉" | 18,309 26x17
+TextBlock "Capture" | 44,310 0x16
+ListBoxItem "▣" | 8,335 35x31
+TextBlock "▣" | 18,342 26x17
+TextBlock "Make" | 44,343 0x16
+ListBoxItem "⌨" | 8,368 35x31
+TextBlock "⌨" | 18,374 26x19
+TextBlock "Automate" | 44,376 0x16
+ListBoxItem "ORGANISE" | 8,401 35x57
+TextBlock "ORGANISE" | 18,411 25x13
+TextBlock "▤" | 18,434 26x17
+TextBlock "Library" | 44,435 0x16
+ListBoxItem "▦" | 8,460 35x31
+TextBlock "▦" | 18,467 26x17
+TextBlock "Windows" | 44,468 0x16
+ListBoxItem "SYSTEM" | 8,493 35x57
+TextBlock "SYSTEM" | 18,503 25x13
+TextBlock "⇄" | 18,525 26x19
+TextBlock "Remote" | 44,527 0x16
+ListBoxItem "◔" | 8,552 35x31
+TextBlock "◔" | 18,559 26x17
+TextBlock "Performance" | 44,560 0x16
+ListBoxItem "≡" | 8,585 35x31
+TextBlock "≡" | 18,591 26x19
+TextBlock "Environment" | 44,593 0x16
+ListBoxItem "⚙" | 8,618 35x31
+TextBlock "⚙" | 18,624 26x19
+TextBlock "System" | 44,626 0x16
+TextBlock "Remote" [2] | 76,50 75x25
+TextBlock "render on another computer, or let other.." | 163,54 159x16
+Button#DetachButton "⧉ Detach section" | 334,46 144x33
+AccessText "⧉ Detach section" | 347,53 118x19
+HelpButton "?" | 490,48 26x30
+AccessText "?" | 499,54 8x17
+ScrollViewer#ContentScroll | 52,94 488x938
+TransitioningContentControl#SectionHost "Connections" | 52,94 488x976
+RemoteSectionView | 76,112 440x940
+SegChoice#Parts | 76,112 371x31
+RadioButton "Connections" | 79,115 108x25
+TextBlock "Connections" | 91,119 84x17
+RadioButton "This computer as server" | 187,115 185x25
+TextBlock "This computer as server" | 199,119 161x17
+RadioButton "Cluster" | 372,115 72x25
+TextBlock "Cluster" | 384,119 48x17
+RemoteClusterView#ClusterPart | 76,155 440x897
+TextBlock "CLUSTER" | 93,170 406x14
+TextBlock "One computer, the master, splits a rende.." | 93,192 406x27
+StateDot#ClusterState "Master 127.0.0.1:47823, 3 live workers" | 93,235 229x15
+TextBlock "Master 127.0.0.1:47823, 3 live workers" | 107,235 215x15
+Button#MasterButton "Master settings…" | 338,227 141x31
+AccessText "Master settings…" | 351,234 115x17
+Button "Refresh" | 93,264 77x31
+AccessText "Refresh" | 106,271 51x17
+ToggleButton "Pause" | 178,268 61x23
+AccessText "Pause" | 191,272 35x15
+TextBlock "refreshes every 5 s" | 247,273 100x14
+TextBlock "Master" | 93,303 406x15
+TextBox | 93,321 180x32
+NumericUpDown | 279,323 84x28
+WrapPanel#ClusterTiles "3" | 93,361 406x108
+TextBlock "3" | 103,367 72x20
+TextBlock "live workers" | 103,387 72x14
+TextBlock "3" [2] | 203,367 72x20
+TextBlock "tiles in flight" | 203,387 72x14
+TextBlock "2" | 303,367 87x20
+TextBlock "jobs not finished" | 303,387 87x14
+TextBlock "5 s" | 103,421 106x20
+TextBlock "between heartbeats" | 103,441 106x14
+TextBlock "03:00:00" | 237,421 95x20
+TextBlock "the master's clock" | 237,441 95x14
+Button "⧉" | 496,157 18x15
+AccessText "⧉" | 499,157 12x15
+TextBlock "WORKERS" | 93,511 406x14
+ListTable#WorkersTable "Worker" | 93,533 406x187
+TableView | 93,533 406x187
+TableViewColumnHeader "Worker" | 99,542 124x14
+Button "Worker" | 105,542 39x14
+AccessText "Worker" | 105,542 39x14
+TableViewColumnHeader "State" | 223,542 166x14
+Button "State" | 229,542 29x14
+AccessText "State" | 229,542 29x14
+TableViewColumnHeader "CPU" | 389,542 104x14
+Button "CPU" | 395,542 24x14
+AccessText "CPU" | 395,542 24x14
+TableViewRow "ws-01" | 93,568 406x38
+TableViewCell "ws-01" | 99,578 124x16
+TextBlock "ws-01" | 105,578 36x16
+TableViewCell "busy, 3 tiles" | 223,578 166x16
+TextBlock "busy, 3 tiles" | 243,578 69x16
+TableViewCell | 389,578 104x16
+TableViewRow "ws-02" | 93,606 406x38
+TableViewCell "ws-02" | 99,616 124x16
+TextBlock "ws-02" | 105,616 38x16
+TableViewCell "ready" | 223,616 166x16
+TextBlock "ready" | 243,616 33x16
+TableViewCell [2] | 389,616 104x16
+TableViewRow "nas" | 93,644 406x38
+TableViewCell "nas" | 99,654 124x16
+TextBlock "nas" | 105,654 21x16
+TableViewCell "heartbeat late, 41 s" | 223,654 166x16
+TextBlock "heartbeat late, 41 s" | 243,654 110x16
+TableViewCell [3] | 389,654 104x16
+TableViewRow "laptop" | 93,682 406x38
+TableViewCell "laptop" | 99,692 124x16
+TextBlock "laptop" | 105,692 37x16
+TableViewCell "quiesced" | 223,692 166x16
+TextBlock "quiesced" | 243,692 52x16
+TableViewCell [4] | 389,692 104x16
+Button "⧉" [2] | 496,498 18x15
+AccessText "⧉" [2] | 499,498 12x15
+TextBlock "JOBS" | 93,762 406x14
+ComboBox#JobFilterBox | 93,784 130x32
+TextBlock "All jobs" | 105,791 86x17
+TextBlock "at most" | 231,793 40x14
+NumericUpDown [2] | 279,786 96x28
+RepeatButton#PART_NumUp | 356,787 18x13
+RepeatButton#PART_NumDown | 356,800 18x13
+TextBlock "4 in all" | 383,793 34x14
+ListTable#JobsTable "Job" | 93,824 406x201
+TableView [2] | 93,824 406x201
+TableViewColumnHeader "Job" | 99,833 113x14
+Button "Job" | 105,833 20x14
+AccessText "Job" | 105,833 20x14
+TableViewColumnHeader "State" [2] | 212,833 169x14
+Button "State" [2] | 218,833 29x14
+AccessText "State" [2] | 218,833 29x14
+TableViewColumnHeader "Progress" | 381,833 112x14
+Button "Progress" | 387,833 48x14
+AccessText "Progress" | 387,833 48x14
+TableViewRow "7F3K9QX2" | 93,859 406x38
+TableViewCell "7F3K9QX2" | 99,869 113x16
+TextBlock "7F3K9QX2" | 105,869 53x16
+TableViewCell "Rendering" | 212,869 169x16
+TextBlock "Rendering" | 232,869 58x16
+TableViewCell [5] | 381,869 112x16
+TableViewRow "5B1M7TZ8" | 93,897 406x38
+TableViewCell "5B1M7TZ8" | 99,907 113x16
+TextBlock "5B1M7TZ8" | 105,907 53x16
+TableViewCell "Queued" | 212,907 169x16
+TextBlock "Queued" | 232,907 45x16
+TableViewCell [6] | 381,907 112x16
+TableViewRow "2C9P4RW6" | 93,935 406x38
+TableViewCell "2C9P4RW6" | 99,945 113x16
+TextBlock "2C9P4RW6" | 105,945 53x16
+TableViewCell "Done" | 212,945 169x16
+TextBlock "Done" | 232,945 30x16
+TableViewCell [7] | 381,945 112x16
+TableViewRow "8D2N6VY1" | 93,973 406x52
+TableViewCell "8D2N6VY1" | 99,983 113x30
+TextBlock "8D2N6VY1" | 105,983 53x30
+TableViewCell "Failed: merge-failed: no space left" | 212,983 169x30
+TextBlock "Failed: merge-failed: no space left" | 232,983 138x30
+TableViewCell [8] | 381,983 112x30
+Button "⧉" [3] | 496,749 18x15
+AccessText "⧉" [3] | 499,749 12x15
+TextBlock "remote-cluster-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
+
+== remote-cluster-details
+ControlCenterView | 0,32 1240x1500
+SplitView#Split "Control Center" | 0,32 1240x1500
+TextBlock#RailTitle "Control Center" | 18,48 197x19
+StackPanel#SearchBlock "⌕ Search settings & tools" | 12,77 205x32
+TextBox#NavSearchBox "⌕ Search settings & tools" | 12,77 205x32
+TextBlock#RailHint "M opens the Control Center" | 18,1504 199x14
+ListBox | 0,117 229x1379
+ListBoxItem "START" | 8,118 213x57
+TextBlock "START" | 18,128 203x13
+TextBlock "⌂" | 18,151 26x17
+TextBlock "Home" | 44,152 167x16
+ListBoxItem "EXPLORE" | 8,177 213x57
+TextBlock "EXPLORE" | 18,187 203x13
+TextBlock "⌖" | 18,209 26x19
+TextBlock "Navigate" | 44,211 167x16
+ListBoxItem "✧" | 8,236 213x31
+TextBlock "✧" | 18,242 26x19
+TextBlock "Discover" | 44,244 167x16
+ListBoxItem "ƒ" | 8,269 213x31
+TextBlock "ƒ" | 18,276 26x17
+TextBlock "This fractal" | 44,277 107x16
+TextBlock "Mandelbrot" | 151,277 60x14
+ListBoxItem "MAKE IT LOOK" | 8,302 213x57
+TextBlock "MAKE IT LOOK" | 18,312 203x13
+TextBlock "◐" | 18,335 26x17
+TextBlock "Look" | 44,336 167x16
+ListBoxItem "OUTPUT" | 8,361 213x57
+TextBlock "OUTPUT" | 18,371 203x13
+TextBlock "◉" | 18,394 26x17
+TextBlock "Capture" | 44,395 167x16
+ListBoxItem "▣" | 8,420 213x31
+TextBlock "▣" | 18,427 26x17
+TextBlock "Make" | 44,428 167x16
+ListBoxItem "⌨" | 8,453 213x31
+TextBlock "⌨" | 18,459 26x19
+TextBlock "Automate" | 44,461 167x16
+ListBoxItem "ORGANISE" | 8,486 213x57
+TextBlock "ORGANISE" | 18,496 203x13
+TextBlock "▤" | 18,519 26x17
+TextBlock "Library" | 44,520 167x16
+ListBoxItem "▦" | 8,545 213x31
+TextBlock "▦" | 18,552 26x17
+TextBlock "Windows" | 44,553 167x16
+ListBoxItem "SYSTEM" | 8,578 213x57
+TextBlock "SYSTEM" | 18,588 203x13
+TextBlock "⇄" | 18,610 26x19
+TextBlock "Remote" | 44,612 167x16
+ListBoxItem "◔" | 8,637 213x31
+TextBlock "◔" | 18,644 26x17
+TextBlock "Performance" | 44,645 167x16
+ListBoxItem "≡" | 8,670 213x31
+TextBlock "≡" | 18,676 26x19
+TextBlock "Environment" | 44,678 167x16
+ListBoxItem "⚙" | 8,703 213x31
+TextBlock "⚙" | 18,709 26x19
+TextBlock "System" | 44,711 167x16
+TextBlock "Remote" [2] | 254,50 75x25
+TextBlock "render on another computer, or let other.." | 341,54 681x16
+Button#DetachButton "⧉ Detach section" | 1034,46 144x33
+AccessText "⧉ Detach section" | 1047,53 118x19
+HelpButton "?" | 1190,48 26x30
+AccessText "?" | 1199,54 8x17
+ScrollViewer#ContentScroll | 230,94 1010x1438
+TransitioningContentControl#SectionHost "Connections" | 230,94 1010x1438
+RemoteSectionView | 254,112 962x1402
+SegChoice#Parts | 254,112 561x31
+RadioButton "Connections" | 257,115 185x25
+TextBlock "Connections" | 307,119 84x17
+RadioButton "This computer as server" | 442,115 185x25
+TextBlock "This computer as server" | 454,119 161x17
+RadioButton "Cluster" | 627,115 185x25
+TextBlock "Cluster" | 695,119 48x17
+RemoteClusterView#ClusterPart | 254,155 962x1336
+TextBlock "CLUSTER" | 271,170 928x14
+TextBlock "One computer, the master, splits a rende.." | 271,192 928x14
+StateDot#ClusterState "Master 127.0.0.1:47823, 3 live workers" | 271,222 229x15
+TextBlock "Master 127.0.0.1:47823, 3 live workers" | 285,222 215x15
+Button#MasterButton "Master settings…" | 516,214 141x31
+AccessText "Master settings…" | 529,221 115x17
+Button "Refresh" | 665,214 77x31
+AccessText "Refresh" | 678,221 51x17
+ToggleButton "Pause" | 750,218 61x23
+AccessText "Pause" | 763,222 35x15
+TextBlock "refreshes every 2 s" | 819,222 100x14
+TextBlock "Master" | 271,261 118x15
+TextBox | 397,253 180x32
+NumericUpDown | 583,255 84x28
+WrapPanel#ClusterTiles "3" | 271,293 928x54
+TextBlock "3" | 281,299 72x20
+TextBlock "live workers" | 281,319 72x14
+TextBlock "3" [2] | 381,299 72x20
+TextBlock "tiles in flight" | 381,319 72x14
+TextBlock "2" | 481,299 87x20
+TextBlock "jobs not finished" | 481,319 87x14
+TextBlock "5 s" | 596,299 106x20
+TextBlock "between heartbeats" | 596,319 106x14
+TextBlock "03:00:00" | 730,299 95x20
+TextBlock "the master's clock" | 730,319 95x14
+Button "⧉" | 1196,157 18x15
+AccessText "⧉" | 1199,157 12x15
+TextBlock "WORKERS" | 271,389 928x14
+ListTable#WorkersTable "Worker" | 271,411 606x187
+TableView | 271,411 606x187
+TableViewColumnHeader "Worker" | 277,420 119x14
+Button "Worker" | 283,420 39x14
+AccessText "Worker" | 283,420 39x14
+TableViewColumnHeader "State" | 396,420 159x14
+Button "State" | 402,420 29x14
+AccessText "State" | 402,420 29x14
+TableViewColumnHeader "CPU" | 555,420 104x14
+Button "CPU" | 561,420 24x14
+AccessText "CPU" | 561,420 24x14
+TableViewColumnHeader "Tiles" | 659,420 58x14
+Button "Tiles" | 685,420 26x14
+AccessText "Tiles" | 685,420 26x14
+TableViewColumnHeader "ms/kpx" | 717,420 70x14
+Button "ms/kpx" | 741,420 40x14
+AccessText "ms/kpx" | 741,420 40x14
+TableViewColumnHeader "Heartbeat" | 787,420 84x14
+Button "Heartbeat" | 811,420 54x14
+AccessText "Heartbeat" | 811,420 54x14
+TableViewRow "ws-01" | 271,446 606x38
+TableViewCell "ws-01" | 277,456 119x16
+TextBlock "ws-01" | 283,456 36x16
+TableViewCell "busy, 3 tiles" | 396,456 159x16
+TextBlock "busy, 3 tiles" | 416,456 69x16
+TableViewCell | 555,456 104x16
+TableViewCell "3" | 659,456 58x16
+TextBlock "3" [3] | 703,456 8x16
+TableViewCell "3.4" | 717,456 70x16
+TextBlock "3.4" | 762,456 19x16
+TableViewCell "2 s" | 787,456 84x16
+TextBlock "2 s" | 848,456 17x16
+TableViewRow "ws-02" | 271,484 606x38
+TableViewCell "ws-02" | 277,494 119x16
+TextBlock "ws-02" | 283,494 38x16
+TableViewCell "ready" | 396,494 159x16
+TextBlock "ready" | 416,494 33x16
+TableViewCell [2] | 555,494 104x16
+TableViewCell "0" | 659,494 58x16
+TextBlock "0" | 703,494 8x16
+TableViewCell "3.4" [2] | 717,494 70x16
+TextBlock "3.4" [2] | 762,494 19x16
+TableViewCell "2 s" [2] | 787,494 84x16
+TextBlock "2 s" [2] | 848,494 17x16
+TableViewRow "nas" | 271,522 606x38
+TableViewCell "nas" | 277,532 119x16
+TextBlock "nas" | 283,532 21x16
+TableViewCell "heartbeat late, 41 s" | 396,532 159x16
+TextBlock "heartbeat late, 41 s" | 416,532 110x16
+TableViewCell [3] | 555,532 104x16
+TableViewCell "0" [2] | 659,532 58x16
+TextBlock "0" [2] | 703,532 8x16
+TableViewCell "–" | 717,532 70x16
+TextBlock "–" | 775,532 6x16
+TableViewCell "41 s" | 787,532 84x16
+TextBlock "41 s" | 842,532 23x16
+TableViewRow "laptop" | 271,560 606x38
+TableViewCell "laptop" | 277,570 119x16
+TextBlock "laptop" | 283,570 37x16
+TableViewCell "quiesced" | 396,570 159x16
+TextBlock "quiesced" | 416,570 52x16
+TableViewCell [4] | 555,570 104x16
+TableViewCell "0" [3] | 659,570 58x16
+TextBlock "0" [3] | 703,570 8x16
+TableViewCell "3.4" [3] | 717,570 70x16
+TextBlock "3.4" [3] | 762,570 19x16
+TableViewCell "2 s" [3] | 787,570 84x16
+TextBlock "2 s" [3] | 848,570 17x16
+Border#WorkerDetails "ws-01" | 889,411 310x495
+TextBlock "ws-01" [2] | 901,428 198x19
+Button#WorkerMore "…" | 1105,422 38x31
+AccessText "…" | 1118,429 12x17
+Button "✕" | 1149,421 38x33
+AccessText "✕" | 1162,428 12x19
+TextBlock "busy, 3 tiles" [2] | 915,462 272x15
+Button "Quiesce" | 901,485 80x31
+AccessText "Quiesce" | 914,492 54x17
+ItemsControl | 901,524 286x372
+TextBlock "Worker ID" | 901,526 112x15
+SelectableTextBlock "w1" | 1021,526 166x15
+TextBlock "Tiles in flight" | 901,545 112x15
+SelectableTextBlock "3" | 1021,545 166x15
+TextBlock "CPU load" | 901,564 112x15
+SelectableTextBlock "72 %" | 1021,564 166x15
+TextBlock "Free memory" | 901,583 112x15
+SelectableTextBlock "41.0 GB" | 1021,583 166x15
+TextBlock "Last heartbeat" | 901,602 112x15
+SelectableTextBlock "2 s ago" | 1021,602 166x15
+TextBlock "Speed" | 901,621 112x30
+SelectableTextBlock "3.4 ms for 1,000 pixels, from 120 tiles" | 1021,621 166x30
+TextBlock "Last note" | 901,655 112x15
+SelectableTextBlock "–" | 1021,655 166x15
+TextBlock "System" [2] | 901,674 112x15
+SelectableTextBlock "Windows" | 1021,674 166x15
+TextBlock "CPU" | 901,693 112x15
+SelectableTextBlock "A processor" | 1021,693 166x15
+TextBlock "CPU threads" | 901,712 112x15
+SelectableTextBlock "16" | 1021,712 166x15
+TextBlock "Memory" | 901,731 112x15
+SelectableTextBlock "64.0 GB" | 1021,731 166x15
+TextBlock "GPUs" | 901,750 112x15
+SelectableTextBlock "A graphics card" | 1021,750 166x15
+TextBlock "Tiles at once" | 901,769 112x15
+SelectableTextBlock "4" | 1021,769 166x15
+TextBlock "Tile size it prefers" | 901,788 112x15
+SelectableTextBlock "512 pixels" | 1021,788 166x15
+TextBlock "Fractal types" | 901,807 112x30
+SelectableTextBlock "Mandelbrot, Julia, Mandelbulb" | 1021,807 166x30
+TextBlock "Registered" | 901,841 112x15
+SelectableTextBlock "2027-01-15 01:00:00" | 1021,841 166x15
+TextBlock "Program build" | 901,860 112x15
+SelectableTextBlock "abc1234" | 1021,860 166x15
+TextBlock "Protocol" | 901,879 112x15
+SelectableTextBlock "2" | 1021,879 166x15
+Button "⧉" [2] | 1196,376 18x15
+AccessText "⧉" [2] | 1199,376 12x15
+TextBlock "JOBS" | 271,948 928x14
+ComboBox#JobFilterBox | 271,970 130x32
+TextBlock "All jobs" | 283,977 86x17
+TextBlock "at most" | 409,979 40x14
+NumericUpDown [2] | 457,972 96x28
+RepeatButton#PART_NumUp | 534,973 18x13
+RepeatButton#PART_NumDown | 534,986 18x13
+TextBlock "4 in all" | 561,979 34x14
+ListTable#JobsTable "Job" | 271,1010 606x201
+TableView [2] | 271,1010 606x201
+TableViewColumnHeader "Job" | 277,1019 122x14
+Button "Job" | 283,1019 20x14
+AccessText "Job" | 283,1019 20x14
+TableViewColumnHeader "Kind" | 399,1019 82x14
+Button "Kind" | 405,1019 25x14
+AccessText "Kind" | 405,1019 25x14
+TableViewColumnHeader "State" [2] | 481,1019 182x14
+Button "State" [2] | 487,1019 29x14
+AccessText "State" [2] | 487,1019 29x14
+TableViewColumnHeader "Progress" | 663,1019 112x14
+Button "Progress" | 669,1019 48x14
+AccessText "Progress" | 669,1019 48x14
+TableViewColumnHeader "Tiles" [2] | 775,1019 96x14
+Button "Tiles" [2] | 839,1019 26x14
+AccessText "Tiles" [2] | 839,1019 26x14
+TableViewRow "7F3K9QX2" | 271,1045 606x38
+TableViewCell "7F3K9QX2" | 277,1055 122x16
+TextBlock "7F3K9QX2" | 283,1055 53x16
+TableViewCell "image" | 399,1055 82x16
+TextBlock "image" | 405,1055 35x16
+TableViewCell "Rendering" | 481,1055 182x16
+TextBlock "Rendering" | 501,1055 58x16
+TableViewCell [5] | 663,1055 112x16
+TableViewCell "64 of 100" | 775,1055 96x16
+TextBlock "64 of 100" | 811,1055 54x16
+TableViewRow "5B1M7TZ8" | 271,1083 606x38
+TableViewCell "5B1M7TZ8" | 277,1093 122x16
+TextBlock "5B1M7TZ8" | 283,1093 53x16
+TableViewCell "video" | 399,1093 82x16
+TextBlock "video" | 405,1093 32x16
+TableViewCell "Queued" | 481,1093 182x16
+TextBlock "Queued" | 501,1093 45x16
+TableViewCell [6] | 663,1093 112x16
+TableViewCell "0 of 100" | 775,1093 96x16
+TextBlock "0 of 100" | 818,1093 47x16
+TableViewRow "2C9P4RW6" | 271,1121 606x38
+TableViewCell "2C9P4RW6" | 277,1131 122x16
+TextBlock "2C9P4RW6" | 283,1131 53x16
+TableViewCell "image" [2] | 399,1131 82x16
+TextBlock "image" [2] | 405,1131 35x16
+TableViewCell "Done" | 481,1131 182x16
+TextBlock "Done" | 501,1131 30x16
+TableViewCell [7] | 663,1131 112x16
+TableViewCell "100 of 100" | 775,1131 96x16
+TextBlock "100 of 100" | 805,1131 60x16
+TableViewRow "8D2N6VY1" | 271,1159 606x52
+TableViewCell "8D2N6VY1" | 277,1169 122x30
+TextBlock "8D2N6VY1" | 283,1169 53x30
+TableViewCell "video" [2] | 399,1169 82x30
+TextBlock "video" [2] | 405,1169 32x30
+TableViewCell "Failed: merge-failed: no space left" | 481,1169 182x30
+TextBlock "Failed: merge-failed: no space left" | 501,1169 138x30
+TableViewCell [8] | 663,1169 112x30
+TableViewCell "41 of 100" | 775,1169 96x30
+TextBlock "41 of 100" | 813,1169 52x30
+Border#JobDetails "Rendering" | 889,1010 310x454
+TextBlock "Rendering" [2] | 915,1029 228x15
+Button "✕" [2] | 1149,1020 38x33
+AccessText "✕" [2] | 1162,1027 12x19
+ItemsControl [2] | 901,1085 286x114
+TextBlock "Job ID" | 901,1087 112x15
+SelectableTextBlock "7F3K9QX2" | 1021,1087 166x15
+TextBlock "Kind" | 901,1106 112x15
+SelectableTextBlock "image" | 1021,1106 166x15
+TextBlock "Tiles" | 901,1125 112x15
+SelectableTextBlock "64 of 100, 3 in flight" | 1021,1125 166x15
+TextBlock "Created" | 901,1144 112x15
+SelectableTextBlock "2027-01-15 02:45:00" | 1021,1144 166x15
+TextBlock "Last change" | 901,1163 112x15
+SelectableTextBlock "2027-01-15 02:59:55" | 1021,1163 166x15
+TextBlock "Result" | 901,1182 112x15
+SelectableTextBlock "–" [2] | 1021,1182 166x15
+TextBlock "TILES" | 901,1213 286x14
+TileMapView#TileMap | 901,1235 286x161
+ItemsControl [3] | 901,1404 286x15
+TextBlock "ws-01" [3] | 919,1404 35x15
+TextBlock "ws-02" [2] | 984,1404 37x15
+TextBlock "64 of 100 tiles done, 3 being rendered (.." | 901,1427 286x27
+Button "⧉" [3] | 1196,935 18x15
+AccessText "⧉" [3] | 1199,935 12x15
+TextBlock "remote-cluster-details" | 12,8 1068x15
+ToggleButton | 1088,0 38x31
+Button "F1" | 1126,0 38x31
+TextBlock "F1" | 1139,8 12x14
+Button | 1164,0 38x31
+Button [2] | 1202,0 38x31
+
+== remote-cluster-details-narrow
+ControlCenterView | 0,32 540x1500
+SplitView#Split "START" | 0,32 540x1500
+ListBox | 0,32 51x1500
+ListBoxItem "START" | 8,33 35x57
+TextBlock "START" | 18,43 25x13
+TextBlock "⌂" | 18,66 26x17
+TextBlock "Home" | 44,67 0x16
+ListBoxItem "EXPLORE" | 8,92 35x57
+TextBlock "EXPLORE" | 18,102 25x13
+TextBlock "⌖" | 18,124 26x19
+TextBlock "Navigate" | 44,126 0x16
+ListBoxItem "✧" | 8,151 35x31
+TextBlock "✧" | 18,157 26x19
+TextBlock "Discover" | 44,159 0x16
+ListBoxItem "ƒ" | 8,184 35x31
+TextBlock "ƒ" | 18,191 26x17
+TextBlock "This fractal" | 44,192 0x16
+TextBlock "Mandelbrot" | 44,192 60x14
+ListBoxItem "MAKE IT LOOK" | 8,217 35x57
+TextBlock "MAKE IT LOOK" | 18,227 25x13
+TextBlock "◐" | 18,250 26x17
+TextBlock "Look" | 44,251 0x16
+ListBoxItem "OUTPUT" | 8,276 35x57
+TextBlock "OUTPUT" | 18,286 25x13
+TextBlock "◉" | 18,309 26x17
+TextBlock "Capture" | 44,310 0x16
+ListBoxItem "▣" | 8,335 35x31
+TextBlock "▣" | 18,342 26x17
+TextBlock "Make" | 44,343 0x16
+ListBoxItem "⌨" | 8,368 35x31
+TextBlock "⌨" | 18,374 26x19
+TextBlock "Automate" | 44,376 0x16
+ListBoxItem "ORGANISE" | 8,401 35x57
+TextBlock "ORGANISE" | 18,411 25x13
+TextBlock "▤" | 18,434 26x17
+TextBlock "Library" | 44,435 0x16
+ListBoxItem "▦" | 8,460 35x31
+TextBlock "▦" | 18,467 26x17
+TextBlock "Windows" | 44,468 0x16
+ListBoxItem "SYSTEM" | 8,493 35x57
+TextBlock "SYSTEM" | 18,503 25x13
+TextBlock "⇄" | 18,525 26x19
+TextBlock "Remote" | 44,527 0x16
+ListBoxItem "◔" | 8,552 35x31
+TextBlock "◔" | 18,559 26x17
+TextBlock "Performance" | 44,560 0x16
+ListBoxItem "≡" | 8,585 35x31
+TextBlock "≡" | 18,591 26x19
+TextBlock "Environment" | 44,593 0x16
+ListBoxItem "⚙" | 8,618 35x31
+TextBlock "⚙" | 18,624 26x19
+TextBlock "System" | 44,626 0x16
+TextBlock "Remote" [2] | 76,50 75x25
+TextBlock "render on another computer, or let other.." | 163,54 159x16
+Button#DetachButton "⧉ Detach section" | 334,46 144x33
+AccessText "⧉ Detach section" | 347,53 118x19
+HelpButton "?" | 490,48 26x30
+AccessText "?" | 499,54 8x17
+ScrollViewer#ContentScroll | 52,94 488x1438
+TransitioningContentControl#SectionHost "Connections" | 52,94 488x1956
+RemoteSectionView | 76,112 440x1920
+SegChoice#Parts | 76,112 371x31
+RadioButton "Connections" | 79,115 108x25
+TextBlock "Connections" | 91,119 84x17
+RadioButton "This computer as server" | 187,115 185x25
+TextBlock "This computer as server" | 199,119 161x17
+RadioButton "Cluster" | 372,115 72x25
+TextBlock "Cluster" | 384,119 48x17
+RemoteClusterView#ClusterPart | 76,155 440x1877
+TextBlock "CLUSTER" | 93,170 406x14
+TextBlock "One computer, the master, splits a rende.." | 93,192 406x27
+StateDot#ClusterState "Master 127.0.0.1:47823, 3 live workers" | 93,235 229x15
+TextBlock "Master 127.0.0.1:47823, 3 live workers" | 107,235 215x15
+Button#MasterButton "Master settings…" | 338,227 141x31
+AccessText "Master settings…" | 351,234 115x17
+Button "Refresh" | 93,264 77x31
+AccessText "Refresh" | 106,271 51x17
+ToggleButton "Pause" | 178,268 61x23
+AccessText "Pause" | 191,272 35x15
+TextBlock "refreshes every 2 s" | 247,273 100x14
+TextBlock "Master" | 93,303 406x15
+TextBox | 93,321 180x32
+NumericUpDown | 279,323 84x28
+WrapPanel#ClusterTiles "3" | 93,361 406x108
+TextBlock "3" | 103,367 72x20
+TextBlock "live workers" | 103,387 72x14
+TextBlock "3" [2] | 203,367 72x20
+TextBlock "tiles in flight" | 203,387 72x14
+TextBlock "2" | 303,367 87x20
+TextBlock "jobs not finished" | 303,387 87x14
+TextBlock "5 s" | 103,421 106x20
+TextBlock "between heartbeats" | 103,441 106x14
+TextBlock "03:00:00" | 237,421 95x20
+TextBlock "the master's clock" | 237,441 95x14
+Button "⧉" | 496,157 18x15
+AccessText "⧉" | 499,157 12x15
+TextBlock "WORKERS" | 93,511 406x14
+ListTable#WorkersTable "Worker" | 93,533 406x187
+TableView | 93,533 406x187
+TableViewColumnHeader "Worker" | 99,542 124x14
+Button "Worker" | 105,542 39x14
+AccessText "Worker" | 105,542 39x14
+TableViewColumnHeader "State" | 223,542 166x14
+Button "State" | 229,542 29x14
+AccessText "State" | 229,542 29x14
+TableViewColumnHeader "CPU" | 389,542 104x14
+Button "CPU" | 395,542 24x14
+AccessText "CPU" | 395,542 24x14
+TableViewRow "ws-01" | 93,568 406x38
+TableViewCell "ws-01" | 99,578 124x16
+TextBlock "ws-01" | 105,578 36x16
+TableViewCell "busy, 3 tiles" | 223,578 166x16
+TextBlock "busy, 3 tiles" | 243,578 69x16
+TableViewCell | 389,578 104x16
+TableViewRow "ws-02" | 93,606 406x38
+TableViewCell "ws-02" | 99,616 124x16
+TextBlock "ws-02" | 105,616 38x16
+TableViewCell "ready" | 223,616 166x16
+TextBlock "ready" | 243,616 33x16
+TableViewCell [2] | 389,616 104x16
+TableViewRow "nas" | 93,644 406x38
+TableViewCell "nas" | 99,654 124x16
+TextBlock "nas" | 105,654 21x16
+TableViewCell "heartbeat late, 41 s" | 223,654 166x16
+TextBlock "heartbeat late, 41 s" | 243,654 110x16
+TableViewCell [3] | 389,654 104x16
+TableViewRow "laptop" | 93,682 406x38
+TableViewCell "laptop" | 99,692 124x16
+TextBlock "laptop" | 105,692 37x16
+TableViewCell "quiesced" | 223,692 166x16
+TextBlock "quiesced" | 243,692 52x16
+TableViewCell [4] | 389,692 104x16
+Border#WorkerDetails "ws-01" | 93,730 406x465
+TextBlock "ws-01" [2] | 105,747 294x19
+Button#WorkerMore "…" | 405,741 38x31
+AccessText "…" | 418,748 12x17
+Button "✕" | 449,740 38x33
+AccessText "✕" | 462,747 12x19
+TextBlock "busy, 3 tiles" [2] | 119,781 368x15
+Button "Quiesce" | 105,804 80x31
+AccessText "Quiesce" | 118,811 54x17
+ItemsControl | 105,843 382x342
+TextBlock "Worker ID" | 105,845 112x15
+SelectableTextBlock "w1" | 225,845 262x15
+TextBlock "Tiles in flight" | 105,864 112x15
+SelectableTextBlock "3" | 225,864 262x15
+TextBlock "CPU load" | 105,883 112x15
+SelectableTextBlock "72 %" | 225,883 262x15
+TextBlock "Free memory" | 105,902 112x15
+SelectableTextBlock "41.0 GB" | 225,902 262x15
+TextBlock "Last heartbeat" | 105,921 112x15
+SelectableTextBlock "2 s ago" | 225,921 262x15
+TextBlock "Speed" | 105,940 112x15
+SelectableTextBlock "3.4 ms for 1,000 pixels, from 120 tiles" | 225,940 262x15
+TextBlock "Last note" | 105,959 112x15
+SelectableTextBlock "–" | 225,959 262x15
+TextBlock "System" [2] | 105,978 112x15
+SelectableTextBlock "Windows" | 225,978 262x15
+TextBlock "CPU" | 105,997 112x15
+SelectableTextBlock "A processor" | 225,997 262x15
+TextBlock "CPU threads" | 105,1016 112x15
+SelectableTextBlock "16" | 225,1016 262x15
+TextBlock "Memory" | 105,1035 112x15
+SelectableTextBlock "64.0 GB" | 225,1035 262x15
+TextBlock "GPUs" | 105,1054 112x15
+SelectableTextBlock "A graphics card" | 225,1054 262x15
+TextBlock "Tiles at once" | 105,1073 112x15
+SelectableTextBlock "4" | 225,1073 262x15
+TextBlock "Tile size it prefers" | 105,1092 112x15
+SelectableTextBlock "512 pixels" | 225,1092 262x15
+TextBlock "Fractal types" | 105,1111 112x15
+SelectableTextBlock "Mandelbrot, Julia, Mandelbulb" | 225,1111 262x15
+TextBlock "Registered" | 105,1130 112x15
+SelectableTextBlock "2027-01-15 01:00:00" | 225,1130 262x15
+TextBlock "Program build" | 105,1149 112x15
+SelectableTextBlock "abc1234" | 225,1149 262x15
+TextBlock "Protocol" | 105,1168 112x15
+SelectableTextBlock "2" | 225,1168 262x15
+Button "⧉" [2] | 496,498 18x15
+AccessText "⧉" [2] | 499,498 12x15
+TextBlock "JOBS" | 93,1237 406x14
+ComboBox#JobFilterBox | 93,1259 130x32
+TextBlock "All jobs" | 105,1266 86x17
+TextBlock "at most" | 231,1268 40x14
+NumericUpDown [2] | 279,1261 96x28
+RepeatButton#PART_NumUp | 356,1262 18x13
+RepeatButton#PART_NumDown | 356,1275 18x13
+TextBlock "4 in all" | 383,1268 34x14
+ListTable#JobsTable "Job" | 93,1299 406x201
+TableView [2] | 93,1299 406x201
+TableViewColumnHeader "Job" | 99,1308 113x14
+Button "Job" | 105,1308 20x14
+AccessText "Job" | 105,1308 20x14
+TableViewColumnHeader "State" [2] | 212,1308 169x14
+Button "State" [2] | 218,1308 29x14
+AccessText "State" [2] | 218,1308 29x14
+TableViewColumnHeader "Progress" | 381,1308 112x14
+Button "Progress" | 387,1308 48x14
+AccessText "Progress" | 387,1308 48x14
+TableViewRow "7F3K9QX2" | 93,1334 406x38
+TableViewCell "7F3K9QX2" | 99,1344 113x16
+TextBlock "7F3K9QX2" | 105,1344 53x16
+TableViewCell "Rendering" | 212,1344 169x16
+TextBlock "Rendering" | 232,1344 58x16
+TableViewCell [5] | 381,1344 112x16
+TableViewRow "5B1M7TZ8" | 93,1372 406x38
+TableViewCell "5B1M7TZ8" | 99,1382 113x16
+TextBlock "5B1M7TZ8" | 105,1382 53x16
+TableViewCell "Queued" | 212,1382 169x16
+TextBlock "Queued" | 232,1382 45x16
+TableViewCell [6] | 381,1382 112x16
+TableViewRow "2C9P4RW6" | 93,1410 406x38
+TableViewCell "2C9P4RW6" | 99,1420 113x16
+TextBlock "2C9P4RW6" | 105,1420 53x16
+TableViewCell "Done" | 212,1420 169x16
+TextBlock "Done" | 232,1420 30x16
+TableViewCell [7] | 381,1420 112x16
+TableViewRow "8D2N6VY1" | 93,1448 406x52
+TableViewCell "8D2N6VY1" | 99,1458 113x30
+TextBlock "8D2N6VY1" | 105,1458 53x30
+TableViewCell "Failed: merge-failed: no space left" | 212,1458 169x30
+TextBlock "Failed: merge-failed: no space left" | 232,1458 138x30
+TableViewCell [8] | 381,1458 112x30
+Border#JobDetails "Rendering" | 93,1510 406x495
+TextBlock "Rendering" [2] | 119,1529 324x15
+Button "✕" [2] | 449,1520 38x33
+AccessText "✕" [2] | 462,1527 12x19
+ItemsControl [2] | 105,1585 382x114
+TextBlock "Job ID" | 105,1587 112x15
+SelectableTextBlock "7F3K9QX2" | 225,1587 262x15
+TextBlock "Kind" | 105,1606 112x15
+SelectableTextBlock "image" | 225,1606 262x15
+TextBlock "Tiles" | 105,1625 112x15
+SelectableTextBlock "64 of 100, 3 in flight" | 225,1625 262x15
+TextBlock "Created" | 105,1644 112x15
+SelectableTextBlock "2027-01-15 02:45:00" | 225,1644 262x15
+TextBlock "Last change" | 105,1663 112x15
+SelectableTextBlock "2027-01-15 02:59:55" | 225,1663 262x15
+TextBlock "Result" | 105,1682 112x15
+SelectableTextBlock "–" [2] | 225,1682 262x15
+TextBlock "TILES" | 105,1713 382x14
+TileMapView#TileMap | 105,1735 382x215
+ItemsControl [3] | 105,1958 382x15
+TextBlock "ws-01" [3] | 123,1958 35x15
+TextBlock "ws-02" [2] | 188,1958 37x15
+TextBlock "64 of 100 tiles done, 3 being rendered (.." | 105,1981 382x14
+Button "⧉" [3] | 496,1224 18x15
+AccessText "⧉" [3] | 499,1224 12x15
+TextBlock "remote-cluster-details-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
 == toolbar
 ToolbarView | 0,32 1500x120
@@ -19867,92 +20979,6 @@ AccessText "OK" | 865,754 20x17
 Button "Cancel" | 910,747 76x31
 AccessText "Cancel" | 925,754 46x17
 TextBlock "appsettings" | 12,8 828x15
-ToggleButton | 848,0 38x31
-Button "F1" | 886,0 38x31
-TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
-
-== jobdetail
-JobDetailView | 0,32 1000x760
-TextBlock "Job ID" | 46,61 43x17
-TextBlock "job-1" | 97,55 803x29
-Button "Refresh" | 900,55 77x29
-AccessText "Refresh" | 913,61 51x17
-TextBlock "Summary" | 23,88 66x17
-TextBlock | 97,88 803x17
-TextBlock "Tile Map (colour = worker)" | 12,132 976x17
-ItemsControl | 200,119 0x0
-TextBlock "Workers" | 23,711 954x17
-ItemsControl [2] | 23,732 954x0
-Button "Close" | 924,751 64x29
-AccessText "Close" | 937,757 38x17
-TextBlock "jobdetail" | 12,8 828x15
-ToggleButton | 848,0 38x31
-Button "F1" | 886,0 38x31
-TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
-
-== workerdetail
-WorkerDetailView | 0,32 1000x760
-TextBlock "Worker ID" | 23,61 68x17
-TextBlock "worker-1" | 99,61 801x17
-Button "Refresh" | 900,55 77x29
-AccessText "Refresh" | 913,61 51x17
-TextBlock "Name" | 51,88 40x17
-TextBlock | 99,88 801x17
-TextBlock "Status" | 46,111 45x17
-TextBlock "—" | 105,111 8x17
-ScrollViewer | 12,149 976x602
-TextBlock "Capabilities" | 23,168 954x17
-TextBlock "OS" | 182,193 21x17
-TextBlock [2] | 203,193 774x17
-TextBlock "CPU" | 173,214 30x17
-TextBlock [3] | 203,214 774x17
-TextBlock "Logical cores" | 111,235 92x17
-TextBlock "0" | 203,235 774x17
-TextBlock "Total RAM" | 133,256 70x17
-TextBlock "—" [2] | 203,256 774x17
-TextBlock "GPUs" | 165,277 38x17
-TextBlock "(none)" | 203,277 774x17
-TextBlock "Fractal types" | 113,298 90x17
-TextBlock "—" [3] | 203,298 774x17
-TextBlock "Max tiles concurrent" | 62,319 141x17
-TextBlock "0" [2] | 203,319 774x17
-TextBlock "Preferred tile pixels" | 69,340 134x17
-TextBlock "0" [3] | 203,340 774x17
-TextBlock "Engine build SHA" | 85,361 118x17
-TextBlock "—" [4] | 203,361 774x17
-TextBlock "Protocol version" | 91,382 112x17
-TextBlock "—" [5] | 203,382 774x17
-TextBlock "Live telemetry" | 23,437 954x17
-TextBlock "Registered at" | 111,462 92x17
-TextBlock "—" [6] | 203,462 774x17
-TextBlock "Heartbeat age" | 104,483 99x17
-TextBlock "—" [7] | 203,483 774x17
-TextBlock "Tiles in flight" | 114,504 89x17
-TextBlock "0" [4] | 203,504 774x17
-TextBlock "CPU" [2] | 173,525 30x17
-TextBlock "—" [8] | 203,525 774x17
-TextBlock "Free RAM" | 137,546 66x17
-TextBlock "—" [9] | 203,546 774x17
-TextBlock "EMA ms/kilopixel" | 84,567 119x17
-TextBlock "—" [10] | 203,567 774x17
-TextBlock "Tile samples" | 116,588 87x17
-TextBlock "0" [5] | 203,588 774x17
-TextBlock "Last note" | 139,609 64x17
-TextBlock "Actions" | 23,664 954x17
-TextBlock "Quiesce drains the worker (no new tiles .." | 23,691 954x27
-Button "Quiesce" | 23,724 80x29
-AccessText "Quiesce" | 36,730 54x17
-Button "Resume" | 109,724 79x29
-AccessText "Resume" | 122,730 53x17
-Button "Kill" | 194,724 46x29
-AccessText "Kill" | 207,730 20x17
-Button "Close" | 924,751 64x29
-AccessText "Close" | 937,757 38x17
-TextBlock "workerdetail" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14

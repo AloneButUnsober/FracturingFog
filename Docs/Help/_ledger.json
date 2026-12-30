@@ -2366,11 +2366,11 @@
    "target": "User/ServerAdmin-Guide.md#1-overview",
    "blocks": [
     {
-     "n": 40,
-     "h": "1b74399569f45da8"
+     "n": 46,
+     "h": "5f50c8bbe87a516e"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2402,18 +2402,14 @@
    "constant": "ServerAdminText",
    "section": "Self-signed cert bundle",
    "level": 2,
-   "target": "User/ServerAdmin-Guide.md#sections",
+   "target": "User/ServerAdmin-Guide.md#3-this-computer-as-server",
    "blocks": [
     {
-     "n": 43,
-     "h": "4fff8533200d654c"
-    },
-    {
-     "n": 29,
-     "h": "0ff2728d2b8663ad"
+     "n": 37,
+     "h": "97e59e244193aa83"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2423,10 +2419,10 @@
    "blocks": [
     {
      "n": 20,
-     "h": "dc1c1eecadc8e3e1"
+     "h": "d48094ade5a37a1c"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2435,48 +2431,36 @@
    "target": "User/ServerAdmin-Guide.md#14-status-bar-indicator",
    "blocks": [
     {
-     "n": 43,
-     "h": "afb44079a700060c"
+     "n": 26,
+     "h": "bb112c97fa3936eb"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
    "section": "Sections",
    "level": 2,
-   "target": "User/ServerAdmin-Guide.md#sections",
+   "target": "User/ServerAdmin-Guide.md#3-this-computer-as-server",
    "blocks": [
     {
+     "n": 279,
+     "h": "b7a99ee13cc3fce4"
+    },
+    {
      "n": 37,
-     "h": "520890b6c29e7805"
+     "h": "97e59e244193aa83"
     },
     {
-     "n": 43,
-     "h": "4fff8533200d654c"
+     "n": 126,
+     "h": "107abf6696382f54"
     },
     {
-     "n": 31,
-     "h": "62635e45974d346b"
-    },
-    {
-     "n": 19,
-     "h": "c759c24951b5c8a9"
-    },
-    {
-     "n": 24,
-     "h": "987ea9983fda66dc"
-    },
-    {
-     "n": 29,
-     "h": "0ff2728d2b8663ad"
-    },
-    {
-     "n": 19,
-     "h": "8cdcfd1618106b6d"
+     "n": 37,
+     "h": "97e59e244193aa83"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2495,14 +2479,14 @@
    "constant": "ServerAdminText",
    "section": "Server Admin Dialog",
    "level": 2,
-   "target": "User/ServerAdmin-Guide.md#3-server-admin-dialog",
+   "target": "User/ServerAdmin-Guide.md#3-this-computer-as-server",
    "blocks": [
     {
-     "n": 34,
-     "h": "950f368a3e2ab40f"
+     "n": 160,
+     "h": "4c124855353dc75b"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2511,15 +2495,15 @@
    "target": "User/ServerAdmin-Guide.md#1-overview",
    "blocks": [
     {
-     "n": 40,
-     "h": "1b74399569f45da8"
+     "n": 46,
+     "h": "5f50c8bbe87a516e"
     },
     {
      "n": 27,
      "h": "79d4c902e46a9b9b"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "CalcGenText",

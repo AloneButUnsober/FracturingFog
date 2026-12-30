@@ -48,9 +48,11 @@ public sealed class StateDot : Grid
         else if (change.Property == KindProperty) Paint();
     }
 
+    internal static IBrush BrushOf(DotKind kind) => kind switch { DotKind.Good => Good, DotKind.Busy => Busy, DotKind.Attention => Attention, _ => Idle };
+
     private void Paint()
     {
-        _dot.Fill = Kind switch { DotKind.Good => Good, DotKind.Busy => Busy, DotKind.Attention => Attention, _ => Idle };
+        _dot.Fill = BrushOf(Kind);
         _words.Foreground = Kind == DotKind.Attention ? Attention : Brush.Parse("#C8C8C8");
     }
 }

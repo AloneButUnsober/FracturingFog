@@ -85,7 +85,7 @@ public sealed class WorkerSummaryDto
 
     [JsonPropertyName("tileSamples")] public int TileSamples { get; set; }
 
-    // D-5d — capability metadata surfaced for WorkerDetailView. Already lives
+    // D-5d — capability metadata surfaced for the worker's details. Already lives
     // on WorkerEntry; promoted here so the detail view doesn't need a second
     // RPC. Optional/empty for older masters (the JSON contract stays
     // forward-compatible).

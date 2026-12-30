@@ -15,6 +15,9 @@ using FracturingFog.UI.Avalonia.Services;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
+/// <summary>The parts of the Remote section (#2508).</summary>
+public enum RemotePart { Connections, Server, Cluster }
+
 /// <summary>Control Center sections. #2062 reorganised them around tasks; the
 /// pre-#2062 values stay (after the new ones' first use) so saved workspaces and
 /// detached-panel roles still resolve — <see cref="ControlCenterViewModel.Canonical"/>
@@ -104,7 +107,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli", "build --batch commands from the live view"),
         new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor", "everything you have saved"),
         new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale", "tool windows, overlays and layout"),
-        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client connections certificate vault master password live cluster jobs", "render on another computer, or let others use this one"),
+        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client connections certificate vault master password live cluster jobs workers tiles master settings start stop port watermark quiesce kill", "render on another computer, or let others use this one"),
         new(ControlCenterSection.Performance, "Performance",   "◔", "System",       "advanced gpu compute precision deep zoom route calibration preview temporal distance field cache diagnostics bypass bla sa rebasing", "graphics card, deep-zoom route, previews"),
         new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "advanced environment switches recipes restart safe mode ff_", "switches read when Fracturing Fog starts"),
         new(ControlCenterSection.System,      "System",        "⚙", "System",       "advanced app settings ffmpeg denoiser oidn appdata data folder close quit", "settings, FFmpeg, denoiser, data folder"),
@@ -373,6 +376,30 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     }
     private bool _remoteHooked;
 
+    // #2508 — the Remote section has three parts.
+
+    /// <summary>The render server of this computer.</summary>
+    public ServerAdminViewModel Server => Shell.EnsureServerAdmin();
+    /// <summary>The render cluster.</summary>
+    public ClusterViewModel Cluster => Shell.EnsureCluster();
+
+    private RemotePart _remotePart;
+    /// <summary>The part of the Remote section on show.</summary>
+    public RemotePart RemotePart
+    {
+        get => _remotePart;
+        set
+        {
+            if (_remotePart == value) return;
+            this.RaiseAndSetIfChanged(ref _remotePart, value);
+            foreach (var n in new[] { nameof(RemotePartIndex), nameof(ShowsConnections), nameof(ShowsServer), nameof(ShowsCluster) }) this.RaisePropertyChanged(n);
+        }
+    }
+    public int RemotePartIndex { get => (int)RemotePart; set { if (value is >= 0 and <= 2) RemotePart = (RemotePart)value; } }
+    public bool ShowsConnections => RemotePart == RemotePart.Connections;
+    public bool ShowsServer => RemotePart == RemotePart.Server;
+    public bool ShowsCluster => RemotePart == RemotePart.Cluster;
+
     // #2506 — a render on the chosen connection's server is a command like any other.
 
     /// <summary>The Command panel's own command, sent to the chosen connection.</summary>
@@ -385,7 +412,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     private void InitRemoteCommands()
     {
         CommandBuilder.RemotePasswordFor = name => Remote.PasswordFor(name);
-        CommandBuilder.ConnectionsRequested += () => SelectedSection = ControlCenterSection.Remote;
+        CommandBuilder.ConnectionsRequested += () => { RemotePart = RemotePart.Connections; SelectedSection = ControlCenterSection.Remote; };
         OpenRemoteCommandCommand = ReactiveCommand.Create(() =>
         {
             CommandBuilder.RenderRemotely(Remote.SavedName);

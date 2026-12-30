@@ -57,17 +57,24 @@ public sealed class SegChoice : UserControl
         HorizontalAlignment = HorizontalAlignment.Stretch;
     }
 
+    // The bar's padding and border, both sides, and a pixel for rounding.
+    private const double Edge = 9;
+
     // Every segment starts at the width of the longest label and takes its share of the rest,
-    // so a row that fits looks evenly divided.
+    // so a row that fits looks evenly divided. Where only the labels' own widths fit, those are used
+    // (#2508): uneven, but still one row.
     protected override Size MeasureOverride(Size availableSize)
     {
-        double widest = 0;
+        double widest = 0, all = 0;
         foreach (var (b, _) in _buttons)
         {
             b.Measure(Size.Infinity);
             widest = System.Math.Max(widest, b.DesiredSize.Width);
+            all += b.DesiredSize.Width;
         }
-        foreach (var (b, _) in _buttons) Flex.SetBasis(b, new FlexBasis(widest));
+        double room = availableSize.Width - Edge;
+        bool own = widest * _buttons.Count > room && all <= room;
+        foreach (var (b, _) in _buttons) Flex.SetBasis(b, new FlexBasis(own ? b.DesiredSize.Width : widest));
         return base.MeasureOverride(availableSize);
     }
 

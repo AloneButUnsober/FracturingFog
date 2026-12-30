@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml;
+
+using FracturingFog.UI.Avalonia.ViewModels;
 
 namespace FracturingFog.UI.Avalonia.Views;
 
@@ -12,4 +15,6 @@ namespace FracturingFog.UI.Avalonia.Views;
 public sealed partial class StatusBarView : UserControl
 {
     public StatusBarView() => AvaloniaXamlLoader.Load(this);
+
+    private void OnServerTapped(object? sender, TappedEventArgs e) => (DataContext as ShellViewModel)?.ActionOf("server")?.Command.Run();
 }

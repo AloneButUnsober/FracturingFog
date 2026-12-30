@@ -1,13 +1,13 @@
 ---
 # Help.Topic keys that open this guide (#2093; moved here from Help/guide/server-admin.md in #2226)
-contexts: [form.server-admin#3-server-admin-dialog]
+contexts: [remote.server#3-this-computer-as-server]
 ---
 
 # Server Admin Guide
 
 Deploying, hardening, and managing the Fracturing Fog headless render server.
 
-![Server Admin dialog — running server, default request limits, first heartbeat received.](../Images/dialogs/server-admin.png)
+![Control Center → Remote → This computer as server: a server at work, its report and its settings.](../Images/dialogs/server-admin.png)
 
 ---
 
@@ -15,7 +15,7 @@ Deploying, hardening, and managing the Fracturing Fog headless render server.
 
 1. [Overview](#1-overview)
 2. [First Server Launch](#2-first-server-launch)
-3. [Server Admin Dialog](#3-server-admin-dialog)
+3. [This computer as server](#3-this-computer-as-server)
 4. [CLI Flags](#4-cli-flags)
 5. [Self-Signed Cert Bundle](#5-self-signed-cert-bundle)
 6. [Production PKI Deployment](#6-production-pki-deployment)
@@ -41,7 +41,7 @@ Deploying, hardening, and managing the Fracturing Fog headless render server.
 | Server | `FracturingFog.exe --server [opts]` |
 | Remote batch client | `FracturingFog.exe --batch --remote …` |
 
-The server has **no UI surface of its own** — it logs to stdout + `%APPDATA%\FracturingFog\server-logs\` and is managed via the **Server Admin** dialog in the UI shell (for local servers) or via SSH + CLI flags (for remote hosts).
+The server has **no UI surface of its own** — it logs to stdout + `%APPDATA%\FracturingFog\server-logs\` and is managed in the UI shell under Control Center → Remote → **This computer as server** (for the local server) or via SSH + CLI flags (for remote hosts).
 
 ---
 
@@ -59,64 +59,59 @@ On first run, with no explicit cert paths:
 4. Binds **127.0.0.1:47823** (loopback only — fresh installs are NOT LAN-exposed by default).
 5. Logs `listening on 127.0.0.1:47823 (loopback only — use --bind 0.0.0.0 to expose)`.
 
-The Avalonia shell's status bar shows a green ● Server pill on the right edge once the server is up.
+The Avalonia shell's status bar shows a blue ● Server pill on the right edge once the server is up.
 
 ---
 
-## 3. Server Admin Dialog
+<a id="3-server-admin-dialog"></a>
+## 3. This computer as server
 
-Control Center → Remote → **Server…** opens the admin dialog (or click the status-bar ● Server pill). The dialog manages **only** the local `--server` process; remote servers must be managed on their own hosts.
+Control Center → **Remote** → **This computer as server** (or click the status bar's ● Server pill, or *Server…*
+in the quick switch). It was the Server Admin window until #2508. It manages **only** the server of this
+computer; a server on another computer is managed there.
 
-### Sections
+The server is a program of its own, with its log in a window of its own. It goes on when Fracturing Fog is closed.
 
-**Status**
-- Uptime
-- In-flight job count
-- Completed job count (this session)
-- Last error string (hover for full message)
-- Current bind / port / queue depth
+<a id="sections"></a>
+### State
 
-**Lifecycle**
-- Start — spawn a child `FracturingFog.exe --server` process using the saved config.
-- Restart — request a soft-restart on the next idle window. Pending config edits apply.
-- Kill — terminate the child process immediately (drops in-flight jobs).
+The dot and the words beside it say what the server does: *Off*, *Starting…*, *Running on port …*, *Rendering, on
+port …*, or in yellow what is wrong. They refresh every 5 seconds while the part is on screen; **Pause** stops
+that, and *Ask the server now* is in the **…** menu.
 
-**Bind / Port**
-- Bind address (default `127.0.0.1`). Set to `0.0.0.0` for LAN, or to a specific NIC.
-- Port (default `47823`).
+While it runs, tiles show how long it has been running, the renders at work now and how many it takes at once,
+those done and failed since its start, and the longest job it allows. Below them stands its last error, with
+**Copy**. These figures need the client certificate the server made on this computer (`client.pfx`, §5).
 
-**Limits**
-- Max minutes per job (default 240).
-- Allow client to request a longer timeout (capped server-side regardless).
-- Queue depth (default 1; excess connections receive `busy`).
-- Max concurrent TLS sessions (default 32).
+### Start, restart, stop
 
-**Rate limit (per-IP)**
-- Accepted-connection rate per minute (default 0 = disabled).
-- Burst allowance (default 10).
+- **Start** starts the server with the saved settings.
+- **Restart** stops it and starts it again. While something renders it asks first: that render is lost.
+- **…** → **Stop the server…** ends it at once, after a question that says how many renders are lost.
 
-**TLS hardening**
-- Require TLS 1.3 only (default off).
-- Revocation check mode: `none` (default; appropriate for self-signed dev bundle) / `online` / `offline`.
-- Allowed client cert thumbprints — when non-empty, presented client cert must additionally match one of these (chain trust is still required).
+Only a server that was started here can be restarted or stopped here. For any other one the part says so.
 
-**Paths**
-- Server cert PFX path (override the auto-generated `server.pfx`).
-- Client CA PFX path (override the auto-generated `ca.pfx`).
-- Cert directory (lower precedence than the per-file paths).
-- Log directory.
-- Work directory.
+### Settings
 
-**Stale sweep**
-- Work-dir auto-purge age (default 1 h; 0 disables). Leftover `job-*` subdirs older than this delete on startup.
+| Setting | Default | Meaning |
+|---|---|---|
+| Port | `47823` | The TCP port the server listens on |
+| Longest job | 240 min | A render that takes longer is ended |
+| Let clients ask for longer | off | A client may ask for more time than that |
+| Folders | the usual places | Certificates (`server.pfx`, `ca.pfx`), logs, and work files. **Change…** shows the three fields; an empty one means the usual place (§5, §13, §10) |
+| Watermark | Default | *Default*: as the region or the theme says. *Custom*: the watermark you choose here, on every picture. *Client's*: the one that comes with the request |
 
-**Apply** rewrites `server-config.json` and signals the running server to soft-restart on the next idle window. **Cancel** discards in-memory edits.
+**Apply** saves the settings to `server-config.json`. A server that was started here and is not rendering is
+started again with them; otherwise the message below says what to do. **Discard** goes back to the saved ones.
+
+The address to listen on, queue depth, concurrent connections, rate limits, TLS hardening and the sweep of old
+work files are not on this page: they are flags (§4) or entries in `server-config.json` (§7 to §10, §15).
 
 ---
 
 ## 4. CLI Flags
 
-All admin dialog fields are reachable via flags so the server runs unattended on machines without UI access.
+The server runs unattended on machines without a screen: these flags set what it needs.
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -422,11 +417,10 @@ The Avalonia MainWindow status bar shows a colored ● Server pill on the right 
 
 | Color | Meaning |
 |---|---|
-| Green | Local server is up + listening on the configured port |
-| Grey | Local server is down |
-| Red | Local server reported an error or the management socket is unreachable |
+| Blue | A server listens on the configured port of this computer |
+| Grey | None does |
 
-Hover for the last error string. Click the pill to open the Server Admin dialog.
+Click the pill to open [This computer as server](#3-this-computer-as-server), which also shows errors.
 
 Only the **local** server is reflected — remote server health must be checked on its own host.
 
@@ -434,7 +428,7 @@ Only the **local** server is reflected — remote server health must be checked 
 
 ## 15. Troubleshooting
 
-**Server starts, status bar stays grey.** The status-bar probe is gated to the configured local port. If you changed the port via the admin dialog without restarting, the probe still polls the old port. Restart the UI shell.
+**Server starts, status bar stays grey.** The status-bar probe is gated to the configured local port. If you changed the port under **This computer as server**, the pill still asks the old one. Restart the UI shell.
 
 **Client gets `tls handshake failed` or `chain validation error`.**
 - Confirm both sides use certs from the same CA.
@@ -450,7 +444,7 @@ Only the **local** server is reflected — remote server health must be checked 
 
 **Server log full of `bad-request`.** A client is sending malformed requests — possibly running an older build. Check `RegionPayloadValidator` / `ThemePayloadValidator` logs for the specific field that failed.
 
-**Server doesn't restart cleanly via the admin dialog.** Make sure the local server was spawned BY the admin dialog (Start button). The admin dialog tracks PIDs it started; servers launched from a separate shell are not under its lifecycle control.
+**Restart and Stop are not offered.** The server was not started with **Start** in this run of the program. One that was started from a command line, or before the program was closed, is stopped where it runs.
 
 **Cert revocation `online` mode hangs at handshake.** Your CRL distribution point is unreachable. Switch to `offline` (uses cached CRLs) or back to `none` while you fix the upstream issue.
 

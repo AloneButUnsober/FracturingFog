@@ -143,7 +143,8 @@ public sealed partial class ShellViewModel
         yield return A("ui-100", windows, "Text size", "100 %", new QuickCommand(UiScaleService.Reset), "UI scale: 100 %", "Command · Ctrl + 0");
 
         yield return A("gpu-compute", performance, null, "GPU compute", Flip(() => m.UseGpuCompute, v => m.UseGpuCompute = v), on: () => m.UseGpuCompute);
-        yield return A("server", remote, null, "Server…", Cmd(m.ServerCommand));
+        yield return A("server", remote, null, "Server…", Cmd(m.ServerCommand), "This computer as server", "Command · let others render here");
+        yield return A("cluster", remote, null, "Cluster…", new QuickCommand(() => ShowRemotePart(RemotePart.Cluster)), "Render cluster", "Command · workers and jobs");
         yield return A("client", remote, null, "Connections…", Cmd(m.ClientCommand), "Remote connections", "Command · render on another computer");
         yield return A("app-settings", system, null, "App Settings…", Cmd(m.AppSettingsCommand));
         yield return A("ffmpeg", system, "Set up", "FFmpeg…", Cmd(m.FfmpegSetupCommand));

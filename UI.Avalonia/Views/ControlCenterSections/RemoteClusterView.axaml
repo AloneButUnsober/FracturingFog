@@ -1,0 +1,264 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.RemoteClusterView"
+        ctl:Help.Topic="remote.cluster" Container.Name="cluster" Container.Sizing="Width"
+        x:DataType="vm:ClusterViewModel">
+    <!-- Remote › Cluster (#2508, board 50; was the windows Cluster Dashboard, Jobs, Job, Worker and Master
+         Config). Its other styles are those of RemoteSectionView. -->
+    <UserControl.Styles>
+        <!-- Narrow: the details stand below their table. -->
+        <Style Selector="Grid.withDetails">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+        </Style>
+        <Style Selector="Border.details">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Margin" Value="0,10,0,0" />
+            <Setter Property="Background" Value="#202020" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <ContainerQuery Name="cluster" Query="min-width:720">
+            <Style Selector="Grid.withDetails">
+                <Setter Property="ctl:Adaptive.Columns" Value="*,Auto" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector="Border.details">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="Width" Value="310" />
+                <Setter Property="Margin" Value="12,0,0,0" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+            </Style>
+        </ContainerQuery>
+        <Style Selector="Grid.setting">
+            <Setter Property="ctl:Adaptive.Columns" Value="128,120,*" />
+            <Setter Property="ColumnSpacing" Value="8" />
+        </Style>
+        <Style Selector="Grid.setting > TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="FontSize" Value="12" /></Style>
+    </UserControl.Styles>
+    <UserControl.Resources>
+        <DataTemplate x:Key="DetailLineView" x:DataType="vm:DetailLine">
+            <Grid ColumnDefinitions="112,*" ColumnSpacing="8" Margin="0,2">
+                <TextBlock Classes="meta" Text="{Binding Name}" />
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel Spacing="0">
+        <Border Classes="group" ctl:Help.Topic="remote.cluster" ctl:Help.Label="Cluster" ctl:Live.Source="{Binding}">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="Cluster" />
+                <TextBlock Classes="meta" Text="One computer, the master, splits a render into tiles and hands them to other computers, the workers. This page shows what they do." />
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                    <ctl:StateDot x:Name="ClusterState" Kind="{Binding StateKind}" Text="{Binding StateText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button x:Name="MasterButton" Classes="ffbtn" Content="Master settings…" IsEnabled="{Binding IsOnline}" ToolTip.Tip="The limits of the running master">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft" Opened="OnMasterOpened">
+                                <StackPanel x:Name="MasterSettings" Classes="ffr" Spacing="8" Width="420" DataContext="{Binding Master}" x:DataType="vm:MasterConfigViewModel" ctl:Help.Topic="remote.cluster#9-master-settings">
+                                    <TextBlock Text="Master settings" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Classes="meta" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+                                    <TextBlock Classes="warn" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+                                    <StackPanel Spacing="8" IsEnabled="{Binding IsLoaded}">
+                                        <Grid Classes="setting" ToolTip.Tip="A job beyond this is refused with 'queue-full'">
+                                            <TextBlock Text="Jobs at once" />
+                                            <NumericUpDown Grid.Column="1" ctl:Num.Kind="Count" Value="{Binding ClusterMaxJobs}" Minimum="0" Maximum="10000" AutomationProperties.Name="Jobs at once" />
+                                            <TextBlock Grid.Column="2" Classes="meta" Text="0 = no limit" />
+                                        </Grid>
+                                        <Grid Classes="setting" ToolTip.Tip="A job that is done, failed or cancelled is deleted from the master's disk after this time, with its result">
+                                            <TextBlock Text="Keep results for" />
+                                            <NumericUpDown Grid.Column="1" ctl:Num.Kind="Big" ctl:Num.Unit=" min" Value="{Binding ClusterArtifactRetentionMinutes}" Minimum="0" Maximum="100000" AutomationProperties.Name="Keep results for, in minutes" />
+                                            <TextBlock Grid.Column="2" Classes="meta" Text="0 = always" />
+                                        </Grid>
+                                        <Grid Classes="setting" ToolTip.Tip="The side of a tile when neither the client nor the workers' own speed says otherwise. The master keeps it between 64 and 8192.">
+                                            <TextBlock Text="Tile size" />
+                                            <NumericUpDown Grid.Column="1" ctl:Num.Kind="Count" ctl:Num.Unit=" px" Value="{Binding ClusterTileTargetPixels}" Minimum="0" Maximum="8192" AutomationProperties.Name="Tile size, in pixels" />
+                                            <TextBlock Grid.Column="2" Classes="meta" Text="on a side; 0 = the usual 512" />
+                                        </Grid>
+                                        <Grid Classes="setting" ToolTip.Tip="How many requests one client address may send in a minute">
+                                            <TextBlock Text="Client requests" />
+                                            <NumericUpDown Grid.Column="1" ctl:Num.Kind="Big" Value="{Binding ClientCallPerMinute}" Minimum="0" Maximum="600000" AutomationProperties.Name="Client requests a minute" />
+                                            <TextBlock Grid.Column="2" Classes="meta" Text="a minute from one address; 0 = no limit" />
+                                        </Grid>
+                                        <Grid Classes="setting">
+                                            <TextBlock Text="in one burst" HorizontalAlignment="Right" />
+                                            <NumericUpDown Grid.Column="1" ctl:Num.Kind="Big" Value="{Binding ClientCallBurst}" Minimum="1" Maximum="100000" AutomationProperties.Name="Client requests in one burst" />
+                                            <TextBlock Grid.Column="2" Classes="meta" Text="at once, before the limit counts" />
+                                        </Grid>
+                                        <Grid Classes="setting" ToolTip.Tip="How often one worker may ask for its next tile. Its heartbeats and results are not limited.">
+                                            <TextBlock Text="Worker tile requests" />
+                                            <NumericUpDown Grid.Column="1" ctl:Num.Kind="Big" Value="{Binding WorkerTileNextPerMinute}" Minimum="0" Maximum="600000" AutomationProperties.Name="Worker tile requests a minute" />
+                                            <TextBlock Grid.Column="2" Classes="meta" Text="a minute from one worker; 0 = no limit" />
+                                        </Grid>
+                                        <Grid Classes="setting">
+                                            <TextBlock Text="in one burst" HorizontalAlignment="Right" />
+                                            <NumericUpDown Grid.Column="1" ctl:Num.Kind="Big" Value="{Binding WorkerTileNextBurst}" Minimum="1" Maximum="100000" AutomationProperties.Name="Worker tile requests in one burst" />
+                                            <TextBlock Grid.Column="2" Classes="meta" Text="after a worker comes back, for example" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel x:Name="MasterChanges" Spacing="2" IsVisible="{Binding HasChanges}">
+                                        <TextBlock Classes="sub" Text="APPLY CHANGES" />
+                                        <ItemsControl ItemsSource="{Binding Changes}" FontSize="12" />
+                                    </StackPanel>
+                                    <WrapPanel ItemSpacing="8">
+                                        <Button Classes="ffbtn primary" Content="Apply" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" ToolTip.Tip="The running master uses them at once and keeps them for its next start" />
+                                        <Button Classes="ffbtn" Content="Reload from the master" Command="{Binding LoadCommand}" ToolTip.Tip="Drops your changes" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Classes="ffbtn" Content="Refresh" Command="{Binding RefreshCommand}" ToolTip.Tip="Ask the master now" />
+                    <ToggleButton Classes="chip" Content="Pause" IsChecked="{Binding IsPaused}" ToolTip.Tip="Do not ask the master again and again" AutomationProperties.Name="Pause the refreshing of the cluster" />
+                    <TextBlock Classes="meta" Text="{Binding RefreshText}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <Grid Classes="field">
+                    <TextBlock Text="Master" VerticalAlignment="Center" />
+                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="6" MaxWidth="420" HorizontalAlignment="Left">
+                        <TextBox MinWidth="180" Text="{Binding Host, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Address of the master" ToolTip.Tip="127.0.0.1 is this computer. The certificate of another master has to be copied here first." />
+                        <NumericUpDown Grid.Column="1" ctl:Num.Kind="Port" Value="{Binding Port}" Minimum="1" Maximum="65535" AutomationProperties.Name="Port of the master" />
+                    </Grid>
+                </Grid>
+                <TextBlock x:Name="NoCertificate" Classes="meta" IsVisible="{Binding HasNoCertificate}"
+                           Text="Only an admin certificate may look into a cluster. A master makes one on its first start: start Fracturing Fog with --master on this computer, or copy admin.pfx and ca.pfx from the master into the folder cluster-certs below the program's data folder." />
+                <TextBlock Classes="warn" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+                <WrapPanel x:Name="ClusterTiles" IsVisible="{Binding IsOnline}">
+                    <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding LiveWorkers}" /><TextBlock Classes="meta" Text="live workers" /></StackPanel></Border>
+                    <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding TilesInFlight}" /><TextBlock Classes="meta" Text="tiles in flight" /></StackPanel></Border>
+                    <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding JobsAtWork}" /><TextBlock Classes="meta" Text="jobs not finished" /></StackPanel></Border>
+                    <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Heartbeat}" /><TextBlock Classes="meta" Text="between heartbeats" /></StackPanel></Border>
+                    <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding MasterClock}" /><TextBlock Classes="meta" Text="the master's clock" /></StackPanel></Border>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group" ctl:Help.Topic="remote.cluster#82-workers" ctl:Help.Label="Workers" ctl:Live.Source="{Binding}">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="Workers" />
+                <Grid Classes="withDetails">
+                    <ctl:ListTable x:Name="WorkersTable" Rows="{Binding Workers}" Chosen="{Binding SelectedWorker}" EmptyText="No worker has registered with the master." AutomationProperties.Name="Workers">
+                        <ctl:ListColumn Title="Worker" Sort="name" Width="1.2*" MinWidth="70">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Id}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="State" Sort="state" Width="1.6*" MinWidth="100">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><ctl:StateDot Kind="{Binding StateKind}" Text="{Binding StateText}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="CPU" Sort="cpu" HighFirst="True" Width="104">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><ctl:StateBar Kind="{Binding StateKind}" Value="{Binding Cpu}" Text="{Binding CpuText}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Tiles" Sort="tiles" HighFirst="True" Width="58" HideBelow="420" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><TextBlock Text="{Binding Tiles}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="ms/kpx" Sort="speed" Width="70" HideBelow="500" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><TextBlock Text="{Binding Speed}" ToolTip.Tip="Milliseconds for 1,000 pixels, a running average" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Heartbeat" Sort="heartbeat" Width="84" HideBelow="600" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><TextBlock Text="{Binding Heartbeat}" ToolTip.Tip="Time since the last one" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="System" Sort="os" Width="80" HideBelow="700">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><TextBlock Text="{Binding Os}" TextTrimming="CharacterEllipsis" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Threads" Sort="cores" HighFirst="True" Width="70" HideBelow="780" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><TextBlock Text="{Binding Cores}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Memory" Sort="ram" HighFirst="True" Width="78" HideBelow="860" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterWorkerRow"><TextBlock Text="{Binding Ram}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                    </ctl:ListTable>
+                    <Border x:Name="WorkerDetails" Classes="details" IsVisible="{Binding HasOpenWorker}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                <TextBlock Text="{Binding OpenWorker.Name, FallbackValue=''}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" x:Name="WorkerMore" Classes="ffbtn" Content="…" IsEnabled="{Binding CanKill}" AutomationProperties.Name="More for this worker" ToolTip.Tip="Remove the worker">
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                            <StackPanel Classes="ffr" Spacing="6" Width="260">
+                                                <ToggleButton Classes="action neutral" Content="Remove from the cluster…" IsChecked="{Binding AsksKill}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                                                <StackPanel Spacing="6" IsVisible="{Binding AsksKill}">
+                                                    <TextBlock Classes="warn" Text="{Binding OpenWorker.Name, StringFormat='Remove {0}? Its tiles go to other workers. While its program runs it registers again by itself, as a new worker.', FallbackValue=''}" />
+                                                    <Button Classes="action neutral" Content="Remove it" Command="{Binding KillCommand}" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <Button Grid.Column="2" Classes="ffbtn" Content="✕" Command="{Binding CloseWorkerCommand}" AutomationProperties.Name="Close the worker's details" />
+                            </Grid>
+                            <ctl:StateDot Kind="{Binding OpenWorker.StateKind, FallbackValue=Idle}" Text="{Binding OpenWorker.StateText, FallbackValue=''}" />
+                            <Panel HorizontalAlignment="Left">
+                                <Button Classes="ffbtn" Content="Quiesce" Command="{Binding QuiesceCommand}" IsVisible="{Binding CanQuiesce}" ToolTip.Tip="Gives the worker no new tiles; it finishes those it has. The safe way to take a computer out for a while." />
+                                <Button Classes="ffbtn" Content="Resume" Command="{Binding ResumeCommand}" IsVisible="{Binding CanResume}" ToolTip.Tip="Gives the worker tiles again" />
+                            </Panel>
+                            <TextBlock Classes="meta" Foreground="#B4B4B4" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+                            <ItemsControl ItemsSource="{Binding OpenWorker.Details, FallbackValue={x:Null}}" ItemTemplate="{StaticResource DetailLineView}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group" ctl:Help.Topic="remote.cluster#83-jobs" ctl:Help.Label="Jobs" ctl:Live.Source="{Binding}">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="Jobs" />
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                    <ComboBox x:Name="JobFilterBox" ItemsSource="{Binding JobFilters}" SelectedItem="{Binding JobFilter}" MinWidth="130" AutomationProperties.Name="Which jobs" />
+                    <TextBlock Classes="meta" Text="at most" VerticalAlignment="Center" />
+                    <NumericUpDown ctl:Num.Kind="Count" Value="{Binding JobLimit}" Minimum="1" Maximum="500" AutomationProperties.Name="At most this many jobs" />
+                    <TextBlock Classes="meta" Text="{Binding JobsText}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <Grid Classes="withDetails">
+                    <ctl:ListTable x:Name="JobsTable" Rows="{Binding Jobs}" Chosen="{Binding SelectedJob}" EmptyText="No such job. The master deletes a finished job after the time in its settings." AutomationProperties.Name="Jobs">
+                        <ctl:ListColumn Title="Job" Sort="id" Width="1*" MinWidth="70">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterJobRow"><TextBlock Text="{Binding Id}" FontFamily="Consolas,Menlo,monospace" TextTrimming="CharacterEllipsis" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Kind" Sort="mode" Width="82" HideBelow="440">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterJobRow"><TextBlock Text="{Binding Mode}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="State" Sort="state" Width="1.5*" MinWidth="90">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterJobRow"><ctl:StateDot Kind="{Binding StateKind}" Text="{Binding StateText}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Progress" Sort="progress" HighFirst="True" Width="112">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterJobRow"><ctl:StateBar Kind="{Binding StateKind}" Value="{Binding Progress}" Text="{Binding ProgressText}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Tiles" Sort="tiles" HighFirst="True" Width="96" HideBelow="560" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterJobRow"><TextBlock Text="{Binding Tiles}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Created" Sort="created" HighFirst="True" Width="130" HideBelow="680" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterJobRow"><TextBlock Text="{Binding Created}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Result" Sort="size" HighFirst="True" Width="80" HideBelow="780" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:ClusterJobRow"><TextBlock Text="{Binding Size}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                    </ctl:ListTable>
+                    <Border x:Name="JobDetails" Classes="details" IsVisible="{Binding HasOpenJob}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <ctl:StateDot Kind="{Binding OpenJob.StateKind, FallbackValue=Idle}" Text="{Binding OpenJob.StateText, FallbackValue=''}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="ffbtn" Content="✕" Command="{Binding CloseJobCommand}" VerticalAlignment="Top" AutomationProperties.Name="Close the job's details" />
+                            </Grid>
+                            <ctl:StateBar Kind="{Binding OpenJob.StateKind, FallbackValue=Idle}" Value="{Binding OpenJob.Progress, FallbackValue=0}" Text="{Binding OpenJob.ProgressText, FallbackValue=''}" HorizontalAlignment="Left" />
+                            <ItemsControl ItemsSource="{Binding OpenJob.Details, FallbackValue={x:Null}}" ItemTemplate="{StaticResource DetailLineView}" />
+                            <TextBlock Classes="sub" Text="TILES" />
+                            <ctl:TileMapView x:Name="TileMap" Map="{Binding Map}" HorizontalAlignment="Left" AutomationProperties.Name="{Binding TilesText}" />
+                            <ItemsControl ItemsSource="{Binding Legend}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WorkerColour">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Brush}" />
+                                            <TextBlock Text="{Binding Name}" FontSize="12" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="meta" Text="{Binding TilesText}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

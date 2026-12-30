@@ -17,7 +17,8 @@
                    FontFamily="Consolas,Menlo,monospace"
                    VerticalAlignment="Center"
                    Margin="12,0,0,0"
-                   ToolTip.Tip="Local FracturingFog render server status" />
+                   Cursor="Hand" Background="Transparent" Tapped="OnServerTapped"
+                   ToolTip.Tip="The render server of this computer. Click to open it in the Control Center." />
         <!-- Render-busy chip (scene export, poster prints, server jobs, …).
              Yellow dot stays legible for red/green-colorblind users. -->
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"

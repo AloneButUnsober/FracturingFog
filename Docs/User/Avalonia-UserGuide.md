@@ -1550,7 +1550,7 @@ All JSON is human-readable indented output via `System.Text.Json`. Region + them
 
 **Video records but the file is missing audio / artifacts.** The Lossless H.264 / FFV1 / H.264HQ presets require ffmpeg.exe on disk. The built-in `none` preset uses Media Foundation MP4 and needs no external dependency.
 
-**Server status pill stays grey.** No local `--server` is running. Open the Server Admin dialog and click **Start**, or launch `FracturingFog.exe --server` from a separate command line.
+**Server status pill stays grey.** No local `--server` is running. Open Control Center → Remote → **This computer as server** and click **Start**, or launch `FracturingFog.exe --server` from a separate command line.
 
 **A remote render reports `forbidden-fractal`.** It asks for a User Equation / Sandbox / User Bulb type. These are blocked over the wire. Pick a built-in fractal type instead.
 

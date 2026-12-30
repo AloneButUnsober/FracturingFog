@@ -167,11 +167,10 @@ right edge:
 
 | Color | Meaning |
 |---|---|
-| Green | Local server is up + listening on the configured port |
-| Grey | Local server is down |
-| Red | Local server reported an error or management socket unreachable |
+| Blue | A server listens on the configured port of this computer |
+| Grey | None does |
 
-Click the pill to open the Server Admin dialog.
+Click the pill to open Control Center → Remote → [This computer as server](ServerAdmin-Guide.md#3-this-computer-as-server).
 
 ---
 
