@@ -69,6 +69,17 @@ namespace FracturingFog.Render
     /// further sample would change the image).</summary>
     public readonly record struct RefineProgressInfo(int Sample, int Total, bool Done);
 
+    /// <summary>#2497: what a watermark is shown on in its editor.</summary>
+    public enum WatermarkPreview
+    {
+        /// <summary>The live frame, as on the screen.</summary>
+        Screen,
+        /// <summary>A plain picture from dark to light.</summary>
+        Sample,
+        /// <summary>The live frame saved at 3840 x 2160.</summary>
+        Saved,
+    }
+
     /// <summary>
     /// Orchestrates the renderer + per-fractal-type calculators. The input
     /// controller calls <see cref="Trigger"/> / <see cref="TriggerFast"/>
@@ -151,6 +162,15 @@ namespace FracturingFog.Render
         /// outgoing image to blend from.
         /// </summary>
         uint[] SnapshotFrame(out int width, out int height);
+
+        /// <summary>#2497: a picture (opaque BGRA) with <paramref name="def"/> on it, drawn by the code that draws the
+        /// real one, no larger than <paramref name="maxWidth"/> x <paramref name="maxHeight"/>. Null when there is no
+        /// frame yet (a sample needs none). May be called on a background thread.</summary>
+        uint[]? RenderWatermarkPreview(FracturingFog.Models.WatermarkDef def, WatermarkPreview on, int maxWidth, int maxHeight, out int width, out int height)
+        {
+            width = height = 0;
+            return null;
+        }
 
         /// <summary>
         /// #2067 — copy what is on screen right now, including a progressive

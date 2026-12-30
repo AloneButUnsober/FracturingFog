@@ -26,6 +26,9 @@ namespace FracturingFog.Models
         /// header + INamedColorMap.DisplayDescription. Optional.</summary>
         public string Description { get; set; } = string.Empty;
 
+        /// <summary>#2498 — where the theme is filed in the lists. Absent in older files: "User", as before.</summary>
+        public string Category { get; set; } = "User";
+
         /// <summary>#611 — the selected trap shape (an OrbitTrapShape member name)
         /// for the DSL <c>trap</c> input. Absent / empty ⇒ "Point" (back-compat:
         /// pre-#611 themes have no shape and default to the origin point-trap).</summary>
@@ -78,11 +81,12 @@ namespace FracturingFog.Models
         }
 
         /// <summary>Insert or replace by Name (case-insensitive).</summary>
-        public UserColorGenEntry? SaveEntry(string name, string source, string description = "", string trapShape = "Point", string outOfBoundsColorArgb = "")
+        public UserColorGenEntry? SaveEntry(string name, string source, string description = "", string trapShape = "Point", string outOfBoundsColorArgb = "", string category = "User")
         {
             if (string.IsNullOrWhiteSpace(name)) return null;
             string shape = string.IsNullOrWhiteSpace(trapShape) ? "Point" : trapShape;
             string oob = outOfBoundsColorArgb ?? string.Empty;
+            category = string.IsNullOrWhiteSpace(category) ? "User" : category.Trim();
             for (int i = 0; i < Entries.Count; i++)
             {
                 if (Entries[i].Name.Equals(name, StringComparison.OrdinalIgnoreCase))
@@ -91,14 +95,24 @@ namespace FracturingFog.Models
                     Entries[i].Description = description ?? string.Empty;
                     Entries[i].TrapShape = shape;
                     Entries[i].OutOfBoundsColorArgb = oob;
+                    Entries[i].Category = category;
                     Save();
                     return Entries[i];
                 }
             }
-            var entry = new UserColorGenEntry { Name = name, Source = source ?? "", Description = description ?? "", TrapShape = shape, OutOfBoundsColorArgb = oob };
+            var entry = new UserColorGenEntry { Name = name, Source = source ?? "", Description = description ?? "", TrapShape = shape, OutOfBoundsColorArgb = oob, Category = category };
             Entries.Add(entry);
             Save();
             return entry;
+        }
+
+        /// <summary>Another name for a saved theme (#2498). False when it is not there or the name is taken.</summary>
+        public bool Rename(string from, string to)
+        {
+            if (string.IsNullOrWhiteSpace(to) || GetByName(from) is not { } e || GetByName(to.Trim()) is { } other && other != e) return false;
+            e.Name = to.Trim();
+            Save();
+            return true;
         }
 
         public bool Remove(string name)

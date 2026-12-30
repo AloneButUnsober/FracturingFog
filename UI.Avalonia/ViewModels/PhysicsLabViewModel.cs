@@ -25,17 +25,11 @@ using System.Reactive;
 using System.Reactive.Linq;
 
 using FracturingFog.Models;
+using FracturingFog.UI.Avalonia.Controls;
 
 using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
-
-/// <summary>#2256 — one entry of the Problems strip.</summary>
-public sealed record PhysicsLabProblem(int Line, int Column, string Message, string? Suggestion, int Start, int Length)
-{
-    public string Where => Line > 0 ? $"{Line}:{Column}" : "";
-    public bool HasFix => Suggestion != null;
-}
 
 /// <summary>#2256 — one Jacobian cell for the grid.</summary>
 public sealed record PhysicsLabJacobianCell(int Row, int Column, string Text, bool IsZero)
@@ -163,7 +157,7 @@ public sealed class PhysicsLabViewModel : ViewModelBase
         set { this.RaiseAndSetIfChanged(ref _autoApply, value); if (value && IsValid && IsDirty) Apply(); }
     }
 
-    public ObservableCollection<PhysicsLabProblem> Problems { get; } = new();
+    public ObservableCollection<CodeProblem> Problems { get; } = new();
     public bool IsValid => _system != null;
     public bool HasProblems => Problems.Count > 0;
     public bool CanApply => IsValid;
@@ -200,7 +194,7 @@ public sealed class PhysicsLabViewModel : ViewModelBase
             // #2258 — past the node budget of #2160: the render would refuse it, so it never reaches the
             // render; the problem says which part is too large.
             _system = null;
-            Problems.Add(new PhysicsLabProblem(0, 0,
+            Problems.Add(new CodeProblem(0, 0,
                 $"Too large to compile: past the node budget of {budget.Limit:N0} distinct operations per part. "
                 + "Name repeated parts with let, or split the work." + Environment.NewLine + budget.Describe(), null, 0, 0));
         }
@@ -221,7 +215,7 @@ public sealed class PhysicsLabViewModel : ViewModelBase
                 var c = System.Text.RegularExpressions.Regex.Match(msg, @"\bcol\s+(\d+)");
                 col = c.Success ? int.Parse(c.Groups[1].Value) : 1;
             }
-            Problems.Add(new PhysicsLabProblem(line, col, msg, EquationErrorSpan.DidYouMean(msg), start, len));
+            Problems.Add(new CodeProblem(line, col, msg, EquationErrorSpan.DidYouMean(msg), start, len));
         }
         RaiseSymbols();
         RaiseDirty();

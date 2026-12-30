@@ -24,7 +24,7 @@ namespace FracturingFog.UI.Avalonia.Services
         public static event Action<string>? CodeViewChanged;
 
         public static bool GetCodeView(string key)
-            => _prefs.CodeView.TryGetValue(key, out bool on) && on;
+            => _prefs.CodeView.TryGetValue(key, out bool on) ? on : key == Controls.MathPlaneSceneEditor.PrefsKey;   // #2220: starts in the code view
 
         public static void SetCodeView(string key, bool on)
         {
@@ -32,6 +32,20 @@ namespace FracturingFog.UI.Avalonia.Services
             _prefs.CodeView[key] = on;
             DslEditorPrefsStore.Save(_prefs);
             CodeViewChanged?.Invoke(key);
+        }
+
+        /// <summary>#2220 — raised after a remembered size changes (arg = key).</summary>
+        public static event Action<string>? KeptSizeChanged;
+
+        /// <summary>#2220 — a height or width the user has dragged; null = automatic.</summary>
+        public static double? GetSize(string key) => _prefs.Sizes.TryGetValue(key, out double v) && v > 0 ? v : null;
+
+        public static void SetSize(string key, double? size)
+        {
+            if (GetSize(key) == size) return;
+            if (size is { } v) _prefs.Sizes[key] = v; else _prefs.Sizes.Remove(key);
+            DslEditorPrefsStore.Save(_prefs);
+            KeptSizeChanged?.Invoke(key);
         }
 
         /// <summary>#1419 — minimise brackets on Paste LaTeX / Paste MathML.</summary>

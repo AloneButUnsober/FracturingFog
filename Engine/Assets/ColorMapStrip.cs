@@ -34,6 +34,10 @@ namespace FracturingFog.Assets
         // shows the same colours here as it does in the toolbar dropdown.
         private const int SampleIterations = 500;
 
+        // #2498 — the limit for most maps. One that colours the inside of the set itself is given the pixel's own count, and
+        // would take the limit for "inside": a strip of the inside colour only.
+        private static int IterationsAt(IColorMap map, float smooth) => map is IColorMapHandlesInSet ? (int)smooth : SampleIterations;
+
         /// <summary>#2058 — the same sampling as <see cref="RenderPng"/>, as
         /// 0xAARRGGBB colours (toolbar Theme gallery swatches). Null on failure.</summary>
         public static uint[]? SampleArgb(IColorMap? map, int samples)
@@ -51,7 +55,7 @@ namespace FracturingFog.Assets
                 {
                     float t = (float)x / (samples - 1);
                     float smooth = t * (SampleIterations - 1);
-                    int argb = map.Map(smooth, 0.05f, SampleIterations, 0.30f, 0.20f);
+                    int argb = map.Map(smooth, 0.05f, IterationsAt(map, smooth), 0.30f, 0.20f);
                     result[x] = 0xFF000000u | ((uint)argb & 0x00FFFFFFu);
                 }
                 return result;
@@ -87,7 +91,7 @@ namespace FracturingFog.Assets
                     // a small distance + gently tilted normal (as IColorMap's own
                     // SwatchSample uses) lets 3D relief themes show shading.
                     float smooth = t * (SampleIterations - 1);
-                    int argb = map.Map(smooth, 0.05f, SampleIterations, 0.30f, 0.20f);
+                    int argb = map.Map(smooth, 0.05f, IterationsAt(map, smooth), 0.30f, 0.20f);
 
                     var col = new SKColor(
                         (byte)((argb >> 16) & 0xFF),

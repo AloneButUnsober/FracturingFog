@@ -7240,18 +7240,25 @@ StackPanel#FormTabs "Settings" | 10,82 75x31
 ToggleButton "Settings" | 10,82 75x31
 AccessText "Settings" | 20,88 55x17
 ScrollViewer#BodyScroll | 0,114 900x637
-StackPanel#SettingsPage "Scene" | 14,124 872x170
-ContentControl#FormHost "Scene" | 14,124 872x170
-SpecialForm | 14,124 872x170
-StackPanel#OtherPage "Scene" | 14,124 872x170
+StackPanel#SettingsPage "Scene" | 14,124 872x236
+ContentControl#FormHost "Scene" | 14,124 872x236
+SpecialForm | 14,124 872x236
+StackPanel#OtherPage "Scene" | 14,124 872x236
 TextBlock "Scene" | 14,124 872x17
-TextBox | 14,145 872x90
-TextBlock "Example: vector v 2 1 #E69F00; point A -.." | 14,239 872x17
-TextBlock "Control Center → Math Plane has the obje.." | 14,260 872x34
-CategoryLegendView#CategoryLegend | 14,294 872x0
-BasinMeasuresView | 14,294 872x0
-LyapunovReadoutView | 14,294 872x0
-ReliabilityView | 14,294 872x0
+MathPlaneSceneEditor | 14,145 872x156
+DslCodeEditor | 15,146 870x140
+TextEditor | 15,146 870x140
+TextArea | 17,148 868x138
+Button "Format" | 782,148 49x15
+AccessText "Format" | 788,149 37x13
+ToggleButton "{ }" | 834,148 31x15
+AccessText "{ }" | 840,149 19x13
+TextBlock "Example: vector v 2 1 #E69F00; point A -.." | 14,305 872x17
+TextBlock "Control Center → Math Plane has the obje.." | 14,326 872x34
+CategoryLegendView#CategoryLegend | 14,360 872x0
+BasinMeasuresView | 14,360 872x0
+LyapunovReadoutView | 14,360 872x0
+ReliabilityView | 14,360 872x0
 TextBlock "No changes" | 16,766 63x14
 TextBlock | 89,767 742x13
 Button "Copy" | 831,760 53x27
@@ -13078,91 +13085,108 @@ Button [2] | 502,0 38x31
 
 == userequation
 UserEquationView | 0,32 1000x760
-ScrollViewer#RootScroll | 0,32 1000x760
-TextBlock "Saved:" | 12,52 45x17
-ComboBox | 65,44 652x32
-Button "Save…" | 725,46 74x27
-AccessText "Save…" | 740,51 44x17
-Button "Import…" | 805,46 86x27
-AccessText "Import…" | 820,51 56x17
-Button "Delete" | 897,46 73x27
-AccessText "Delete" | 912,51 43x17
-CheckBox "Promote to fractal list" | 12,82 171x32
-AccessText "Promote to fractal list" | 40,90 143x17
-Button "Cookbook…" | 190,84 102x27
-AccessText "Cookbook…" | 201,89 80x17
-Button "Morph…" | 299,84 77x27
-AccessText "Morph…" | 310,89 55x17
-Button "Equation Guide" | 383,84 123x27
-AccessText "Equation Guide" | 394,89 101x17
-Button "CalcGen Help" | 513,84 113x27
-AccessText "CalcGen Help" | 524,89 91x17
-TextBlock "Rotation°:" | 12,148 66x17
-NumericUpDown | 86,140 150x32
-Button "+90°" | 242,142 52x27
-AccessText "+90°" | 251,147 34x17
-Button "-90°" | 298,142 49x27
-AccessText "-90°" | 307,147 31x17
-Button "Reset" | 351,142 56x27
-AccessText "Reset" | 360,147 38x17
-TextBlock "Escape r:" | 423,148 62x17
-NumericUpDown [2] | 493,140 150x32
-CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 84,172 255x32
-AccessText "Skip Jacobian (≈2× faster, flat 3D)" | 112,180 227x17
-CheckBox "Colour interior (orbit)" | 356,172 167x32
-AccessText "Colour interior (orbit)" | 384,180 139x17
-TextBlock "Smoothing:" | 540,180 76x17
-ComboBox [2] | 624,172 160x32
-TextBlock "Auto" | 636,179 116x17
-TextBlock "z₀ seed:" | 21,218 54x17
-TextBox "blank = Mandelbrot (z₀=0); c = Julia (z₀.." | 83,210 700x32
-TextBlock "Bail if:" | 35,256 70x17
-TextBox "blank = escape only; abs(z - prev) < 0.0.." | 114,248 700x32
-CheckBox "Bailout replaces modulus (non-modulus / .." | 114,284 407x32
-AccessText "Bailout replaces modulus (non-modulus / .." | 142,292 379x17
-CheckBox "Chaos early-out" | 114,360 135x32
-AccessText "Chaos early-out" | 142,368 107x17
-TextBlock "Threshold (log10):" | 265,368 120x17
-NumericUpDown [3] | 393,360 150x32
-TextBlock "Newton Φ:" | 35,330 70x17
-TextBox "blank = escape time; a real potential in.." | 114,322 700x32
-CheckBox#CalcGenToggle "CalcGen" | 12,400 84x32
-AccessText "CalcGen" | 40,408 56x17
-CheckBox "Tidy brackets" | 565,400 119x32
-AccessText "Tidy brackets" | 593,408 91x17
-Button "Paste LaTeX…" | 692,402 115x27
-AccessText "Paste LaTeX…" | 703,407 93x17
-Button "Paste MathML…" | 815,402 129x27
-AccessText "Paste MathML…" | 826,407 107x17
-Button "?" | 952,402 28x28
-AccessText "?" | 961,408 10x15
-DslCodeEditor#EquationEditor | 13,439 958x140
-TextBox | 13,439 958x140
-ToggleButton "{ }" | 920,441 31x15
-AccessText "{ }" | 926,442 19x13
-Expander "Live preview (AST / dz/dc / SA / Perturb.." | 23,588 425x318
-TextBlock "Live preview (AST / dz/dc / SA / Perturb.." | 40,603 347x17
-TextBlock "AST:" | 46,725 92x17
-SelectableTextBlock "z*z + c" | 146,725 279x19
-TextBlock "LaTeX:" | 46,744 92x21
-SelectableTextBlock "z \cdot z + c" | 146,744 101x23
-Button "Copy" | 255,744 53x23
-AccessText "Copy" | 264,747 35x17
-Button "Copy MathML" | 314,744 111x23
-AccessText "Copy MathML" | 323,747 93x17
-TextBlock "dz/dc:" | 46,767 92x17
-SelectableTextBlock "1" | 146,767 279x19
-TextBlock "dz/dz:" | 46,786 92x17
-SelectableTextBlock "z + z" | 146,786 279x19
-TextBlock "SA:" | 46,809 92x17
-SelectableTextBlock "on (fast, z^2+c)" | 146,805 279x23
-TextBlock "Perturbation:" | 46,828 92x17
-SelectableTextBlock "on" | 146,828 279x19
-TextBlock "DE / normals:" | 46,847 92x17
-SelectableTextBlock "on" [2] | 146,847 279x19
-TextBlock "Flags:" | 46,866 92x17
-SelectableTextBlock "(plain polynomial)" | 146,866 279x17
-TextBlock "✓ Equation parses" | 12,914 976x17
+CodeEditorShell | 0,32 1000x760
+ContentControl "Render: own window" | 0,32 1000x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Examples…" | 240,80 101x31
+AccessText "Examples…" | 253,87 75x17
+Button "Save" | 349,80 64x31
+AccessText "Save" | 364,87 33x17
+Button "Save as…" | 421,80 89x31
+AccessText "Save as…" | 434,87 63x17
+Button "Revert" | 518,80 70x31
+AccessText "Revert" | 531,87 44x17
+Button "Morph…" | 596,80 81x31
+AccessText "Morph…" | 609,87 55x17
+Button "⋯" | 685,79 64x33
+AccessText "⋯" | 710,86 14x19
+CheckBox "In fractal list" | 757,79 110x32
+AccessText "In fractal list" | 785,87 82x17
+CheckBox "CalcGen" | 875,79 84x32
+AccessText "CalcGen" | 903,87 56x17
+CheckBox "Auto-apply" | 12,116 102x32
+AccessText "Auto-apply" | 40,124 74x17
+Button "Apply" | 122,117 64x31
+AccessText "Apply" | 135,124 38x17
+TextBlock "✓ Equation parses" | 10,774 600x14
+BottomDrawer | 0,159 620x611
+DslCodeEditor | 0,159 620x374
+TextBox | 0,159 620x374
+ToggleButton "{ }" | 569,161 31x15
+AccessText "{ }" | 575,162 19x13
+Thumb | 0,533 620x5
+Button "▾ Hide" | 555,542 59x23
+AccessText "▾ Hide" | 566,546 37x15
+ScrollViewer | 6,541 549x25
+ToggleButton "Problems" | 6,541 72x25
+TextBlock "Problems" | 15,545 54x15
+ToggleButton "Derived" | 80,541 62x25
+TextBlock "Derived" | 89,545 44x15
+ContentControl | 0,569 620x0
+ContentControl [2] | 0,569 620x0
+ContentControl "No problems." | 0,569 620x201
+ScrollViewer [2] | 0,569 620x201
+TextBlock "No problems." | 12,579 596x17
+ItemsControl | 10,610 600x0
+SectionScroll | 621,159 379x633
+ToggleButton "Iteration" | 631,166 68x21
+TextBlock "Iteration" | 641,169 48x15
+ToggleButton "View" | 703,166 48x21
+TextBlock "View" | 713,169 28x15
+ToggleButton "Rendering" | 755,166 78x21
+TextBlock "Rendering" | 765,169 58x15
+ToggleButton "Newton" | 837,166 65x21
+TextBlock "Newton" | 847,169 45x15
+CheckBox "Changed only" | 637,191 105x32
+AccessText "Changed only" | 663,199 79x15
+ScrollViewer [3] | 621,231 379x561
+EquationSectionsView | 631,239 359x659
+SectionHeader "▾" | 632,240 357x33
+TextBlock "▾" | 641,248 15x16
+TextBlock "Iteration" [2] | 656,248 57x17
+TextBlock "Escape radius" | 642,282 104x17
+NumericUpDown | 746,277 84x28
+TextBlock "z₀ seed" | 642,320 104x17
+TextBox "0; c = Julia" | 746,313 233x32
+TextBlock "Bail if" | 642,360 104x17
+TextBox "blank = escape only" | 746,353 233x32
+CheckBox "Replaces the radius (non-modulus / trans.." | 642,391 268x34
+TextBlock "Replaces the radius (non-modulus / trans.." | 670,391 240x34
+CheckBox "Chaos early-out" | 642,429 135x32
+TextBlock "Chaos early-out" | 670,437 107x17
+TextBlock "--param UserEquationEscapeRadius · UserE.." | 642,469 337x50
+SectionHeader "▾" [2] | 632,537 357x33
+TextBlock "▾" [2] | 641,545 15x16
+TextBlock "View" [2] | 656,545 34x17
+TextBlock "Rotation" | 642,593 104x17
+NumericUpDown [2] | 746,574 84x28
+Button "-90°" | 836,577 48x23
+AccessText "-90°" | 847,581 26x15
+Button "+90°" | 890,577 51x23
+AccessText "+90°" | 901,581 29x15
+Button "Reset" | 746,607 55x23
+AccessText "Reset" | 757,611 33x15
+TextBlock "--param UserEquationRotationDegrees" | 642,639 337x13
+SectionHeader "▾" [3] | 632,670 357x33
+TextBlock "▾" [3] | 641,678 15x16
+TextBlock "Rendering" [2] | 656,678 70x17
+TextBlock "Smoothing" | 642,714 104x17
+ComboBox [2] | 746,707 233x32
+TextBlock "Auto" | 758,714 189x17
+CheckBox "Colour interior (orbit)" | 642,745 167x32
+TextBlock "Colour interior (orbit)" | 670,753 139x17
+CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 642,781 255x32
+TextBlock "Skip Jacobian (≈2× faster, flat 3D)" | 670,789 227x17
+TextBlock "--param UserEquationSmoothing · UserEqua.." | 642,821 337x25
+SectionHeader "▸" | 632,864 357x33
+TextBlock "▸" | 641,872 15x16
+TextBlock "Newton" [2] | 656,872 53x17
+TextBlock | 718,874 261x13
 TextBlock "userequation" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -13172,97 +13196,179 @@ Button [2] | 962,0 38x31
 
 == userequation-narrow
 UserEquationView | 0,32 540x760
-ScrollViewer#RootScroll | 0,32 540x760
-TextBlock "Saved:" | 12,52 45x17
-ComboBox | 65,44 192x32
-Button "Save…" | 265,46 74x27
-AccessText "Save…" | 280,51 44x17
-Button "Import…" | 345,46 86x27
-AccessText "Import…" | 360,51 56x17
-Button "Delete" | 437,46 73x27
-AccessText "Delete" | 452,51 43x17
-CheckBox "Promote to fractal list" | 12,82 171x32
-AccessText "Promote to fractal list" | 40,90 143x17
-Button "Cookbook…" | 189,84 102x27
-AccessText "Cookbook…" | 200,89 80x17
-Button "Morph…" | 297,84 77x27
-AccessText "Morph…" | 308,89 55x17
-Button "Equation Guide" | 380,84 123x27
-AccessText "Equation Guide" | 391,89 101x17
-Button "CalcGen Help" | 509,84 113x27
-AccessText "CalcGen Help" | 520,89 91x17
-TextBlock "Rotation°:" | 12,148 66x17
-NumericUpDown | 86,140 150x32
-Button "+90°" | 242,142 52x27
-AccessText "+90°" | 251,147 34x17
-Button "-90°" | 298,142 49x27
-AccessText "-90°" | 307,147 31x17
-Button "Reset" | 351,142 56x27
-AccessText "Reset" | 360,147 38x17
-TextBlock "Escape r:" | 423,148 62x17
-NumericUpDown [2] | 493,140 150x32
-CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 84,172 255x32
-AccessText "Skip Jacobian (≈2× faster, flat 3D)" | 112,180 227x17
-CheckBox "Colour interior (orbit)" | 355,172 167x32
-AccessText "Colour interior (orbit)" | 383,180 139x17
-TextBlock "Smoothing:" | 538,180 76x17
-ComboBox [2] | 622,172 160x32
-TextBlock "Auto" | 634,179 116x17
-TextBlock "z₀ seed:" | 21,218 54x17
-TextBox "blank = Mandelbrot (z₀=0); c = Julia (z₀.." | 83,210 700x32
-TextBlock "Bail if:" | 35,256 70x17
-TextBox "blank = escape only; abs(z - prev) < 0.0.." | 114,248 700x32
-CheckBox "Bailout replaces modulus (non-modulus / .." | 114,284 407x32
-AccessText "Bailout replaces modulus (non-modulus / .." | 142,292 379x17
-CheckBox "Chaos early-out" | 114,360 135x32
-AccessText "Chaos early-out" | 142,368 107x17
-TextBlock "Threshold (log10):" | 265,368 120x17
-NumericUpDown [3] | 393,360 150x32
-TextBlock "Newton Φ:" | 35,330 70x17
-TextBox "blank = escape time; a real potential in.." | 114,322 700x32
-CheckBox#CalcGenToggle "CalcGen" | 12,400 84x32
-AccessText "CalcGen" | 40,408 56x17
-CheckBox "Tidy brackets" | 105,400 119x32
-AccessText "Tidy brackets" | 133,408 91x17
-Button "Paste LaTeX…" | 232,402 115x27
-AccessText "Paste LaTeX…" | 243,407 93x17
-Button "Paste MathML…" | 355,402 129x27
-AccessText "Paste MathML…" | 366,407 107x17
-Button "?" | 492,402 28x28
-AccessText "?" | 501,408 10x15
-DslCodeEditor#EquationEditor | 13,439 498x140
-TextBox | 13,439 498x140
-ToggleButton "{ }" | 460,441 31x15
-AccessText "{ }" | 466,442 19x13
-Expander "Live preview (AST / dz/dc / SA / Perturb.." | 23,588 425x318
-TextBlock "Live preview (AST / dz/dc / SA / Perturb.." | 40,603 347x17
-TextBlock "AST:" | 46,725 92x17
-SelectableTextBlock "z*z + c" | 146,725 279x19
-TextBlock "LaTeX:" | 46,744 92x21
-SelectableTextBlock "z \cdot z + c" | 146,744 101x23
-Button "Copy" | 255,744 53x23
-AccessText "Copy" | 264,747 35x17
-Button "Copy MathML" | 314,744 111x23
-AccessText "Copy MathML" | 323,747 93x17
-TextBlock "dz/dc:" | 46,767 92x17
-SelectableTextBlock "1" | 146,767 279x19
-TextBlock "dz/dz:" | 46,786 92x17
-SelectableTextBlock "z + z" | 146,786 279x19
-TextBlock "SA:" | 46,809 92x17
-SelectableTextBlock "on (fast, z^2+c)" | 146,805 279x23
-TextBlock "Perturbation:" | 46,828 92x17
-SelectableTextBlock "on" | 146,828 279x19
-TextBlock "DE / normals:" | 46,847 92x17
-SelectableTextBlock "on" [2] | 146,847 279x19
-TextBlock "Flags:" | 46,866 92x17
-SelectableTextBlock "(plain polynomial)" | 146,866 279x17
-TextBlock "✓ Equation parses" | 12,914 516x17
+CodeEditorShell | 0,32 540x760
+ContentControl "Render: own window" | 0,32 540x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Examples…" | 240,79 101x31
+AccessText "Examples…" | 253,86 75x17
+Button "Save" | 349,79 64x31
+AccessText "Save" | 364,86 33x17
+Button "Save as…" | 421,79 89x31
+AccessText "Save as…" | 434,86 63x17
+Button "Revert" | 12,116 70x31
+AccessText "Revert" | 25,123 44x17
+Button "Morph…" | 90,116 81x31
+AccessText "Morph…" | 103,123 55x17
+Button "⋯" | 179,115 64x33
+AccessText "⋯" | 204,122 14x19
+CheckBox "In fractal list" | 251,115 110x32
+AccessText "In fractal list" | 279,123 82x17
+CheckBox "CalcGen" | 369,115 84x32
+AccessText "CalcGen" | 397,123 56x17
+CheckBox "Auto-apply" | 12,152 102x32
+AccessText "Auto-apply" | 40,160 74x17
+Button "Apply" | 122,153 64x31
+AccessText "Apply" | 135,160 38x17
+Button "‹ Inspector" | 12,199 98x31
+AccessText "‹ Inspector" | 25,206 72x17
+TextBlock "✓ Equation parses" | 10,774 520x14
+BottomDrawer | 0,234 540x536
+DslCodeEditor | 0,234 540x325
+TextBox | 0,234 540x325
+ToggleButton "{ }" | 489,236 31x15
+AccessText "{ }" | 495,237 19x13
+Thumb | 0,559 540x5
+Button "▾ Hide" | 475,568 59x23
+AccessText "▾ Hide" | 486,572 37x15
+ScrollViewer | 6,567 469x25
+ToggleButton "Problems" | 6,567 72x25
+TextBlock "Problems" | 15,571 54x15
+ToggleButton "Derived" | 80,567 62x25
+TextBlock "Derived" | 89,571 44x15
+ContentControl | 0,595 540x0
+ContentControl [2] | 0,595 540x0
+ContentControl "No problems." | 0,595 540x175
+ScrollViewer [2] | 0,595 540x175
+TextBlock "No problems." | 12,605 516x17
+ItemsControl | 10,636 520x0
 TextBlock "userequation-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
 TextBlock "F1" | 439,8 12x14
 Button | 464,0 38x31
 Button [2] | 502,0 38x31
+
+== userequation-busy
+UserEquationView | 0,32 1280x1000
+CodeEditorShell | 0,32 1280x1000
+ContentControl "Render: own window" | 0,32 1280x1000
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Examples…" | 240,80 101x31
+AccessText "Examples…" | 253,87 75x17
+Button "Save" | 349,80 64x31
+AccessText "Save" | 364,87 33x17
+Button "Save as…" | 421,80 89x31
+AccessText "Save as…" | 434,87 63x17
+Button "Revert" | 518,80 70x31
+AccessText "Revert" | 531,87 44x17
+Button "Morph…" | 596,80 81x31
+AccessText "Morph…" | 609,87 55x17
+Button "⋯" | 685,79 64x33
+AccessText "⋯" | 710,86 14x19
+CheckBox "In fractal list" | 757,79 110x32
+AccessText "In fractal list" | 785,87 82x17
+CheckBox "CalcGen" | 875,79 84x32
+AccessText "CalcGen" | 903,87 56x17
+CheckBox "Auto-apply" | 967,79 102x32
+AccessText "Auto-apply" | 995,87 74x17
+Button "Apply" | 1077,80 64x31
+AccessText "Apply" | 1090,87 38x17
+TextBlock "Unknown function 'sni' at line 1, col 15.." | 10,1014 880x14
+BottomDrawer | 0,123 900x887
+DslCodeEditor | 0,123 900x553
+TextBox | 0,123 900x553
+ToggleButton "{ }" | 849,125 31x15
+AccessText "{ }" | 855,126 19x13
+Thumb | 0,676 900x5
+Button "▾ Hide" | 835,685 59x23
+AccessText "▾ Hide" | 846,689 37x15
+ScrollViewer | 6,684 829x25
+ToggleButton "Problems" | 6,684 84x25
+TextBlock "Problems" | 15,688 54x15
+TextBlock "1" | 75,688 6x15
+ToggleButton "Derived" | 92,684 62x25
+TextBlock "Derived" | 101,688 44x15
+ContentControl | 0,712 900x0
+ContentControl [2] | 0,712 900x0
+ContentControl "1:15" | 0,712 900x298
+ScrollViewer [2] | 0,712 900x298
+ItemsControl | 10,716 880x31
+TextBlock "1:15" | 10,716 54x17
+Button "Apply fix: sin" | 779,716 111x31
+AccessText "Apply fix: sin" | 792,723 85x17
+SelectableTextBlock "Unknown function 'sni' at line 1, col 15.." | 64,716 707x31
+SectionScroll | 901,123 379x909
+ToggleButton "Iteration" | 911,130 79x21
+TextBlock "Iteration" | 921,133 48x15
+ToggleButton "View" | 994,130 48x21
+TextBlock "View" | 1004,133 28x15
+ToggleButton "Rendering" | 1046,130 78x21
+TextBlock "Rendering" | 1056,133 58x15
+ToggleButton "Newton" | 1128,130 65x21
+TextBlock "Newton" | 1138,133 45x15
+CheckBox "Changed only" | 917,155 105x32
+AccessText "Changed only" | 943,163 79x15
+ScrollViewer [3] | 901,195 379x837
+EquationSectionsView | 911,203 359x821
+SectionHeader "▾" | 912,204 357x33
+TextBlock "▾" | 921,212 15x16
+TextBlock "Iteration" [2] | 936,212 57x17
+TextBlock "Escape radius" | 922,246 104x17
+NumericUpDown | 1026,241 84x28
+TextBlock "z₀ seed" | 922,284 104x17
+TextBox [2] | 1026,277 233x32
+TextBlock "Bail if" | 922,324 104x17
+TextBox [3] | 1026,317 233x32
+CheckBox "Replaces the radius (non-modulus / trans.." | 922,355 268x34
+TextBlock "Replaces the radius (non-modulus / trans.." | 950,355 240x34
+CheckBox "Chaos early-out" | 922,393 135x32
+TextBlock "Chaos early-out" | 950,401 107x17
+TextBlock "Threshold" | 922,436 104x17
+NumericUpDown [2] | 1026,431 84x28
+TextBlock "--param UserEquationEscapeRadius · UserE.." | 922,469 337x50
+SectionHeader "▾" [2] | 912,537 357x33
+TextBlock "▾" [2] | 921,545 15x16
+TextBlock "View" [2] | 936,545 34x17
+TextBlock "Rotation" | 922,593 104x17
+NumericUpDown [3] | 1026,574 84x28
+Button "-90°" | 1116,577 48x23
+AccessText "-90°" | 1127,581 26x15
+Button "+90°" | 1170,577 51x23
+AccessText "+90°" | 1181,581 29x15
+Button "Reset" | 1026,607 55x23
+AccessText "Reset" | 1037,611 33x15
+TextBlock "--param UserEquationRotationDegrees" | 922,639 337x13
+SectionHeader "▾" [3] | 912,670 357x33
+TextBlock "▾" [3] | 921,678 15x16
+TextBlock "Rendering" [2] | 936,678 70x17
+TextBlock "Smoothing" | 922,714 104x17
+ComboBox [2] | 1026,707 233x32
+TextBlock "Auto" | 1038,714 189x17
+CheckBox "Colour interior (orbit)" | 922,745 167x32
+TextBlock "Colour interior (orbit)" | 950,753 139x17
+CheckBox "Skip Jacobian (≈2× faster, flat 3D)" | 922,781 255x32
+TextBlock "Skip Jacobian (≈2× faster, flat 3D)" | 950,789 227x17
+TextBlock "--param UserEquationSmoothing · UserEqua.." | 922,821 337x25
+SectionHeader "▸" | 912,864 357x33
+TextBlock "▸" | 921,872 15x16
+TextBlock "Newton" [2] | 936,872 53x17
+TextBlock | 998,874 261x13
+TextBlock "userequation-busy" | 12,8 1108x15
+ToggleButton | 1128,0 38x31
+Button "F1" | 1166,0 38x31
+TextBlock "F1" | 1179,8 12x14
+Button | 1204,0 38x31
+Button [2] | 1242,0 38x31
 
 == userbulb
 UserBulbView | 0,32 1000x760
@@ -13389,26 +13495,74 @@ Button [2] | 502,0 38x31
 
 == sandbox
 SandboxView | 0,32 1000x760
-TextBlock | 12,44 940x51
-Button "?" | 960,44 28x28
-AccessText "?" | 969,50 10x15
-TextBlock "Saved:" | 12,111 45x17
-ComboBox | 65,103 594x32
-Button "Save…" | 667,105 70x27
-AccessText "Save…" | 680,110 44x17
-Button "Delete" | 743,105 69x27
-AccessText "Delete" | 756,110 43x17
-Button "Export…" | 818,105 82x27
-AccessText "Export…" | 831,110 56x17
-Button "Import…" | 906,105 82x27
-AccessText "Import…" | 919,110 56x17
-CheckBox "Promote to fractal list" | 12,141 171x32
-AccessText "Promote to fractal list" | 40,149 143x17
-DslCodeEditor#SourceEditor | 13,180 974x576
-TextBox | 13,180 974x576
-ToggleButton "{ }" | 936,182 31x15
-AccessText "{ }" | 942,183 19x13
-TextBlock [2] | 12,765 976x15
+CodeEditorShell | 0,32 1000x760
+ContentControl "Render: own window" | 0,32 1000x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,80 64x31
+AccessText "Save" | 255,87 33x17
+Button "Save as…" | 312,80 89x31
+AccessText "Save as…" | 325,87 63x17
+Button "Revert" | 409,80 70x31
+AccessText "Revert" | 422,87 44x17
+Button "⋯" | 487,79 64x33
+AccessText "⋯" | 512,86 14x19
+CheckBox "In fractal list" | 559,79 110x32
+AccessText "In fractal list" | 587,87 82x17
+CheckBox "Auto-apply" | 677,79 102x32
+AccessText "Auto-apply" | 705,87 74x17
+Button "Apply" | 787,80 64x31
+AccessText "Apply" | 800,87 38x17
+TextBlock "✓ Equation parses" | 10,774 600x14
+BottomDrawer | 0,123 620x647
+DslCodeEditor | 0,123 620x397
+TextBox | 0,123 620x397
+ToggleButton "{ }" | 569,125 31x15
+AccessText "{ }" | 575,126 19x13
+Thumb | 0,520 620x5
+Button "▾ Hide" | 555,529 59x23
+AccessText "▾ Hide" | 566,533 37x15
+ScrollViewer | 6,528 549x25
+ToggleButton "Problems" | 6,528 72x25
+TextBlock "Problems" | 15,532 54x15
+ToggleButton "Language" | 80,528 74x25
+TextBlock "Language" | 89,532 56x15
+ContentControl | 0,556 620x0
+ContentControl [2] | 0,556 620x0
+ContentControl "No problems." | 0,556 620x214
+ScrollViewer [2] | 0,556 620x214
+TextBlock "No problems." | 12,566 596x17
+ItemsControl | 10,597 600x0
+SectionScroll | 621,123 379x669
+ToggleButton "Iteration" | 631,136 68x21
+TextBlock "Iteration" | 641,139 48x15
+ToggleButton "Rendering" | 703,136 78x21
+TextBlock "Rendering" | 713,139 58x15
+CheckBox "Changed only" | 791,130 105x32
+AccessText "Changed only" | 817,138 79x15
+ScrollViewer [3] | 621,170 379x622
+SandboxSectionsView | 631,178 359x606
+SectionHeader "▾" | 632,179 357x33
+TextBlock "▾" | 641,187 15x16
+TextBlock "Iteration" [2] | 656,187 57x17
+TextBlock "Escape radius" | 642,221 104x17
+NumericUpDown | 746,216 84x28
+TextBlock "Bail if" | 642,259 104x17
+TextBox "blank = escape only" | 746,252 233x32
+CheckBox "Replaces the radius (non-modulus / trans.." | 642,290 268x34
+TextBlock "Replaces the radius (non-modulus / trans.." | 670,290 240x34
+TextBlock "--param UserEquationEscapeRadius · UserE.." | 642,332 337x37
+SectionHeader "▾" [2] | 632,387 357x33
+TextBlock "▾" [2] | 641,395 15x16
+TextBlock "Rendering" [2] | 656,395 70x17
+TextBlock "Smoothing" | 642,431 104x17
+ComboBox [2] | 746,424 233x32
+TextBlock "Auto" | 758,431 189x17
+TextBlock "--param UserEquationSmoothing" | 642,466 337x13
 TextBlock "sandbox" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -13418,26 +13572,50 @@ Button [2] | 962,0 38x31
 
 == sandbox-narrow
 SandboxView | 0,32 540x760
-TextBlock | 12,44 480x85
-Button "?" | 500,44 28x28
-AccessText "?" | 509,50 10x15
-TextBlock "Saved:" | 12,145 45x17
-ComboBox | 42,137 180x32
-Button "Save…" | 207,139 70x27
-AccessText "Save…" | 220,144 44x17
-Button "Delete" | 283,139 69x27
-AccessText "Delete" | 296,144 43x17
-Button "Export…" | 358,139 82x27
-AccessText "Export…" | 371,144 56x17
-Button "Import…" | 446,139 82x27
-AccessText "Import…" | 459,144 56x17
-CheckBox "Promote to fractal list" | 12,175 171x32
-AccessText "Promote to fractal list" | 40,183 143x17
-DslCodeEditor#SourceEditor | 13,214 514x542
-TextBox | 13,214 514x542
-ToggleButton "{ }" | 476,216 31x15
-AccessText "{ }" | 482,217 19x13
-TextBlock [2] | 12,765 516x15
+CodeEditorShell | 0,32 540x760
+ContentControl "Render: own window" | 0,32 540x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,79 64x31
+AccessText "Save" | 255,86 33x17
+Button "Save as…" | 312,79 89x31
+AccessText "Save as…" | 325,86 63x17
+Button "Revert" | 409,79 70x31
+AccessText "Revert" | 422,86 44x17
+Button "⋯" | 12,115 64x33
+AccessText "⋯" | 37,122 14x19
+CheckBox "In fractal list" | 84,115 110x32
+AccessText "In fractal list" | 112,123 82x17
+CheckBox "Auto-apply" | 202,115 102x32
+AccessText "Auto-apply" | 230,123 74x17
+Button "Apply" | 312,116 64x31
+AccessText "Apply" | 325,123 38x17
+Button "‹ Inspector" | 12,163 98x31
+AccessText "‹ Inspector" | 25,170 72x17
+TextBlock "✓ Equation parses" | 10,774 520x14
+BottomDrawer | 0,198 540x572
+DslCodeEditor | 0,198 540x348
+TextBox | 0,198 540x348
+ToggleButton "{ }" | 489,200 31x15
+AccessText "{ }" | 495,201 19x13
+Thumb | 0,546 540x5
+Button "▾ Hide" | 475,555 59x23
+AccessText "▾ Hide" | 486,559 37x15
+ScrollViewer | 6,554 469x25
+ToggleButton "Problems" | 6,554 72x25
+TextBlock "Problems" | 15,558 54x15
+ToggleButton "Language" | 80,554 74x25
+TextBlock "Language" | 89,558 56x15
+ContentControl | 0,582 540x0
+ContentControl [2] | 0,582 540x0
+ContentControl "No problems." | 0,582 540x188
+ScrollViewer [2] | 0,582 540x188
+TextBlock "No problems." | 12,592 516x17
+ItemsControl | 10,623 520x0
 TextBlock "sandbox-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
@@ -13447,6 +13625,7 @@ Button [2] | 502,0 38x31
 
 == physicslab
 PhysicsLabView | 0,32 1000x760
+CodeEditorShell | 0,32 1000x760
 ContentControl "Render: own window" | 0,32 1000x760
 TextBlock "Render: own window" | 12,47 138x17
 Button "Snap beside me" | 158,40 133x31
@@ -13478,7 +13657,7 @@ TextBlock "Quick look: a quarter of the size." | 12,153 215x17
 Button "Render full" | 235,153 74x18
 AccessText "Render full" | 244,155 56x14
 TextBlock [3] | 20,179 960x13
-TextBlock [4] | 10,774 600x14
+TextBlock "✓ Compiled · 0 problems · 2 state · 3 pa.." | 10,774 600x14
 BottomDrawer | 0,203 620x567
 DslCodeEditor | 0,203 620x345
 TextBox [2] | 0,203 620x345
@@ -13514,6 +13693,7 @@ Button [2] | 962,0 38x31
 
 == physicslab-narrow
 PhysicsLabView | 0,32 540x760
+CodeEditorShell | 0,32 540x760
 ContentControl "Render: own window" | 0,32 540x760
 TextBlock "Render: own window" | 12,47 138x17
 Button "Snap beside me" | 158,40 133x31
@@ -13559,6 +13739,7 @@ Button [2] | 502,0 38x31
 
 == physicslab-system
 PhysicsLabView | 0,32 1000x760
+CodeEditorShell | 0,32 1000x760
 ContentControl "Render: own window" | 0,32 1000x760
 TextBlock "Render: own window" | 12,47 138x17
 Button "Snap beside me" | 158,40 133x31
@@ -13590,7 +13771,7 @@ TextBlock "Quick look: a quarter of the size." | 12,153 215x17
 Button "Render full" | 235,153 74x18
 AccessText "Render full" | 244,155 56x14
 TextBlock [3] | 20,179 960x13
-TextBlock [4] | 10,774 600x14
+TextBlock "✓ Compiled · 0 problems · 2 state · 3 pa.." | 10,774 600x14
 BottomDrawer | 0,203 620x567
 DslCodeEditor | 0,203 620x345
 TextBox [2] | 0,203 620x345
@@ -13659,11 +13840,11 @@ TextBlock "--param UserSysP0…P7" | 642,515 337x13
 SectionHeader "▸" | 632,546 357x33
 TextBlock "▸" | 641,554 15x16
 TextBlock "Launch" [2] | 656,554 50x17
-TextBlock [5] | 715,556 264x13
+TextBlock [4] | 715,556 264x13
 SectionHeader "▸" [2] | 632,589 357x33
 TextBlock "▸" [2] | 641,597 15x16
 TextBlock "Outcomes" [2] | 656,597 70x17
-TextBlock [6] | 735,599 244x13
+TextBlock [5] | 735,599 244x13
 SectionHeader "▾" [2] | 632,632 357x33
 TextBlock "▾" [2] | 641,640 15x16
 TextBlock "Colouring" [2] | 656,640 67x17
@@ -13705,7 +13886,7 @@ TextBlock "--param UserSysColourBy · UserSysShadeBy.." | 642,939 337x25
 SectionHeader "▸" [3] | 632,982 357x33
 TextBlock "▸" [3] | 641,990 15x16
 TextBlock "Integrator" [2] | 656,990 68x17
-TextBlock [7] | 733,992 246x13
+TextBlock [6] | 733,992 246x13
 TextBlock "physicslab-system" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -16090,67 +16271,196 @@ Button [2] | 862,0 38x31
 
 == colorgen
 ColorGenEditorView | 0,32 1000x760
-TextBlock "ColorGen DSL — `let name = expr;` ... `r.." | 12,44 976x136
-TextBlock "Saved:" | 12,196 45x17
-ComboBox | 65,188 762x32
-Button "Save…" | 835,190 74x27
-AccessText "Save…" | 850,195 44x17
-Button "Delete" | 915,190 73x27
-AccessText "Delete" | 930,195 43x17
-TextBlock "Theme name:" | 12,234 90x17
-TextBox | 110,226 396x32
-TextBlock "Category:" | 518,234 66x17
-TextBox [2] | 592,226 396x32
-TextBlock "Trap shape:" | 12,272 78x17
-ComboBox [2] | 98,264 160x32
-TextBlock "Point" | 110,271 116x17
-TextBlock "Shape measured by the DSL `trap` input. .." | 270,272 718x17
-CheckBox "Out-of-bounds colour" | 12,303 172x32
-AccessText "Out-of-bounds colour" | 40,311 144x17
-ColorPicker | 192,303 64x32
-TextBlock "Colours the flat disk seen when zoomed o.." | 268,302 720x34
-TextBox "Description (optional)" | 12,342 611x32
-Button "Compile & Load" | 631,344 134x27
-AccessText "Compile & Load" | 646,349 104x17
-Button "Generate via ColorGen" | 771,344 181x27
-AccessText "Generate via ColorGen" | 786,349 151x17
-Button "?" | 958,344 30x27
-AccessText "?" | 969,349 8x17
-TextBox [3] | 13,383 974x373
-TextBlock | 12,765 976x15
+CodeEditorShell | 0,32 1000x760
+ContentControl "Render: own window" | 0,32 1000x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,80 64x31
+AccessText "Save" | 255,87 33x17
+Button "Save as…" | 312,80 89x31
+AccessText "Save as…" | 325,87 63x17
+Button "Revert" | 409,80 70x31
+AccessText "Revert" | 422,87 44x17
+Button "⋯" | 487,79 64x33
+AccessText "⋯" | 512,86 14x19
+CheckBox "Auto-apply" | 559,79 102x32
+AccessText "Auto-apply" | 587,87 74x17
+Button "Apply" | 669,80 64x31
+AccessText "Apply" | 682,87 38x17
+TextBlock "Colours by iteration, from 0 to 500." | 12,161 976x14
+TextBlock "Not on the render yet: Apply (Ctrl+Enter.." | 10,189 600x15
+TextBlock "✓ Compiled" | 10,774 600x14
+BottomDrawer | 0,210 620x560
+DslCodeEditor | 0,210 620x341
+TextBox | 0,210 620x341
+ToggleButton "{ }" | 569,212 31x15
+AccessText "{ }" | 575,213 19x13
+Thumb | 0,551 620x5
+Button "▾ Hide" | 555,560 59x23
+AccessText "▾ Hide" | 566,564 37x15
+ScrollViewer | 6,559 549x25
+ToggleButton "Problems" | 6,559 72x25
+TextBlock "Problems" | 15,563 54x15
+ToggleButton "Language" | 80,559 74x25
+TextBlock "Language" | 89,563 56x15
+ContentControl | 0,587 620x0
+ContentControl [2] | 0,587 620x0
+ContentControl "No problems." | 0,587 620x183
+ScrollViewer [2] | 0,587 620x183
+TextBlock "No problems." | 12,597 596x17
+ItemsControl | 10,628 600x0
+ScrollViewer [3] | 621,183 379x609
+ColorGenSectionsView | 631,191 359x593
+SectionHeader "▾" | 632,192 357x33
+TextBlock "▾" | 641,200 15x16
+TextBlock "Theme" | 656,200 47x17
+TextBlock "Name" | 642,236 104x17
+TextBox [2] | 746,229 233x32
+TextBlock "Category" | 642,276 104x17
+ComboBox [2] | 746,269 233x32
+TextBlock "Description" | 642,316 104x17
+TextBox "optional" | 746,309 233x32
+TextBlock "--theme "name" · batch reads the saved t.." | 642,351 337x13
+SectionHeader "▾" [2] | 632,382 357x33
+TextBlock "▾" [2] | 641,390 15x16
+TextBlock "Inputs" | 656,390 43x17
+TextBlock "Trap shape" | 642,426 104x17
+ComboBox [3] | 746,419 233x32
+TextBlock "Point" | 758,426 189x17
+TextBlock "For the input trap; Point is the same as.." | 642,457 337x14
+TextBlock "The source does not read trap, so the sh.." | 642,475 337x27
+TextBlock "Out of bounds" | 642,515 104x17
+CheckBox | 746,507 28x32
+ColorField | 778,507 146x32
+Button | 778,510 34x26
+TextBox [3] | 820,507 104x32
+TextBlock "The disk around the fractal when you zoo.." | 642,544 337x27
+TextBlock "saved with the theme" | 642,579 337x13
 TextBlock "colorgen" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
+Button [2] | 924,0 38x31
+Button [3] | 962,0 38x31
+
+== colorgen-narrow
+ColorGenEditorView | 0,32 540x760
+CodeEditorShell | 0,32 540x760
+ContentControl "Render: own window" | 0,32 540x760
+TextBlock "Render: own window" | 12,47 138x17
+Button "Snap beside me" | 158,40 133x31
+AccessText "Snap beside me" | 171,47 107x17
+Button "Dock here" | 299,40 94x31
+AccessText "Dock here" | 312,47 68x17
+ComboBox | 12,79 220x32
+Button "Save" | 240,79 64x31
+AccessText "Save" | 255,86 33x17
+Button "Save as…" | 312,79 89x31
+AccessText "Save as…" | 325,86 63x17
+Button "Revert" | 409,79 70x31
+AccessText "Revert" | 422,86 44x17
+Button "⋯" | 12,115 64x33
+AccessText "⋯" | 37,122 14x19
+CheckBox "Auto-apply" | 84,115 102x32
+AccessText "Auto-apply" | 112,123 74x17
+Button "Apply" | 194,116 64x31
+AccessText "Apply" | 207,123 38x17
+TextBlock "Colours by iteration, from 0 to 500." | 12,197 516x14
+Button "‹ Inspector" | 12,223 98x31
+AccessText "‹ Inspector" | 25,230 72x17
+TextBlock "Not on the render yet: Apply (Ctrl+Enter.." | 10,264 520x15
+TextBlock "✓ Compiled" | 10,774 520x14
+BottomDrawer | 0,285 540x485
+DslCodeEditor | 0,285 540x292
+TextBox | 0,285 540x292
+ToggleButton "{ }" | 489,287 31x15
+AccessText "{ }" | 495,288 19x13
+Thumb | 0,577 540x5
+Button "▾ Hide" | 475,586 59x23
+AccessText "▾ Hide" | 486,590 37x15
+ScrollViewer | 6,585 469x25
+ToggleButton "Problems" | 6,585 72x25
+TextBlock "Problems" | 15,589 54x15
+ToggleButton "Language" | 80,585 74x25
+TextBlock "Language" | 89,589 56x15
+ContentControl | 0,613 540x0
+ContentControl [2] | 0,613 540x0
+ContentControl "No problems." | 0,613 540x157
+ScrollViewer [2] | 0,613 540x157
+TextBlock "No problems." | 12,623 516x17
+ItemsControl | 10,654 520x0
+TextBlock "colorgen-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
 == morph
 EquationMorphView | 0,32 1000x760
-TextBlock "Renders an N-frame PNG sequence of (1-t).." | 12,44 976x17
-TextBlock "Equation A" | 12,69 482x17
-TextBlock "Equation B" | 506,69 482x17
-ComboBox | 12,90 183x32
-TextBlock "Classical Mandelbrot" | 24,97 139x17
-ComboBox [2] | 506,90 162x32
-TextBlock "Cubic Mandelbrot" | 518,97 118x17
-TextBox | 12,128 482x519
-TextBox [2] | 506,128 482x519
-TextBlock "Frames:" | 12,665 53x17
-NumericUpDown | 71,657 150x32
-TextBlock "Output dir:" | 235,665 71x17
-TextBox [3] | 312,657 587x32
-Button "Browse…" | 905,659 83x27
-AccessText "Browse…" | 916,664 61x17
-ProgressBar | 12,699 976x4
-TextBlock | 12,711 976x17
-TextBlock "Saves morph_0000.png … morph_NNNN.png. U.." | 12,728 970x17
-Button "Start" | 776,753 65x27
-AccessText "Start" | 791,758 35x17
-Button "Stop" | 847,753 61x27
-AccessText "Stop" | 862,758 31x17
-Button "Close" | 914,753 68x27
-AccessText "Close" | 929,758 38x17
+ProgressBar | 12,743 976x4
+Button "Copy as command" | 683,753 149x31
+AccessText "Copy as command" | 696,760 123x17
+Button "Stop" | 840,753 64x31
+AccessText "Stop" | 857,760 31x17
+Button "▶ Start" | 912,753 76x31
+AccessText "▶ Start" | 925,760 50x17
+ScrollViewer | 0,32 1000x702
+TextBlock "A" | 12,52 11x17
+ComboBox | 31,44 191x32
+TextBlock "Current equation" | 43,51 147x17
+Button "Examples…" | 230,44 101x31
+AccessText "Examples…" | 243,51 75x17
+TextBox | 12,82 319x34
+TextBlock "B" | 341,52 10x17
+ComboBox [2] | 359,44 192x32
+TextBlock "Cubic Mandelbrot" | 371,51 148x17
+Button "Examples…" [2] | 559,44 101x31
+AccessText "Examples…" [2] | 572,51 75x17
+TextBox [2] | 341,82 319x34
+TextBlock "Preview" | 12,142 55x17
+TextBlock "six frames at the live view; click one t.." | 77,144 253x14
+ItemsControl | 12,167 976x88
+Button "t 0.0" | 12,167 114x78
+TextBlock "t 0.0" | 57,228 24x14
+Button "t 0.2" | 135,167 114x78
+TextBlock "t 0.2" | 180,228 24x14
+Button "t 0.4" | 258,167 114x78
+TextBlock "t 0.4" | 303,228 24x14
+Button "t 0.6" | 382,167 114x78
+TextBlock "t 0.6" | 427,228 24x14
+Button "t 0.8" | 505,167 114x78
+TextBlock "t 0.8" | 550,228 24x14
+Button "t 1.0" | 628,167 114x78
+TextBlock "t 1.0" | 674,228 22x14
+TextBlock "t" | 12,279 6x17
+Slider | 26,263 870x50
+NumericUpDown | 904,274 84x28
+CheckBox "Show t on render" | 12,315 142x32
+AccessText "Show t on render" | 40,323 114x17
+TextBlock "Output" | 12,363 48x17
+TextBlock "frames are drawn beside the live render,.." | 70,365 419x14
+TextBlock "Frames" | 12,394 49x17
+NumericUpDown [2] | 69,388 96x28
+RepeatButton#PART_NumUp | 146,389 18x13
+RepeatButton#PART_NumDown | 146,402 18x13
+TextBlock "≈ 0:02.0 at 30 fps" | 173,394 102x15
+OutputProfileLine | 12,424 976x32
+StackPanel#Root "Output profile" | 12,424 976x32
+TextBlock "Output profile" | 12,432 96x17
+ComboBox [3] | 114,424 140x32
+TextBlock "Default" | 126,431 96x17
+TextBlock "MP4 · High · TAA 55% · iter cap Global" | 260,433 663x14
+Button "Edit…" | 929,426 59x27
+AccessText "Edit…" | 940,431 37x17
+TextBlock "Folder" | 12,472 42x17
+TextBox [3] | 62,464 831x32
+Button "Browse…" | 901,464 87x31
+AccessText "Browse…" | 914,471 61x17
 TextBlock "morph" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -16158,57 +16468,301 @@ TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
 
+== morph-narrow
+EquationMorphView | 0,32 540x760
+ProgressBar | 12,743 516x4
+Button "Copy as command" | 223,753 149x31
+AccessText "Copy as command" | 236,760 123x17
+Button "Stop" | 380,753 64x31
+AccessText "Stop" | 397,760 31x17
+Button "▶ Start" | 452,753 76x31
+AccessText "▶ Start" | 465,760 50x17
+ScrollViewer | 0,32 540x702
+TextBlock "A" | 12,52 11x17
+ComboBox | 31,44 388x32
+TextBlock "Current equation" | 43,51 344x17
+Button "Examples…" | 427,44 101x31
+AccessText "Examples…" | 440,51 75x17
+TextBox | 12,82 516x34
+TextBlock "B" | 12,134 10x17
+ComboBox [2] | 30,126 389x32
+TextBlock "Cubic Mandelbrot" | 42,133 345x17
+Button "Examples…" [2] | 427,126 101x31
+AccessText "Examples…" [2] | 440,133 75x17
+TextBox [2] | 12,164 516x34
+TextBlock "Preview" | 12,224 55x17
+TextBlock "six frames at the live view; click one t.." | 77,226 253x14
+ItemsControl | 12,249 516x176
+Button "t 0.0" | 12,249 122x78
+TextBlock "t 0.0" | 61,310 24x14
+Button "t 0.2" | 144,249 122x78
+TextBlock "t 0.2" | 193,310 24x14
+Button "t 0.4" | 275,249 122x78
+TextBlock "t 0.4" | 324,310 24x14
+Button "t 0.6" | 406,249 122x78
+TextBlock "t 0.6" | 455,310 24x14
+Button "t 0.8" | 12,337 122x78
+TextBlock "t 0.8" | 61,398 24x14
+Button "t 1.0" | 144,337 122x78
+TextBlock "t 1.0" | 194,398 22x14
+TextBlock "t" | 12,449 6x17
+Slider | 26,433 410x50
+NumericUpDown | 444,444 84x28
+CheckBox "Show t on render" | 12,485 142x32
+AccessText "Show t on render" | 40,493 114x17
+TextBlock "Output" | 12,533 48x17
+TextBlock "frames are drawn beside the live render,.." | 70,535 419x14
+TextBlock "Frames" | 12,564 49x17
+NumericUpDown [2] | 69,558 96x28
+RepeatButton#PART_NumUp | 146,559 18x13
+RepeatButton#PART_NumDown | 146,572 18x13
+TextBlock "≈ 0:02.0 at 30 fps" | 173,564 102x15
+OutputProfileLine | 12,594 516x32
+StackPanel#Root "Output profile" | 12,594 516x32
+TextBlock "Output profile" | 12,602 96x17
+ComboBox [3] | 114,594 140x32
+TextBlock "Default" | 126,601 96x17
+TextBlock "MP4 · High · TAA 55% · iter cap Global" | 260,603 203x14
+Button "Edit…" | 469,596 59x27
+AccessText "Edit…" | 480,601 37x17
+TextBlock "Folder" | 12,642 42x17
+TextBox [3] | 62,634 371x32
+Button "Browse…" | 441,634 87x31
+AccessText "Browse…" | 454,641 61x17
+TextBlock "morph-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
+
 == cookbook
-CookbookView | 0,32 1000x760
-TextBlock "Curated equations. Pick one to load it i.." | 12,44 976x17
-ListBox | 13,70 382x645
-ListBoxItem "Classical Mandelbrot" | 13,70 382x42
-TextBlock "Classical Mandelbrot" | 25,79 358x21
-ListBoxItem "Cubic Mandelbrot" | 13,112 382x42
-TextBlock "Cubic Mandelbrot" | 25,121 358x21
-ListBoxItem "Quartic Mandelbrot" | 13,154 382x42
-TextBlock "Quartic Mandelbrot" | 25,163 358x21
-ListBoxItem "Quintic Mandelbrot" | 13,196 382x42
-TextBlock "Quintic Mandelbrot" | 25,205 358x21
-ListBoxItem "Tricorn (Mandelbar)" | 13,238 382x42
-TextBlock "Tricorn (Mandelbar)" | 25,247 358x21
-ListBoxItem "Burning Ship" | 13,280 382x42
-TextBlock "Burning Ship" | 25,289 358x21
-ListBoxItem "Phoenix" | 13,322 382x42
-TextBlock "Phoenix" | 25,331 358x21
-ListBoxItem "Sin Mandelbrot" | 13,364 382x42
-TextBlock "Sin Mandelbrot" | 25,373 358x21
-ListBoxItem "Cos Mandelbrot" | 13,406 382x42
-TextBlock "Cos Mandelbrot" | 25,415 358x21
-ListBoxItem "Exp Mandelbrot" | 13,448 382x42
-TextBlock "Exp Mandelbrot" | 25,457 358x21
-ListBoxItem "Lambda (Logistic)" | 13,490 382x42
-TextBlock "Lambda (Logistic)" | 25,499 358x21
-ListBoxItem "Newton z³ − 1" | 13,532 382x42
-TextBlock "Newton z³ − 1" | 25,541 358x21
-ListBoxItem "Magnet 1" | 13,574 382x42
-TextBlock "Magnet 1" | 25,583 358x21
-ListBoxItem "Mixed quadratic" | 13,616 382x42
-TextBlock "Mixed quadratic" | 25,625 358x21
-ListBoxItem "Transcendental — sin(z) + c" | 13,658 382x42
-TextBlock "Transcendental — sin(z) + c" | 25,667 358x21
-ListBoxItem "Transcendental — cos(z) + c" | 13,700 382x42
-TextBlock "Transcendental — cos(z) + c" | 25,709 358x21
-TextBlock "Classical Mandelbrot" [2] | 419,80 558x20
-SelectableTextBlock "z*z + c" | 419,106 558x16
-TextBlock "centre (-0.5, 0) zoom 1.5" | 419,128 558x15
-TextBlock "z² + c. The original. Full SA + perturba.." | 419,159 558x546
-TextBlock "The selected equation replaces the edito.." | 12,736 900x17
-Button "Use this equation" | 754,753 150x27
-AccessText "Use this equation" | 769,758 120x17
-Button "Cancel" | 912,753 76x27
-AccessText "Cancel" | 927,758 46x17
+PickerFlyoutView | 0,32 1000x760
+TextBox#SearchBox "Search name, equation or notes" | 14,46 972x37
+TextBlock "17 of 17" | 934,58 40x14
+ItemsControl | 14,93 960x25
+ToggleButton "All" | 14,93 40x25
+AccessText "All" | 27,98 14x15
+ToggleButton "★ Favourites" | 60,93 101x25
+AccessText "★ Favourites" | 73,98 75x15
+TextBlock | 986,99 0x14
+TextBlock "↑ ↓ or click select Enter or double clic.." | 14,770 960x14
+TextBlock [2] | 986,770 0x14
+ListBox#RailList | 8,137 203x616
+ListBoxItem "All" | 8,138 203x30
+TextBlock "All" | 36,145 143x16
+TextBlock "17" | 189,146 12x14
+ListBoxItem "Polynomials" | 8,170 203x30
+TextBlock "Polynomials" | 36,177 148x16
+TextBlock "7" | 194,178 7x14
+ListBoxItem "Folds and conjugates" | 8,202 203x30
+TextBlock "Folds and conjugates" | 36,209 148x16
+TextBlock "2" | 194,210 7x14
+ListBoxItem "Transcendental" | 8,234 203x30
+TextBlock "Transcendental" | 36,241 148x16
+TextBlock "6" | 194,242 7x14
+ListBoxItem "Rational maps" | 8,266 203x30
+TextBlock "Rational maps" | 36,273 148x16
+TextBlock "2" [2] | 194,274 7x14
+ListBox#RowsList | 220,129 380x632
+ListBoxItem "POLYNOMIALS" | 228,137 364x30
+TextBlock "POLYNOMIALS" | 236,148 92x14
+ListBoxItem "☆" | 228,167 364x36
+Button "☆" | 236,176 23x17
+AccessText "☆" | 240,176 15x17
+TextBlock "Classical Mandelbrot" | 265,170 319x16
+TextBlock "z*z + c" | 265,186 319x13
+ListBoxItem "☆" [2] | 228,203 364x36
+Button "☆" [2] | 236,212 23x17
+AccessText "☆" [2] | 240,212 15x17
+TextBlock "Cubic Mandelbrot" | 265,206 319x16
+TextBlock "z*z*z + c" | 265,222 319x13
+ListBoxItem "☆" [3] | 228,239 364x36
+Button "☆" [3] | 236,248 23x17
+AccessText "☆" [3] | 240,248 15x17
+TextBlock "Quartic Mandelbrot" | 265,242 319x16
+TextBlock "z^4 + c" | 265,258 319x13
+ListBoxItem "☆" [4] | 228,275 364x36
+Button "☆" [4] | 236,284 23x17
+AccessText "☆" [4] | 240,284 15x17
+TextBlock "Quintic Mandelbrot" | 265,278 319x16
+TextBlock "z^5 + c" | 265,294 319x13
+ListBoxItem "☆" [5] | 228,311 364x36
+Button "☆" [5] | 236,320 23x17
+AccessText "☆" [5] | 240,320 15x17
+TextBlock "Phoenix" | 265,314 319x16
+TextBlock "z*z + c + 0.5667 * prev" | 265,330 319x13
+ListBoxItem "☆" [6] | 228,347 364x36
+Button "☆" [6] | 236,356 23x17
+AccessText "☆" [6] | 240,356 15x17
+TextBlock "Lambda (Logistic)" | 265,350 319x16
+TextBlock "c * z * (1 - z)" | 265,366 319x13
+ListBoxItem "☆" [7] | 228,383 364x36
+Button "☆" [7] | 236,392 23x17
+AccessText "☆" [7] | 240,392 15x17
+TextBlock "Mixed quadratic" | 265,386 319x16
+TextBlock "z*z + c*c" | 265,402 319x13
+ListBoxItem "FOLDS AND CONJUGATES" | 228,419 364x30
+TextBlock "FOLDS AND CONJUGATES" | 236,430 162x14
+ListBoxItem "☆" [8] | 228,449 364x36
+Button "☆" [8] | 236,458 23x17
+AccessText "☆" [8] | 240,458 15x17
+TextBlock "Tricorn (Mandelbar)" | 265,452 319x16
+TextBlock "conj(z)*conj(z) + c" | 265,468 319x13
+ListBoxItem "☆" [9] | 228,485 364x36
+Button "☆" [9] | 236,494 23x17
+AccessText "☆" [9] | 240,494 15x17
+TextBlock "Burning Ship" | 265,488 319x16
+TextBlock "fold(z)*fold(z) + c" | 265,504 319x13
+ListBoxItem "TRANSCENDENTAL" | 228,521 364x30
+TextBlock "TRANSCENDENTAL" | 236,532 119x14
+ListBoxItem "☆" [10] | 228,551 364x36
+Button "☆" [10] | 236,560 23x17
+AccessText "☆" [10] | 240,560 15x17
+TextBlock "Sin Mandelbrot" | 265,554 319x16
+TextBlock "sin(z) + c" | 265,570 319x13
+ListBoxItem "☆" [11] | 228,587 364x36
+Button "☆" [11] | 236,596 23x17
+AccessText "☆" [11] | 240,596 15x17
+TextBlock "Cos Mandelbrot" | 265,590 319x16
+TextBlock "cos(z) + c" | 265,606 319x13
+ListBoxItem "☆" [12] | 228,623 364x36
+Button "☆" [12] | 236,632 23x17
+AccessText "☆" [12] | 240,632 15x17
+TextBlock "Exp Mandelbrot" | 265,626 319x16
+TextBlock "exp(z) + c" | 265,642 319x13
+ListBoxItem "☆" [13] | 228,659 364x36
+Button "☆" [13] | 236,668 23x17
+AccessText "☆" [13] | 240,668 15x17
+TextBlock "Transcendental — sin(z) + c" | 265,662 319x16
+TextBlock "sin(z) + c" [2] | 265,678 319x13
+ListBoxItem "☆" [14] | 228,695 364x36
+Button "☆" [14] | 236,704 23x17
+AccessText "☆" [14] | 240,704 15x17
+TextBlock "Transcendental — cos(z) + c" | 265,698 319x16
+TextBlock "cos(z) + c" [2] | 265,714 319x13
+ListBoxItem "☆" [15] | 228,731 364x36
+Button "☆" [15] | 236,740 23x17
+AccessText "☆" [15] | 240,740 15x17
+TextBlock "Transcendental — exp(z) + c" | 265,734 319x16
+TextBlock "exp(z) + c" [2] | 265,750 319x13
+Button "Use" | 617,624 367x35
+TextBlock "Use" | 714,633 27x17
+TextBlock "Classical Mandelbrot" [2] | 745,633 143x17
+ItemsControl [2] | 617,667 367x78
+Button "Open as Morph A" | 617,667 367x35
+AccessText "Open as Morph A" | 743,676 115x17
+Button "Open as Morph B" | 617,710 367x35
+AccessText "Open as Morph B" | 743,719 115x17
+ScrollViewer | 617,375 367x249
+TextBlock "POLYNOMIALS" [2] | 617,375 367x14
+TextBlock "Classical Mandelbrot" [3] | 617,393 367x22
+TextBlock "Centre -0.5, 0 · zoom 1.5" | 617,419 367x15
+TextBlock "z*z + c" [2] | 617,446 367x15
+TextBlock "z² + c. The original. Full SA + perturba.." | 617,469 367x15
 TextBlock "cookbook" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
+
+== cookbook-narrow
+PickerFlyoutView | 0,32 540x760
+TextBox#SearchBox "Search name, equation or notes" | 14,46 512x37
+TextBlock "17 of 17" | 474,58 40x14
+ItemsControl | 14,93 512x25
+ToggleButton "All" | 14,93 40x25
+AccessText "All" | 27,98 14x15
+ToggleButton "★ Favourites" | 60,93 101x25
+AccessText "★ Favourites" | 73,98 75x15
+TextBlock "↑ ↓ or click select Enter or double clic.." | 14,770 512x14
+ListBox#CompactList | 0,129 540x632
+ListBoxItem "POLYNOMIALS" | 8,137 524x30
+TextBlock "POLYNOMIALS" | 16,148 92x14
+TextBlock "· 7" | 112,148 13x14
+ListBoxItem "◆" | 8,167 524x38
+TextBlock "◆" | 16,178 13x15
+TextBlock "Classical Mandelbrot" | 41,171 447x16
+TextBlock "z*z + c" | 41,187 447x14
+TextBlock | 524,179 0x14
+ListBoxItem "◆" [2] | 8,205 524x38
+TextBlock "◆" [2] | 16,216 13x15
+TextBlock "Cubic Mandelbrot" | 41,209 447x16
+TextBlock "z*z*z + c" | 41,225 447x14
+TextBlock [2] | 524,217 0x14
+ListBoxItem "◆" [3] | 8,243 524x38
+TextBlock "◆" [3] | 16,254 13x15
+TextBlock "Quartic Mandelbrot" | 41,247 447x16
+TextBlock "z^4 + c" | 41,263 447x14
+TextBlock [3] | 524,255 0x14
+ListBoxItem "◆" [4] | 8,281 524x38
+TextBlock "◆" [4] | 16,292 13x15
+TextBlock "Quintic Mandelbrot" | 41,285 447x16
+TextBlock "z^5 + c" | 41,301 447x14
+TextBlock [4] | 524,293 0x14
+ListBoxItem "◆" [5] | 8,319 524x38
+TextBlock "◆" [5] | 16,330 13x15
+TextBlock "Phoenix" | 41,323 447x16
+TextBlock "z*z + c + 0.5667 * prev" | 41,339 447x14
+TextBlock [5] | 524,331 0x14
+ListBoxItem "◆" [6] | 8,357 524x38
+TextBlock "◆" [6] | 16,368 13x15
+TextBlock "Lambda (Logistic)" | 41,361 447x16
+TextBlock "c * z * (1 - z)" | 41,377 447x14
+TextBlock [6] | 524,369 0x14
+ListBoxItem "◆" [7] | 8,395 524x38
+TextBlock "◆" [7] | 16,406 13x15
+TextBlock "Mixed quadratic" | 41,399 447x16
+TextBlock "z*z + c*c" | 41,415 447x14
+TextBlock [7] | 524,407 0x14
+ListBoxItem "FOLDS AND CONJUGATES" | 8,433 524x30
+TextBlock "FOLDS AND CONJUGATES" | 16,444 162x14
+TextBlock "· 2" | 182,444 13x14
+ListBoxItem "◆" [8] | 8,463 524x38
+TextBlock "◆" [8] | 16,474 13x15
+TextBlock "Tricorn (Mandelbar)" | 41,467 447x16
+TextBlock "conj(z)*conj(z) + c" | 41,483 447x14
+TextBlock [8] | 524,475 0x14
+ListBoxItem "◆" [9] | 8,501 524x38
+TextBlock "◆" [9] | 16,512 13x15
+TextBlock "Burning Ship" | 41,505 447x16
+TextBlock "fold(z)*fold(z) + c" | 41,521 447x14
+TextBlock [9] | 524,513 0x14
+ListBoxItem "TRANSCENDENTAL" | 8,539 524x30
+TextBlock "TRANSCENDENTAL" | 16,550 119x14
+TextBlock "· 6" | 139,550 13x14
+ListBoxItem "◆" [10] | 8,569 524x38
+TextBlock "◆" [10] | 16,580 13x15
+TextBlock "Sin Mandelbrot" | 41,573 447x16
+TextBlock "sin(z) + c" | 41,589 447x14
+TextBlock [10] | 524,581 0x14
+ListBoxItem "◆" [11] | 8,607 524x38
+TextBlock "◆" [11] | 16,618 13x15
+TextBlock "Cos Mandelbrot" | 41,611 447x16
+TextBlock "cos(z) + c" | 41,627 447x14
+TextBlock [11] | 524,619 0x14
+ListBoxItem "◆" [12] | 8,645 524x38
+TextBlock "◆" [12] | 16,656 13x15
+TextBlock "Exp Mandelbrot" | 41,649 447x16
+TextBlock "exp(z) + c" | 41,665 447x14
+TextBlock [12] | 524,657 0x14
+ListBoxItem "◆" [13] | 8,683 524x38
+TextBlock "◆" [13] | 16,694 13x15
+TextBlock "Transcendental — sin(z) + c" | 41,687 447x16
+TextBlock "sin(z) + c" [2] | 41,703 447x14
+TextBlock [13] | 524,695 0x14
+ListBoxItem "◆" [14] | 8,721 524x38
+TextBlock "◆" [14] | 16,732 13x15
+TextBlock "Transcendental — cos(z) + c" | 41,725 447x16
+TextBlock "cos(z) + c" [2] | 41,741 447x14
+TextBlock [14] | 524,733 0x14
+TextBlock "cookbook-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
 == help
 HelpCentreView | 0,32 1000x760
@@ -16390,86 +16944,198 @@ Button [2] | 962,0 38x31
 
 == watermark
 WatermarkEditorView | 0,32 1000x760
-TextBlock "Watermark Editor — new" | 10,47 912x17
-Button "?" | 922,42 64x27
-AccessText "?" | 950,47 8x17
-CheckBox "Live preview" | 10,75 114x32
-AccessText "Live preview" | 38,83 86x17
-Button "New" | 136,77 64x27
-AccessText "New" | 153,82 31x17
-Button "Revert" | 204,77 68x27
-AccessText "Revert" | 215,82 46x17
-Button "Save" | 276,77 64x27
-AccessText "Save" | 291,82 34x17
-Button "Import…" | 344,77 79x27
-AccessText "Import…" | 355,82 57x17
-Button "Delete" | 427,77 67x27
-AccessText "Delete" | 438,82 45x17
-ScrollViewer | 10,115 980x632
-TextBlock "Saved watermark" | 19,124 962x17
-TextBlock "Load:" | 19,159 38x17
-ComboBox | 65,151 916x32
-TextBlock "Identity" | 19,209 962x17
-TextBlock "Name:" | 36,244 44x17
-TextBox | 88,236 893x32
-TextBlock "Top text:" | 19,280 61x17
-TextBox#TopTextBox | 88,272 893x32
-TextBlock "Insert picture data:" | 850,310 131x17
-ItemsControl | 19,333 962x27
-Button "type" | 19,333 48x23
-AccessText "type" | 28,336 30x17
-Button "region" | 71,333 60x23
-AccessText "region" | 80,336 42x17
-Button "theme" | 135,333 60x23
-AccessText "theme" | 144,336 42x17
-Button "x" | 199,333 26x23
-AccessText "x" | 208,336 8x17
-Button "y" | 229,333 26x23
-AccessText "y" | 238,336 8x17
-Button "zoom" | 259,333 55x23
-AccessText "zoom" | 268,336 37x17
-Button "iterations" | 318,333 80x23
-AccessText "iterations" | 327,336 62x17
-Button "quality" | 402,333 63x23
-AccessText "quality" | 411,336 45x17
-Button "size" | 469,333 45x23
-AccessText "size" | 478,336 27x17
-Button "date" | 518,333 48x23
-AccessText "date" | 527,336 30x17
-TextBlock "Program / version sub-line is always dra.." | 19,366 962x14
-TextBlock "Colours" | 19,406 962x17
-TextBlock "Text:" | 95,441 35x17
-ColorPicker | 138,433 64x32
-CheckBox "Highlight" | 19,469 91x32
-AccessText "Highlight" | 47,477 63x17
-ColorPicker [2] | 138,469 64x32
-CheckBox "Background" | 19,505 111x32
-AccessText "Background" | 47,513 83x17
-ColorPicker [3] | 138,505 64x32
-TextBlock "Text placement on image" | 19,563 962x17
-RadioButton "Left" | 19,590 55x32
-AccessText "Left" | 47,598 27x17
-RadioButton "Top" | 88,590 53x32
-AccessText "Top" | 116,598 25x17
-RadioButton "Right" | 155,590 63x32
-AccessText "Right" | 183,598 35x17
-RadioButton "Bottom" | 232,590 77x32
-AccessText "Bottom" | 260,598 49x17
-TextBlock "Justify text to image" | 19,648 962x17
-RadioButton "Left" [2] | 19,675 55x32
-AccessText "Left" [2] | 47,683 27x17
-RadioButton "Center" | 88,675 73x32
-AccessText "Center" | 116,683 45x17
-RadioButton "Right" [2] | 175,675 63x32
-AccessText "Right" [2] | 203,683 35x17
-Button "Close" | 886,755 100x27
-AccessText "Close" | 916,760 40x17
+ComboBox | 12,40 220x32
+Button "Save" | 240,41 64x31
+AccessText "Save" | 255,48 33x17
+Button "Save as…" | 312,41 89x31
+AccessText "Save as…" | 325,48 63x17
+Button "Revert" | 409,41 70x31
+AccessText "Revert" | 422,48 44x17
+Button "⋯" | 487,40 64x33
+AccessText "⋯" | 512,47 14x19
+TextBlock | 14,762 0x17
+Button "Copy" | 922,755 64x31
+AccessText "Copy" | 937,762 35x17
+TextBox "Search watermarks" | 10,96 180x32
+Button "+ New" | 10,705 70x31
+AccessText "+ New" | 23,712 44x17
+Button "Import…" | 88,705 82x31
+AccessText "Import…" | 101,712 56x17
+TextBlock "No saved watermarks yet." | 14,140 172x34
+ListBox | 10,178 180x519
+SegChoice | 215,194 441x31
+RadioButton "Current render" | 218,197 145x25
+TextBlock "Current render" | 242,201 98x17
+RadioButton "Sample" | 363,197 145x25
+TextBlock "Sample" | 411,201 49x17
+RadioButton "Saved picture" | 508,197 145x25
+TextBlock "Saved picture" | 535,201 91x17
+TextBlock [2] | 215,231 441x14
+CheckBox "Also show on the live render" | 215,251 216x32
+TextBlock "Also show on the live render" | 243,259 188x17
+ScrollViewer | 671,84 329x664
+TextBlock "IDENTITY" | 685,100 301x14
+TextBlock "Name" | 685,128 86x26
+TextBox | 779,122 207x32
+TextBlock "Top text" | 685,168 86x125
+TextBox [2] | 779,162 207x32
+TextBlock "Insert picture data:" | 779,198 207x14
+ItemsControl | 779,216 207x77
+Button "type" | 779,216 48x23
+AccessText "type" | 790,220 26x15
+Button "region" | 831,216 58x23
+AccessText "region" | 842,220 36x15
+Button "theme" | 893,216 58x23
+AccessText "theme" | 904,220 36x15
+Button "x" | 955,216 29x23
+AccessText "x" | 966,220 7x15
+Button "y" | 779,243 29x23
+AccessText "y" | 790,247 7x15
+Button "zoom" | 812,243 54x23
+AccessText "zoom" | 823,247 32x15
+Button "iterations" | 870,243 76x23
+AccessText "iterations" | 881,247 54x15
+Button "quality" | 779,270 60x23
+AccessText "quality" | 790,274 38x15
+Button "size" | 843,270 45x23
+AccessText "size" | 854,274 23x15
+Button "date" | 892,270 48x23
+AccessText "date" | 903,274 26x15
+TextBlock "The program and version line under it is.." | 685,301 301x27
+TextBlock "COLOURS" | 685,340 301x14
+TextBlock "Text" | 685,368 86x26
+ColorField | 779,362 207x32
+Button | 779,365 34x26
+TextBox [3] | 821,362 104x32
+TextBlock "Highlight" | 685,408 86x26
+CheckBox | 779,402 28x32
+ColorField [2] | 811,402 146x32
+Button [2] | 811,405 34x26
+TextBox [4] | 853,402 104x32
+TextBlock "Background" | 685,448 86x26
+CheckBox [2] | 779,442 28x32
+ColorField [3] | 811,442 146x32
+Button [3] | 811,445 34x26
+TextBox [5] | 853,442 104x32
+TextBlock "PLACEMENT" | 685,486 301x14
+TextBlock "Edge" | 685,514 86x116
+EdgeChoice | 779,508 207x122
+RadioButton "Top" | 856,511 49x25
+TextBlock "Top" | 868,515 25x17
+RadioButton "Left" | 782,557 51x25
+TextBlock "Left" | 794,561 27x17
+RadioButton "Right" | 929,557 59x25
+TextBlock "Right" | 941,561 35x17
+RadioButton "Bottom" | 844,602 73x25
+TextBlock "Bottom" | 856,606 49x17
+TextBlock "Justify" | 685,644 86x52
+SegChoice [2] | 779,638 207x58
+RadioButton "Left" [2] | 782,641 101x25
+TextBlock "Left" [2] | 819,645 27x17
+RadioButton "Center" | 882,641 101x25
+TextBlock "Center" | 910,645 45x17
+RadioButton "Right" [2] | 782,668 201x25
+TextBlock "Right" [2] | 865,672 35x17
 TextBlock "watermark" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
-Button | 924,0 38x31
-Button [2] | 962,0 38x31
+Button [4] | 924,0 38x31
+Button [5] | 962,0 38x31
+
+== watermark-narrow
+WatermarkEditorView | 0,32 540x760
+ComboBox | 12,40 220x32
+Button "Save" | 240,40 64x31
+AccessText "Save" | 255,47 33x17
+Button "Save as…" | 312,40 89x31
+AccessText "Save as…" | 325,47 63x17
+Button "Revert" | 409,40 70x31
+AccessText "Revert" | 422,47 44x17
+Button "⋯" | 12,76 64x33
+AccessText "⋯" | 37,83 14x19
+TextBlock | 14,762 0x17
+Button "Copy" | 462,755 64x31
+AccessText "Copy" | 477,762 35x17
+ScrollViewer | 0,120 540x628
+SegChoice | 14,230 512x31
+RadioButton "Current render" | 17,233 169x25
+TextBlock "Current render" | 53,237 98x17
+RadioButton "Sample" | 186,233 169x25
+TextBlock "Sample" | 246,237 49x17
+RadioButton "Saved picture" | 354,233 169x25
+TextBlock "Saved picture" | 393,237 91x17
+TextBlock [2] | 14,267 512x14
+CheckBox "Also show on the live render" | 14,287 216x32
+TextBlock "Also show on the live render" | 42,295 188x17
+TextBlock "IDENTITY" | 14,337 512x14
+TextBlock "Name" | 14,365 86x26
+TextBox | 108,359 418x32
+TextBlock "Top text" | 14,405 86x98
+TextBox [2] | 108,399 418x32
+TextBlock "Insert picture data:" | 108,435 418x14
+ItemsControl | 108,453 418x50
+Button "type" | 108,453 48x23
+AccessText "type" | 119,457 26x15
+Button "region" | 160,453 58x23
+AccessText "region" | 171,457 36x15
+Button "theme" | 222,453 58x23
+AccessText "theme" | 233,457 36x15
+Button "x" | 284,453 29x23
+AccessText "x" | 295,457 7x15
+Button "y" | 317,453 29x23
+AccessText "y" | 328,457 7x15
+Button "zoom" | 350,453 54x23
+AccessText "zoom" | 361,457 32x15
+Button "iterations" | 408,453 76x23
+AccessText "iterations" | 419,457 54x15
+Button "quality" | 108,480 60x23
+AccessText "quality" | 119,484 38x15
+Button "size" | 172,480 45x23
+AccessText "size" | 183,484 23x15
+Button "date" | 221,480 48x23
+AccessText "date" | 232,484 26x15
+TextBlock "The program and version line under it is.." | 14,511 512x14
+TextBlock "COLOURS" | 14,537 512x14
+TextBlock "Text" | 14,565 86x26
+ColorField | 108,559 418x32
+Button | 108,562 34x26
+TextBox [3] | 150,559 104x32
+TextBlock "Highlight" | 14,605 86x26
+CheckBox | 108,599 28x32
+ColorField [2] | 140,599 146x32
+Button [2] | 140,602 34x26
+TextBox [4] | 182,599 104x32
+TextBlock "Background" | 14,645 86x26
+CheckBox [2] | 108,639 28x32
+ColorField [3] | 140,639 146x32
+Button [3] | 140,642 34x26
+TextBox [5] | 182,639 104x32
+TextBlock "PLACEMENT" | 14,683 512x14
+TextBlock "Edge" | 14,711 86x116
+EdgeChoice | 108,705 212x122
+RadioButton "Top" | 185,708 49x25
+TextBlock "Top" | 197,712 25x17
+RadioButton "Left" | 111,754 51x25
+TextBlock "Left" | 123,758 27x17
+RadioButton "Right" | 258,754 59x25
+TextBlock "Right" | 270,758 35x17
+RadioButton "Bottom" | 173,799 73x25
+TextBlock "Bottom" | 185,803 49x17
+TextBlock "Justify" | 14,841 86x25
+SegChoice [2] | 108,835 418x31
+RadioButton "Left" [2] | 111,838 138x25
+TextBlock "Left" [2] | 167,842 27x17
+RadioButton "Center" | 248,838 138x25
+TextBlock "Center" | 294,842 45x17
+RadioButton "Right" [2] | 386,838 138x25
+TextBlock "Right" [2] | 438,842 35x17
+TextBlock "watermark-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button [4] | 464,0 38x31
+Button [5] | 502,0 38x31
 
 == outputprofile
 OutputProfileEditorView | 0,32 1000x760
@@ -18174,669 +18840,285 @@ Button [2] | 502,0 38x31
 
 == regioneditor
 RegionEditorView | 0,32 1000x760
-TextBlock "Edit region — A region" | 10,42 980x17
-ScrollViewer | 10,67 980x680
-TextBlock "Stored geometry (read-only)" | 19,76 962x17
-TextBlock "· center (0, 0) · zoom 0 · 0 iters" | 19,99 962x17
-TextBlock "Geometry is preserved as saved. Use Capt.." | 19,122 962x14
-TextBlock "Identity" | 19,162 962x17
-TextBlock "Name:" | 59,197 44x17
-TextBox | 111,189 870x32
-TextBlock "Description:" | 19,233 84x17
-TextBox [2] | 111,225 870x32
-TextBlock "Attached assets" | 19,283 962x17
-TextBlock "Animation:" | 19,318 75x17
-ComboBox | 102,310 879x32
-TextBlock "(none)" | 114,317 835x17
-TextBlock "Curated themes:" | 866,352 115x17
-TextBlock "Check the themes this region prefers. No.." | 19,375 962x14
-TextBox "filter themes…" | 19,395 962x32
-ScrollViewer [2] | 20,438 960x148
-ItemsControl | 20,438 960x10080
-CheckBox "Hsv" | 20,438 54x32
-AccessText "Hsv" | 44,446 26x17
-CheckBox "Acid Carnival Neon" | 20,470 154x32
-AccessText "Acid Carnival Neon" | 44,478 126x17
-CheckBox "Acid Fog Spectrum" | 20,502 154x32
-AccessText "Acid Fog Spectrum" | 44,510 126x17
-CheckBox "Alien Banded" | 20,534 116x32
-AccessText "Alien Banded" | 44,542 88x17
-CheckBox "Ambient Occlusion" | 20,566 152x32
-AccessText "Ambient Occlusion" | 44,574 124x17
-CheckBox "Ancient Bronze" | 20,598 129x32
-AccessText "Ancient Bronze" | 44,606 101x17
-CheckBox "Arg Decomp - Pinwheel (8)" | 20,630 207x32
-AccessText "Arg Decomp - Pinwheel (8)" | 44,638 179x17
-CheckBox "Arg Decomp - Quadrants" | 20,662 194x32
-AccessText "Arg Decomp - Quadrants" | 44,670 166x17
-CheckBox "Arg Decomp - Spectral Pinwheel" | 20,694 243x32
-AccessText "Arg Decomp - Spectral Pinwheel" | 44,702 215x17
-CheckBox "Atom Domains" | 20,726 124x32
-AccessText "Atom Domains" | 44,734 96x17
-CheckBox "Aurora 3D" | 20,758 95x32
-AccessText "Aurora 3D" | 44,766 67x17
-CheckBox "Aurora Borealis" | 20,790 129x32
-AccessText "Aurora Borealis" | 44,798 101x17
-CheckBox "BB Rad 3D" | 20,822 99x32
-AccessText "BB Rad 3D" | 44,830 71x17
-CheckBox "Bernstein" | 20,854 91x32
-AccessText "Bernstein" | 44,862 63x17
-CheckBox "Bernstein 3D" | 20,886 114x32
-AccessText "Bernstein 3D" | 44,894 86x17
-CheckBox "Bernstein 3D (PBR)" | 20,918 155x32
-AccessText "Bernstein 3D (PBR)" | 44,926 127x17
-CheckBox "Billiard - Bounce Cyclic" | 20,950 180x32
-AccessText "Billiard - Bounce Cyclic" | 44,958 152x17
-CheckBox "Billiard - Gates (Okabe-Ito)" | 20,982 206x32
-AccessText "Billiard - Gates (Okabe-Ito)" | 44,990 178x17
-CheckBox "Billiard - Gates Shaded" | 20,1014 180x32
-AccessText "Billiard - Gates Shaded" | 44,1022 152x17
-CheckBox "Billiard - Path Length" | 20,1046 167x32
-AccessText "Billiard - Path Length" | 44,1054 139x17
-CheckBox "Billiard - Trapped Set" | 20,1078 168x32
-AccessText "Billiard - Trapped Set" | 44,1086 140x17
-CheckBox "Binary Decomp - Classic" | 20,1110 191x32
-AccessText "Binary Decomp - Classic" | 44,1118 163x17
-CheckBox "Binary Decomp - Contour Grid" | 20,1142 229x32
-AccessText "Binary Decomp - Contour Grid" | 44,1150 201x17
-CheckBox "Binary Decomp - Gold / Navy" | 20,1174 221x32
-AccessText "Binary Decomp - Gold / Navy" | 44,1182 193x17
-CheckBox "Bird of Paradise" | 20,1206 133x32
-AccessText "Bird of Paradise" | 44,1214 105x17
-CheckBox "Bird of Paradise Cycling" | 20,1238 186x32
-AccessText "Bird of Paradise Cycling" | 44,1246 158x17
-CheckBox "Bird of Paradise PBR" | 20,1270 164x32
-AccessText "Bird of Paradise PBR" | 44,1278 136x17
-CheckBox "Bird of Paradise Phong 3D" | 20,1302 202x32
-AccessText "Bird of Paradise Phong 3D" | 44,1310 174x17
-CheckBox "Black Body Rad" | 20,1334 132x32
-AccessText "Black Body Rad" | 44,1342 104x17
-CheckBox "Bubblegum Riot" | 20,1366 133x32
-AccessText "Bubblegum Riot" | 44,1374 105x17
-CheckBox "Cesium 3D (PBR Bright)" | 20,1398 185x32
-AccessText "Cesium 3D (PBR Bright)" | 44,1406 157x17
-CheckBox "Cesium 3D (PBR Realistic)" | 20,1430 201x32
-AccessText "Cesium 3D (PBR Realistic)" | 44,1438 173x17
-CheckBox "Cesium 3D (PBR UltraGlow)" | 20,1462 211x32
-AccessText "Cesium 3D (PBR UltraGlow)" | 44,1470 183x17
-CheckBox "Cesium Spectrum" | 20,1494 146x32
-AccessText "Cesium Spectrum" | 44,1502 118x17
-CheckBox "Cesium Spectrum 3D" | 20,1526 169x32
-AccessText "Cesium Spectrum 3D" | 44,1534 141x17
-CheckBox "Cesium Spectrum Cycling" | 20,1558 199x32
-AccessText "Cesium Spectrum Cycling" | 44,1566 171x17
-CheckBox "Chernobyl Reactor Core" | 20,1590 187x32
-AccessText "Chernobyl Reactor Core" | 44,1598 159x17
-CheckBox "Chromostereopsis" | 20,1622 149x32
-AccessText "Chromostereopsis" | 44,1630 121x17
-CheckBox "Chromostereopsis 3D" | 20,1654 172x32
-AccessText "Chromostereopsis 3D" | 44,1662 144x17
-CheckBox "Chromostereopsis 3D (Lambert)" | 20,1686 242x32
-AccessText "Chromostereopsis 3D (Lambert)" | 44,1694 214x17
-CheckBox "Chromostereopsis 3D (PBR)" | 20,1718 213x32
-AccessText "Chromostereopsis 3D (PBR)" | 44,1726 185x17
-CheckBox "Chromostereopsis 3D (Slope)" | 20,1750 224x32
-AccessText "Chromostereopsis 3D (Slope)" | 44,1758 196x17
-CheckBox "Chromostereopsis Alarm Stripes" | 20,1782 242x32
-AccessText "Chromostereopsis Alarm Stripes" | 44,1790 214x17
-CheckBox "Chromostereopsis Anaglyph" | 20,1814 215x32
-AccessText "Chromostereopsis Anaglyph" | 44,1822 187x17
-CheckBox "Chromostereopsis Blood Moon" | 20,1846 232x32
-AccessText "Chromostereopsis Blood Moon" | 44,1854 204x17
-CheckBox "Chromostereopsis Candy Shock" | 20,1878 241x32
-AccessText "Chromostereopsis Candy Shock" | 44,1886 213x17
-CheckBox "Chromostereopsis Ember/Frost" | 20,1910 234x32
-AccessText "Chromostereopsis Ember/Frost" | 44,1918 206x17
-CheckBox "Chromostereopsis Festival" | 20,1942 203x32
-AccessText "Chromostereopsis Festival" | 44,1950 175x17
-CheckBox "Chromostereopsis Funeral" | 20,1974 202x32
-AccessText "Chromostereopsis Funeral" | 44,1982 174x17
-CheckBox "Chromostereopsis Halloween" | 20,2006 222x32
-AccessText "Chromostereopsis Halloween" | 44,2014 194x17
-CheckBox "Chromostereopsis Infrared" | 20,2038 205x32
-AccessText "Chromostereopsis Infrared" | 44,2046 177x17
-CheckBox "Chromostereopsis Inverted" | 20,2070 208x32
-AccessText "Chromostereopsis Inverted" | 44,2078 180x17
-CheckBox "Chromostereopsis Magenta/Teal" | 20,2102 244x32
-AccessText "Chromostereopsis Magenta/Teal" | 44,2110 216x17
-CheckBox "Chromostereopsis Orange/Cyan" | 20,2134 241x32
-AccessText "Chromostereopsis Orange/Cyan" | 44,2142 213x17
-CheckBox "Chromostereopsis Pastel Whisper" | 20,2166 252x32
-AccessText "Chromostereopsis Pastel Whisper" | 44,2174 224x17
-CheckBox "Chromostereopsis Stained Glass" | 20,2198 244x32
-AccessText "Chromostereopsis Stained Glass" | 44,2206 216x17
-CheckBox "Chromostereopsis Toxic" | 20,2230 188x32
-AccessText "Chromostereopsis Toxic" | 44,2238 160x17
-CheckBox "Chromostereopsis Voltage" | 20,2262 203x32
-AccessText "Chromostereopsis Voltage" | 44,2270 175x17
-CheckBox "Chromostereopsis Yellow/Violet" | 20,2294 238x32
-AccessText "Chromostereopsis Yellow/Violet" | 44,2302 210x17
-CheckBox "Cividis" | 20,2326 72x32
-AccessText "Cividis" | 44,2334 44x17
-CheckBox "Copper Sheen" | 20,2358 123x32
-AccessText "Copper Sheen" | 44,2366 95x17
-CheckBox "Copper Sheen 3D" | 20,2390 146x32
-AccessText "Copper Sheen 3D" | 44,2398 118x17
-CheckBox "Copper Sheen 3D (PBR)" | 20,2422 187x32
-AccessText "Copper Sheen 3D (PBR)" | 44,2430 159x17
-CheckBox "Cosmic Latte" | 20,2454 116x32
-AccessText "Cosmic Latte" | 44,2462 88x17
-CheckBox "Cosmic Latte 3D" | 20,2486 139x32
-AccessText "Cosmic Latte 3D" | 44,2494 111x17
-CheckBox "Cosmic Mandala" | 20,2518 138x32
-AccessText "Cosmic Mandala" | 44,2526 110x17
-CheckBox "Crystal Cave" | 20,2550 113x32
-AccessText "Crystal Cave" | 44,2558 85x17
-CheckBox "Curvature Average" | 20,2582 152x32
-AccessText "Curvature Average" | 44,2590 124x17
-CheckBox "Cycle Period" | 20,2614 112x32
-AccessText "Cycle Period" | 44,2622 84x17
-CheckBox "Deep Space" | 20,2646 109x32
-AccessText "Deep Space" | 44,2654 81x17
-CheckBox "Deep Space 3D" | 20,2678 132x32
-AccessText "Deep Space 3D" | 44,2686 104x17
-CheckBox "Derivative - arg(dz/dc)" | 20,2710 178x32
-AccessText "Derivative - arg(dz/dc)" | 44,2718 150x17
-CheckBox "Derivative - Flow Field" | 20,2742 176x32
-AccessText "Derivative - Flow Field" | 44,2750 148x17
-CheckBox "Derivative - log/dz/dc/" | 20,2774 176x32
-AccessText "Derivative - log/dz/dc/" | 44,2782 148x17
-CheckBox "Digital Matrix" | 20,2806 116x32
-AccessText "Digital Matrix" | 44,2814 88x17
-CheckBox "Digital Matrix 3D" | 20,2838 138x32
-AccessText "Digital Matrix 3D" | 44,2846 110x17
-CheckBox "Digital Matrix 3D (PBR)" | 20,2870 179x32
-AccessText "Digital Matrix 3D (PBR)" | 44,2878 151x17
-CheckBox "Distance - Chromatic" | 20,2902 169x32
-AccessText "Distance - Chromatic" | 44,2910 141x17
-CheckBox "Distance - Glow" | 20,2934 134x32
-AccessText "Distance - Glow" | 44,2942 106x17
-CheckBox "Distance - Silver Etching" | 20,2966 191x32
-AccessText "Distance - Silver Etching" | 44,2974 163x17
-CheckBox "Distance Glow 3D" | 20,2998 146x32
-AccessText "Distance Glow 3D" | 44,3006 118x17
-CheckBox "Distance Glow 3D (PBR)" | 20,3030 187x32
-AccessText "Distance Glow 3D (PBR)" | 44,3038 159x17
-CheckBox "Domain Color - Classic" | 20,3062 179x32
-AccessText "Domain Color - Classic" | 44,3070 151x17
-CheckBox "Domain Color - Phase Portrait" | 20,3094 226x32
-AccessText "Domain Color - Phase Portrait" | 44,3102 198x17
-CheckBox "Domain Color - Riemann Sphere" | 20,3126 240x32
-AccessText "Domain Color - Riemann Sphere" | 44,3134 212x17
-CheckBox "Earth Tones" | 20,3158 108x32
-AccessText "Earth Tones" | 44,3166 80x17
-CheckBox "Earth Tones 3D" | 20,3190 131x32
-AccessText "Earth Tones 3D" | 44,3198 103x17
-CheckBox "Emboss Bump" | 20,3222 123x32
-AccessText "Emboss Bump" | 44,3230 95x17
-CheckBox "Emerald Ghost" | 20,3254 126x32
-AccessText "Emerald Ghost" | 44,3262 98x17
-CheckBox "Emerald Ghost GRAD" | 20,3286 168x32
-AccessText "Emerald Ghost GRAD" | 44,3294 140x17
-CheckBox "Emerald Ghost GRAD2" | 20,3318 177x32
-AccessText "Emerald Ghost GRAD2" | 44,3326 149x17
-CheckBox "Entropy - Contrast" | 20,3350 151x32
-AccessText "Entropy - Contrast" | 44,3358 123x17
-CheckBox "Entropy - Filament Glow" | 20,3382 187x32
-AccessText "Entropy - Filament Glow" | 44,3390 159x17
-CheckBox "Entropy - Heatmap" | 20,3414 154x32
-AccessText "Entropy - Heatmap" | 44,3422 126x17
-CheckBox "Escape Angle (demo)" | 20,3446 169x32
-AccessText "Escape Angle (demo)" | 44,3454 141x17
-CheckBox "Escape Angle x Iter (demo)" | 20,3478 207x32
-AccessText "Escape Angle x Iter (demo)" | 44,3486 179x17
-CheckBox "Escape Time - 16-Step Staircase" | 20,3510 245x32
-AccessText "Escape Time - 16-Step Staircase" | 44,3518 217x17
-CheckBox "Escape Time - Binary Dwell Rings" | 20,3542 249x32
-AccessText "Escape Time - Binary Dwell Rings" | 44,3550 221x17
-CheckBox "Escape Time - Rainbow Bands" | 20,3574 229x32
-AccessText "Escape Time - Rainbow Bands" | 44,3582 201x17
-CheckBox "Exponential Smoothing" | 20,3606 181x32
-AccessText "Exponential Smoothing" | 44,3614 153x17
-CheckBox "Fake DE (Interior)" | 20,3638 144x32
-AccessText "Fake DE (Interior)" | 44,3646 116x17
-CheckBox "Field Lines - 16 External Rays" | 20,3670 222x32
-AccessText "Field Lines - 16 External Rays" | 44,3678 194x17
-CheckBox "Field Lines - Bottcher Grid" | 20,3702 202x32
-AccessText "Field Lines - Bottcher Grid" | 44,3710 174x17
-CheckBox "Field Lines - Continuous Flow" | 20,3734 224x32
-AccessText "Field Lines - Continuous Flow" | 44,3742 196x17
-CheckBox "Fire" | 20,3766 53x32
-AccessText "Fire" | 44,3774 25x17
-CheckBox "Fire 3D" | 20,3798 76x32
-AccessText "Fire 3D" | 44,3806 48x17
-CheckBox "Fire 3D (PBR)" | 20,3830 117x32
-AccessText "Fire 3D (PBR)" | 44,3838 89x17
-CheckBox "Gaussian Integer" | 20,3862 140x32
-AccessText "Gaussian Integer" | 44,3870 112x17
-CheckBox "Gaussian Prime Hits" | 20,3894 161x32
-AccessText "Gaussian Prime Hits" | 44,3902 133x17
-CheckBox "Gaussian Prime Trap" | 20,3926 164x32
-AccessText "Gaussian Prime Trap" | 44,3934 136x17
-CheckBox "Gold Relief" | 20,3958 100x32
-AccessText "Gold Relief" | 44,3966 72x17
-CheckBox "Golden Ratio" | 20,3990 113x32
-AccessText "Golden Ratio" | 44,3998 85x17
-CheckBox "Golden Ratio 3D" | 20,4022 136x32
-AccessText "Golden Ratio 3D" | 44,4030 108x17
-CheckBox "Golden Ratio 3D (PBR)" | 20,4054 177x32
-AccessText "Golden Ratio 3D (PBR)" | 44,4062 149x17
-CheckBox "Golden Ratio 3D Phi" | 20,4086 160x32
-AccessText "Golden Ratio 3D Phi" | 44,4094 132x17
-CheckBox "Golden Ratio 3D Phi (PBR)" | 20,4118 202x32
-AccessText "Golden Ratio 3D Phi (PBR)" | 44,4126 174x17
-CheckBox "Golden Ratio Cycling" | 20,4150 166x32
-AccessText "Golden Ratio Cycling" | 44,4158 138x17
-CheckBox "Golden Ratio Gradient" | 20,4182 174x32
-AccessText "Golden Ratio Gradient" | 44,4190 146x17
-CheckBox "Greyscale" | 20,4214 94x32
-AccessText "Greyscale" | 44,4222 66x17
-CheckBox "Greyscale 3D" | 20,4246 117x32
-AccessText "Greyscale 3D" | 44,4254 89x17
-CheckBox "Greyscale 3D (PBR)" | 20,4278 158x32
-AccessText "Greyscale 3D (PBR)" | 44,4286 130x17
-CheckBox "Histogram - Spectral" | 20,4310 166x32
-AccessText "Histogram - Spectral" | 44,4318 138x17
-CheckBox "Histogram - Twilight" | 20,4342 162x32
-AccessText "Histogram - Twilight" | 44,4350 134x17
-CheckBox "Histogram - Viridis" | 20,4374 152x32
-AccessText "Histogram - Viridis" | 44,4382 124x17
-CheckBox "HSV 3D" | 20,4406 80x32
-AccessText "HSV 3D" | 44,4414 52x17
-CheckBox "HSV 3D (PBR)" | 20,4438 121x32
-AccessText "HSV 3D (PBR)" | 44,4446 93x17
-CheckBox "Ice Fire" | 20,4470 77x32
-AccessText "Ice Fire" | 44,4478 49x17
-CheckBox "Ice Fire 3D" | 20,4502 100x32
-AccessText "Ice Fire 3D" | 44,4510 72x17
-CheckBox "Inferno" | 20,4534 75x32
-AccessText "Inferno" | 44,4542 47x17
-CheckBox "Inferno 3D" | 20,4566 98x32
-AccessText "Inferno 3D" | 44,4574 70x17
-CheckBox "Interior Argument" | 20,4598 144x32
-AccessText "Interior Argument" | 44,4606 116x17
-CheckBox "Iter + Imag" | 20,4630 100x32
-AccessText "Iter + Imag" | 44,4638 72x17
-CheckBox "Iter + Real" | 20,4662 96x32
-AccessText "Iter + Real" | 44,4670 68x17
-CheckBox "Iter + Real + Imag + Ratio" | 20,4694 196x32
-AccessText "Iter + Real + Imag + Ratio" | 44,4702 168x17
-CheckBox "Iter + Real/Imag" | 20,4726 133x32
-AccessText "Iter + Real/Imag" | 44,4734 105x17
-CheckBox "Lambert Relief" | 20,4758 125x32
-AccessText "Lambert Relief" | 44,4766 97x17
-CheckBox "Lava Lamp" | 20,4790 100x32
-AccessText "Lava Lamp" | 44,4798 72x17
-CheckBox "Lava Lamp 3D" | 20,4822 123x32
-AccessText "Lava Lamp 3D" | 44,4830 95x17
-CheckBox "Lemniscate - Bright Edges" | 20,4854 203x32
-AccessText "Lemniscate - Bright Edges" | 44,4862 175x17
-CheckBox "Lemniscate - Coloured Contours" | 20,4886 244x32
-AccessText "Lemniscate - Coloured Contours" | 44,4894 216x17
-CheckBox "Lemniscate - Filled Bands" | 20,4918 199x32
-AccessText "Lemniscate - Filled Bands" | 44,4926 171x17
-CheckBox "Lunar Surface" | 20,4950 121x32
-AccessText "Lunar Surface" | 44,4958 93x17
-CheckBox "Lyapunov Exponent" | 20,4982 158x32
-AccessText "Lyapunov Exponent" | 44,4990 130x17
-CheckBox "Marble Relief" | 20,5014 115x32
-AccessText "Marble Relief" | 44,5022 87x17
-CheckBox "Molten Metal" | 20,5046 115x32
-AccessText "Molten Metal" | 44,5054 87x17
-CheckBox "Monochrome Bands" | 20,5078 161x32
-AccessText "Monochrome Bands" | 44,5086 133x17
-CheckBox "Monochrome Bands 3D" | 20,5110 184x32
-AccessText "Monochrome Bands 3D" | 44,5118 156x17
-CheckBox "Monochrome Bands 3D (PBR)" | 20,5142 225x32
-AccessText "Monochrome Bands 3D (PBR)" | 44,5150 197x17
-CheckBox "MS Standard Amber (Gradient)" | 20,5174 233x32
-AccessText "MS Standard Amber (Gradient)" | 44,5182 205x17
-CheckBox "MS Standard Amber (GradientLinear)" | 20,5206 274x32
-AccessText "MS Standard Amber (GradientLinear)" | 44,5214 246x17
-CheckBox "MS Standard Amber (Pbr3D)" | 20,5238 218x32
-AccessText "MS Standard Amber (Pbr3D)" | 44,5246 190x17
-CheckBox "MS Standard Amber (Phong3D)" | 20,5270 237x32
-AccessText "MS Standard Amber (Phong3D)" | 44,5278 209x17
-CheckBox "MS Standard Blue (Gradient)" | 20,5302 218x32
-AccessText "MS Standard Blue (Gradient)" | 44,5310 190x17
-CheckBox "MS Standard Blue (GradientLinear)" | 20,5334 259x32
-AccessText "MS Standard Blue (GradientLinear)" | 44,5342 231x17
-CheckBox "MS Standard Blue (Pbr3D)" | 20,5366 203x32
-AccessText "MS Standard Blue (Pbr3D)" | 44,5374 175x17
-CheckBox "MS Standard Blue (Phong3D)" | 20,5398 222x32
-AccessText "MS Standard Blue (Phong3D)" | 44,5406 194x17
-CheckBox "MS Standard Sunrise (Gradient)" | 20,5430 238x32
-AccessText "MS Standard Sunrise (Gradient)" | 44,5438 210x17
-CheckBox "MS Standard Sunrise (GradientLinear)" | 20,5462 279x32
-AccessText "MS Standard Sunrise (GradientLinear)" | 44,5470 251x17
-CheckBox "MS Standard Sunrise (Pbr3D)" | 20,5494 223x32
-AccessText "MS Standard Sunrise (Pbr3D)" | 44,5502 195x17
-CheckBox "MS Standard Sunrise (Phong3D)" | 20,5526 243x32
-AccessText "MS Standard Sunrise (Phong3D)" | 44,5534 215x17
-CheckBox "Multiplier /lambda/" | 20,5558 151x32
-AccessText "Multiplier /lambda/" | 44,5566 123x17
-CheckBox "Nebula Dust" | 20,5590 110x32
-AccessText "Nebula Dust" | 44,5598 82x17
-CheckBox "Nebula Dust 3D" | 20,5622 133x32
-AccessText "Nebula Dust 3D" | 44,5630 105x17
-CheckBox "Nebula Dust 3D (PBR)" | 20,5654 174x32
-AccessText "Nebula Dust 3D (PBR)" | 44,5662 146x17
-CheckBox "Neon Relief" | 20,5686 105x32
-AccessText "Neon Relief" | 44,5694 77x17
-CheckBox "New 3D" | 20,5718 81x32
-AccessText "New 3D" | 44,5726 53x17
-CheckBox "New 3D CYC" | 20,5750 115x32
-AccessText "New 3D CYC" | 44,5758 87x17
-CheckBox "New 3D CYC MOD" | 20,5782 152x32
-AccessText "New 3D CYC MOD" | 44,5790 124x17
-CheckBox "New 3D GRAD" | 20,5814 124x32
-AccessText "New 3D GRAD" | 44,5822 96x17
-CheckBox "New 3D MOD" | 20,5846 119x32
-AccessText "New 3D MOD" | 44,5854 91x17
-CheckBox "New 3D PBR" | 20,5878 112x32
-AccessText "New 3D PBR" | 44,5886 84x17
-CheckBox "Newton Argument HSV" | 20,5910 181x32
-AccessText "Newton Argument HSV" | 44,5918 153x17
-CheckBox "Newton Argument Pastel" | 20,5942 193x32
-AccessText "Newton Argument Pastel" | 44,5950 165x17
-CheckBox "Newton Argument Spectrum" | 20,5974 217x32
-AccessText "Newton Argument Spectrum" | 44,5982 189x17
-CheckBox "Newton Banded Mono" | 20,6006 176x32
-AccessText "Newton Banded Mono" | 44,6014 148x17
-CheckBox "Newton Banded Spectrum" | 20,6038 203x32
-AccessText "Newton Banded Spectrum" | 44,6046 175x17
-CheckBox "Newton Banded Tricolor" | 20,6070 189x32
-AccessText "Newton Banded Tricolor" | 44,6078 161x17
-CheckBox "Newton Basin Bold" | 20,6102 153x32
-AccessText "Newton Basin Bold" | 44,6110 125x17
-CheckBox "Newton Basin Bright Edge" | 20,6134 201x32
-AccessText "Newton Basin Bright Edge" | 44,6142 173x17
-CheckBox "Newton Basin Classic" | 20,6166 171x32
-AccessText "Newton Basin Classic" | 44,6174 143x17
-CheckBox "Newton Basin Deep Shade" | 20,6198 205x32
-AccessText "Newton Basin Deep Shade" | 44,6206 177x17
-CheckBox "Newton Basin Pastel" | 20,6230 164x32
-AccessText "Newton Basin Pastel" | 44,6238 136x17
-CheckBox "Newton Basin Shaded" | 20,6262 174x32
-AccessText "Newton Basin Shaded" | 44,6270 146x17
-CheckBox "Newton Cyclic Aurora" | 20,6294 172x32
-AccessText "Newton Cyclic Aurora" | 44,6302 144x17
-CheckBox "Newton Cyclic Plasma" | 20,6326 175x32
-AccessText "Newton Cyclic Plasma" | 44,6334 147x17
-CheckBox "Newton Cyclic Twilight" | 20,6358 179x32
-AccessText "Newton Cyclic Twilight" | 44,6366 151x17
-CheckBox "Newton Distance Glow" | 20,6390 179x32
-AccessText "Newton Distance Glow" | 44,6398 151x17
-CheckBox "Newton Distance Halo" | 20,6422 176x32
-AccessText "Newton Distance Halo" | 44,6430 148x17
-CheckBox "Newton Distance Inferno" | 20,6454 192x32
-AccessText "Newton Distance Inferno" | 44,6462 164x17
-CheckBox "Newton Forest" | 20,6486 126x32
-AccessText "Newton Forest" | 44,6494 98x17
-CheckBox "Newton Ice" | 20,6518 104x32
-AccessText "Newton Ice" | 44,6526 76x17
-CheckBox "Newton Sunset" | 20,6550 130x32
-AccessText "Newton Sunset" | 44,6558 102x17
-CheckBox "Ocean Depth" | 20,6582 115x32
-AccessText "Ocean Depth" | 44,6590 87x17
-CheckBox "Ocean Depth 3D" | 20,6614 138x32
-AccessText "Ocean Depth 3D" | 44,6622 110x17
-CheckBox "Oilslick Iridescence" | 20,6646 156x32
-AccessText "Oilslick Iridescence" | 44,6654 128x17
-CheckBox "Orbit Trap - Biomorph" | 20,6678 173x32
-AccessText "Orbit Trap - Biomorph" | 44,6686 145x17
-CheckBox "Orbit Trap - Cardioid" | 20,6710 165x32
-AccessText "Orbit Trap - Cardioid" | 44,6718 137x17
-CheckBox "Orbit Trap - Cardioid 3D" | 20,6742 188x32
-AccessText "Orbit Trap - Cardioid 3D" | 44,6750 160x17
-CheckBox "Orbit Trap - Circle" | 20,6774 147x32
-AccessText "Orbit Trap - Circle" | 44,6782 119x17
-CheckBox "Orbit Trap - Circle 3D" | 20,6806 170x32
-AccessText "Orbit Trap - Circle 3D" | 44,6814 142x17
-CheckBox "Orbit Trap - Concentric" | 20,6838 182x32
-AccessText "Orbit Trap - Concentric" | 44,6846 154x17
-CheckBox "Orbit Trap - Concentric 3D" | 20,6870 205x32
-AccessText "Orbit Trap - Concentric 3D" | 44,6878 177x17
-CheckBox "Orbit Trap - Cross" | 20,6902 148x32
-AccessText "Orbit Trap - Cross" | 44,6910 120x17
-CheckBox "Orbit Trap - Cross 3D" | 20,6934 171x32
-AccessText "Orbit Trap - Cross 3D" | 44,6942 143x17
-CheckBox "Orbit Trap - Diagonal Cross" | 20,6966 209x32
-AccessText "Orbit Trap - Diagonal Cross" | 44,6974 181x17
-CheckBox "Orbit Trap - Diagonal Cross 3D" | 20,6998 232x32
-AccessText "Orbit Trap - Diagonal Cross 3D" | 44,7006 204x17
-CheckBox "Orbit Trap - Grid" | 20,7030 137x32
-AccessText "Orbit Trap - Grid" | 44,7038 109x17
-CheckBox "Orbit Trap - Grid 3D" | 20,7062 160x32
-AccessText "Orbit Trap - Grid 3D" | 44,7070 132x17
-CheckBox "Orbit Trap - Heart" | 20,7094 147x32
-AccessText "Orbit Trap - Heart" | 44,7102 119x17
-CheckBox "Orbit Trap - Heart 3D" | 20,7126 170x32
-AccessText "Orbit Trap - Heart 3D" | 44,7134 142x17
-CheckBox "Orbit Trap - Hexagon" | 20,7158 168x32
-AccessText "Orbit Trap - Hexagon" | 44,7166 140x17
-CheckBox "Orbit Trap - Hexagon 3D" | 20,7190 191x32
-AccessText "Orbit Trap - Hexagon 3D" | 44,7198 163x17
-CheckBox "Orbit Trap - Hyperbola" | 20,7222 178x32
-AccessText "Orbit Trap - Hyperbola" | 44,7230 150x17
-CheckBox "Orbit Trap - Hyperbola 3D" | 20,7254 201x32
-AccessText "Orbit Trap - Hyperbola 3D" | 44,7262 173x17
-CheckBox "Orbit Trap - Image (Rainbow)" | 20,7286 221x32
-AccessText "Orbit Trap - Image (Rainbow)" | 44,7294 193x17
-CheckBox "Orbit Trap - Lemniscate" | 20,7318 185x32
-AccessText "Orbit Trap - Lemniscate" | 44,7326 157x17
-CheckBox "Orbit Trap - Lemniscate 3D" | 20,7350 208x32
-AccessText "Orbit Trap - Lemniscate 3D" | 44,7358 180x17
-CheckBox "Orbit Trap - Line" | 20,7382 137x32
-AccessText "Orbit Trap - Line" | 44,7390 109x17
-CheckBox "Orbit Trap - Line 3D" | 20,7414 160x32
-AccessText "Orbit Trap - Line 3D" | 44,7422 132x17
-CheckBox "Orbit Trap - Pickover Stalks" | 20,7446 210x32
-AccessText "Orbit Trap - Pickover Stalks" | 44,7454 182x17
-CheckBox "Orbit Trap - Pinwheel" | 20,7478 169x32
-AccessText "Orbit Trap - Pinwheel" | 44,7486 141x17
-CheckBox "Orbit Trap - Pinwheel 3D" | 20,7510 192x32
-AccessText "Orbit Trap - Pinwheel 3D" | 44,7518 164x17
-CheckBox "Orbit Trap - Point" | 20,7542 143x32
-AccessText "Orbit Trap - Point" | 44,7550 115x17
-CheckBox "Orbit Trap - Point 3D" | 20,7574 166x32
-AccessText "Orbit Trap - Point 3D" | 44,7582 138x17
-CheckBox "Orbit Trap - Polar Rose" | 20,7606 180x32
-AccessText "Orbit Trap - Polar Rose" | 44,7614 152x17
-CheckBox "Orbit Trap - Polar Rose 3D" | 20,7638 203x32
-AccessText "Orbit Trap - Polar Rose 3D" | 44,7646 175x17
-CheckBox "Orbit Trap - Ring" | 20,7670 139x32
-AccessText "Orbit Trap - Ring" | 44,7678 111x17
-CheckBox "Orbit Trap - Ring 3D" | 20,7702 161x32
-AccessText "Orbit Trap - Ring 3D" | 44,7710 133x17
-CheckBox "Orbit Trap - Sine Wave" | 20,7734 178x32
-AccessText "Orbit Trap - Sine Wave" | 44,7742 150x17
-CheckBox "Orbit Trap - Sine Wave 3D" | 20,7766 201x32
-AccessText "Orbit Trap - Sine Wave 3D" | 44,7774 173x17
-CheckBox "Orbit Trap - Square" | 20,7798 156x32
-AccessText "Orbit Trap - Square" | 44,7806 128x17
-CheckBox "Orbit Trap - Square 3D" | 20,7830 179x32
-AccessText "Orbit Trap - Square 3D" | 44,7838 151x17
-CheckBox "Orbit Trap - Star" | 20,7862 137x32
-AccessText "Orbit Trap - Star" | 44,7870 109x17
-CheckBox "Orbit Trap - Star 3D" | 20,7894 160x32
-AccessText "Orbit Trap - Star 3D" | 44,7902 132x17
-CheckBox "Orbit Trap - Triangle" | 20,7926 162x32
-AccessText "Orbit Trap - Triangle" | 44,7934 134x17
-CheckBox "Orbit Trap - Triangle 3D" | 20,7958 185x32
-AccessText "Orbit Trap - Triangle 3D" | 44,7966 157x17
-CheckBox "Painted" | 20,7990 79x32
-AccessText "Painted" | 44,7998 51x17
-CheckBox "Painted 3D" | 20,8022 102x32
-AccessText "Painted 3D" | 44,8030 74x17
-CheckBox "Painted 3D (PBR)" | 20,8054 143x32
-AccessText "Painted 3D (PBR)" | 44,8062 115x17
-CheckBox "Painted Reversed" | 20,8086 144x32
-AccessText "Painted Reversed" | 44,8094 116x17
-CheckBox "Painted Reversed 3D" | 20,8118 167x32
-AccessText "Painted Reversed 3D" | 44,8126 139x17
-CheckBox "Painted Reversed 3D (PBR)" | 20,8150 208x32
-AccessText "Painted Reversed 3D (PBR)" | 44,8158 180x17
-CheckBox "Pastel Spiral Bloom (Cycling)" | 20,8182 218x32
-AccessText "Pastel Spiral Bloom (Cycling)" | 44,8190 190x17
-CheckBox "Pastel Spiral Bloom (Gradient)" | 20,8214 227x32
-AccessText "Pastel Spiral Bloom (Gradient)" | 44,8222 199x17
-CheckBox "Pastel Spiral Bloom (Pbr3D)" | 20,8246 211x32
-AccessText "Pastel Spiral Bloom (Pbr3D)" | 44,8254 183x17
-CheckBox "Pastel Spiral Bloom (Phong3D)" | 20,8278 231x32
-AccessText "Pastel Spiral Bloom (Phong3D)" | 44,8286 203x17
-CheckBox "Pastelly" | 20,8310 80x32
-AccessText "Pastelly" | 44,8318 52x17
-CheckBox "Pastelly 3D" | 20,8342 103x32
-AccessText "Pastelly 3D" | 44,8350 75x17
-CheckBox "Pastelly 3D (PBR)" | 20,8374 144x32
-AccessText "Pastelly 3D (PBR)" | 44,8382 116x17
-CheckBox "Phase Wheel (Blue-Amber)" | 20,8406 207x32
-AccessText "Phase Wheel (Blue-Amber)" | 44,8414 179x17
-CheckBox "Phong Stone" | 20,8438 113x32
-AccessText "Phong Stone" | 44,8446 85x17
-CheckBox "Plasma" | 20,8470 76x32
-AccessText "Plasma" | 44,8478 48x17
-CheckBox "Plasma 3D" | 20,8502 99x32
-AccessText "Plasma 3D" | 44,8510 71x17
-CheckBox "Plasma 9 TST" | 20,8534 119x32
-AccessText "Plasma 9 TST" | 44,8542 91x17
-CheckBox "Plasma 9 TST (2)" | 20,8566 142x32
-AccessText "Plasma 9 TST (2)" | 44,8574 114x17
-CheckBox "Plasma 9 TST (4)" | 20,8598 143x32
-AccessText "Plasma 9 TST (4)" | 44,8606 115x17
-CheckBox "Polar Night" | 20,8630 102x32
-AccessText "Polar Night" | 44,8638 74x17
-CheckBox "Polar Night 3D" | 20,8662 125x32
-AccessText "Polar Night 3D" | 44,8670 97x17
-CheckBox "Potential - Equipotential Bands" | 20,8694 232x32
-AccessText "Potential - Equipotential Bands" | 44,8702 204x17
-CheckBox "Potential - Octave Contours" | 20,8726 213x32
-AccessText "Potential - Octave Contours" | 44,8734 185x17
-CheckBox "Potential - Smooth" | 20,8758 152x32
-AccessText "Potential - Smooth" | 44,8766 124x17
-CheckBox "Prime Escape (Gold-Cyan)" | 20,8790 203x32
-AccessText "Prime Escape (Gold-Cyan)" | 44,8798 175x17
-CheckBox "Psychedelic" | 20,8822 108x32
-AccessText "Psychedelic" | 44,8830 80x17
-CheckBox "Psychedelic 3D" | 20,8854 131x32
-AccessText "Psychedelic 3D" | 44,8862 103x17
-CheckBox "Psychedelic 3D (PBR)" | 20,8886 172x32
-AccessText "Psychedelic 3D (PBR)" | 44,8894 144x17
-CheckBox "Purple Body Rad" | 20,8918 138x32
-AccessText "Purple Body Rad" | 44,8926 110x17
-CheckBox "Purplebody Radiant 3D" | 20,8950 181x32
-AccessText "Purplebody Radiant 3D" | 44,8958 153x17
-CheckBox "Radio Int 3D (PBR)" | 20,8982 151x32
-AccessText "Radio Int 3D (PBR)" | 44,8990 123x17
-CheckBox "Radio Interference" | 20,9014 151x32
-AccessText "Radio Interference" | 44,9022 123x17
-CheckBox "Radio Interference 3D" | 20,9046 173x32
-AccessText "Radio Interference 3D" | 44,9054 145x17
-CheckBox "Radio Interference Cycling" | 20,9078 203x32
-AccessText "Radio Interference Cycling" | 44,9086 175x17
-CheckBox "Radio Interference Not Red Phong 3D" | 20,9110 277x32
-AccessText "Radio Interference Not Red Phong 3D" | 44,9118 249x17
-CheckBox "Radio Interference Original" | 20,9142 205x32
-AccessText "Radio Interference Original" | 44,9150 177x17
-CheckBox "Radio Interference Original 3D (PBR)" | 20,9174 269x32
-AccessText "Radio Interference Original 3D (PBR)" | 44,9182 241x17
-CheckBox "Radio Interference Red Phong 3D" | 20,9206 249x32
-AccessText "Radio Interference Red Phong 3D" | 44,9214 221x17
-CheckBox "Rainbow" | 20,9238 85x32
-AccessText "Rainbow" | 44,9246 57x17
-CheckBox "Rainbow 3D" | 20,9270 108x32
-AccessText "Rainbow 3D" | 44,9278 80x17
-CheckBox "Rainbow 3D (PBR)" | 20,9302 149x32
-AccessText "Rainbow 3D (PBR)" | 44,9310 121x17
-CheckBox "RNB3D - Radio Interference Original 3D" | 20,9334 290x32
-AccessText "RNB3D - Radio Interference Original 3D" | 44,9342 262x17
-CheckBox "Saturday Morning Cartoon" | 20,9366 203x32
-AccessText "Saturday Morning Cartoon" | 44,9374 175x17
-CheckBox "Slope Relief" | 20,9398 107x32
-AccessText "Slope Relief" | 44,9406 79x17
-CheckBox "Soft Shadow" | 20,9430 113x32
-AccessText "Soft Shadow" | 44,9438 85x17
-CheckBox "Solar Wind" | 20,9462 100x32
-AccessText "Solar Wind" | 44,9470 72x17
-CheckBox "Solar Wind 3D" | 20,9494 123x32
-AccessText "Solar Wind 3D" | 44,9502 95x17
-CheckBox "Solar Wind 3D (PBR)" | 20,9526 164x32
-AccessText "Solar Wind 3D (PBR)" | 44,9534 136x17
-CheckBox "Solar Wind MOD" | 20,9558 137x32
-AccessText "Solar Wind MOD" | 44,9566 109x17
-CheckBox "Solar Wind MOD 3D" | 20,9590 160x32
-AccessText "Solar Wind MOD 3D" | 44,9598 132x17
-CheckBox "Solar Wind MOD 3D (PBR)" | 20,9622 201x32
-AccessText "Solar Wind MOD 3D (PBR)" | 44,9630 173x17
-CheckBox "Stripe + TIA Blend" | 20,9654 148x32
-AccessText "Stripe + TIA Blend" | 44,9662 120x17
-CheckBox "Stripe Average - Classic" | 20,9686 187x32
-AccessText "Stripe Average - Classic" | 44,9694 159x17
-CheckBox "Tri-Color Stripe" | 20,9718 130x32
-AccessText "Tri-Color Stripe" | 44,9726 102x17
-CheckBox "Triangle Inequality Average" | 20,9750 207x32
-AccessText "Triangle Inequality Average" | 44,9758 179x17
-CheckBox "TriColor Stripe 3D" | 20,9782 147x32
-AccessText "TriColor Stripe 3D" | 44,9790 119x17
-CheckBox "Tropical" | 20,9814 81x32
-AccessText "Tropical" | 44,9822 53x17
-CheckBox "Tropical 3D" | 20,9846 104x32
-AccessText "Tropical 3D" | 44,9854 76x17
-CheckBox "Twilight Cyclic" | 20,9878 124x32
-AccessText "Twilight Cyclic" | 44,9886 96x17
-CheckBox "Twilight Cyclic 3D" | 20,9910 147x32
-AccessText "Twilight Cyclic 3D" | 44,9918 119x17
-CheckBox "Twilight Cyclic 3D (PBR)" | 20,9942 188x32
-AccessText "Twilight Cyclic 3D (PBR)" | 44,9950 160x17
-CheckBox "Two Channels - Blue Amber" | 20,9974 212x32
-AccessText "Two Channels - Blue Amber" | 44,9982 184x17
-CheckBox "Two Channels - Equalised" | 20,10006 200x32
-AccessText "Two Channels - Equalised" | 44,10014 172x17
-CheckBox "Two Channels - Hue by Lightness" | 20,10038 251x32
-AccessText "Two Channels - Hue by Lightness" | 44,10046 223x17
-CheckBox "Two Channels - Orbit Trap" | 20,10070 203x32
-AccessText "Two Channels - Orbit Trap" | 44,10078 175x17
-CheckBox "Two Tone Moon" | 20,10102 134x32
-AccessText "Two Tone Moon" | 44,10110 106x17
-CheckBox "Vermillion Stab" | 20,10134 127x32
-AccessText "Vermillion Stab" | 44,10142 99x17
-CheckBox "Vintage Sepia" | 20,10166 120x32
-AccessText "Vintage Sepia" | 44,10174 92x17
-CheckBox "Vintage Sepia 3D" | 20,10198 143x32
-AccessText "Vintage Sepia 3D" | 44,10206 115x17
-CheckBox "Vintage Sepia 3D (PBR)" | 20,10230 184x32
-AccessText "Vintage Sepia 3D (PBR)" | 44,10238 156x17
-CheckBox "Viridis" | 20,10262 69x32
-AccessText "Viridis" | 44,10270 41x17
-CheckBox "Volcanic Rock" | 20,10294 121x32
-AccessText "Volcanic Rock" | 44,10302 93x17
-CheckBox "Warped HSV" | 20,10326 112x32
-AccessText "Warped HSV" | 44,10334 84x17
-CheckBox "Warped HSV 3D" | 20,10358 135x32
-AccessText "Warped HSV 3D" | 44,10366 107x17
-CheckBox "Warped HSV 3D (PBR)" | 20,10390 176x32
-AccessText "Warped HSV 3D (PBR)" | 44,10398 148x17
-CheckBox "Wood Grain" | 20,10422 105x32
-AccessText "Wood Grain" | 44,10430 77x17
-CheckBox "Wood Grain 3D" | 20,10454 128x32
-AccessText "Wood Grain 3D" | 44,10462 100x17
-CheckBox "Wood Grain Cycling" | 20,10486 158x32
-AccessText "Wood Grain Cycling" | 44,10494 130x17
-CheckBox "Use curated color theme(s) only" | 19,593 241x32
-AccessText "Use curated color theme(s) only" | 47,601 213x17
-CheckBox "Lighting is authoritative (portable look.." | 19,631 285x32
-AccessText "Lighting is authoritative (portable look.." | 47,639 257x17
-Button "Save" | 782,755 100x27
-AccessText "Save" | 815,760 34x17
-Button "Close" | 886,755 100x27
-AccessText "Close" | 916,760 40x17
+ComboBox | 12,40 220x32
+TextBlock "A region" | 24,47 176x17
+Button "Save" | 240,41 64x31
+AccessText "Save" | 255,48 33x17
+Button "Save as…" | 312,41 89x31
+AccessText "Save as…" | 325,48 63x17
+Button "Revert" | 409,41 70x31
+AccessText "Revert" | 422,48 44x17
+Button "Go to region" | 487,41 108x31
+AccessText "Go to region" | 500,48 82x17
+Button "⋯" | 603,40 64x33
+AccessText "⋯" | 628,47 14x19
+TextBlock "--region "A region"" | 14,762 147x17
+Button "Copy" | 922,755 64x31
+AccessText "Copy" | 937,762 35x17
+ScrollViewer | 0,84 321x664
+TextBlock "No picture: open the region to see it." | 39,148 243x17
+TextBlock "Stored view" | 14,224 81x17
+TextBlock | 14,251 64x15
+TextBlock "stored" | 86,251 103x15
+TextBlock "current" | 197,251 102x15
+ItemsControl | 14,268 293x128
+TextBlock "Type" | 14,270 64x15
+TextBlock [2] | 86,270 103x15
+TextBlock [3] | 197,270 102x15
+TextBlock "Centre x" | 14,289 64x15
+TextBlock "0" | 86,289 103x15
+TextBlock [4] | 197,289 102x15
+TextBlock "Centre y" | 14,308 64x15
+TextBlock "0" [2] | 86,308 103x15
+TextBlock [5] | 197,308 102x15
+TextBlock "Zoom" | 14,327 64x15
+TextBlock "1e-300" | 86,327 103x15
+TextBlock [6] | 197,327 102x15
+TextBlock "Rotation" | 14,346 64x15
+TextBlock "not stored" | 86,346 103x15
+TextBlock [7] | 197,346 102x15
+TextBlock "Iterations" | 14,365 64x29
+TextBlock "from the quality" | 86,365 103x29
+TextBlock [8] | 197,365 102x29
+TextBlock "The view is read-only here. ● = the curr.." | 14,404 293x14
+ScrollViewer [2] | 322,84 356x664
+TextBlock "IDENTITY" | 336,96 328x14
+TextBlock "Name" | 336,124 78x26
+TextBox | 422,118 242x32
+TextBlock "Description" | 336,164 78x26
+TextBox [2] | 422,158 242x32
+TextBlock "LOOK" | 336,206 35x14
+TextBlock "what opening the region sets" | 379,206 152x14
+TextBlock "Animation" | 336,234 78x62
+ComboBox [2] | 422,228 242x32
+TextBlock "None" | 434,235 198x17
+CheckBox "Starts by itself" | 422,264 125x32
+TextBlock "Starts by itself" | 450,272 97x17
+TextBlock "Themes" | 336,310 78x56
+SegChoice | 422,304 242x31
+RadioButton "Any" | 425,307 118x25
+TextBlock "Any" | 471,311 26x17
+RadioButton "Only chosen" | 543,307 118x25
+TextBlock "Only chosen" | 561,311 83x17
+TextBlock "Opening the region keeps the theme that .." | 422,339 242x27
+TextBlock "Lighting" | 336,380 78x56
+SegChoice [2] | 422,374 242x31
+RadioButton "Leave" | 425,377 118x25
+TextBlock "Leave" | 464,381 40x17
+RadioButton "Stock" | 543,377 118x25
+TextBlock "Stock" | 583,381 38x17
+TextBlock "Opening the region keeps the lighting th.." | 422,409 242x27
+TextBlock "Watermark" | 336,450 78x25
+TextBlock "none in this region" | 422,452 96x14
+Button "Edit…" | 528,444 64x31
+AccessText "Edit…" | 541,451 37x17
+TextBlock "THEMES OF THIS REGION" | 693,96 301x14
+ScrollViewer [3] | 693,118 301x20
+ItemsControl [2] | 693,118 301x0
+TextBlock "none chosen" | 693,124 301x14
+TextBox "Filter themes…" | 693,146 301x32
+ListBox | 693,184 301x558
+ListBoxItem "▸" | 693,184 301x26
+Button "▸" | 697,184 293x26
+TextBlock "▸" | 697,190 14x14
+TextBlock "3D RELIEF" | 711,190 254x14
+TextBlock "78" | 971,190 13x14
+ListBoxItem "▸" [2] | 693,210 301x26
+Button "▸" [2] | 697,210 293x26
+TextBlock "▸" [2] | 697,216 14x14
+TextBlock "ALGORITHMIC" | 711,216 260x14
+TextBlock "3" | 977,216 7x14
+ListBoxItem "▸" [3] | 693,236 301x26
+Button "▸" [3] | 697,236 293x26
+TextBlock "▸" [3] | 697,242 14x14
+TextBlock "ARTISTIC" | 711,242 260x14
+TextBlock "7" | 977,242 7x14
+ListBoxItem "▸" [4] | 693,262 301x26
+Button "▸" [4] | 697,262 293x26
+TextBlock "▸" [4] | 697,268 14x14
+TextBlock "ATOMIC" | 711,268 261x14
+TextBlock "1" | 978,268 6x14
+ListBoxItem "▸" [5] | 693,288 301x26
+Button "▸" [5] | 697,288 293x26
+TextBlock "▸" [5] | 697,294 14x14
+TextBlock "BILLIARD / SCATTER" | 711,294 260x14
+TextBlock "5" | 977,294 7x14
+ListBoxItem "▸" [6] | 693,314 301x26
+Button "▸" [6] | 697,314 293x26
+TextBlock "▸" [6] | 697,320 14x14
+TextBlock "BINARY / ARGUMENT DECOMPOSITION" | 711,320 255x14
+TextBlock "10" | 972,320 12x14
+ListBoxItem "▸" [7] | 693,340 301x26
+Button "▸" [7] | 697,340 293x26
+TextBlock "▸" [7] | 697,346 14x14
+TextBlock "CLASSIC" | 711,346 261x14
+TextBlock "1" [2] | 978,346 6x14
+ListBoxItem "▸" [8] | 693,366 301x26
+Button "▸" [8] | 697,366 293x26
+TextBlock "▸" [8] | 697,372 14x14
+TextBlock "CYCLING GRADIENT" | 711,372 260x14
+TextBlock "3" [2] | 977,372 7x14
+ListBoxItem "▸" [9] | 693,392 301x26
+Button "▸" [9] | 697,392 293x26
+TextBlock "▸" [9] | 697,398 14x14
+TextBlock "DERIVATIVE BAILOUT" | 711,398 260x14
+TextBlock "3" [3] | 977,398 7x14
+ListBoxItem "▸" [10] | 693,418 301x26
+Button "▸" [10] | 697,418 293x26
+TextBlock "▸" [10] | 697,424 14x14
+TextBlock "DISTANCE ESTIMATION" | 711,424 260x14
+TextBlock "3" [4] | 977,424 7x14
+ListBoxItem "▸" [11] | 693,444 301x26
+Button "▸" [11] | 697,444 293x26
+TextBlock "▸" [11] | 697,450 14x14
+TextBlock "DOMAIN COLORING" | 711,450 260x14
+TextBlock "3" [5] | 977,450 7x14
+ListBoxItem "▸" [12] | 693,470 301x26
+Button "▸" [12] | 697,470 293x26
+TextBlock "▸" [12] | 697,476 14x14
+TextBlock "DOUADY-HUBBARD POTENTIAL" | 711,476 260x14
+TextBlock "3" [6] | 977,476 7x14
+ListBoxItem "▸" [13] | 693,496 301x26
+Button "▸" [13] | 697,496 293x26
+TextBlock "▸" [13] | 697,502 14x14
+TextBlock "ESCAPE ANGLE DEMO" | 711,502 260x14
+TextBlock "2" | 977,502 7x14
+ListBoxItem "▸" [14] | 693,522 301x26
+Button "▸" [14] | 697,522 293x26
+TextBlock "▸" [14] | 697,528 14x14
+TextBlock "ESCAPE TIME / LEVEL SETS" | 711,528 260x14
+TextBlock "3" [7] | 977,528 7x14
+ListBoxItem "▸" [15] | 693,548 301x26
+Button "▸" [15] | 697,548 293x26
+TextBlock "▸" [15] | 697,554 14x14
+TextBlock "EYE TRICK" | 711,554 254x14
+TextBlock "27" | 971,554 13x14
+ListBoxItem "▸" [16] | 693,574 301x26
+Button "▸" [16] | 697,574 293x26
+TextBlock "▸" [16] | 697,580 14x14
+TextBlock "FIELD LINES / BÖTTCHER" | 711,580 260x14
+TextBlock "3" [8] | 977,580 7x14
+ListBoxItem "▸" [17] | 693,600 301x26
+Button "▸" [17] | 697,600 293x26
+TextBlock "▸" [17] | 697,606 14x14
+TextBlock "GENERAL" | 711,606 255x14
+TextBlock "18" | 972,606 12x14
+ListBoxItem "▸" [18] | 693,626 301x26
+Button "▸" [18] | 697,626 293x26
+TextBlock "▸" [18] | 697,632 14x14
+TextBlock "GRADIENT LINEAR" | 711,632 261x14
+TextBlock "1" [3] | 978,632 6x14
+ListBoxItem "▸" [19] | 693,652 301x26
+Button "▸" [19] | 697,652 293x26
+TextBlock "▸" [19] | 697,658 14x14
+TextBlock "HISTOGRAM / RANK-ORDER" | 711,658 260x14
+TextBlock "3" [9] | 977,658 7x14
+ListBoxItem "▸" [20] | 693,678 301x26
+Button "▸" [20] | 697,678 293x26
+TextBlock "▸" [20] | 697,684 14x14
+TextBlock "INFORMATION THEORY" | 711,684 260x14
+TextBlock "3" [10] | 977,684 7x14
+ListBoxItem "▸" [21] | 693,704 301x26
+Button "▸" [21] | 697,704 293x26
+TextBlock "▸" [21] | 697,710 14x14
+TextBlock "INTERIOR" | 711,710 260x14
+TextBlock "5" [2] | 977,710 7x14
+ListBoxItem "▸" [22] | 693,730 301x26
+Button "▸" [22] | 697,730 293x26
+TextBlock "▸" [22] | 697,736 14x14
+TextBlock "LEMNISCATES / LEVEL CURVES" | 711,736 260x14
+TextBlock "3" [11] | 977,736 7x14
 TextBlock "regioneditor" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
+
+== regioneditor-narrow
+RegionEditorView | 0,32 540x760
+ComboBox | 12,40 220x32
+TextBlock "A region" | 24,47 176x17
+Button "Save" | 240,40 64x31
+AccessText "Save" | 255,47 33x17
+Button "Save as…" | 312,40 89x31
+AccessText "Save as…" | 325,47 63x17
+Button "Revert" | 409,40 70x31
+AccessText "Revert" | 422,47 44x17
+Button "Go to region" | 12,77 108x31
+AccessText "Go to region" | 25,84 82x17
+Button "⋯" | 128,76 64x33
+AccessText "⋯" | 153,83 14x19
+TextBlock "--region "A region"" | 14,762 147x17
+Button "Copy" | 462,755 64x31
+AccessText "Copy" | 477,762 35x17
+ScrollViewer | 0,120 540x628
+TextBlock "No picture: open the region to see it." | 148,184 243x17
+TextBlock "Stored view" | 14,260 81x17
+TextBlock | 14,287 64x15
+TextBlock "stored" | 86,287 212x15
+TextBlock "current" | 306,287 212x15
+ItemsControl | 14,304 512x114
+TextBlock "Type" | 14,306 64x15
+TextBlock [2] | 86,306 212x15
+TextBlock [3] | 306,306 212x15
+TextBlock "Centre x" | 14,325 64x15
+TextBlock "0" | 86,325 212x15
+TextBlock [4] | 306,325 212x15
+TextBlock "Centre y" | 14,344 64x15
+TextBlock "0" [2] | 86,344 212x15
+TextBlock [5] | 306,344 212x15
+TextBlock "Zoom" | 14,363 64x15
+TextBlock "1e-300" | 86,363 212x15
+TextBlock [6] | 306,363 212x15
+TextBlock "Rotation" | 14,382 64x15
+TextBlock "not stored" | 86,382 212x15
+TextBlock [7] | 306,382 212x15
+TextBlock "Iterations" | 14,401 64x15
+TextBlock "from the quality" | 86,401 212x15
+TextBlock [8] | 306,401 212x15
+TextBlock "The view is read-only here. ● = the curr.." | 14,426 512x14
+TextBlock "IDENTITY" | 14,454 512x14
+TextBlock "Name" | 14,482 78x26
+TextBox | 100,476 426x32
+TextBlock "Description" | 14,522 78x26
+TextBox [2] | 100,516 426x32
+TextBlock "LOOK" | 14,564 35x14
+TextBlock "what opening the region sets" | 57,564 152x14
+TextBlock "Animation" | 14,592 78x62
+ComboBox [2] | 100,586 426x32
+TextBlock "None" | 112,593 382x17
+CheckBox "Starts by itself" | 100,622 125x32
+TextBlock "Starts by itself" | 128,630 97x17
+TextBlock "Themes" | 14,668 78x43
+SegChoice | 100,662 426x31
+RadioButton "Any" | 103,665 210x25
+TextBlock "Any" | 195,669 26x17
+RadioButton "Only chosen" | 313,665 210x25
+TextBlock "Only chosen" | 377,669 83x17
+TextBlock "Opening the region keeps the theme that .." | 100,697 426x14
+TextBlock "Lighting" | 14,725 78x43
+SegChoice [2] | 100,719 426x31
+RadioButton "Leave" | 103,722 210x25
+TextBlock "Leave" | 188,726 40x17
+RadioButton "Stock" | 313,722 210x25
+TextBlock "Stock" | 399,726 38x17
+TextBlock "Opening the region keeps the lighting th.." | 100,754 426x14
+TextBlock "Watermark" | 14,782 78x25
+TextBlock "none in this region" | 100,784 96x14
+Button "Edit…" | 206,776 64x31
+AccessText "Edit…" | 219,783 37x17
+TextBlock "THEMES" | 14,821 53x14
+TextBlock "none chosen" | 77,821 67x14
+ItemsControl [2] | 14,841 512x0
+Button "+ Add…" | 14,847 67x23
+AccessText "+ Add…" | 25,851 45x15
+TextBlock "regioneditor-narrow" | 12,8 368x15
+ToggleButton | 388,0 38x31
+Button "F1" | 426,0 38x31
+TextBlock "F1" | 439,8 12x14
+Button | 464,0 38x31
+Button [2] | 502,0 38x31
 
 == appsettings
 AppSettingsView | 0,32 1000x760
@@ -19138,10 +19420,12 @@ Button "Regions for this type" | 736,520 227x35
 AccessText "Regions for this type" | 781,529 137x17
 Button "Compatible themes" | 736,563 227x35
 AccessText "Compatible themes" | 785,572 129x17
+ScrollViewer | 736,140 227x337
 TextBlock "ESCAPE-TIME" [2] | 736,140 227x14
 TextBlock "Mandelbrot" [3] | 736,158 227x22
 TextBlock "2D · enum Mandelbrot" | 736,184 227x15
 TextBlock "The classic z² + c set, with deep zoom." | 736,211 227x15
+TextBlock [3] | 736,234 227x15
 Border#PickerHeader "Fractal type" | 1,1 978x26
 TextBlock "Fractal type" | 25,6 861x15
 Button#PickerPin "◇ pin" | 886,1 45x25
@@ -19927,85 +20211,256 @@ AccessText "Snap to grid" | 126,386 58x13
 TextBlock "Drag a disk to move it, wheel to resize,.." | 7,410 286x25
 
 == asciifx
-TextBlock "ASCII FX — per-effect control" | 8,10 202x17
-Button "All off" | 218,6 57x25
-AccessText "All off" | 227,10 39x17
-ScrollViewer | 0,38 340x602
-Expander "Glyph" | 8,46 324x487
-TextBlock "Glyph" | 25,61 55x17
-ToggleSwitch "Breathe (density pulse)" | 25,111 290x55
-AccessText "Breathe (density pulse)" | 25,111 290x17
-TextBlock | 77,142 0x17
-TextBlock [2] | 77,142 0x17
-ToggleSwitch "Ramp scroll (shimmer)" | 25,170 290x55
-AccessText "Ramp scroll (shimmer)" | 25,170 290x17
-TextBlock [3] | 77,201 0x17
-TextBlock [4] | 77,201 0x17
-Slider | 37,228 278x50
-ToggleSwitch "Grain (glyph jitter)" | 25,281 290x55
-AccessText "Grain (glyph jitter)" | 25,281 290x17
-TextBlock [5] | 77,312 0x17
-TextBlock [6] | 77,312 0x17
-Slider [2] | 37,339 278x50
-ToggleSwitch "Charset swap" | 25,392 290x55
-AccessText "Charset swap" | 25,392 290x17
-TextBlock [7] | 77,423 0x17
-TextBlock [8] | 77,423 0x17
-ComboBox | 37,450 278x32
-TextBlock "Blocks" | 49,457 234x17
-TextBox | 37,484 278x32
-Expander "Colour" | 8,539 324x877
-TextBlock "Colour" | 25,554 60x17
-ToggleSwitch "Hue cycle" | 25,604 290x55
-AccessText "Hue cycle" | 25,604 290x17
-TextBlock [9] | 77,635 0x17
-TextBlock [10] | 77,635 0x17
-Slider [3] | 37,662 278x50
-ToggleSwitch "Saturate" | 25,715 290x55
-AccessText "Saturate" | 25,715 290x17
-TextBlock [11] | 77,746 0x17
-TextBlock [12] | 77,746 0x17
-Slider [4] | 37,773 278x50
-ToggleSwitch "Monochrome tint" | 25,826 290x55
-AccessText "Monochrome tint" | 25,826 290x17
-TextBlock [13] | 77,857 0x17
-TextBlock [14] | 77,857 0x17
-ToggleSwitch "Invert" | 25,885 290x55
-AccessText "Invert" | 25,885 290x17
-TextBlock [15] | 77,916 0x17
-TextBlock [16] | 77,916 0x17
-ToggleSwitch "Solarize" | 25,944 290x55
-AccessText "Solarize" | 25,944 290x17
-TextBlock [17] | 77,975 0x17
-TextBlock [18] | 77,975 0x17
-ToggleSwitch "Quantize (posterize)" | 25,1003 290x55
-AccessText "Quantize (posterize)" | 25,1003 290x17
-TextBlock [19] | 77,1034 0x17
-TextBlock [20] | 77,1034 0x17
-Slider [5] | 37,1061 278x50
-ToggleSwitch "→ snap ANSI-16" | 25,1114 290x55
-AccessText "→ snap ANSI-16" | 25,1114 290x17
-TextBlock [21] | 77,1145 0x17
-TextBlock [22] | 77,1145 0x17
-ToggleSwitch "Dither" | 25,1173 290x55
-AccessText "Dither" | 25,1173 290x17
-TextBlock [23] | 77,1204 0x17
-TextBlock [24] | 77,1204 0x17
-ToggleSwitch "Duotone wash" | 25,1232 290x55
-AccessText "Duotone wash" | 25,1232 290x17
-TextBlock [25] | 77,1263 0x17
-TextBlock [26] | 77,1263 0x17
-ToggleSwitch "Plasma / fire" | 25,1291 290x55
-AccessText "Plasma / fire" | 25,1291 290x17
-TextBlock [27] | 77,1322 0x17
-TextBlock [28] | 77,1322 0x17
-Slider [6] | 37,1349 278x50
-Expander "Spatial" | 8,1422 324x48
-TextBlock "Spatial" | 25,1437 61x17
-Expander "Structural" | 8,1476 324x48
-TextBlock "Structural" | 25,1491 81x17
-Expander "Transitions" | 8,1530 324x48
-TextBlock "Transitions" | 25,1545 89x17
+AsciiFxPanelView | 0,32 400x680
+TextBox#FindBox "Find effect" | 10,40 380x32
+ComboBox#PresetBox | 10,80 170x32
+TextBlock "None" | 22,87 126x17
+Button#SavePresetButton "Save preset…" | 188,80 116x31
+AccessText "Save preset…" | 201,87 90x17
+ToggleButton "Only on (0)" | 10,120 89x23
+AccessText "Only on (0)" | 23,124 63x15
+Button "All off" | 107,116 65x31
+AccessText "All off" | 120,123 39x17
+ScrollViewer | 0,156 400x556
+ItemsControl | 0,156 400x630
+ToggleButton "▾" | 0,156 400x30
+TextBlock "▾" | 10,163 16x17
+TextBlock "Glyph" | 26,163 321x17
+TextBlock "0 on · 4" | 347,163 43x17
+ItemsControl [2] | 0,186 400x140
+ToggleSwitch#Switch | 10,187 46x32
+TextBlock | 62,195 0x17
+TextBlock [2] | 62,195 0x17
+TextBlock "Breathe" | 56,195 52x17
+ToggleSwitch#Switch [2] | 10,221 46x32
+TextBlock [3] | 62,229 0x17
+TextBlock [4] | 62,229 0x17
+TextBlock "Ramp scroll" | 56,229 77x17
+UnclampedSlider | 224,212 76x50
+NumericUpDown | 306,223 84x28
+ToggleSwitch#Switch [3] | 10,255 46x32
+TextBlock [5] | 62,263 0x17
+TextBlock [6] | 62,263 0x17
+TextBlock "Grain" | 56,263 36x17
+UnclampedSlider [2] | 224,246 76x50
+NumericUpDown [2] | 306,257 84x28
+ToggleSwitch#Switch [4] | 10,291 46x32
+TextBlock [7] | 62,299 0x17
+TextBlock [8] | 62,299 0x17
+TextBlock "Charset swap" | 56,299 92x17
+ComboBox | 240,291 150x32
+TextBlock "Blocks" | 252,298 106x17
+ToggleButton "▾" [2] | 0,326 400x30
+TextBlock "▾" [2] | 10,333 16x17
+TextBlock "Colour" | 26,333 321x17
+TextBlock "0 on · 9" | 347,333 43x17
+ItemsControl [3] | 0,356 400x340
+ToggleSwitch#Switch [5] | 10,357 46x32
+TextBlock [9] | 62,365 0x17
+TextBlock [10] | 62,365 0x17
+TextBlock "Hue cycle" | 56,365 66x17
+UnclampedSlider [3] | 224,348 76x50
+NumericUpDown [3] | 306,359 84x28
+ToggleSwitch#Switch [6] | 10,391 46x32
+TextBlock [11] | 62,399 0x17
+TextBlock [12] | 62,399 0x17
+TextBlock "Saturate" | 56,399 57x17
+UnclampedSlider [4] | 224,382 76x50
+NumericUpDown [4] | 306,393 84x28
+ToggleSwitch#Switch [7] | 10,425 46x32
+TextBlock [13] | 62,433 0x17
+TextBlock [14] | 62,433 0x17
+TextBlock "Monochrome tint" | 56,433 113x17
+ToggleSwitch#Switch [8] | 10,459 46x32
+TextBlock [15] | 62,467 0x17
+TextBlock [16] | 62,467 0x17
+TextBlock "Invert" | 56,467 39x17
+ToggleSwitch#Switch [9] | 10,493 46x32
+TextBlock [17] | 62,501 0x17
+TextBlock [18] | 62,501 0x17
+TextBlock "Solarize" | 56,501 53x17
+ToggleSwitch#Switch [10] | 10,527 46x32
+TextBlock [19] | 62,535 0x17
+TextBlock [20] | 62,535 0x17
+TextBlock "Quantize" | 56,535 59x17
+UnclampedSlider [5] | 224,518 76x50
+NumericUpDown [5] | 306,529 84x28
+ToggleSwitch#Switch [11] | 34,561 46x32
+TextBlock [21] | 86,569 0x17
+TextBlock [22] | 86,569 0x17
+TextBlock "→ Snap to ANSI-16" | 80,569 127x17
+ToggleSwitch#Switch [12] | 10,595 46x32
+TextBlock [23] | 62,603 0x17
+TextBlock [24] | 62,603 0x17
+TextBlock "Dither" | 56,603 41x17
+ToggleSwitch#Switch [13] | 10,629 46x32
+TextBlock [25] | 62,637 0x17
+TextBlock [26] | 62,637 0x17
+TextBlock "Duotone wash" | 56,637 96x17
+ToggleSwitch#Switch [14] | 10,663 46x32
+TextBlock [27] | 62,671 0x17
+TextBlock [28] | 62,671 0x17
+TextBlock "Plasma / fire" | 56,671 82x17
+UnclampedSlider [6] | 224,654 76x50
+NumericUpDown [6] | 306,665 84x28
+ToggleButton "▸" | 0,696 400x30
+TextBlock "▸" | 10,703 16x17
+TextBlock "Spatial" | 26,703 322x17
+TextBlock "0 on · 7" | 348,703 42x17
+ToggleButton "▸" [2] | 0,726 400x30
+TextBlock "▸" [2] | 10,733 16x17
+TextBlock "Structural" | 26,733 321x17
+TextBlock "0 on · 5" | 347,733 43x17
+ToggleButton "▸" [3] | 0,756 400x30
+TextBlock "▸" [3] | 10,763 16x17
+TextBlock "Transitions" | 26,763 321x17
+TextBlock "0 on · 3" | 347,763 43x17
+TextBlock "ASCII FX · 0 of 28 on" | 12,8 228x15
+ToggleButton | 248,0 38x31
+Button "F1" | 286,0 38x31
+TextBlock "F1" | 299,8 12x14
+Button | 324,0 38x31
+Button [2] | 362,0 38x31
+
+== asciifx-wide
+AsciiFxPanelView | 0,32 760x680
+TextBox#FindBox "Find effect" | 10,40 740x32
+ComboBox#PresetBox | 10,80 170x32
+TextBlock "None" | 22,87 126x17
+Button#SavePresetButton "Save preset…" | 188,80 116x31
+AccessText "Save preset…" | 201,87 90x17
+ToggleButton "Only on (0)" | 312,84 89x23
+AccessText "Only on (0)" | 325,88 63x15
+Button "All off" | 409,80 65x31
+AccessText "All off" | 422,87 39x17
+ScrollViewer | 0,121 760x591
+ItemsControl | 0,121 760x630
+ToggleButton "▾" | 0,121 760x30
+TextBlock "▾" | 10,128 16x17
+TextBlock "Glyph" | 26,128 681x17
+TextBlock "0 on · 4" | 707,128 43x17
+ItemsControl [2] | 0,151 760x140
+ToggleSwitch#Switch | 10,152 46x32
+TextBlock | 62,160 0x17
+TextBlock [2] | 62,160 0x17
+TextBlock "Breathe" | 56,160 52x17
+TextBlock "density pulse" | 116,161 564x14
+TextBlock [3] | 688,161 62x14
+ToggleSwitch#Switch [2] | 10,186 46x32
+TextBlock [4] | 62,194 0x17
+TextBlock [5] | 62,194 0x17
+TextBlock "Ramp scroll" | 56,194 77x17
+TextBlock "shimmer" | 141,195 293x14
+UnclampedSlider | 440,177 150x50
+NumericUpDown | 596,188 84x28
+TextBlock "0.5 … 12" | 688,195 62x14
+ToggleSwitch#Switch [3] | 10,220 46x32
+TextBlock [6] | 62,228 0x17
+TextBlock [7] | 62,228 0x17
+TextBlock "Grain" | 56,228 36x17
+TextBlock "glyph jitter" | 100,229 334x14
+UnclampedSlider [2] | 440,211 150x50
+NumericUpDown [2] | 596,222 84x28
+TextBlock "0 … 1" | 688,229 62x14
+ToggleSwitch#Switch [4] | 10,256 46x32
+TextBlock [8] | 62,264 0x17
+TextBlock [9] | 62,264 0x17
+TextBlock "Charset swap" | 56,264 92x17
+TextBlock [10] | 156,265 438x14
+TextBlock [11] | 674,265 62x14
+ComboBox | 600,256 150x32
+TextBlock "Blocks" | 612,263 106x17
+ToggleButton "▾" [2] | 0,291 760x30
+TextBlock "▾" [2] | 10,298 16x17
+TextBlock "Colour" | 26,298 681x17
+TextBlock "0 on · 9" | 707,298 43x17
+ItemsControl [3] | 0,321 760x340
+ToggleSwitch#Switch [5] | 10,322 46x32
+TextBlock [12] | 62,330 0x17
+TextBlock [13] | 62,330 0x17
+TextBlock "Hue cycle" | 56,330 66x17
+TextBlock "degrees per second" | 130,331 304x14
+UnclampedSlider [3] | 440,313 150x50
+NumericUpDown [3] | 596,324 84x28
+TextBlock "5 … 180" | 688,331 62x14
+ToggleSwitch#Switch [6] | 10,356 46x32
+TextBlock [14] | 62,364 0x17
+TextBlock [15] | 62,364 0x17
+TextBlock "Saturate" | 56,364 57x17
+TextBlock [16] | 121,365 313x14
+UnclampedSlider [4] | 440,347 150x50
+NumericUpDown [4] | 596,358 84x28
+TextBlock "0 … 2.5" | 688,365 62x14
+ToggleSwitch#Switch [7] | 10,390 46x32
+TextBlock [17] | 62,398 0x17
+TextBlock [18] | 62,398 0x17
+TextBlock "Monochrome tint" | 56,398 113x17
+TextBlock [19] | 177,399 503x14
+TextBlock [20] | 688,399 62x14
+ToggleSwitch#Switch [8] | 10,424 46x32
+TextBlock [21] | 62,432 0x17
+TextBlock [22] | 62,432 0x17
+TextBlock "Invert" | 56,432 39x17
+TextBlock [23] | 103,433 577x14
+TextBlock [24] | 688,433 62x14
+ToggleSwitch#Switch [9] | 10,458 46x32
+TextBlock [25] | 62,466 0x17
+TextBlock [26] | 62,466 0x17
+TextBlock "Solarize" | 56,466 53x17
+TextBlock [27] | 117,467 563x14
+TextBlock [28] | 688,467 62x14
+ToggleSwitch#Switch [10] | 10,492 46x32
+TextBlock [29] | 62,500 0x17
+TextBlock [30] | 62,500 0x17
+TextBlock "Quantize" | 56,500 59x17
+TextBlock "posterize, levels" | 123,501 311x14
+UnclampedSlider [5] | 440,483 150x50
+NumericUpDown [5] | 596,494 84x28
+TextBlock "2 … 12" | 688,501 62x14
+ToggleSwitch#Switch [11] | 34,526 46x32
+TextBlock [31] | 86,534 0x17
+TextBlock [32] | 86,534 0x17
+TextBlock "→ Snap to ANSI-16" | 80,534 127x17
+TextBlock [33] | 215,535 465x14
+TextBlock [34] | 688,535 62x14
+ToggleSwitch#Switch [12] | 10,560 46x32
+TextBlock [35] | 62,568 0x17
+TextBlock [36] | 62,568 0x17
+TextBlock "Dither" | 56,568 41x17
+TextBlock [37] | 105,569 575x14
+TextBlock [38] | 688,569 62x14
+ToggleSwitch#Switch [13] | 10,594 46x32
+TextBlock [39] | 62,602 0x17
+TextBlock [40] | 62,602 0x17
+TextBlock "Duotone wash" | 56,602 96x17
+TextBlock [41] | 160,603 520x14
+TextBlock [42] | 688,603 62x14
+ToggleSwitch#Switch [14] | 10,628 46x32
+TextBlock [43] | 62,636 0x17
+TextBlock [44] | 62,636 0x17
+TextBlock "Plasma / fire" | 56,636 82x17
+TextBlock [45] | 146,637 288x14
+UnclampedSlider [6] | 440,619 150x50
+NumericUpDown [6] | 596,630 84x28
+TextBlock "0 … 1" [2] | 688,637 62x14
+ToggleButton "▸" | 0,661 760x30
+TextBlock "▸" | 10,668 16x17
+TextBlock "Spatial" | 26,668 682x17
+TextBlock "0 on · 7" | 708,668 42x17
+ToggleButton "▸" [2] | 0,691 760x30
+TextBlock "▸" [2] | 10,698 16x17
+TextBlock "Structural" | 26,698 681x17
+TextBlock "0 on · 5" | 707,698 43x17
+ToggleButton "▸" [3] | 0,721 760x30
+TextBlock "▸" [3] | 10,728 16x17
+TextBlock "Transitions" | 26,728 681x17
+TextBlock "0 on · 3" | 707,728 43x17
+TextBlock "ASCII FX · 0 of 28 on" | 12,8 588x15
+ToggleButton | 608,0 38x31
+Button "F1" | 646,0 38x31
+TextBlock "F1" | 659,8 12x14
+Button | 684,0 38x31
+Button [2] | 722,0 38x31
 
 == palettebuilder
 Menu | 0,0 900x32

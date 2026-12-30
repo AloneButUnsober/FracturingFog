@@ -463,6 +463,12 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool UseCuratedThemesOnly { get; set; }
 
+        /// <summary>#256 — false: opening the region loads its animation (and palette cycle) but holds it until the
+        /// user starts it. Null (not written) = it starts by itself. Only for a region the user opens; scenes,
+        /// slideshows and videos always play.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? AutoStartAnimation { get; set; }
+
         /// <summary>
         /// Per-region palette-cycling (LUT rotation) preference. On recall the
         /// shell sets <c>MainViewModel.PaletteCycleEnabled</c> to this value,
@@ -1411,6 +1417,8 @@ namespace FracturingFog.Models
         [JsonIgnore(Condition = OmitNull)] public string? UserEquationBailoutCondition { get; set; }
         [JsonIgnore(Condition = OmitNull)] public bool? UserEquationBailoutReplacesModulus { get; set; }
         [JsonIgnore(Condition = OmitNull)] public bool? UserEquationColorInterior { get; set; }
+        /// <summary>#2492 — the surface normals are left out (flat 3D shading, about twice as fast).</summary>
+        [JsonIgnore(Condition = OmitNull)] public bool? UserEquationSkipJacobian { get; set; }
         [JsonIgnore(Condition = OmitNull)] public int? UserEquationSmoothing { get; set; }   // #2127
         /// <summary>#2129 — runs per pixel of a random equation, what colours them, and the random seed.</summary>
         [JsonIgnore(Condition = OmitNull)] public int? UserEquationSamples { get; set; }
@@ -2633,6 +2641,7 @@ namespace FracturingFog.Models
                     UserEquationBailoutCondition = string.IsNullOrWhiteSpace(p.UserEquationBailoutCondition) ? null : p.UserEquationBailoutCondition.Trim(),
                     UserEquationBailoutReplacesModulus = p.UserEquationBailoutReplacesModulus ? true : null,
                     UserEquationColorInterior = p.UserEquationColorInterior ? true : null,
+                    UserEquationSkipJacobian = p.UserEquationSkipJacobian ? true : null,   // #2492
                     UserEquationSmoothing = p.UserEquationSmoothing != D.UserEquationSmoothing ? (int)p.UserEquationSmoothing : null,   // #2127
                     UserEquationSamples = Ni(p.UserEquationSamples, D.UserEquationSamples),   // #2129
                     UserEquationRunColour = p.UserEquationRunColour != D.UserEquationRunColour ? (int)p.UserEquationRunColour : null,
@@ -4021,6 +4030,7 @@ namespace FracturingFog.Models
             if (!string.IsNullOrWhiteSpace(UserEquationBailoutCondition)) p.UserEquationBailoutCondition = UserEquationBailoutCondition;
             if (UserEquationBailoutReplacesModulus.HasValue) p.UserEquationBailoutReplacesModulus = UserEquationBailoutReplacesModulus.Value;
             if (UserEquationColorInterior.HasValue) p.UserEquationColorInterior = UserEquationColorInterior.Value;
+            if (UserEquationSkipJacobian.HasValue) p.UserEquationSkipJacobian = UserEquationSkipJacobian.Value;
             if (UserEquationSmoothing.HasValue) p.UserEquationSmoothing = (EquationSmoothing)UserEquationSmoothing.Value;   // #2127
             if (UserEquationSamples is { } ueSamples) p.UserEquationSamples = Math.Clamp(ueSamples, 1, FracturingFog.Rendering.EscapeRuns.Max);   // #2129
             if (UserEquationRunColour is { } ueRc && Enum.IsDefined(typeof(EscapeStatistic), ueRc)) p.UserEquationRunColour = (EscapeStatistic)ueRc;

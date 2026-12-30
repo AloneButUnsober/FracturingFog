@@ -664,6 +664,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             () => OpenColorGenEditorRequested?.Invoke(this, EventArgs.Empty));
         ShowFractalParamsCommand  = ReactiveCommand.Create(
             () => FractalParamsRequested?.Invoke(this, EventArgs.Empty));
+        FxPanel.PropertyChanged += OnFxPanelChanged;
         ShowAsciiFxPanelCommand   = ReactiveCommand.Create(
             () => AsciiFxPanelRequested?.Invoke(this, EventArgs.Empty));
         ShowLightingFxCommand     = ReactiveCommand.Create(
@@ -2488,26 +2489,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
     // ASCII-native FX (#229). The host code-behind reads these in the pump,
     // repaints on change, and runs a repaint timer while an animated one is on.
-    private bool _asciiFxHue;
-    public bool AsciiFxHue
-    {
-        get => _asciiFxHue;
-        set => this.RaiseAndSetIfChanged(ref _asciiFxHue, value);
-    }
-
-    private bool _asciiFxCrt;
-    public bool AsciiFxCrt
-    {
-        get => _asciiFxCrt;
-        set => this.RaiseAndSetIfChanged(ref _asciiFxCrt, value);
-    }
-
-    private bool _asciiFxBreathe;
-    public bool AsciiFxBreathe
-    {
-        get => _asciiFxBreathe;
-        set => this.RaiseAndSetIfChanged(ref _asciiFxBreathe, value);
-    }
+    // #2499 — the same switches as the FX panel's, so what runs is what the panel shows.
+    public bool AsciiFxHue { get => FxPanel.HueCycle; set => FxPanel.HueCycle = value; }
+    public bool AsciiFxCrt { get => FxPanel.Crt; set => FxPanel.Crt = value; }
+    public bool AsciiFxBreathe { get => FxPanel.Breathe; set => FxPanel.Breathe = value; }
 
     // #261 / Audio-Reactive Phase 2 — drive the ASCII FX from live audio.
     private bool _asciiFxAudioReactive;
@@ -2542,29 +2527,28 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// bus. Null in headless / test contexts.</summary>
     public Animation.AudioModulationManager? AudioModulation { get; set; }
 
-    /// <summary>Named ASCII FX presets for the toolbar picker ("None" + catalogue).</summary>
-    public System.Collections.Generic.IReadOnlyList<string> AsciiFxPresetNames { get; }
-        = FracturingFog.Imaging.AsciiFxPresets.Names;
-
-    /// <summary>Full per-effect control surface (the "FX…" panel). The preset
-    /// picker loads into it, and the pump reads its snapshot each frame.</summary>
+    /// <summary>Full per-effect control surface (the "FX…" panel), which also keeps the
+    /// presets. The pump reads its snapshot each frame.</summary>
     public AsciiFxPanelViewModel FxPanel { get; } = new();
 
-    private string _selectedAsciiFxPreset = FracturingFog.Imaging.AsciiFxPresets.NoneName;
-    /// <summary>Selected FX preset. Choosing one loads its combo into
-    /// <see cref="FxPanel"/> so the panel and the live view reflect it.</summary>
-    public string SelectedAsciiFxPreset
+    /// <summary>ASCII FX presets for the toolbar picker: "None", the built-in ones and the user's own.</summary>
+    public System.Collections.Generic.IReadOnlyList<string> AsciiFxPresetNames => FxPanel.PresetNames;
+
+    /// <summary>Selected FX preset, or null when the effects are not those of one.</summary>
+    public string? SelectedAsciiFxPreset { get => FxPanel.SelectedPreset; set => FxPanel.SelectedPreset = value; }
+
+    // The names under which the toolbar has what is in the panel.
+    private void OnFxPanelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        get => _selectedAsciiFxPreset;
-        set
+        string? name = e.PropertyName switch
         {
-            value ??= FracturingFog.Imaging.AsciiFxPresets.NoneName;
-            if (!this.RaiseAndSetIfChangedReturnsChanged(ref _selectedAsciiFxPreset, value)) return;
-            // Load the preset's effect combo into the panel (None = all-off).
-            var fx = new FracturingFog.Imaging.AsciiFxSettings();
-            FracturingFog.Imaging.AsciiFxPresets.ApplyByName(value, fx);
-            FxPanel.LoadFrom(fx);
-        }
+            nameof(AsciiFxPanelViewModel.HueCycle) => nameof(AsciiFxHue),
+            nameof(AsciiFxPanelViewModel.Crt) => nameof(AsciiFxCrt),
+            nameof(AsciiFxPanelViewModel.Breathe) => nameof(AsciiFxBreathe),
+            nameof(AsciiFxPanelViewModel.SelectedPreset) => nameof(SelectedAsciiFxPreset),
+            _ => null,
+        };
+        if (name != null) this.RaisePropertyChanged(name);
     }
 
     /// <summary>ASCII watermark glyph styles for the toolbar picker. Bound to the
@@ -2586,17 +2570,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Build the ASCII FX settings the live pump feeds to the render host
-    /// each frame: the full FX panel snapshot, with the hue / CRT / breathe
-    /// quick-toggles OR'd on top. Returns null when nothing is enabled so the host
-    /// skips the pass.</summary>
+    /// each frame: the full FX panel snapshot. Returns null when nothing is enabled so
+    /// the host skips the pass.</summary>
     public FracturingFog.Imaging.AsciiFxSettings? BuildAsciiFxSettings(
         double timeSeconds, double transitionSeconds = 0.0)
     {
         var fx = FxPanel.Snapshot(timeSeconds);
         fx.TransitionTimeSeconds = transitionSeconds;
-        if (_asciiFxHue) fx.HueCycle = true;
-        if (_asciiFxCrt) fx.Crt = true;
-        if (_asciiFxBreathe) fx.Breathe = true;
         // #261 — audio-reactive: map the live modulation frame onto the FX
         // scalars. No-op when the source is null / inactive (frame passes the
         // gate inside Apply), so the base look is preserved without audio.
@@ -2614,7 +2594,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     /// (without snapping its centre/zoom), then trigger a render. Shared by the
     /// FloatingMenu region combo and the Color Theme Editor's region pick so
     /// both paths actually move the view instead of only relabelling it.</summary>
-    private void JumpToRegion(string? name)
+    /// <param name="playing">A scene shot: its animation plays whatever the region says (#256).</param>
+    private void JumpToRegion(string? name, bool playing = false)
     {
         RecordNavChange();
         Main.SetRegionName(name);
@@ -2671,7 +2652,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             var attachedAnim = string.IsNullOrEmpty(attachedAnimName)
                 ? null
                 : _themeService.GetAnimation(attachedAnimName);
-            if (attachedAnim != null) AnimationClock.Resume();   // #1245 — a new animation starts moving
+            bool isAcidFog = Main.ViewState.FractalType == FracturingFog.FractalType.AcidWarp;
+            bool cycles = _themeService.GetRegionCycleEnabled(name) ?? isAcidFog;
+            bool hold = !playing && (attachedAnim != null || cycles) && !_themeService.GetRegionAutoStartAnimation(name);
+            if (!hold && (attachedAnim != null || _heldForRegion)) AnimationClock.Resume();   // #1245 — a new animation starts moving
             AnimationBusHost.LoadRegionAnimation(
                 attachedAnim,
                 Main.ViewState.FractalParameters,
@@ -2694,9 +2678,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             // LUT rotation stays off. When the region has no opinion (legacy /
             // non-Acid-Fog), fall back to the type default: cycle on for Acid Fog,
             // off otherwise (so it never leaks onto a fractal not meant to cycle).
-            bool isAcidFog = Main.ViewState.FractalType == FracturingFog.FractalType.AcidWarp;
-            Main.PaletteCycleEnabled =
-                _themeService.GetRegionCycleEnabled(name) ?? isAcidFog;
+            Main.PaletteCycleEnabled = cycles;
+            if (hold) HoldForRegion();   // after the cycle: switching it on lets the clock run
             // Smoke #4 — auto-enable pattern Morph when this Acid Fog region's
             // attached animation actually drives AcidWarpFlow, so the user sees
             // the morph without having to hand-toggle it. Cleared for a non-Acid-
@@ -2962,12 +2945,19 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (WatermarkEditor == null)
         {
             var vm = new WatermarkEditorViewModel(initialWatermarkName: Main.SelectedCustomWatermarkName);
-            // Live preview pipe: hand the edited def itself to MainViewModel as
-            // the draft. This used to discard `def` and call PushActiveWatermark,
-            // which re-reads UserWatermarkStore by name — so nothing unsaved
-            // could ever render, and a brand-new watermark (no name selected
-            // yet) failed the guard outright. Hence "save, then toggle Use
-            // Custom Watermark off/on to see it".
+            // The edited watermark itself, not a name to look up: what is not saved shows too.
+            vm.DrawPreview = Main.RenderHost.RenderWatermarkPreview;
+            long frames = 0;
+            Main.RenderHost.FrameLanded += (_, _) => System.Threading.Interlocked.Increment(ref frames);   // one editor for the life of the shell
+            vm.FrameStamp = () => System.Threading.Interlocked.Read(ref frames);
+            vm.RenameSaved = (from, to) =>
+            {
+                var src = _assetSources.FirstOrDefault(s => s.Kind == FracturingFog.Abstractions.Assets.AssetKind.Watermark);
+                if (src == null || !(LibraryViewModel.RenameProvider?.Invoke(src, from, to) ?? src.Rename(from, to))) return false;
+                LibraryFavourites.Renamed(src.Kind, from, to);
+                return true;
+            };
+            vm.CopyRequested += RequestCopyToClipboard;
             vm.PreviewRequested += (_, def) => Main.DraftWatermark = def;
             vm.PreviewCancelled += (_, _) => Main.DraftWatermark = null;
             vm.WatermarkSavedToLibrary += (_, name) =>
@@ -2984,14 +2974,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                     Main.SelectedCustomWatermarkName = null;
                 RefreshAssetManagerIfVisible();
             };
-            vm.HelpRequested += (_, _) => ShowHelp();
-            vm.CloseRequested += (_, _) => IsWatermarkEditorVisible = false;
             vm.MessageRequested += (_, args) => MessageRequested?.Invoke(this, args);
             vm.ImportRequested += (_, _) => AssetJsonImportRequested?.Invoke(this,
                 new AssetJsonImportEventArgs(
                     FracturingFog.Abstractions.Assets.AssetKind.Watermark, "Import Watermarks"));
             WatermarkEditor = vm;
         }
+        else WatermarkEditor.RefreshWatermarkNames();   // the Library may have changed them
         IsWatermarkEditorVisible = true;
         // The VM raises its first PreviewRequested from its own constructor,
         // before the handler above exists, so seed the draft here — otherwise
@@ -3156,7 +3145,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (shot == null) return;
         if (!string.IsNullOrEmpty(shot.RegionName))
         {
-            JumpToRegion(shot.RegionName);
+            JumpToRegion(shot.RegionName, playing: true);
             FloatingMenu.SetRegionSilent(shot.RegionName);
         }
         else if (Main.SelectedFractalType != shot.FractalType)
@@ -3545,7 +3534,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         if (!string.IsNullOrEmpty(shot.RegionName))
         {
-            JumpToRegion(shot.RegionName);
+            JumpToRegion(shot.RegionName, playing: true);
             FloatingMenu.SetRegionSilent(shot.RegionName);
         }
         else
@@ -3598,10 +3587,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         return true;
     }
 
-    /// <summary>Animation Roadmap Sub-goal B — open the Region Editor for the
-    /// currently-selected region. Metadata-only edit (geometry preserved);
-    /// built-in regions clone into a new user region on save. The VM is rebuilt
-    /// each call so it targets whatever region is selected now.</summary>
+    /// <summary>Open the Region Editor for the region that is selected now.</summary>
     public void ShowRegionEditor() => ShowRegionEditor(null);
 
     /// <summary>Open the Region Editor for an explicit region name. Null falls
@@ -3619,38 +3605,54 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var model = _themeService.GetRegionForEdit(name);
-        if (model == null)
+        if (RegionEditor is { } open) { _ = Retarget(open, name); return; }
+        if (_themeService.GetRegionForEdit(name) is not { } model)
         {
             MessageRequested?.Invoke(this, new ThemeMessageEventArgs(
-                "Edit Region", $"Region \"{name}\" could not be loaded.", MessageSeverity.Warning));
+                "Region Editor", $"Region \"{name}\" could not be loaded.", MessageSeverity.Warning));
             return;
         }
+        RegionEditor = NewRegionEditor(model);
+        IsRegionEditorVisible = true;
+    }
 
-        // Live-view provider powers the editor's "Capture current view" (R3):
-        // re-snap the region's stored geometry from the current camera on save.
-        var vm = new RegionEditorViewModel(_themeService, model, () => Main.ViewState);
-        string editedName = name;
-        vm.RegionSavedToLibrary += (_, savedName) =>
+    // #2496 — the editor keeps what was not saved: it asks before it takes another region.
+    private async System.Threading.Tasks.Task Retarget(RegionEditorViewModel editor, string name)
+    {
+        IsRegionEditorVisible = true;
+        await editor.OpenAsync(name);
+    }
+
+    private RegionEditorViewModel NewRegionEditor(RegionEditModel model)
+    {
+        var vm = new RegionEditorViewModel(_themeService, model, () => Main.ViewState)
         {
-            // #2111 — a renamed region keeps its star (a built-in is saved as a copy, not renamed).
-            if (!model.IsBuiltIn && savedName != editedName)
-            {
-                RegionFavourites.Renamed(editedName, savedName);
-                editedName = savedName;
-            }
-            // Refresh the region combo (honours the active sort + type filter)
-            // and select the saved name so the toolbar reflects the edit /
-            // rename / clone immediately.
+            LivePicture = () => SnapshotHostFrame() is { W: > 0, H: > 0 } f && f.Buffer.Length >= f.W * f.H
+                ? FractalParamsViewModel.ToBitmap(f.Buffer, f.W, f.H) : null,
+            LiveTheme = () => string.IsNullOrEmpty(FloatingMenu.SelectedTheme) ? _themeService.GetActiveThemeName() : FloatingMenu.SelectedTheme,
+        };
+        vm.RegionSaved += (from, saved, copy) =>
+        {
+            if (!copy && saved != from) RegionFavourites.Renamed(from, saved);   // #2111 — a renamed region keeps its star
+            // The lists, and the name of the shown region when it is the edited one.
+            bool shown = (FloatingMenu.SelectedRegion ?? Main.SelectedRegion) == from;
             RefreshRegionListsFromService();
-            FloatingMenu.SetRegionSilent(savedName);
-            Main.SetRegionName(savedName);
+            if (shown || vm.GeometryWillRecapture)
+            {
+                FloatingMenu.SetRegionSilent(saved);
+                Main.SetRegionName(saved);
+            }
             RefreshAssetManagerIfVisible();
         };
-        vm.CloseRequested   += (_, _)    => IsRegionEditorVisible = false;
+        vm.GoToRequested += name => { JumpToRegion(name); FloatingMenu.SetRegionSilent(name); };
+        vm.EditWatermarkRequested += ShowWatermarkEditor;
+        vm.CopyRequested += RequestCopyToClipboard;
+        vm.ExportRequested += RequestExportRegion;
+        vm.DeleteRequested += RequestDeleteRegion;
+        FloatingMenu.RegionsRefreshed += (_, _) => vm.LibraryChanged();   // one editor for the life of the shell
+        vm.CloseRequested += (_, _) => IsRegionEditorVisible = false;
         vm.MessageRequested += (_, args) => MessageRequested?.Invoke(this, args);
-        RegionEditor = vm;
-        IsRegionEditorVisible = true;
+        return vm;
     }
 
     /// <summary>Animation Roadmap Sub-goal A — open the read-only Asset Manager

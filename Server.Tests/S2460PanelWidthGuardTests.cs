@@ -30,6 +30,7 @@ public class S2460PanelWidthGuardTests
         ["Views/LibraryView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",
         ["Views/MiniWindowTether.cs"] = "follows the main window",
         ["Views/SceneEditorView.axaml.cs"] = "scroll bar of the drawn time axis; below 1000 the parts are put together in another way (#2462)",
+        ["Views/StudioColumns.cs"] = "a panel width the user has dragged leaves the render its smallest width in a smaller window (#2220)",
         ["Views/ToolboxHost.cs"] = "place of the toolbox: at an edge of the picture, and with the main window",
     };
 

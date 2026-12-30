@@ -216,11 +216,10 @@ namespace FracturingFog.Models
                 foreach (var n in s.Names)
                 {
                     if (!byName.TryGetValue(n, out var o)) return (i, $"no object called '{n}'");
-                    if (s.Action == MathPlaneStepAction.Move && o.Kind is MathPlaneObjectKind.Curve or MathPlaneObjectKind.Region or MathPlaneObjectKind.Flow or MathPlaneObjectKind.Cloud)
-                        return (i, $"'move' takes a point, vector, segment or polyline; '{n}' is a {o.Kind.ToString().ToLowerInvariant()}");
-                    // #1993 — moving a trajectory moves its launch point (the path is traced again).
-                    if (s.Action == MathPlaneStepAction.Move && o.Kind == MathPlaneObjectKind.Trajectory && !MathPlaneTrajectory.LaunchIsPosition(o))
-                        return (i, $"'move' moves a trajectory's launch position; '{n}' launches from a section or kick point, not a position");
+                    if (s.Action == MathPlaneStepAction.Move && !CanMove(o))
+                        return (i, o.Kind == MathPlaneObjectKind.Trajectory
+                            ? $"'move' moves a trajectory's launch position; '{n}' launches from a section or kick point, not a position"
+                            : $"'move' takes a point, vector, segment or polyline; '{n}' is a {o.Kind.ToString().ToLowerInvariant()}");
                     if (s.Action == MathPlaneStepAction.Draw && !CanDraw(o))
                         return (i, $"'draw' reveals a curve, segment, polyline, vector, trajectory or cloud along its length; use 'show' for '{n}'");
                 }
@@ -229,6 +228,15 @@ namespace FracturingFog.Models
                 return (ov.Second.Index, $"{PropertyLabel(ov.Property)} is already animated by an overlapping member (member {ov.First.Index + 1})");
             return null;
         }
+
+        /// <summary>#2220 — objects <c>move</c> can place. #1993 — moving a trajectory moves its launch
+        /// point (the path is traced again), so it must launch from a position.</summary>
+        public static bool CanMove(MathPlaneObject o) => o.Kind switch
+        {
+            MathPlaneObjectKind.Curve or MathPlaneObjectKind.Region or MathPlaneObjectKind.Flow or MathPlaneObjectKind.Cloud => false,
+            MathPlaneObjectKind.Trajectory => MathPlaneTrajectory.LaunchIsPosition(o),
+            _ => true,
+        };
 
         /// <summary>#1696 — objects <c>draw</c> can reveal along their length (not points, regions
         /// or implicit curves, whose pieces have no order).</summary>

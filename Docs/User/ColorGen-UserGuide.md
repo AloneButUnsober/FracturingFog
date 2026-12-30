@@ -10,7 +10,7 @@ colour theme. Every pixel's escape data is exposed as named inputs; the
 DSL evaluates to a `Vec3` colour in `[0, 1]^3` and the runtime packs that
 into ARGB.
 
-**Compile & Load** builds an **interpreted** colour map — the program is
+**Apply** builds an **interpreted** colour map — the program is
 parsed once and evaluated directly per pixel. There is **no compilation
 step and no Roslyn/.NET code generation on the render path**, so it loads
 instantly and is safe to share and open from other users' theme files.
@@ -72,7 +72,7 @@ What is happening:
 | `let v = isInSet > 0.5 ? 0.3 : 1.0;`  | Inside the set, value is dim grey; outside, value is full brightness. Reads like Mathematica.   |
 | `return hsv(h, s, v);`                | Final colour, expressed in HSV.                                                                 |
 
-Click **Compile & Load**. The render repaints with a rainbow that cycles every ~33 iterations.
+Click **Apply**. The render repaints with a rainbow that cycles every ~33 iterations.
 
 ### Worked example — "Match the colour to which direction the orbit escapes"
 
@@ -94,6 +94,10 @@ it on Newton — the petals of each root get distinct hue zones automatically.
 
 ## 1. Quick start
 
+In this guide **Compile & Load** is the **Apply** button of the editor (**Ctrl+Enter**), **Save…** is
+**Save** or **Save as…**, and the **Theme name** is the **Name** under **Theme**. **Generate via ColorGen**
+is in the **⋯** menu. With **Auto-apply** on, your edits are applied by themselves.
+
 1. Open **ColorGen Editor…**.
 2. Type a DSL program. The default seed:
    ```cg
@@ -112,6 +116,27 @@ it on Newton — the petals of each root get distinct hue zones automatically.
 The editor enforces one rule: the program must end with **exactly one**
 `return <vec3>;`. Use `rgb`, `hsv`, `hsl`, or `palette` to produce the
 final vec3.
+
+### The editor
+
+| Part | What it does |
+|------|--------------|
+| **Name list** | Your saved themes. Choosing one opens it. The editor asks first when you have changes that are not saved. |
+| **Save** (**Ctrl+S**) | Saves the theme. With another **Name** the saved theme is renamed, and the slideshows, scenes and workspaces that use it follow. A name that another saved theme has is refused. |
+| **Save as…** | Saves a copy under a name you type. |
+| **Revert** | Back to the theme as it was saved or opened. |
+| **⋯** | **New theme**, **Generate via ColorGen**, **Delete…** and this guide. |
+| **Auto-apply** | On: an edit goes to the render half a second after you stop typing. Off: edits are only checked, until you apply them. |
+| **Apply** (**Ctrl+Enter**) | Puts the theme in the theme list and on the render. Older versions had *Compile & Load* here. |
+| **Source** | The program. The **{ }** button turns on colours, line numbers, completion (**Ctrl+Space**) and a line about the name under the pointer. |
+| **Problems** | What is wrong, with line and column. For a mistyped name **Apply fix** (**Ctrl+.**) puts the right one in. The render keeps the last theme that worked. |
+| **Language** | Every input, constant and function with a line about it. |
+| **Colours** | A strip with the colours of the theme by iteration, from 0 to 500. For a theme that reads the orbit or an outcome the strip has 0 for those, and says so. |
+| **Theme** | **Name**, **Category** (pick one of the list or type a new one) and **Description**. |
+| **Inputs** | **Trap shape** for the input `trap` (CPU only) and the **Out of bounds** colour, both described in [2.3](#23-inputs-read-only-built-ins). |
+
+In a wide window the render is between the source and the settings; in a narrower one it has its own
+window. Below 560 px the source and the settings take turns.
 
 ---
 
@@ -156,7 +181,7 @@ operands and yield `1.0` / `0.0`.
 | `mag`       | scalar | `hypot(zr, zi)` = `|z|`                              |
 | `isInSet`   | scalar | `1.0` if `iter >= maxIter`, else `0.0`               |
 | `pxScale`   | scalar | Width of one pixel (1.0 if unset), in complex-plane units; see §3.6 for themes that read it past zoom ~1e27 |
-| `trap`      | scalar | Orbit-trap distance measured against the **shape you pick from the Trap-shape menu** (same 20 shapes as the Color Theme Editor: Point, Cross, Circle, Line, Star, Square, Ring, Hyperbola, Lemniscate, Cardioid, DiagonalCross, Triangle, Hexagon, Heart, SineWave, Concentric, Grid, Pinwheel, PolarRose, GaussianPrime — the last at the built-in Gaussian Prime Trap's settings). Point (default) ⇒ identical to `trapMin`. †‡ |
+| `trap`      | scalar | Orbit-trap distance measured against the **shape you pick under Trap shape** (same 20 shapes as the Color Theme Editor: Point, Cross, Circle, Line, Star, Square, Ring, Hyperbola, Lemniscate, Cardioid, DiagonalCross, Triangle, Hexagon, Heart, SineWave, Concentric, Grid, Pinwheel, PolarRose, GaussianPrime — the last at the built-in Gaussian Prime Trap's settings). Point (default) ⇒ identical to `trapMin`. †‡ |
 | `trapMin`   | scalar | Orbit-trap distance: min `\|z_n\|` over the orbit (origin point-trap). †|
 | `trapCross` | scalar | Orbit-trap distance to the nearer coordinate axis: min `min(\|Re\|,\|Im\|)`. †|
 | `trapRing`  | scalar | Orbit-trap distance to a circle (r=0.3 at (-1,0)) — concentric ring filaments. †|
@@ -229,7 +254,7 @@ operands and yield `1.0` / `0.0`.
 > fractal they read `0`. A program using any billiard input renders on the CPU
 > interpreter path (there is no GPU/HLSL or escape-time representation for a
 > billiard pixel), so **C# export (*Generate via ColorGen*) of a billiard theme
-> is not supported** — use *Compile & Load* to render it live and save it to your
+> is not supported** — use *Apply* to render it live and save it to your
 > library. This mirrors the hand-written *Billiard - …* themes in the Color
 > Theme Editor, but lets you author the mapping in the DSL.
 
@@ -304,13 +329,13 @@ operands and yield `1.0` / `0.0`.
 > palette, no C# export). The trace itself still runs on the GPU when GPU render
 > is on, except on Black Hole Shadows with a theme that reads the state.
 
-> **Out-of-bounds colour (#615).** The **Out-of-bounds colour** toggle + picker
-> in the ColorGen editor sets a dedicated colour for the beyond-escape-radius
+> **Out-of-bounds colour (#615).** **Out of bounds** in the ColorGen editor (a
+> switch, a swatch and a hex value) sets a dedicated colour for the beyond-escape-radius
 > *surround* — the large flat disk you see when a 2D escape-time fractal is
 > zoomed out far enough that the set shrinks to a dot. It colours that surround
 > independently of the fractal, instead of leaving it as colour stop 0. Off by
 > default (no change); the choice is saved with the theme and applies on
-> *Compile & Load*. It is not a DSL input — it's a per-theme surround fill, so it
+> *Apply*. It is not a DSL input — it's a per-theme surround fill, so it
 > doesn't affect your `return` expression. See
 > `Docs/Technical/OutOfBounds-Surround-DesignPlan.md`.
 
@@ -382,7 +407,7 @@ override is handled by the host (via `isInSet`).
 ## 3. Examples
 
 Every example below is a complete program — paste verbatim into the
-editor and Compile & Load.
+editor and Apply.
 
 ### 3.1 Pure HSV cycler
 
@@ -696,7 +721,7 @@ harder — the tools that a fixed list of colour stops simply cannot express:
 inputs (`dzr`/`dzi`, `zr`/`zi`), **whole-orbit accumulators** (§4.12+ — real
 orbit traps, stripe/TIA average, curvature, Lyapunov, …), **channel
 recombination** (`.r/.g/.b`), **boolean decision logic**, and **hash-built
-noise**. Every program below is complete — paste verbatim and Compile & Load.
+noise**. Every program below is complete — paste verbatim and Apply.
 
 ### 4.1 Perceptual spectral cycler — `oklch`
 
@@ -893,7 +918,7 @@ return palette(t,
 ```
 
 > **Orbit inputs render on the CPU.** A program that uses any of them renders on
-> the CPU sampling path (no GPU palette). Both **Compile & Load** and **Generate
+> the CPU sampling path (no GPU palette). Both **Apply** and **Generate
 > via ColorGen** (C# export) support them — the exported class implements
 > `IOrbitAwareColorMap` and samples the orbit itself. They read the whole orbit,
 > so they shine at shallow zoom — like the built-in Orbit Trap / Stripe /
@@ -961,7 +986,7 @@ return ring + hex;
 
 For the **Chaotic Billiard** fractal only (§ inputs). Hue per escape gate,
 darkened by how long the trajectory bounced; the trapped set (`gateId < 0`) goes
-black. CPU interpreter only — *Compile & Load* to render it live.
+black. CPU interpreter only — *Apply* to render it live.
 
 ```cg
 // gateId < 0 is the trapped set. Otherwise: hue per gate, dim with bounces.
@@ -980,7 +1005,7 @@ long-wandering trajectories near the fractal set.
 For the **Julibrot Pair** (Path Interference fields), **Slit Cascade** and
 **Talbot Carpet** (¶ inputs). Brightness from the intensity, a blue ↔ amber
 swing from the phase (readable without red/green), so fringes and phase steps
-show at once. CPU interpreter only — *Compile & Load* to render it live.
+show at once. CPU interpreter only — *Apply* to render it live.
 
 ```cg
 // 1 at phase 0, 0 half a turn away: blue <-> amber, scaled by the intensity.
@@ -1045,6 +1070,8 @@ return fate < 0.0 ? rgb(0.2, 0.2, 0.2) * rayDensity : gate * rayDensity;
 
 ## 5. Compile & Load vs Generate via ColorGen
 
+*Apply* is the button that older versions called *Compile & Load*.
+
 | Path                       | What it does | When to use |
 |----------------------------|--------------|-------------|
 | **Compile & Load**         | Parses the program and loads it as an **interpreted** map — no compile step, instant | Iterative tuning. Theme lives until you close the app. |
@@ -1052,15 +1079,15 @@ return fate < 0.0 ? rgb(0.2, 0.2, 0.2) * rayDensity : gate * rayDensity;
 | **Generate via ColorGen**  | Emits a permanent **C# file** for the build | Promote a keeper you want to commit + ship. |
 
 A loaded map joins the hot-loaded palettes (`ColorPalette.HotLoadedPalettes`) until the app closes;
-running **Compile & Load** again under the same name replaces it in place.
+running **Apply** again under the same name replaces it in place.
 
-Despite the button name, **Compile & Load does not compile anything** — it
+**Apply does not compile anything** to machine code — it
 parses your program to an AST and runs it through the interpreter. That is
 why it is instant and why an error there is always a *parse/type* error
 (see [§7](#7-troubleshooting)), never a C# compiler error.
 
 > **Orbit inputs export too.** A program that uses any orbit accumulator
-> (§4.12+) works on **both** paths: *Compile & Load* runs it on the interpreter,
+> (§4.12+) works on **both** paths: *Apply* runs it on the interpreter,
 > and *Generate via ColorGen* emits an orbit-aware C# class (it implements
 > `IOrbitAwareColorMap` and samples the orbit itself). The only path that can't
 > do orbit is the **GPU palette** — the escape-only shader has no per-iteration
@@ -1068,23 +1095,23 @@ why it is instant and why an error there is always a *parse/type* error
 
 > **Billiard inputs are interpreter-only.** A program that uses a billiard input
 > (`gateId` / `gateCount` / `bounceCount` / `maxBounces` / `pathLength`, §2.3 §)
-> runs on *Compile & Load* only. There is no C# template or GPU/HLSL shape for a
+> runs on *Apply* only. There is no C# template or GPU/HLSL shape for a
 > billiard pixel, so *Generate via ColorGen* refuses it with a clear message —
-> *Save…* the DSL source instead to keep the theme.
+> *Save* the DSL source instead to keep the theme.
 
 > **Wave inputs are interpreter-only too.** The double-slit wave inputs (`wave*`,
 > §2.3 ¶) come from the renderer per pixel, exactly like the billiard outcome:
-> *Compile & Load* only, and *Generate via ColorGen* refuses them.
+> *Apply* only, and *Generate via ColorGen* refuses them.
 
 > **And so are the outcome inputs.** `fate`, `time`, `steps`, `s0…`, `m0…` and the
 > other ‖ inputs of §2.3 come from the physics renderers per trajectory (`ray…` from
-> Billiard Rays, per pixel): *Compile
-> & Load* only, and *Generate via ColorGen* refuses them.
+> Billiard Rays, per pixel): *Apply*
+> only, and *Generate via ColorGen* refuses them.
 
 > **Batch.** Command-line renders (`--batch --theme "<name>"`) load your **saved**
-> ColorGen library (`colorgen.json`, #1684), so a theme you have *Save…*d renders
+> ColorGen library (`colorgen.json`, #1684), so a theme you have saved renders
 > headless by its name, with the same trap shape and out-of-bounds colour. A theme
-> you only *Compile & Load*ed, or changed since saving, is not what batch reads: the
+> you only applied, or changed since saving, is not what batch reads: the
 > Control Center **Command** builder warns until you save it under the same name.
 > A saved theme that no longer parses is skipped with a message.
 
@@ -1102,9 +1129,9 @@ loads the same way.)
 
 ## 6. Persistence
 
-`%APPDATA%\FracturingFog\colorgen.json` stores `Name + Source +
-Description` tuples. Edit the file with any text editor — invalid
-entries are silently dropped on load (no app crash). Use **Save…** to
+`%APPDATA%\FracturingFog\colorgen.json` stores each theme's name, source,
+category, description, trap shape and out-of-bounds colour. Edit the file with any text editor — invalid
+entries are silently dropped on load (no app crash). Use **Save** to
 ensure the JSON regenerates cleanly.
 
 ---

@@ -248,7 +248,7 @@ public sealed class UserEquationEditor1089Tests
     {
         var p = new FractalParameters { UserEquationSource = "z^2 + c" };
         var vm = NewEditor(p);
-        var sine = System.Linq.Enumerable.First(EquationCookbook.Entries, e => e.BailoutCondition != null);
+        var sine = System.Linq.Enumerable.First(EquationCookbook.Entries, e => e.BailoutReplacesModulus);
         vm.ApplyCookbookEntry(sine);
         Assert.True(vm.UseCalcGen);
         Assert.Equal((sine.BailoutCondition, true), (p.UserEquationBailoutCondition, p.UserEquationBailoutReplacesModulus));
@@ -442,11 +442,112 @@ public sealed class UserEquationEditor1089Tests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "FracturingFogCLD.sln"))) dir = dir.Parent;
         Assert.NotNull(dir);
-        string axaml = File.ReadAllText(Path.Combine(dir!.FullName, "UI.Avalonia", "Views", "UserEquationView.axaml"));
-        Assert.DoesNotContain("TabControl", axaml);
-        Assert.DoesNotContain("ActiveTabIndex", axaml);
-        Assert.DoesNotContain("DslSource", axaml);
-        Assert.Contains("{Binding UseCalcGen", axaml);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(axaml, @"Text=""\{Binding Source, Mode=TwoWay\}"""));
+        string view = File.ReadAllText(Path.Combine(dir!.FullName, "UI.Avalonia", "Views", "UserEquationView.cs"));
+        Assert.DoesNotContain("TabControl", view);
+        Assert.DoesNotContain("DslSource", view);
+        Assert.Contains("nameof(UserEquationViewModel.UseCalcGen)", view);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"nameof\(UserEquationViewModel\.Source\)"));
+    }
+
+    // ── #2492 — the Equation Studio: apply, revert, save, problems ──
+
+    [Fact]
+    public async Task Without_AutoApply_An_Edit_Is_Checked_And_Renders_Only_With_Apply()
+    {
+        var p = new FractalParameters { UserEquationSource = "z*z + c" };
+        var vm = NewEditor(p);
+        int compiles = 0;
+        vm.CompileRequested += () => compiles++;
+        Assert.Equal("", vm.Banner);
+        vm.AutoApply = false;
+        vm.Source = "z^3 + sni(z)";
+        Assert.StartsWith("Edited", vm.Banner);
+        for (int i = 0; i < 100 && vm.Problems.Count == 0; i++) await Task.Delay(100);   // typing stopped
+        var problem = Assert.Single(vm.Problems);
+        Assert.Equal((1, 7, "sin", false), (problem.Line, problem.Column, problem.Suggestion, problem.IsHint));
+        Assert.True(vm.BannerIsWarning);
+        Assert.Equal((0, "z*z + c"), (compiles, p.UserEquationSource));
+
+        vm.Source = "z^3 + c";
+        await vm.ApplyAsync();
+        Assert.Equal((1, "z^3 + c", ""), (compiles, p.UserEquationSource, vm.Banner));
+        Assert.Empty(vm.Problems);
+
+        vm.Source = "z^4 + c";
+        vm.AutoApply = true;   // on again: what waited is rendered
+        Assert.Equal((2, "z^4 + c"), (compiles, p.UserEquationSource));
+    }
+
+    [Fact]
+    public async Task Apply_With_CalcGen_Compiles_What_Is_In_The_Box()
+    {
+        var p = new FractalParameters { UserEquationSource = "z*z + c", UserEquationUseCalcGen = true };
+        var vm = NewEditor(p);
+        vm.AutoApply = false;
+        string? got = null, error = null;
+        vm.HotLoadRequested += (eq, _, _) => { got = eq; return Task.FromResult(error); };
+        vm.Source = "z^5 + c";
+        await vm.ApplyAsync();
+        Assert.Equal(("z^5 + c", "z^5 + c", ""), (got, p.UserEquationSource, vm.Banner));
+        Assert.EndsWith("the CalcGen calculator is rendering", vm.StatusLine);
+        error = "Compile failed: CS0001 boom";
+        await vm.ApplyAsync();
+        Assert.Contains("boom", Assert.Single(vm.Problems).Message);
+        error = null;
+        await vm.ApplyAsync();
+        Assert.Empty(vm.Problems);
+    }
+
+    [Fact]
+    public async Task Save_Writes_The_Selected_One_Revert_Goes_Back_And_An_Example_Is_Unsaved()
+    {
+        var store = UserEquationStore.Instance;
+        const string a = "UE2492_A", b = "UE2492_B";
+        try
+        {
+            store.SaveEquation(a, "z^3 + c", useCalcGen: false);
+            var p = new FractalParameters();
+            var vm = NewEditor(p);
+            int asked = 0;
+            vm.NamePromptRequested += _ => { asked++; return Task.FromResult<string?>(b); };
+            p.UserEquationPotential = "x^2 + y^2"; p.UserEquationNewtonRoots = "0, 0";
+            vm.SelectedSavedName = a;
+            Assert.False(vm.IsRealNewton);   // it would hide the equation just opened
+            Assert.Null(p.UserEquationNewtonRoots);
+            Assert.False(vm.IsDirty);
+
+            // Every setting that is saved with the equation counts, and goes back.
+            vm.EscapeRadius = 7;
+            Assert.True(vm.IsDirty);
+            vm.EscapeRadius = 0;
+            Assert.False(vm.IsDirty);
+            vm.Source = "z^4 + c"; vm.BailoutCondition = "n > 3"; vm.SmoothingIndex = (int)EquationSmoothing.Measured;
+            vm.RotationDegrees = 30;   // not saved with it: stays
+            vm.Revert();
+            Assert.Equal(("z^3 + c", null, EquationSmoothing.Auto, a, 30.0),
+                (p.UserEquationSource, p.UserEquationBailoutCondition, p.UserEquationSmoothing, p.UserEquationName, p.UserEquationRotationDegrees));
+            Assert.False(vm.IsDirty);
+
+            vm.Source = "z^5 + c";
+            vm.BailoutCondition = "n > 4";
+            await vm.SaveSelectedCommand.Execute().ToTask();
+            Assert.Equal((0, "z^5 + c", "n > 4"), (asked, store.GetByName(a)!.Source, store.GetByName(a)!.BailoutCondition));
+            Assert.False(vm.IsDirty);
+            Assert.Equal(a, p.UserEquationName);
+
+            // Opened again on a changed copy: Revert is the saved one.
+            var again = NewEditor(new FractalParameters { UserEquationName = a, UserEquationSource = "z^9 + c" });
+            Assert.True(again.IsDirty);
+            again.Revert();
+            Assert.Equal("z^5 + c", again.Source);
+
+            // An example is not the saved equation: Save asks, and the saved one stays.
+            vm.ApplyCookbookEntry(EquationCookbook.Entries[0]);
+            Assert.Null(vm.SelectedSavedName);
+            await vm.SaveSelectedCommand.Execute().ToTask();
+            Assert.Equal((1, "z^5 + c"), (asked, store.GetByName(a)!.Source));
+            Assert.Equal(EquationCookbook.Entries[0].DslSource, store.GetByName(b)!.Source);
+        }
+        finally { store.Remove(a); store.Remove(b); }
     }
 }

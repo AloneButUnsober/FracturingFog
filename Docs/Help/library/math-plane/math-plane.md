@@ -30,6 +30,15 @@ removes, Ctrl+Z undoes the last open. After J sent a path from a
 User System view, "← Back to Physics Lab" (or Alt+←) returns to
 the system's view and opens the Physics Lab (#2256).
 
+Scene text editor (#2220): one statement per line, with colours,
+a list of what fits at the caret (Ctrl+Space), a yellow wavy line
+under a mistake and its message below. Ctrl+Enter or leaving the
+box applies the text. Format puts each statement on its own line;
+{ } switches to a plain text box. A click on a row of Steps puts
+the caret on that step. Drag the grey bar above the box for its
+height, and the line beside the docked render for the panel's
+width; a double-click on either brings the usual size back.
+
 Start: Blank plane, Open my scene, Import..., and the demos
 grouped by topic (Complex numbers, Orbits and periods, Cobwebs,
 Linear maps, Animated scripts, Physics paths) with a preview,

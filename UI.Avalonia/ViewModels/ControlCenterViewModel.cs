@@ -415,7 +415,18 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     /// <summary>Read the live configuration off the shell's MainViewModel as
     /// --batch arguments (plus the fidelity gaps it cannot express), at the
     /// requested output size.</summary>
-    public LiveCommandSeed BuildLiveSeed(int width, int height)
+    public LiveCommandSeed BuildLiveSeed(int width, int height) => BuildLiveSeed(width, height, null);
+
+    /// <summary>#2494 — the batch command of one picture of an Equation Morph at the live view, and what it leaves out.</summary>
+    public (string Command, IReadOnlyList<string> Gaps) MorphPictureCommand(int width, int height, string source, double t)
+    {
+        var seed = BuildLiveSeed(width, height, (source, t));
+        string file = FormattableString.Invariant($"FracturingFog_Morph_t{t:0.###}.png");
+        return (FracturingFog.Cli.ShellQuoting.Join("FracturingFog", [.. seed.Args, "--out", file], FracturingFog.Cli.ShellQuoting.Default, seed.Environment), seed.Gaps);
+    }
+
+    /// <param name="morph">#2494 — a picture of an Equation Morph in place of the live equation: its text and t.</param>
+    public LiveCommandSeed BuildLiveSeed(int width, int height, (string Source, double T)? morph)
     {
         var main = Shell.Main;
         var vs = main.ViewState;
@@ -428,6 +439,12 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             vs.Quality?.ComputeIterations(vs.Zoom) ?? 0, main.LastFrameInfo, vs.CenterX, vs.ZoomLog10);
 
         var fp = vs.FractalParameters;
+        var type = main.SelectedFractalType;
+        if (morph is { } m)
+        {
+            type = FractalType.UserEquation;
+            EquationMorph.Put(fp = (fp ?? new FractalParameters()).Clone(), m.Source);
+        }
 
         var liveEnv = FracturingFog.Cli.EnvPrefix.Live();   // #1672
         var snap = new FracturingFog.Cli.BatchCommandSnapshot
@@ -436,7 +453,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             LiveEnvironment = liveEnv,
             EnvRecipeName = FracturingFog.Cli.EnvRecipeLibrary.Applied?.Name,   // #2018
             ViewTurnDeg = FracturingFog.ViewState.ViewTurn.Degrees(vs),   // #2223
-            Fractal     = main.SelectedFractalType,
+            Fractal     = type,
             CenterX     = vs.CenterX,
             CenterY     = vs.CenterY,
             // #1233 — the lower octuple-double limbs: --x/--y go out in Hi|Lo|… form
@@ -474,9 +491,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
                                                : Shell.Main.RenderHost.MathOverlayPin == null),
             MathOverlay3D  = Shell.Main.RenderHost.CurrentMathOverlay3DPin(),   // #1735 — --math-overlay-3d
             TrustOverlay   = Shell.Main.RenderHost.TrustOverlay is { On: true, InExports: true } trust ? trust : null,   // #2265
-            RunReport      = fp != null && FracturingFog.Render.ConvergenceReport.Has(main.SelectedFractalType, fp)
+            RunReport      = fp != null && FracturingFog.Render.ConvergenceReport.Has(type, fp)
                              && !FracturingFog.Models.RunReportPrefsStore.Load().SaveBesidePictures ? "off" : null,   // #2235
             Parameters  = fp,
+            MorphT      = morph?.T,
             // #998 — a saved Lighting & FX preset equal to the live lighting carries
             // the settings no individual flag can; a playing animation is a gap.
             LightingPresetName = fp != null ? MatchLightingPreset(fp) : null,
@@ -485,10 +503,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
             AudioBindings      = Shell.AudioModulation?.ActiveBindings(),     // #1432 — emitted as --audio-bind
             // #1249 — user-code equation: by saved name when it reproduces the
             // live one exactly, else the source inline.
-            EquationName   = fp != null ? FracturingFog.Models.UserCodeSource.SavedNameMatching(main.SelectedFractalType, fp) : null,
-            EquationSource = fp != null ? FracturingFog.Models.UserCodeSource.SourceOf(main.SelectedFractalType, fp) : null,
+            EquationName   = fp != null ? FracturingFog.Models.UserCodeSource.SavedNameMatching(type, fp) : null,
+            EquationSource = fp != null ? FracturingFog.Models.UserCodeSource.SourceOf(type, fp) : null,
             FamilyParams = fp != null && FamilyParamsSerializer != null
-                ? FamilyParamsSerializer(main.SelectedFractalType, fp)
+                ? FamilyParamsSerializer(type, fp)
                 : Array.Empty<KeyValuePair<string, string>>(),
 
             // Relief core knobs (#363 — Tier-1). Emitted when relief is on.

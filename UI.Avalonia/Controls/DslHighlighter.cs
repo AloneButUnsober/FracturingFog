@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 
 using FracturingFog.Models;
@@ -31,6 +32,8 @@ namespace FracturingFog.UI.Avalonia.Controls
         public static readonly IBrush Bracket = Brush("#D4D4D4");
         public static readonly IBrush Comment = Brush("#7F7F7F");
         public static readonly IBrush Error = Brush("#FFCC00");
+        /// <summary>#2220 — captions and the quotes round an expression.</summary>
+        public static readonly IBrush Quoted = Brush("#A9BCCB");
 
         /// <summary>#1364 — bracket colours by nesting depth (cycled). Distinct
         /// from each other by hue AND lightness, none red-vs-green, none the
@@ -62,8 +65,12 @@ namespace FracturingFog.UI.Avalonia.Controls
             DslTokenKind.Bracket => Bracket,
             DslTokenKind.Comment => Comment,
             DslTokenKind.Error => Error,
+            DslTokenKind.String => Quoted,
             _ => null,
         };
+
+        /// <summary>#2220 — the readable text colour on a colour swatch.</summary>
+        public static IBrush On(Color c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B > 140 ? Brushes.Black : Brushes.White;
 
         private static IBrush Brush(string hex) => new ImmutableSolidColorBrush(Color.Parse(hex));
     }
@@ -78,18 +85,18 @@ namespace FracturingFog.UI.Avalonia.Controls
     /// </summary>
     public sealed class DslHighlighter : DocumentColorizingTransformer
     {
-        private DslDialect _dialect;
+        private DslLanguage _language;
         private List<DslToken> _tokens = new();
         private DslBracketMap _brackets = DslBrackets.Match(Array.Empty<DslToken>(), string.Empty);
         private ITextSourceVersion? _version;
 
-        public DslDialect Dialect
+        public DslLanguage Language
         {
-            get => _dialect;
+            get => _language;
             set
             {
-                if (_dialect == value) return;
-                _dialect = value;
+                if (_language == value) return;
+                _language = value;
                 _version = null; // re-tokenize on next paint
             }
         }
@@ -103,7 +110,7 @@ namespace FracturingFog.UI.Avalonia.Controls
                 || _version.CompareAge(version) != 0)
             {
                 string text = doc.Text;
-                _tokens = DslTokenizer.Tokenize(text, _dialect);
+                _tokens = DslLanguages.Tokenize(text, _language);
                 _brackets = DslBrackets.Match(_tokens, text);
                 _version = version;
             }
@@ -119,6 +126,7 @@ namespace FracturingFog.UI.Avalonia.Controls
             {
                 var t = _tokens[i];
                 if (t.Start >= lineEnd) break;
+                if (t.Kind == DslTokenKind.Color) { PaintSwatch(t, lineStart, lineEnd); continue; }
                 bool unmatched = t.Kind == DslTokenKind.Bracket && _brackets.IsUnmatched(i);
                 var brush = t.Kind != DslTokenKind.Bracket ? DslPalette.For(t.Kind)
                     : unmatched ? DslPalette.Error
@@ -143,6 +151,19 @@ namespace FracturingFog.UI.Avalonia.Controls
                     }
                 });
             }
+        }
+
+        // #2220 — #RRGGBB on its own colour.
+        private void PaintSwatch(DslToken t, int lineStart, int lineEnd)
+        {
+            if (t.Start < lineStart || t.End > lineEnd) return;
+            if (!MathPlaneSceneLanguage.TryColor(CurrentContext.Document.GetText(t.Start, t.Length), is3D: true, out uint argb)) return;
+            var color = Color.FromUInt32(argb);
+            ChangeLinePart(t.Start, t.End, el =>
+            {
+                el.TextRunProperties.SetForegroundBrush(DslPalette.On(color));
+                el.TextRunProperties.SetBackgroundBrush(new ImmutableSolidColorBrush(color));
+            });
         }
 
         // Binary search: first token whose end is past the line start.
@@ -221,6 +242,35 @@ namespace FracturingFog.UI.Avalonia.Controls
                 }
                 drawingContext.DrawGeometry(null, pen, geo);
             }
+        }
+    }
+
+    /// <summary>
+    /// #2220 — a narrow margin beside the text of a Math Plane scene with a bar at each
+    /// script line: full height for a <c>step</c>, a short one for a <c>with</c> that runs
+    /// beside it.
+    /// </summary>
+    public sealed class SceneStepMargin : AbstractMargin
+    {
+        private static readonly IBrush Bar = new ImmutableSolidColorBrush(Color.Parse("#4FB0FF"));
+
+        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) => new(7, 0);
+
+        protected override void OnTextViewVisualLinesChanged()
+        {
+            base.OnTextViewVisualLinesChanged();
+            InvalidateVisual();
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            if (TextView is not { VisualLinesValid: true, Document: { } doc } view) return;
+            foreach (var (start, length, with) in MathPlaneSceneLanguage.StepsIn(doc.Text))
+                foreach (var r in BackgroundGeometryBuilder.GetRectsForSegment(view, new TextSegment { StartOffset = start, Length = length }))
+                {
+                    double inset = with ? r.Height * 0.3 : 1;
+                    context.FillRectangle(Bar, new global::Avalonia.Rect(2, r.Top + inset, 2, Math.Max(1, r.Height - 2 * inset)));
+                }
         }
     }
 }

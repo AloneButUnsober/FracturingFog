@@ -65,18 +65,36 @@ The cached frames are rendered like a saved image at the window's size, so scree
 ## Text art (ASCII FX)
 
 The toolbar's **Terminal** button draws the fractal as text art, and **FX…** beside it
-opens this panel: every text-art effect with its own switch and strength. **All off**
-clears them. The groups are:
+opens this panel: every text-art effect with its own switch. The title says how many are on.
+
+| Part | What it does |
+|---|---|
+| Find effect | Shows the effects with this in their name; the name of a group shows the whole group. |
+| Preset | A combination of effects: the built-in ones, then your own. The toolbar has the same list. It says *Custom* when the effects are not those of a preset. |
+| Save preset… | Saves all effects and their values under a name. The name of a preset of yours replaces it. |
+| Delete… | Deletes the chosen preset. It is there for your own ones only; the effects stay as they are. |
+| Only on (n) | Leaves out the effects that are off. |
+| All off | Turns every effect off and sets the values back. |
+
+A row has the switch and the name of an effect. Where the effect has a value, there is a slider and a field to
+type it in. A row whose effect is on is highlighted. In a wide window (from 560 px) the range of the value is
+beside it. Each group says how many of its effects are on, also when it is closed. The groups are:
 
 - **Glyph:** Breathe (density pulse), Ramp scroll (shimmer), Grain (glyph jitter) and
-  Charset swap, plus the glyph set itself (pick one, from dark to light, or type your own).
+  Charset swap, with the glyph set to use (pick one, or *Custom…* to type your own from dark to light).
 - **Colour:** Hue cycle, Saturate, Monochrome tint, Invert, Solarize, Quantize
-  (posterize), Dither, Duotone wash and Plasma / fire.
+  (posterize), Dither, Duotone wash and Plasma / fire. *Snap to ANSI-16* belongs to Quantize: it takes
+  the 16 terminal colours.
 - **Spatial:** Chromatic aberration, Wave / ripple, Drift, Twist swirl, Glitch burst,
   Bloom / glow and Edge / contour.
 - **Structural:** Matrix rain, Particles (snow), Vignette, CRT full (barrel and
   phosphor) and CRT scanlines.
-- **Transitions:** Typewriter reveal, Dissolve reveal and Frame trails / echo.
+- **Transitions:** Typewriter reveal, Dissolve reveal and Frame trails / echo. *Reveal time* is for the
+  first two.
+
+A preset also keeps what has no control here, such as the amber of *Amber Terminal*; it stays while you change
+other effects, until *All off* or another preset. **Hue**, **CRT** and **Breathe** in the toolbar are the same
+switches as Hue cycle, CRT scanlines and Breathe here. Your presets are in `asciifxpresets.json` in FF's data folder.
 
 The toolbar's **● REC** records the text art. Control Center → Capture → **Text art**
 opens this panel too (**Text Art…**) and records it (**Record ASCII…**).
@@ -89,10 +107,29 @@ starts or stops the picture show (the slideshow). Opening it closes the Control 
 
 ## Equation Morph
 
-In the User Equation editor, **Morph…** renders a PNG sequence that blends one equation
-into another. Pick **Equation A** and **Equation B** (from the cookbook or typed in), the
-number of **Frames** and an **Output dir**, then **Start**. Each frame renders
-`(1 − t)·(A) + t·(B)` with t going from 0 to 1; **Stop** ends after the current frame.
+In the Equation Studio (the editor of the User Equation type), **Morph…** blends one equation into another, as a
+video or a picture sequence. Frame by frame it draws `(1 − t)·(A) + t·(B)`, with t going from 0 to 1.
+
+**A** starts as the equation in the editor. Choose A and B from the list (the current equation, the examples, your saved
+equations), with **Examples…**, or type them. The settings of the Equation Studio, such as the escape radius, *Bail if*
+and the start value, count for every frame; those of an example or a saved equation are not taken along.
+
+**Preview** shows six frames at the live view, and follows it when you move. Click a frame, or use the slider or the
+field, to choose a t. **Show t on render** draws that blend on the live render; it goes back to your equation when
+you turn it off, edit the equation or close the panel.
+
+**Output**
+
+| Control | What it does |
+|---|---|
+| Frames | How many frames. The first is A and the last is B. Next to it: how long the video plays. |
+| Output profile | The format, quality, size and frame rate: MP4, WebM, MKV, GIF or a PNG sequence. It is the profile that the slideshow and Video Zoom use too. |
+| Folder | Where the output goes: the profile's folder, or another one for this morph. |
+| ▶ Start | Draws the frames beside the live render, at the size of the render window, and writes them. The render stays free while it works. With Relief 3D and stereo on, the video is side by side. |
+| Stop | Ends it. The frames drawn so far are written. |
+| Copy as command | Copies the batch command of the picture at t. A whole morph has no batch flag yet (#2495). |
+
+If the output cannot be written, the frames are kept and the panel says where they are.
 
 ## Scene debug overlay
 

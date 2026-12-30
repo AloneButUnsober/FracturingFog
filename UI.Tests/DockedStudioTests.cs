@@ -424,6 +424,59 @@ public class DockedStudioTests
         finally { w.Close(); shell.Dispose(); }
     });
 
+    // #2220: the panel with the scene text can be made wider, and neither side can be pushed away.
+    [Theory]
+    [InlineData("2d")]
+    [InlineData("3d")]
+    public void The_panel_of_a_docked_Math_Studio_can_be_made_wider(string studio) => Ui.Run(() =>
+    {
+        using var s = new Shown();
+        DslEditorPrefsService.SetSize(StudioColumns.WidthKey, null);
+        var shell = new ShellViewModel(s.Host, new FractalInputController(s.Host.ViewState), new HostColorThemeService(s.Host), new HostHelpContentProvider());
+        PanelHostWindow Open(double width, out Control view)
+        {
+            view = studio == "2d" ? new MathStudioView() : new MathStudio3DView();
+            var f = new DockedRenderFrame(view, Guid.NewGuid().ToString("N"), s.Host, null, () => s.Main);
+            var w = new PanelHostWindow(f, new PanelHostOptions("Editor", Width: width, Height: 800, MinWidth: 380, MinHeight: 300, SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true))
+            { DataContext = studio == "2d" ? shell.MathPlane : shell.MathPlane3D };
+            w.Show(s.Main); Ui.Pump(); f.Dock(); w.Width = width; Ui.Pump(); Ui.Pump();
+            Assert.Equal(DockedRenderMode.Docked, f.Mode);
+            return w;
+        }
+        static GridSplitter Split(Control v) => v.GetVisualDescendants().OfType<GridSplitter>().First();
+        static double Panel(Control v) => ((Grid)Split(v).Parent!).ColumnDefinitions[2].ActualWidth;
+        static double Picture(Control v) => ((Grid)Split(v).Parent!).ColumnDefinitions[0].ActualWidth;
+        void Drag(Window w, Control v, double by)
+        {
+            var p = Split(v).TranslatePoint(new Point(2, 300), w)!.Value;
+            w.MouseMove(p); w.MouseDown(p, MouseButton.Left);
+            w.MouseMove(p + new Point(by / 2, 0), RawInputModifiers.LeftMouseButton); w.MouseMove(p + new Point(by, 0), RawInputModifiers.LeftMouseButton);
+            w.MouseUp(p + new Point(by, 0), MouseButton.Left); Ui.Pump();
+        }
+        try
+        {
+            var w = Open(1600, out var v);
+            Assert.Equal(480, Panel(v), 1.0);
+            Drag(w, v, -200);
+            Assert.Equal(680, Panel(v), 2.0);
+            Drag(w, v, -2000);
+            Assert.True(Picture(v) >= StudioColumns.RenderMin - 1, $"the picture has {Picture(v)}");
+            Drag(w, v, 5000);
+            Assert.Equal(StudioColumns.PanelMin, Panel(v), 2.0);
+            Drag(w, v, -500);
+            double wide = Panel(v);
+            Assert.True(wide > 800);
+            w.Close(); Ui.Pump();
+            w = Open(1600, out v);
+            Assert.Equal(wide, Panel(v), 2.0);
+            w.Close(); Ui.Pump();
+            w = Open(1100, out v);   // a smaller window: the picture is still there
+            Assert.True(Picture(v) >= StudioColumns.RenderMin - 1, $"the picture has {Picture(v)}");
+            w.Close(); Ui.Pump();
+        }
+        finally { DslEditorPrefsService.SetSize(StudioColumns.WidthKey, null); shell.Dispose(); }
+    });
+
     // ── windows ─────────────────────────────────────────────────────────
 
     [Fact]

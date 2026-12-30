@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -34,6 +35,12 @@ namespace FracturingFog.UI.Avalonia.Controls
         /// <summary>#2256 — the user-system text (Physics Lab). Format is off: the formatter
         /// knows the expression languages, not the system statements.</summary>
         System,
+        /// <summary>#2498 — a ColorGen colour theme. Format is off for the same reason.</summary>
+        ColorGen,
+        /// <summary>#2220 — a Math Plane scene. Format puts each statement on its own line.</summary>
+        MathPlaneScene,
+        /// <summary>#2220 — a Math Plane 3D scene.</summary>
+        MathPlane3DScene,
     }
 
     /// <summary>
@@ -75,6 +82,9 @@ namespace FracturingFog.UI.Avalonia.Controls
         public static readonly StyledProperty<bool> AcceptsReturnProperty =
             AvaloniaProperty.Register<DslCodeEditor, bool>(nameof(AcceptsReturn), defaultValue: true);
 
+        public static readonly StyledProperty<bool> WordWrapProperty =
+            AvaloniaProperty.Register<DslCodeEditor, bool>(nameof(WordWrap));
+
         public static readonly StyledProperty<string?> PlaceholderTextProperty =
             AvaloniaProperty.Register<DslCodeEditor, string?>(nameof(PlaceholderText));
 
@@ -95,6 +105,9 @@ namespace FracturingFog.UI.Avalonia.Controls
 
         /// <summary>False = single-line box (Enter does not insert a newline).</summary>
         public bool AcceptsReturn { get => GetValue(AcceptsReturnProperty); set => SetValue(AcceptsReturnProperty, value); }
+
+        /// <summary>#2220 — wrap long lines instead of scrolling sideways.</summary>
+        public bool WordWrap { get => GetValue(WordWrapProperty); set => SetValue(WordWrapProperty, value); }
 
         public string? PlaceholderText { get => GetValue(PlaceholderTextProperty); set => SetValue(PlaceholderTextProperty, value); }
 
@@ -324,15 +337,7 @@ namespace FracturingFog.UI.Avalonia.Controls
             else if (offset >= 0)
             {
                 // #1366 — description of the built-in function / input under the pointer.
-                var (tokens, _) = _highlighter.Analyze(_code.Document);
-                foreach (var t in tokens)
-                {
-                    if (t.Start > offset) break;
-                    if (offset >= t.End) continue;
-                    if (t.Kind is DslTokenKind.Function or DslTokenKind.Variable)
-                        tip = DslCompletion.DocFor(_code.Document.GetText(t.Start, t.Length), DialectOf(Language));
-                    break;
-                }
+                tip = DslLanguages.DocAt(_code.Document.Text, offset, _highlighter.Analyze(_code.Document).Tokens, Language);
             }
             if (tip != null)
             {
@@ -351,14 +356,16 @@ namespace FracturingFog.UI.Avalonia.Controls
         {
             if (string.IsNullOrEmpty(e.Text)) return;
             char ch = e.Text[^1];
+            // #2220 — a list belongs to one word: left open, it would keep the next word's from opening.
+            if (!char.IsLetterOrDigit(ch) && ch != '_') _completion?.Close();
             if (ch is '(' or ',')
             {
-                _completion?.Close();
                 UpdateSignatureHelp(openIfClosed: true);
                 return;
             }
             if (ch == ')') { UpdateSignatureHelp(openIfClosed: false); return; }
-            if (_completion == null && (char.IsLetter(ch) || ch == '_' || (ch == '.' && Language == DslLanguage.Bulb)))
+            if (_completion == null && (char.IsLetter(ch) || ch == '_' || (ch == '.' && Language == DslLanguage.Bulb)
+                                        || (ch is '=' or '#' && IsScene)))
                 ShowCompletion(force: false);
         }
 
@@ -368,10 +375,9 @@ namespace FracturingFog.UI.Avalonia.Controls
         {
             int caret = _code.CaretOffset;
             string text = _code.Document.Text;
-            var dialect = DialectOf(Language);
-            if (DslCompletion.ContextAt(text, caret, dialect) is not { } ctx) return;
-            var items = DslCompletion.Items(text, caret, dialect, GetHostNamesProvider(this)?.Invoke());
-            if (items.Count == 0 || (!force && ctx.Prefix.Length == 0 && !ctx.IsMember)) return;
+            if (DslLanguages.Complete(text, caret, Language, GetHostNamesProvider(this)?.Invoke()) is not { } ctx) return;
+            var items = ctx.Items;
+            if (!force && ctx.Prefix.Length == 0 && !ctx.OpenEmpty) return;
 
             _completion?.Close();
             var window = new CompletionWindow(_code.TextArea) { StartOffset = ctx.Start, CloseWhenCaretAtBeginning = true };
@@ -392,7 +398,7 @@ namespace FracturingFog.UI.Avalonia.Controls
         private void UpdateSignatureHelp(bool openIfClosed)
         {
             if (!IsCodeView) return;
-            var at = DslCompletion.SignatureAt(_code.Document.Text, _code.CaretOffset, DialectOf(Language));
+            var at = DslLanguages.SignatureAt(_code.Document.Text, _code.CaretOffset, Language);
             if (at is not { } sig)
             {
                 _insight?.Close();
@@ -465,8 +471,10 @@ namespace FracturingFog.UI.Avalonia.Controls
             }
             else if (change.Property == LanguageProperty)
             {
-                _highlighter.Dialect = DialectOf(Language);
-                _formatButton.IsVisible = _parensButton.IsVisible = IsCodeView && Language != DslLanguage.System;
+                _highlighter.Language = Language;
+                SyncFormatButtons();
+                if (IsScene && !_code.TextArea.LeftMargins.OfType<SceneStepMargin>().Any())
+                    _code.TextArea.LeftMargins.Add(new SceneStepMargin());   // #2220
                 _code.TextArea.TextView.Redraw();
             }
             else if (change.Property == IsCodeViewProperty)
@@ -487,6 +495,11 @@ namespace FracturingFog.UI.Avalonia.Controls
                 // A single-line box has no lines to number.
                 _code.ShowLineNumbers = AcceptsReturn;
             }
+            else if (change.Property == WordWrapProperty)
+            {
+                _code.WordWrap = WordWrap;
+                _plain.TextWrapping = WordWrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            }
             else if (change.Property == PlaceholderTextProperty)
             {
                 _plain.PlaceholderText = PlaceholderText;
@@ -506,8 +519,41 @@ namespace FracturingFog.UI.Avalonia.Controls
         {
             DslLanguage.Bulb => DslDialect.Bulb3D,
             DslLanguage.System => DslDialect.System,
+            DslLanguage.ColorGen => DslDialect.ColorGen,
             _ => DslDialect.Complex2D,
         };
+
+        // The formatter knows the expression languages only.
+        private bool Formats => Language is not (DslLanguage.System or DslLanguage.ColorGen);
+
+        // #2220 — a Math Plane scene: Format means one statement per line, and there are no brackets to drop.
+        private bool IsScene => DslLanguages.Scene3D(Language) != null;
+
+        private void SyncFormatButtons()
+        {
+            _formatButton.IsVisible = IsCodeView && Formats;
+            _parensButton.IsVisible = IsCodeView && Formats && !IsScene;
+            if (IsScene) ToolTip.SetTip(_formatButton, "Format: each statement on its own line (Shift+Alt+F). Undo with Ctrl+Z.");
+        }
+
+        /// <summary>#2220 — put the caret at <paramref name="offset"/> of the view that shows, in sight.</summary>
+        public void GoTo(int offset)
+        {
+            if (IsCodeView)
+            {
+                _code.CaretOffset = Math.Clamp(offset, 0, _code.Document.TextLength);
+                _code.TextArea.Focus();
+                _code.TextArea.Caret.BringCaretToView();
+            }
+            else
+            {
+                _plain.Focus();
+                _plain.CaretIndex = Math.Clamp(offset, 0, (_plain.Text ?? string.Empty).Length);
+            }
+        }
+
+        /// <summary>#2220 — the caret of the view that shows.</summary>
+        public int CaretOffset => IsCodeView ? _code.CaretOffset : _plain.CaretIndex;
 
         private void OnPrefsChanged(string key)
         {
@@ -525,8 +571,7 @@ namespace FracturingFog.UI.Avalonia.Controls
             bool hadFocus = IsKeyboardFocusWithin;
             if (!code) { _completion?.Close(); _insight?.Close(); }
             _toggle.IsChecked = code;
-            _formatButton.IsVisible = code && Language != DslLanguage.System;
-            _parensButton.IsVisible = code && Language != DslLanguage.System;
+            SyncFormatButtons();
             if (code)
             {
                 int caret = Math.Clamp(_plain.CaretIndex, 0, _code.Document.TextLength);
@@ -600,11 +645,19 @@ namespace FracturingFog.UI.Avalonia.Controls
         /// refused) in a short-lived tooltip.</summary>
         private void RunFormat(bool minimiseParens)
         {
-            if (!IsCodeView || Language == DslLanguage.System) return;
+            if (!IsCodeView || !Formats) return;
             _completion?.Close();
             _insight?.Close();
-            var dialect = DialectOf(Language);
             string before = _code.Document.Text;
+            if (IsScene)
+            {
+                if (minimiseParens) return;
+                string lines = MathPlaneSceneLanguage.ToLines(before);
+                ReplaceMinimal(_code.Document, lines);
+                Flash(_formatButton, lines == before ? "Already one statement per line." : "One statement per line.");
+                return;
+            }
+            var dialect = DialectOf(Language);
             var result = minimiseParens
                 ? DslFormatter.MinimiseParens(before, dialect)
                 : DslFormatter.Format(before, dialect);
@@ -703,6 +756,13 @@ namespace FracturingFog.UI.Avalonia.Controls
                 e.Handled = true;
                 return;
             }
+            // #2220 — a scene line often ends in a word the list still shows ("hidden", a name):
+            // Enter after the whole word is a new line, not a second pick of the same word.
+            if (IsScene && e.Key == Key.Enter && _completion is { } open
+                && open.CompletionList.SelectedItem is { } pick
+                && _code.CaretOffset > open.StartOffset
+                && _code.Document.GetText(open.StartOffset, _code.CaretOffset - open.StartOffset) == pick.Text)
+                open.Close();
             // Single-line boxes (chain steps): Enter must not split the step.
             if (!AcceptsReturn && e.Key == Key.Enter) e.Handled = true;
         }

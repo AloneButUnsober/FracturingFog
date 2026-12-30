@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen|asciifx|scenetext]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -23,6 +23,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FracturingFog.Abstractions;
@@ -42,7 +43,9 @@ internal static class RenderSurfaceAppProbe
 {
     private static int s_bad;
     private static string? s_shots;
-    private static bool s_onlyDocked, s_onlyOverlay, s_onlyPickers, s_onlyToolbox;
+    private static string? s_only;
+
+    private static bool Part(string name) => s_only == null || s_only == name;
 
     /// <summary>Call before the shell starts; the probe closes it and sets the exit code.</summary>
     public static void Arm(string[] args)
@@ -53,10 +56,7 @@ internal static class RenderSurfaceAppProbe
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { Directory.Delete(temp, recursive: true); } catch { } };
         FfmpegPreferences.Instance.Election = FfmpegUserElection.Manual;   // no question about FFmpeg over the window
         s_shots = args.Skip(1).FirstOrDefault(a => a.StartsWith("shots=", StringComparison.Ordinal))?[6..];
-        s_onlyDocked = args.Contains("only=docked");
-        s_onlyOverlay = args.Contains("only=overlay");
-        s_onlyPickers = args.Contains("only=pickers");
-        s_onlyToolbox = args.Contains("only=toolbox");
+        s_only = args.FirstOrDefault(a => a.StartsWith("only=", StringComparison.Ordinal))?[5..];
         new Thread(() =>
         {
             try { Drive().GetAwaiter().GetResult(); }
@@ -109,7 +109,7 @@ internal static class RenderSurfaceAppProbe
         Ok(started == RenderSurfaceExpected(), $"starts {(started ? "drawn by Avalonia" : "in the native window")}, as FF_RENDER_SURFACE={Environment.GetEnvironmentVariable("FF_RENDER_SURFACE") ?? "auto"} says");
 
         var moved = new Dictionary<bool, (double, double)>();
-        foreach (bool draws in s_onlyDocked || s_onlyOverlay || s_onlyPickers || s_onlyToolbox ? [] : new[] { true, false, true })
+        foreach (bool draws in s_only != null ? [] : new[] { true, false, true })
         {
             var t = Stopwatch.StartNew();
             Ui(() => s_view.Use(new RenderSurfacePolicy(draws ? RenderSurfaceChoice.Composition : RenderSurfaceChoice.Native, true)));
@@ -125,11 +125,17 @@ internal static class RenderSurfaceAppProbe
             if (moved.Count < 2 || !draws) Modes(draws, screen, () => landed);
             if (draws) Inspect("at the end");
         }
-        foreach (bool draws in s_onlyOverlay || s_onlyPickers || s_onlyToolbox ? [] : new[] { true, false }) Docked(draws, screen, () => landed);
-        if (!s_onlyDocked && !s_onlyPickers && !s_onlyToolbox) Overlay(screen, () => landed);
-        if (!s_onlyDocked && !s_onlyOverlay && !s_onlyToolbox) Pickers(screen);
-        if (!s_onlyDocked && !s_onlyOverlay && !s_onlyPickers) Toolbox(screen);
-        if (s_onlyDocked || s_onlyOverlay || s_onlyPickers || s_onlyToolbox) return;
+        foreach (bool draws in Part("docked") ? new[] { true, false } : []) Docked(draws, screen, () => landed);
+        if (Part("overlay")) Overlay(screen, () => landed);
+        if (Part("pickers")) Pickers(screen);
+        if (Part("toolbox")) Toolbox(screen);
+        if (Part("studio")) Studio(screen);
+        if (Part("region")) Regions(screen);
+        if (Part("watermark")) Watermarks(screen);
+        if (Part("colorgen")) ColorGen(screen);
+        if (Part("asciifx")) AsciiFx(screen);
+        if (Part("scenetext")) SceneText(screen);
+        if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
         Settle();
         Ok(Math.Abs(moved[true].Item1 - moved[false].Item1) + Math.Abs(moved[true].Item2 - moved[false].Item2) < 1e-6, $"the same drag moves the view equally far on both ways ({moved[true].Item1:G6}, {moved[true].Item2:G6})");
@@ -615,7 +621,13 @@ internal static class RenderSurfaceAppProbe
             WaitDrawn();
             var (win, p) = (Ui(() => HandleOf((Window)TopLevel.GetTopLevel(handle)!)), In(handle, 0.3));
             MouseTo(win, 0x0200, 0, p); MouseTo(win, 0x0201, 1, p);
-            for (int i = 1; i <= 20; i++) { Thread.Sleep(15); MouseTo(win, 0x0200, 1, follows ? p + new PixelPoint(dx / 20, dy / 20) : p + new PixelPoint(dx * i / 20, dy * i / 20)); }
+            // To a place on the screen, as a hand does: a step that went astray (the real pointer lies in the
+            // way, the window snaps to an edge) is put right by the next one.
+            PixelPoint Place() => Ui(() => ((Window)TopLevel.GetTopLevel(handle)!).Position);
+            var from = follows ? Place() : default;
+            void Step(int i) => MouseTo(win, 0x0200, 1, p + new PixelPoint(dx * i / 20, dy * i / 20) - (follows ? Place() - from : default));
+            for (int i = 1; i <= 20; i++) { Thread.Sleep(15); Step(i); }
+            if (follows) { WaitDrawn(); Step(20); }
             MouseTo(win, 0x0202, 0, follows ? p : p + new PixelPoint(dx, dy));
             WaitDrawn();
         }
@@ -717,6 +729,7 @@ internal static class RenderSurfaceAppProbe
         Ok(Until(() => Ui(() => s_win.FindControl<Border>("InputSponge")!.IsFocused && s_win.IsActive), 1500), "then the keyboard is the picture's");
         Ui(() => shell.Main.ShowWatermark = mark);
 
+        Ui(() => PickerPlaces.Set("section-" + ControlCenterSection.Discover, new() { Pinned = true }));   // the pickers' part has moved it
         var h = Ui(() => { var p = panels.Section(ControlCenterSection.Discover); p.Open(box); return p; });
         Ok(Until(() => Ui(() => h.OnPicture), 3000), "a section opens on the picture");
         Settle();
@@ -754,6 +767,255 @@ internal static class RenderSurfaceAppProbe
     }
 
     // What the pointer hits is what was drawn last, and in a disconnected remote session a frame takes 0.3 s.
+    // #2494: the Equation Studio with its Examples picker and Morph panel, on the application's own host.
+    private static void Studio(bool screen)
+    {
+        Say("\nEquation Studio: examples and Morph");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => shell.Main.SelectedFractalType = FractalType.UserEquation);
+        Settle();
+        Ui(() => { shell.ShowFractalParamsCommand.Execute().Subscribe(); });
+        UserEquationViewModel? editor = null;
+        T? Panel<T>() where T : Visual => life.Windows.Where(w => w.IsVisible).SelectMany(w => w.GetVisualDescendants().OfType<T>()).FirstOrDefault();   // on the UI thread
+        if (!Until(() => Ui(() => (editor = Panel<UserEquationView>()?.DataContext as UserEquationViewModel) != null), 8000)) { Ok(false, "the studio did not open"); return; }
+        Settle();
+
+        Ui(() => { editor!.OpenCookbookCommand.Execute().Subscribe(); });
+        PickerViewModel? picker = null;
+        Ok(Until(() => Ui(() => (picker = PickerPanels.Current!.Examples(() => null).Frame?.Page.DataContext as PickerViewModel)?.DetailPicture != null), 10000), "the Examples picker opens with a picture");
+        if (screen) Shoot("studio-examples");
+        Ui(() => picker!.Choose(picker.Rows.First(r => r.Entry?.Title == "Magnet 1").Entry!));
+        Settle();
+        var p = s_host.ViewState.FractalParameters!;
+        Ok(p.UserEquationSource!.StartsWith("((z*z + c - 1)") && s_host.ViewState is { CenterX: 0.5, Zoom: 0.6 }, "an example is drawn at its own view");
+
+        Ui(() => { editor!.OpenMorphCommand.Execute().Subscribe(); });
+        EquationMorphViewModel? morph = null;
+        if (!Until(() => Ui(() => (morph = Panel<EquationMorphView>()?.DataContext as EquationMorphViewModel) != null), 5000)) { Ok(false, "Morph did not open"); return; }
+        Ok(Until(() => Ui(() => morph!.Strip.All(f => f.Picture != null)), 20000), "the strip has six pictures");
+        uint[] Live() { Settle(); return (uint[])s_host.SnapshotFrame(out _, out _).Clone(); }
+        var before = Live();
+        var strip = Ui(() => morph!.Strip.Select(f => f.Picture).ToArray());
+        Ui(() => { morph!.B.Text = "z^3 + c"; morph.T = 0.5; morph.ShowOnRender = true; });
+        var blend = Live();
+        Ok(!before.SequenceEqual(blend), "Show t on render changes the picture");
+        if (screen) Shoot("studio-morph");
+        Ui(() => morph!.ShowOnRender = false);
+        Ok(before.SequenceEqual(Live()), "and turning it off brings the picture back");
+        Ok(Until(() => Ui(() => morph!.Strip.Where((f, i) => !ReferenceEquals(f.Picture, strip[i])).Count() == 6), 20000), "the strip was drawn again for another equation");
+        var again = Ui(() => morph!.Strip[0].Picture);
+        Ui(() => { s_host.ViewState.Zoom *= 2; s_host.Trigger(); });
+        Ok(Until(() => Ui(() => !ReferenceEquals(morph!.Strip[0].Picture, again)), 20000), "and for another view");
+        before = Live();
+
+        string folder = Path.Combine(AppDataPaths.Root, "morph");
+        foreach (var format in new[] { FracturingFog.Render.LiveRecordingFormat.PngSequence, FracturingFog.Render.LiveRecordingFormat.Mp4H264 })
+        {
+            var t = Stopwatch.StartNew();
+            Ui(() => { FracturingFog.Models.OutputProfileStore.Current.Format = format; morph!.Folder = folder; morph.FrameCount = 5; morph.StartCommand.Execute().Subscribe(); });
+            Until(() => Ui(() => !morph!.Running), 120000);
+            Say($"  {Ui(() => morph!.Status)} ({t.ElapsedMilliseconds} ms)");
+            var made = Directory.Exists(folder) ? Directory.GetFileSystemEntries(folder) : [];
+            Ok(format == FracturingFog.Render.LiveRecordingFormat.PngSequence
+                ? made.Length == 1 && Directory.GetFiles(made[0], "*.png").Length == 5
+                : made.Any(f => f.EndsWith(".mp4") && new FileInfo(f).Length > 1000), $"{format} is written");
+        }
+        Ok(before.SequenceEqual(Live()), "the live picture is still the same");
+        Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); });
+        Settle();
+    }
+
+    // #2496: the editor beside the render: the picture, a captured view, a save, and a region that waits for F8 (#256).
+    private static void Regions(bool screen)
+    {
+        Say("\nRegion Editor");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        string fog = shell.ThemeService.EnumerateRegionInfos().First(r => r.Type == FractalType.AcidWarp).Name;
+        Ui(() => { shell.FloatingMenu.SelectedRegion = fog; shell.ShowRegionEditor(fog); });
+        RegionEditorViewModel vm = Ui(() => shell.RegionEditor!);
+        Ok(Until(() => Ui(() => vm.Picture != null), 15000), "the editor opens with a picture of the region");
+        Settle();
+        Ui(() => vm.RefreshCurrent());
+        Ok(!Ui(() => vm.ViewDiffers), "at the region, the current view does not differ");
+        Ok(Ui(() => shell.Main.PaletteCycleEnabled && !shell.WindowTitle.Contains("[PAUSED]")), "its palette rotation runs");
+
+        Ui(() => { vm.AutoStart = false; vm.Name = "Probe fog"; });
+        Ok(Ui(() => vm.Save(null)) && Ui(() => vm.SelectedRegion) == "Probe fog", "a built-in region is saved as a copy");
+        Ui(() => vm.GoToCommand.Execute().Subscribe());
+        Settle();
+        Ok(Ui(() => shell.WindowTitle.Contains("[PAUSED]")), "opened, the copy waits");
+        uint[] Live() => (uint[])s_host.SnapshotFrame(out _, out _).Clone();
+        var held = Live();
+        Thread.Sleep(700);
+        Ok(held.SequenceEqual(Live()), "and nothing moves");
+        Ui(() => shell.ToggleAnimationsPaused());
+        Ok(Until(() => !held.SequenceEqual(Live()), 5000), "F8 starts it");
+
+        Ui(() => { shell.StopAnimations(); shell.Main.SelectedFractalType = FractalType.Mandelbrot; s_host.ViewState.Zoom = 3; s_host.Trigger(); });
+        Settle();
+        Ui(() => vm.CaptureCurrentViewCommand.Execute().Subscribe());
+        Ok(Ui(() => vm.Picture is Avalonia.Media.Imaging.Bitmap b && b.PixelSize.Width == s_view.PixelWidth), "a captured view shows the render");
+        if (screen) Shoot("region-editor");
+        Ok(Ui(() => vm.Save(null)) && shell.ThemeService.GetRegionForEdit("Probe fog") is { Zoom: 3, FractalTypeName: "Mandelbrot" }, "and is stored");
+
+        Ui(() => shell.ThemeService.DeleteRegion("Probe fog"));
+        Ui(() => shell.RefreshRegionListsFromService());
+        Ok(!Ui(() => shell.IsRegionEditorVisible), "the editor closes with a deleted region");
+        Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); });
+        Settle();
+    }
+
+    // #2497: the editor over the real render: its picture follows the render, and the overlay goes with the editor.
+    private static void Watermarks(bool screen)
+    {
+        Say("\nWatermark Editor");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => { shell.Main.ShowWatermark = false; shell.Main.SelectedFractalType = FractalType.Mandelbrot; });
+        Settle();
+        uint[] Live() { Settle(); return (uint[])s_host.SnapshotFrame(out _, out _).Clone(); }
+        var plain = Live();
+        Ui(() => shell.ShowWatermarkEditor());
+        var vm = Ui(() => shell.WatermarkEditor!);
+        Ok(Until(() => Ui(() => vm.Picture != null), 8000), "the editor opens with a picture");
+        Ui(() => vm.Text = "{type}, zoom {zoom}");
+        Ok(!plain.SequenceEqual(Live()), "the live render shows what is not saved");
+        Thread.Sleep(1200);   // let the picture settle on this frame
+        var picture = Ui(() => vm.Picture);
+        Ui(() => { s_host.ViewState.Zoom *= 3; s_host.Trigger(); });
+        Ok(Until(() => Ui(() => !ReferenceEquals(picture, vm.Picture)), 8000), "the picture follows the render");
+        if (screen) Shoot("watermark-editor");
+        Ui(() => { s_host.ViewState.Zoom /= 3; vm.Name = "Probe mark"; });
+        Ok(Ui(() => vm.Save(null)) && FracturingFog.Models.UserWatermarkStore.Instance.Exists("Probe mark"), "it is saved");
+        Ui(() => vm.Name = "Probe mark 2");
+        Ok(Ui(() => vm.Save(null)) && !FracturingFog.Models.UserWatermarkStore.Instance.Exists("Probe mark"), "and renamed");
+        Ui(() => { foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close(); s_host.Trigger(); });
+        Ok(plain.SequenceEqual(Live()), "closed, the render is as it was, without a watermark");
+        FracturingFog.Models.UserWatermarkStore.Instance.Remove("Probe mark 2");
+    }
+
+    // #2498: a theme from the editor to the render, the theme list and the saved library.
+    private static void ColorGen(bool screen)
+    {
+        Say("\nColorGen Editor");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => { shell.Main.ShowWatermark = false; shell.Main.SelectedFractalType = FractalType.Mandelbrot; });
+        Settle();
+        var before = Ui(() => s_host.ColorMap)!;
+        Ui(() => ((System.Windows.Input.ICommand)shell.ShowColorGenEditorCommand).Execute(null));
+        Window? win = null;
+        Ok(Until(() => Ui(() => (win = life.Windows.FirstOrDefault(w => w.DataContext is ColorGenEditorViewModel)) != null), 8000), "the editor opens");
+        if (win == null) return;
+        var vm = Ui(() => (ColorGenEditorViewModel)win.DataContext!);
+        Ok(Ui(() => ReferenceEquals(before, s_host.ColorMap) && vm.Strip != null), "with the colours of its theme, and the render as it was");
+        static string Active() => FracturingFog.Models.ColorPalette.GetStaticName(s_host.ColorMap!);
+        static string[] Loaded() => FracturingFog.Models.ColorPalette.HotLoadedPalettes.Select(FracturingFog.Models.ColorPalette.GetStaticName).ToArray();
+        Ui(() => { vm.ThemeName = "Probe colours"; vm.Source = "return rgb(0, isInSet, 1);"; });
+        Ok(Until(() => Ui(() => Active() == "Probe colours"), 8000), "an edit goes to the render by itself");
+        Settle();
+        var pixels = s_host.SnapshotFrame(out _, out _);
+        Ok(pixels.All(p => (p & 0xFFFFFF) is 0x0000FF or 0x00FFFF), "which has its colours and no others");
+        Ui(() => vm.Source = "return rgb(0, isInSte, 1);");
+        Ok(Until(() => Ui(() => vm.Problems.Count == 1), 8000) && Ui(Active) == "Probe colours", "a mistake does not");
+        Ui(() => { ((System.Windows.Input.ICommand)vm.ApplyFixCommand).Execute(null); vm.Category = "Probe"; vm.Save(null); vm.ThemeName = "Probe colours 2"; vm.Save(null); });
+        Ok(Ui(() => Active() == "Probe colours 2" && Loaded().Count(n => n.StartsWith("Probe")) == 1), "saved and renamed, and once in the list");
+        Ok(FracturingFog.Models.ColorGenThemeLoader.RegisterSaved().Count == 0
+           && FracturingFog.Models.ColorPalette.GetStaticCategory(FracturingFog.Models.ColorPalette.HotLoadedPalettes.Single(m => FracturingFog.Models.ColorPalette.GetStaticName(m) == "Probe colours 2")) == "Probe",
+           "batch reads it with its category");
+        if (screen) Shoot("colorgen-editor");
+        Ui(() =>
+        {
+            foreach (var w in life.Windows.Where(w => w != s_win).ToArray()) w.Close();
+            FracturingFog.Models.UserColorGenStore.Instance.Remove("Probe colours 2");
+            FracturingFog.Models.ColorPalette.RemoveHotLoaded("Probe colours 2");
+            s_host.ApplyColorMap(before);
+        });
+        Settle();
+    }
+
+    // #2499: the panel over the live text art, and a preset with a colour that the panel has no control for.
+    private static void AsciiFx(bool screen)
+    {
+        Say("\nASCII FX panel");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        Ui(() => { shell.Main.ShowWatermark = false; shell.Main.SelectedFractalType = FractalType.Mandelbrot; });
+        Settle();
+        Ui(() => { shell.IsTerminalMode = true; ((System.Windows.Input.ICommand)shell.ShowAsciiFxPanelCommand).Execute(null); });
+        Window? Panel() => life.Windows.FirstOrDefault(w => w is PanelHostWindow { Panel: AsciiFxPanelView });
+        Ok(Until(() => Ui(() => Panel() is { IsVisible: true } p && p.Title == "ASCII FX \u00b7 0 of 28 on"), 8000), "the panel opens and says that nothing is on");
+        AsciiFrame Art() => Ui(() => s_host.RenderLastFrameAscii(80, 0.5, true, false, false, fx: shell.BuildAsciiFxSettings(0)))!.Value;
+        bool Tinted(AsciiFrame f, Func<uint, bool> like) => f.Colors.Any(c => (c & 0xFFFFFF) != 0) && f.Colors.All(c => (c & 0xFFFFFF) == 0 || like(c));
+        static bool Amber(uint c) => (c >> 16 & 255) >= (c >> 8 & 255) && (c & 255) == 0;
+        Ok(!Tinted(Art(), Amber), "the text art has the colours of the theme");
+        Ui(() => shell.SelectedAsciiFxPreset = "Amber Terminal");
+        Ok(Tinted(Art(), Amber) && Ui(() => Panel()!.Title!.Contains(" 2 of 28")), "Amber Terminal, chosen in the toolbar, is amber, and the panel shows its two effects");
+        Ui(() => { shell.FxPanel.Vignette = true; shell.FxPanel.SavePreset("Probe amber"); shell.FxPanel.Clear(); });
+        Ok(Ui(() => shell.BuildAsciiFxSettings(0)) == null, "All off");
+        Ui(() => shell.SelectedAsciiFxPreset = "Probe amber");
+        Ok(Tinted(Art(), Amber) && Ui(() => shell.FxPanel.OnCount) == 3, "an own preset, from the toolbar's list");
+        if (screen) Shoot("ascii-fx");
+        Ui(() =>
+        {
+            ((System.Windows.Input.ICommand)shell.FxPanel.DeletePresetCommand).Execute(null);
+            shell.FxPanel.Clear();
+            Panel()!.Close();
+            shell.IsTerminalMode = false;
+        });
+        Ok(Ui(() => Panel() == null && shell.AsciiFxPresetNames.Count == FracturingFog.Imaging.AsciiFxPresets.Names.Count), "closed, and the preset is gone");
+        Settle();
+    }
+
+    // #2220: the scene text of both Math Studios: an edit reaches the render when it is applied.
+    private static void SceneText(bool screen)
+    {
+        Say("\nMath Plane scene text");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        foreach (bool three in new[] { false, true })
+        {
+            string z = three ? " 0" : "", tag = three ? "3D" : "2D";
+            Ui(() =>
+            {
+                shell.Main.ShowWatermark = false;
+                shell.Main.SelectedFractalType = three ? FractalType.MathPlane3D : FractalType.MathPlane;
+                if (three) { shell.MathPlane3D.SceneText = $"v1; vector v 1 0{z} #E69F00"; shell.IsMathStudio3DVisible = true; }
+                else { shell.MathPlane.SceneText = $"v1; vector v 1 0{z} #E69F00"; shell.IsMathStudioVisible = true; }
+            });
+            Settle();
+            UserControl? panel = null;
+            Ok(Until(() => Ui(() => (panel = life.Windows.SelectMany(w => w.GetVisualDescendants()).OfType<UserControl>()
+                .FirstOrDefault(p => three ? p is MathPlane3DPanel { InStudio: true } : p is MathPlanePanel { InStudio: true })) != null), 8000), $"{tag}: Math Studio opens");
+            if (panel == null) continue;
+            var box = Ui(() => panel.FindControl<MathPlaneSceneEditor>("SceneEditor")!);
+            Ui(() => panel.FindControl<MenuItem>("MenuSceneText")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)));
+            Ok(Until(() => Ui(() => box.IsEffectivelyVisible && box.Editor.IsCodeView && box.Editor.Text == $"v1\nvector v 1 0{z} #E69F00"), 5000), $"{tag}: the text shows in the code view, a statement on each line");
+            uint[] Live() { Settle(); return (uint[])s_host.SnapshotFrame(out _, out _).Clone(); }
+            bool Has(uint[] f, uint rgb) => f.Any(p => (p & 0xFFFFFF) == rgb);
+            var before = Live();
+            Ok(Has(before, 0xE69F00) && !Has(before, 0x56B4E9), $"{tag}: the picture has the arrow only");
+            Ui(() => box.Editor.Text += $"\nsegment s -1 -1{z} 1 -1{z} #56B4E9");
+            Ok(Ui(() => box.IsPending) && !Has(Live(), 0x56B4E9), $"{tag}: typing does not change the picture yet");
+            Ui(() => box.Apply());
+            Ok(Has(Live(), 0x56B4E9) && Ui(() => box.Error) == null, $"{tag}: applied, the line is drawn");
+            Ui(() => box.Editor.Text += "\nstep 1 move q 1 1" + z);
+            Ok(Until(() => Ui(() => box.Error != null && box.Editor.CurrentError != null), 5000), $"{tag}: a mistake is marked a moment later: {Ui(() => box.Error)}");
+            if (three)
+                Ok(Ui(() => MathPlaneSceneLanguage.Complete("fractal F Mandelbulb Bulb", 25, true,
+                       t => FamilyParamKeys.Of(t, FractalParamsViewModel.FamilyParamsSerializer))?.Items.Any(i => i.Text == "BulbPower=")) == true, "3D: a fractal's settings are listed from the application's own snapshot");
+            double small = Ui(() => box.Editor.Bounds.Height);
+            DragOn(Ui(() => box.Grip), 0, -120);
+            Ok(Ui(() => Math.Abs(box.Editor.Bounds.Height - small - 120 / s_win.RenderScaling)) < 3, $"{tag}: its grip makes the box taller ({small:F0} to {Ui(() => box.Editor.Bounds.Height):F0})");
+            if (screen) Shoot("scene-text-" + tag);
+            Ui(() => DslEditorPrefsService.SetSize(MathPlaneSceneEditor.HeightKey, null));
+            Ui(() => { shell.IsMathStudioVisible = false; shell.IsMathStudio3DVisible = false; });
+            Settle();
+        }
+    }
+
     private static void WaitDrawn()
     {
         for (int i = 0; i < 3; i++)

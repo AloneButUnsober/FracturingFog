@@ -16,6 +16,7 @@ using FracturingFog.Abstractions.Assets;
 using FracturingFog.CalculatorGen;
 using FracturingFog.CalculatorGen.Parser;
 using FracturingFog.Models;
+using FracturingFog.UI.Avalonia.Controls;
 using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
@@ -52,7 +53,7 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 ///   <see cref="ConfirmDeleteRequested"/>— confirm before deleting
 ///   <see cref="HotLoadRequested"/>   — CalcGen → Roslyn → swap onto pipeline (async)
 /// </summary>
-public sealed class UserEquationViewModel : ViewModelBase
+public sealed class UserEquationViewModel : ViewModelBase, Views.IEquationSettings
 {
     /// <summary>#1089 — state of the CalcGen compile, shown next to its buttons.</summary>
     public enum CalcGenCompileState { Idle, Compiling, Compiled, Failed }
@@ -78,6 +79,9 @@ public sealed class UserEquationViewModel : ViewModelBase
         RefreshSavedList(parameters.UserEquationName);
 
         SaveCommand = ReactiveCommand.CreateFromTask(OnSaveAsync);
+        SaveSelectedCommand = ReactiveCommand.CreateFromTask(OnSaveSelectedAsync);
+        RevertCommand = ReactiveCommand.Create(Revert, this.WhenAnyValue(x => x.IsDirty));
+        ApplyCommand = ReactiveCommand.CreateFromTask(ApplyAsync, this.WhenAnyValue(x => x.IsCompiling).Select(busy => !busy));
         DeleteCommand = ReactiveCommand.CreateFromTask(OnDeleteAsync,
             this.WhenAnyValue(x => x.SelectedSavedName).Select(n => !string.IsNullOrEmpty(n)));
         ImportCommand = ReactiveCommand.CreateFromTask(OnImportAsync);
@@ -114,7 +118,180 @@ public sealed class UserEquationViewModel : ViewModelBase
         // live preview show as soon as the dialog opens, without waiting for
         // the typing debounce.
         Validate();
+        KeepAsSaved();
+        // Opened on a changed copy of a saved equation: Revert goes to the saved one, and Save asks for nothing it hides.
+        if (_selectedSavedName != null && UserEquationStore.Instance.GetByName(_selectedSavedName) is { } entry)
+        {
+            _saved = Copy(entry);
+            SyncDirty();
+        }
     }
+
+    // ── Apply, revert (#2492) ──
+
+    private bool _autoApply = true;
+    /// <summary>On (the default): an edit renders when typing stops. Off: it is only checked, and renders with Apply.</summary>
+    public bool AutoApply
+    {
+        get => _autoApply;
+        set
+        {
+            if (_autoApply == value) return;
+            this.RaiseAndSetIfChanged(ref _autoApply, value);
+            if (value && NotApplied) CommitSourceNow();
+            RaiseBanner();
+        }
+    }
+
+    private bool NotApplied => _source != _params.UserEquationSource;
+
+    /// <summary>A line above the equation: it is not the one on screen.</summary>
+    public string Banner => _blend != null ? "Morph is on the render (Show t on render). It goes back to this equation when that is off."
+        : IsRealNewton ? "Newton Φ is set (Newton section): the render follows it and not this equation."
+        : _autoApply || !NotApplied ? ""
+        : StatusIsError ? "⚠ The render keeps the last equation you applied."
+        : "Edited: Apply (Ctrl+Enter) to render it.";
+
+    public bool BannerIsWarning => !IsRealNewton && Banner.Length > 0 && StatusIsError;
+
+    private void RaiseBanner()
+    {
+        this.RaisePropertyChanged(nameof(Banner));
+        this.RaisePropertyChanged(nameof(BannerIsWarning));
+    }
+
+    /// <summary>Ctrl+Enter: render the equation now; with CalcGen on, compile and load it.</summary>
+    public async Task ApplyAsync()
+    {
+        if (_useCalcGen) await OnHotLoadViaCalcGenAsync();
+        else CommitSourceNow();
+    }
+
+    // The equation and its settings as they were saved, opened or loaded last: where Revert goes back to.
+    private UserEquationEntry _saved = new();
+    private bool _isDirty;
+    public bool IsDirty { get => _isDirty; private set => this.RaiseAndSetIfChanged(ref _isDirty, value); }
+
+    private void KeepAsSaved()
+    {
+        _saved = new UserEquationEntry
+        {
+            Name = _params.UserEquationName ?? string.Empty, Source = _source, UseCalcGen = _useCalcGen,
+            EscapeRadius = _params.EscapeRadius, Seed = _params.UserEquationSeed, BailoutCondition = _params.UserEquationBailoutCondition,
+            BailoutReplacesModulus = _params.UserEquationBailoutReplacesModulus, ColorInterior = _params.UserEquationColorInterior,
+            Smoothing = _params.UserEquationSmoothing, Samples = _params.UserEquationSamples, RunColour = _params.UserEquationRunColour,
+            RandomSeed = _params.UserEquationRandomSeed,
+        };
+        SyncDirty();
+    }
+
+    private static UserEquationEntry Copy(UserEquationEntry e) => new()
+    {
+        Name = e.Name, Source = e.Source, UseCalcGen = e.UseCalcGen, EscapeRadius = e.EscapeRadius, Seed = e.Seed,
+        BailoutCondition = e.BailoutCondition, BailoutReplacesModulus = e.BailoutReplacesModulus, ColorInterior = e.ColorInterior,
+        Smoothing = e.Smoothing, Samples = e.Samples, RunColour = e.RunColour, RandomSeed = e.RandomSeed,
+    };
+
+    /// <summary>Another equation was opened: a Newton Φ set before would hide it, as in <c>KfrFormula</c>.</summary>
+    private void ClearNewton()
+    {
+        _unblended.Potential = _unblended.Roots = null;
+        _params.UserEquationPotential = _params.UserEquationNewtonRoots = null;
+        foreach (string name in new[] { nameof(RealNewtonPotential), nameof(RealNewtonRoots), nameof(IsRealNewton), nameof(RealNewtonStatus) })
+            this.RaisePropertyChanged(name);
+        Basins.Reload();
+    }
+
+    // ── A blend of Morph on the live render (#2494) ──
+
+    private string? _blend;   // on the render now
+    private (string? Source, string? Name, bool CalcGen, string? Potential, string? Roots) _unblended;
+
+    /// <summary>The render draws the editor's equation again although nobody turned the blend off: it was edited, or
+    /// something else took its place.</summary>
+    public event Action? BlendEnded;
+
+    /// <summary>Draws a blend in place of the equation, through the parameters, so that a region, a poster and the Command
+    /// panel have what is on screen. Null puts the equation back. The text in the editor stays.</summary>
+    public void ShowBlend(string? source)
+    {
+        if (source == null)
+        {
+            if (_blend == null) return;
+            bool ours = _params.UserEquationSource == _blend;   // else a region was loaded
+            _blend = null;
+            RaiseBanner();
+            if (!ours) return;
+            string? savedAs = _params.UserEquationName;         // saved while the blend was on
+            (_params.UserEquationSource, _params.UserEquationName, _params.UserEquationUseCalcGen, _params.UserEquationPotential, _params.UserEquationNewtonRoots) = _unblended;
+            _params.UserEquationName ??= savedAs;
+        }
+        else
+        {
+            if (_blend == null || _params.UserEquationSource != _blend)
+                _unblended = (_params.UserEquationSource, _params.UserEquationName, _params.UserEquationUseCalcGen, _params.UserEquationPotential, _params.UserEquationNewtonRoots);
+            else _unblended.Name = _params.UserEquationName ?? _unblended.Name;
+            EquationMorph.Put(_params, _blend = source);
+            RaiseBanner();
+        }
+        CompileState = CalcGenCompileState.Idle;   // the interpreter draws
+        CompileRequested?.Invoke();
+    }
+
+    // The equation changes for another reason than the blend.
+    private void EndBlend()
+    {
+        if (_blend == null) return;
+        if (_params.UserEquationSource == _blend)
+        {
+            // A Newton function that was set stays, unless the change cleared it before.
+            (_params.UserEquationPotential, _params.UserEquationNewtonRoots) = (_unblended.Potential, _unblended.Roots);
+            if (_source == _unblended.Source) _params.UserEquationName ??= _unblended.Name;
+        }
+        _blend = null;
+        BlendEnded?.Invoke();
+        RaiseBanner();
+    }
+
+    private void SyncDirty()
+        => IsDirty = _source != _saved.Source || _useCalcGen != _saved.UseCalcGen || !_saved.RenderSettingsMatch(_params);
+
+    /// <summary>Back to the equation as it was saved or opened, with the settings that are saved with it.</summary>
+    public void Revert()
+    {
+        LoadEntry(_saved);
+        if (_saved.Name.Length == 0) _params.UserEquationName = null;
+        ApplyEntryRenderSettings(_saved);
+        CommitSourceNow();
+    }
+
+    private void Render()
+    {
+        SyncDirty();
+        RenderRequested?.Invoke();
+    }
+
+    // ── Problems (#2492) ──
+
+    /// <summary>What is wrong with the equation, or a hint such as C#-style text that converts.</summary>
+    public ObservableCollection<CodeProblem> Problems { get; } = new();
+
+    private void SyncProblems()
+    {
+        Problems.Clear();
+        if (StatusIsError || HasSuggestedFix)
+            Problems.Add(CodeProblem.At(_source ?? string.Empty, ErrorSpanStart, ErrorSpanLength, StatusText, SuggestedFix, isHint: !StatusIsError));
+        RaiseBanner();
+    }
+
+    /// <summary>The line below the equation: the message, and what renders while CalcGen is on.</summary>
+    public string StatusLine => !_useCalcGen || StatusText.Length == 0 ? StatusText : _compileState switch
+    {
+        CalcGenCompileState.Idle => StatusText + " · not compiled, the interpreter is rendering",
+        CalcGenCompileState.Compiled => StatusText + " · the CalcGen calculator is rendering",
+        CalcGenCompileState.Failed => "Compile failed · " + StatusText,
+        _ => StatusText,
+    };
 
     // ── Suggested fix (one-click / Ctrl+. replacement for the error span) ──
     private string? _suggestedFix;
@@ -191,6 +368,8 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (!_loadingNamedEquation) _params.UserEquationName = null;
             // A loaded CalcGen calculator no longer matches the text.
             if (_compileState == CalcGenCompileState.Compiled) CompileState = CalcGenCompileState.Idle;
+            SyncDirty();
+            RaiseBanner();
             ScheduleCommit();
         }
     }
@@ -210,6 +389,8 @@ public sealed class UserEquationViewModel : ViewModelBase
             this.RaiseAndSetIfChanged(ref _useCalcGen, value);
             _params.UserEquationUseCalcGen = value;
             CompileState = CalcGenCompileState.Idle;
+            SyncDirty();
+            this.RaisePropertyChanged(nameof(StatusLine));
             if (!value) CommitSourceNow();   // drop any loaded CalcGen calc: back to the interpreter
             else Validate();
         }
@@ -227,6 +408,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(CompileStateText));
             this.RaisePropertyChanged(nameof(CompileFailed));
             this.RaisePropertyChanged(nameof(CompileSucceeded));
+            this.RaisePropertyChanged(nameof(StatusLine));
         }
     }
     public bool IsCompiling => _compileState == CalcGenCompileState.Compiling;
@@ -308,7 +490,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             double clamped = Math.Clamp(value, -360, 360);
             this.RaiseAndSetIfChanged(ref _rotationDegrees, clamped);
             _params.UserEquationRotationDegrees = clamped;
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -324,7 +506,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (Math.Abs(_params.EscapeRadius - clamped) < 1e-12) return;
             _params.EscapeRadius = clamped;
             this.RaisePropertyChanged();
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -341,7 +523,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             _params.UserEquationSeed = next;
             this.RaisePropertyChanged();
             RefreshCalcGenReport();
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -374,7 +556,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             return;
         }
         Validate();
-        RenderRequested?.Invoke();
+        Render();
     }
 
     // ── Real 2D Newton basins (#1989) ──
@@ -391,15 +573,16 @@ public sealed class UserEquationViewModel : ViewModelBase
             this.RaisePropertyChanged(nameof(IsRealNewton));
             this.RaisePropertyChanged(nameof(ChaosStatus));
             this.RaisePropertyChanged(nameof(RealNewtonStatus));
+            RaiseBanner();
             Basins.Reload();   // #2285
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
     private BasinMeasuresViewModel? _basins;
 
     /// <summary>#2285 — the basin field picker and figures of the Newton basins.</summary>
-    public BasinMeasuresViewModel Basins => _basins ??= new BasinMeasuresViewModel(() => FractalType.UserEquation, () => _params, () => RenderRequested?.Invoke());
+    public BasinMeasuresViewModel Basins => _basins ??= new BasinMeasuresViewModel(() => FractalType.UserEquation, () => _params, Render);
 
     public bool IsRealNewton => !string.IsNullOrWhiteSpace(_params.UserEquationPotential);
 
@@ -413,7 +596,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             _params.UserEquationNewtonRoots = next;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(RealNewtonStatus));
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -456,7 +639,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (_params.UserEquationSkipJacobian == value) return;
             _params.UserEquationSkipJacobian = value;
             this.RaisePropertyChanged();
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -475,7 +658,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (value < 0 || value >= SmoothingChoices.Count || (int)_params.UserEquationSmoothing == value) return;
             _params.UserEquationSmoothing = (EquationSmoothing)value;
             this.RaisePropertyChanged();
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -502,7 +685,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (_params.UserEquationRandomSeed == v) return;
             _params.UserEquationRandomSeed = v;
             this.RaisePropertyChanged();
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -516,7 +699,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             _params.UserEquationSamples = v;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(HasRuns));
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -533,7 +716,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (value < 0 || value >= RunColourChoices.Count || (int)_params.UserEquationRunColour == value) return;
             _params.UserEquationRunColour = (EscapeStatistic)value;
             this.RaisePropertyChanged();
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -550,7 +733,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             _params.ChaosEarlyOut = value;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(ChaosStatus));
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -563,7 +746,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (_params.ChaosEarlyOutLog10 == v) return;
             _params.ChaosEarlyOutLog10 = v;
             this.RaisePropertyChanged();
-            if (ChaosEarlyOut) RenderRequested?.Invoke();
+            if (ChaosEarlyOut) Render();
         }
     }
 
@@ -597,7 +780,7 @@ public sealed class UserEquationViewModel : ViewModelBase
             if (_params.UserEquationColorInterior == value) return;
             _params.UserEquationColorInterior = value;
             this.RaisePropertyChanged();
-            RenderRequested?.Invoke();
+            Render();
         }
     }
 
@@ -705,12 +888,17 @@ public sealed class UserEquationViewModel : ViewModelBase
 
     // ── Error / status ──
     private string _statusText = string.Empty;
-    public string StatusText { get => _statusText; private set => this.RaiseAndSetIfChanged(ref _statusText, value); }
+    public string StatusText { get => _statusText; private set { this.RaiseAndSetIfChanged(ref _statusText, value); this.RaisePropertyChanged(nameof(StatusLine)); } }
 
     private bool _statusIsError;
     public bool StatusIsError { get => _statusIsError; private set => this.RaiseAndSetIfChanged(ref _statusIsError, value); }
 
+    /// <summary>Asks for a name.</summary>
     public ReactiveCommand<Unit, Unit> SaveCommand { get; }
+    /// <summary>Over the saved equation that is selected; without one, as <see cref="SaveCommand"/>.</summary>
+    public ReactiveCommand<Unit, Unit> SaveSelectedCommand { get; }
+    public ReactiveCommand<Unit, Unit> RevertCommand { get; }
+    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ReactiveCommand<Unit, Unit> DeleteCommand { get; }
     public ReactiveCommand<Unit, Unit> ImportCommand { get; }
     public ReactiveCommand<Unit, Unit> RotPlus90Command { get; }
@@ -766,14 +954,10 @@ public sealed class UserEquationViewModel : ViewModelBase
     /// surface where the .cs landed.</summary>
     public event Func<string, string, StopCondition, Task<(string? error, string? savedPath)>>? HotLoadAndPersistRequested;
 
-    /// <summary>Wave 2.8 — host opens the cookbook picker dialog (modeless).
-    /// The dialog calls back into <see cref="ApplyCookbookEntry"/> on accept;
-    /// cancel is a no-op.</summary>
+    /// <summary>Wave 2.8 — opens the Examples picker (#2494), which calls <see cref="ApplyCookbookEntry"/>.</summary>
     public event Action? CookbookRequested;
 
-    /// <summary>Wave 2.9 — host opens the equation-morph dialog (modeless).
-    /// Dialog owns its own render loop via its own RenderAndSaveRequested
-    /// delegate; this VM just kicks the window open.</summary>
+    /// <summary>Wave 2.9 — opens the Equation Morph window (#2494).</summary>
     public event Action? MorphRequested;
 
     /// <summary>Wave 2.8 — host applies (centre X, centre Y, zoom) from the
@@ -781,25 +965,28 @@ public sealed class UserEquationViewModel : ViewModelBase
     /// via <see cref="ApplyCookbookEntry"/>.</summary>
     public event Action<double, double, double>? CookbookCentreRequested;
 
-    /// <summary>Wave 2.8 — host calls this on accept (from the cookbook
-    /// dialog). Replaces the equation, sets the CalcGen toggle, and asks the
+    /// <summary>Wave 2.8 — an example was chosen. Replaces the equation, sets the CalcGen toggle, and asks the
     /// host to re-centre.</summary>
     public void ApplyCookbookEntry(CookbookEntry entry)
     {
         // #859 / #860 — an entry sets its bailout too, also when it has none: the
         // condition of the entry before it would stop this equation's orbits.
+        ClearNewton();
+        RefreshSavedList(null);   // #2492 — Save must not put the example over the saved equation that was open
         EscapeRadius = entry.EscapeRadius;
         BailoutCondition = entry.BailoutCondition;
         BailoutReplacesModulus = entry.BailoutReplacesModulus;
-        _useCalcGen = true;
+        SeedExpression = entry.Seed;
+        _useCalcGen = entry.Seed == null;
         _params.UserEquationUseCalcGen = _useCalcGen;
         this.RaisePropertyChanged(nameof(UseCalcGen));
         CompileState = CalcGenCompileState.Idle;
         Source = entry.DslSource;
         CommitSourceNow();
         CookbookCentreRequested?.Invoke(entry.CenterX, entry.CenterY, entry.Zoom);
-        StatusText = $"Loaded \"{entry.Name}\" from cookbook.";
+        StatusText = $"Loaded \"{entry.Name}\" from the examples.";
         StatusIsError = false;
+        KeepAsSaved();
     }
 
     /// <summary>#764 — import pasted presentation MathML into the editor.
@@ -890,6 +1077,7 @@ public sealed class UserEquationViewModel : ViewModelBase
         bool ok = string.IsNullOrEmpty(error);
         StatusText = ok ? "✓ Compiled" : error!;
         StatusIsError = !ok;
+        if (!ok) SyncProblems();
     }
 
     /// <summary>Select+load a saved equation by name. No-op if absent.
@@ -900,16 +1088,19 @@ public sealed class UserEquationViewModel : ViewModelBase
         var entry = UserEquationStore.Instance.GetByName(name);
         if (entry is null) return;
 
+        ClearNewton();
         LoadEntry(entry);
         SelectedSavedNameSilently(entry.Name);
         _debounce.Disposable = null;   // the caller renders (as before)
         Validate();
+        KeepAsSaved();
     }
 
     // Put a saved entry's equation + CalcGen flag into the editor without the
     // edit side effects (name reset), then render + validate once.
     private void LoadEntry(UserEquationEntry entry)
     {
+        EndBlend();
         _loadingNamedEquation = true;
         try
         {
@@ -938,7 +1129,7 @@ public sealed class UserEquationViewModel : ViewModelBase
         _debounce.Disposable = Observable
             .Timer(TimeSpan.FromMilliseconds(1800))
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(_ => CommitSourceNow());
+            .Subscribe(_ => { if (_autoApply) CommitSourceNow(); else Validate(); });
     }
 
     /// <summary>Publish the source to the parameters, render it on the
@@ -946,6 +1137,7 @@ public sealed class UserEquationViewModel : ViewModelBase
     /// Cancels a pending debounce.</summary>
     private void CommitSourceNow()
     {
+        EndBlend();
         _debounce.Disposable = null;
         _params.UserEquationSource = _source;
         _params.UserEquationUseCalcGen = _useCalcGen;
@@ -954,6 +1146,7 @@ public sealed class UserEquationViewModel : ViewModelBase
         _params.UserCodeOrigin = FracturingFog.Security.UserCodeOrigin.Interactive;
         CompileRequested?.Invoke();
         Validate();
+        SyncDirty();
     }
 
     /// <summary>The C#-style test: text the equation language doesn't parse but
@@ -974,6 +1167,12 @@ public sealed class UserEquationViewModel : ViewModelBase
     ///     offers the converted form for the whole source. A construct with no
     ///     equation-language form is flagged at its span.</summary>
     private void Validate()
+    {
+        CheckSource();
+        SyncProblems();
+    }
+
+    private void CheckSource()
     {
         string raw = _source ?? string.Empty;
         if (string.IsNullOrWhiteSpace(raw))
@@ -1050,6 +1249,7 @@ public sealed class UserEquationViewModel : ViewModelBase
         var entry = UserEquationStore.Instance.GetByName(_selectedSavedName);
         if (entry is null) return;
 
+        ClearNewton();
         LoadEntry(entry);
 
         // Restore (and reset) the per-equation render settings from the entry.
@@ -1059,6 +1259,7 @@ public sealed class UserEquationViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(Promote));
 
         CommitSourceNow();
+        KeepAsSaved();
     }
 
     /// <summary>Apply a saved entry's per-equation render settings (Escape r, z0
@@ -1100,7 +1301,18 @@ public sealed class UserEquationViewModel : ViewModelBase
             && ConfirmOverwriteRequested is { } confirm
             && !await confirm(trimmed))
             return;
+        SaveUnder(trimmed);
+    }
 
+    private async Task OnSaveSelectedAsync()
+    {
+        if (_selectedSavedName == null || UserEquationStore.Instance.GetByName(_selectedSavedName) == null) { await OnSaveAsync(); return; }
+        SaveUnder(_selectedSavedName);
+        ShowStatus($"✓ Saved \"{_selectedSavedName}\"");
+    }
+
+    private void SaveUnder(string trimmed)
+    {
         string source = _source ?? string.Empty;
         // Persist the per-equation render settings alongside the source so a Save
         // captures them and a later selection restores them.
@@ -1117,6 +1329,7 @@ public sealed class UserEquationViewModel : ViewModelBase
 
         _params.UserEquationName = entry.Name;
         RefreshSavedList(entry.Name);
+        KeepAsSaved();
     }
 
     /// <summary>Import saved equations from a JSON file — one entry object, or
@@ -1178,16 +1391,12 @@ public sealed class UserEquationViewModel : ViewModelBase
     }
 
     // ── Cookbook (Wave 2.8 / D-6.23) ─────────────────────────────────────
-    // Opens the picker dialog modeless. The dialog calls
-    // <see cref="ApplyCookbookEntry"/> on accept; cancel is a no-op.
     private void OnOpenCookbook()
     {
         CookbookRequested?.Invoke();
     }
 
     // ── Morph (Wave 2.9 / D-6.25) ────────────────────────────────────────
-    // Opens the morph dialog modeless. Dialog handles its own loop —
-    // VM just routes the open request.
     private void OnOpenMorph()
     {
         MorphRequested?.Invoke();
@@ -1258,7 +1467,9 @@ public sealed class UserEquationViewModel : ViewModelBase
         }
         else if (err == null)
         {
+            _params.UserEquationSource = _source;   // also when typing had not stopped yet, or Auto-apply is off
             CompileState = CalcGenCompileState.Compiled;
+            Validate();   // the problem of an earlier compile is gone
             ShowStatus($"✓ Hot-loaded {baseName}Calculator");
         }
         else
@@ -1295,7 +1506,9 @@ public sealed class UserEquationViewModel : ViewModelBase
         }
         else if (err == null)
         {
+            _params.UserEquationSource = _source;   // also when typing had not stopped yet, or Auto-apply is off
             CompileState = CalcGenCompileState.Compiled;
+            Validate();   // the problem of an earlier compile is gone
             ShowStatus(savedPath == null
                 ? $"✓ Hot-loaded {baseName}Calculator (no path)"
                 : $"✓ Hot-loaded + saved → {savedPath}");
@@ -1346,6 +1559,7 @@ public sealed class UserEquationViewModel : ViewModelBase
 
         UserEquationStore.Instance.Remove(_selectedSavedName);
         RefreshSavedList(null);
+        _saved.Name = string.Empty;
     }
 
     private void BumpRotation(double delta)

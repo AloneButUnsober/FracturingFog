@@ -24,6 +24,9 @@ namespace FracturingFog.Models
         /// imports drop redundant grouping brackets (parse-tree-guarded). Missing
         /// in an older file = on.</summary>
         public bool MinimiseImportBrackets { get; set; } = true;
+
+        /// <summary>#2220 — heights and widths the user has dragged, per editor. A missing key = automatic.</summary>
+        public Dictionary<string, double> Sizes { get; set; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>Loads/saves <see cref="DslEditorPrefs"/> to
@@ -51,6 +54,7 @@ namespace FracturingFog.Models
                 var prefs = JsonSerializer.Deserialize<DslEditorPrefs>(json, JsonOpts) ?? new DslEditorPrefs();
                 // Re-key with an ordinal comparer: the deserializer builds a default one.
                 prefs.CodeView = new Dictionary<string, bool>(prefs.CodeView ?? new(), StringComparer.Ordinal);
+                prefs.Sizes = new Dictionary<string, double>(prefs.Sizes ?? new(), StringComparer.Ordinal);
                 return prefs;
             }
             catch

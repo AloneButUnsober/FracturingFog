@@ -71,7 +71,7 @@ included. Both commands are also in Quick Switch (`Ctrl + K`, then *pause* or *s
 
 ## The render docked in an editor
 
-While the Color Theme Editor, the Scene Editor, the User Bulb editor, Math Studio or the Physics Lab
+While the Color Theme Editor, the Scene Editor, the User Bulb editor, Math Studio, the Equation Studio, the Sandbox editor or the Physics Lab
 has the render docked (#2467). Works from **any** window.
 
 | Combo | Action |
@@ -285,6 +285,18 @@ ordinary text-box keys.
 
 The UI-scale keys `Ctrl+=` / `Ctrl+-` / `Ctrl+0` keep scaling the interface
 while you type in the editor; they never edit the equation.
+
+### Equation Studio (#2492) and Sandbox editor (#2493)
+
+The editors of the User Equation and [Sandbox](../Help/library/authoring/sandbox.md#the-editor) types; see [User Equation](../Help/library/authoring/user-equation.md#the-equation-studio).
+The code box also takes the completion keys above.
+
+| Key | Action |
+|---|---|
+| `Ctrl+Enter` | **Apply**: render the equation now; in the Equation Studio with CalcGen on, compile and load it |
+| `Ctrl+.` | **Apply fix**: put the problem's suggestion in place |
+| `Ctrl+S` | **Save** over the selected equation; an unsaved one asks for a name |
+| `Ctrl+Shift+S` | **Save as…** |
 
 ### Physics Lab (#2256)
 

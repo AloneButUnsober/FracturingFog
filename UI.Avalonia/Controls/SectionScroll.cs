@@ -79,7 +79,7 @@ public sealed class SectionScroll : UserControl
             });
         }
         var only = new CheckBox { Content = "Changed only", MinHeight = 0, Margin = new Thickness(6, 0), Padding = new Thickness(6, 0, 0, 0), FontSize = 12 };
-        ToolTip.SetTip(only, "Show only the settings that differ from the system's text and the defaults");
+        ToolTip.SetTip(only, "Show only the settings that are not at their default or as the text has them");
         only.IsCheckedChanged += (_, _) =>
         {
             panel.ChangedOnly = only.IsChecked == true;

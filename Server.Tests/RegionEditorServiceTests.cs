@@ -64,6 +64,16 @@ public sealed class RegionEditorServiceTests
         finally { lib.RemoveUserRegion(name); }
     }
 
+    // #256: written only when it is off, so older region files stay byte-identical.
+    [Fact]
+    public void AutoStart_Is_Omitted_From_Json_Unless_Off()
+    {
+        Assert.DoesNotContain("AutoStartAnimation", System.Text.Json.JsonSerializer.Serialize(MakeUserRegion("R")));
+        var off = MakeUserRegion("R");
+        off.AutoStartAnimation = false;
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<FractalRegion>(System.Text.Json.JsonSerializer.Serialize(off))!.AutoStartAnimation);
+    }
+
     [Fact]
     public void GetRegionForEdit_UnknownName_ReturnsNull()
     {

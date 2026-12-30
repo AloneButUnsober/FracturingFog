@@ -292,6 +292,13 @@ namespace FracturingFog.Models
         /// (cycle on for Acid Fog / <see cref="FractalType.AcidWarp"/>) when null.</summary>
         bool? GetRegionCycleEnabled(string regionName);
 
+        /// <summary>#256 — whether the region's animation starts by itself when the user opens the region.</summary>
+        bool GetRegionAutoStartAnimation(string regionName) => true;
+
+        /// <summary>#2496 — a region at its own view as pixels (0xAARRGGBB), in the theme of that name. Null when it
+        /// cannot be drawn on its own, or <paramref name="ct"/> ends it.</summary>
+        uint[]? RenderRegionPicture(string regionName, string themeName, int width, int height, System.Threading.CancellationToken ct) => null;
+
         /// <summary>Animation Roadmap Phase 3 — fetch a saved animation
         /// asset by name. Returns null when the library has no entry by
         /// that name. Used by the shared animation bus host to resolve a
@@ -640,6 +647,10 @@ namespace FracturingFog.Models
         /// unset); on save it is persisted so recall honours it over the toolbar.
         /// Only surfaced in the editor for Acid Fog regions.</summary>
         public bool CycleEnabled { get; set; }
+        /// <summary>#256 — the animation starts by itself when the region is opened.</summary>
+        public bool AutoStartAnimation { get; set; } = true;
+        /// <summary>#2496 — save as another region: the original stays, also when it is a user region.</summary>
+        public bool SaveAsCopy { get; set; }
         /// <summary>Keep the region's existing lighting override on save.
         /// Only meaningful when <see cref="HasLightingOverride"/>; false = clear it.</summary>
         public bool KeepLightingOverride { get; set; } = true;
@@ -656,8 +667,14 @@ namespace FracturingFog.Models
         public double CenterY { get; set; }
         /// <summary>Stored zoom factor.</summary>
         public double Zoom { get; set; }
-        /// <summary>Stored iteration cap.</summary>
+        /// <summary>Stored iteration cap; 0 = from the quality.</summary>
         public int Iterations { get; set; }
+        /// <summary>#2496 — all parts of the stored centre, largest first, and log10 of the zoom.</summary>
+        public double[] CenterXParts { get; set; } = [];
+        /// <summary>See <see cref="CenterXParts"/>.</summary>
+        public double[] CenterYParts { get; set; } = [];
+        /// <summary>log10 of the stored zoom (right past the range of a double too).</summary>
+        public double ZoomLog10 { get; set; }
         /// <summary>True when the region currently carries a lighting override.</summary>
         public bool HasLightingOverride { get; set; }
         /// <summary>True when the region currently carries an embedded watermark.</summary>

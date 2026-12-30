@@ -36,6 +36,17 @@ public sealed partial class ShellViewModel
             : "No animation is running.");
     }
 
+    private bool _heldForRegion;   // the pause is a region's (#256), so the next region's animation ends it
+
+    /// <summary>#256 — the opened region's animation is loaded but does not start: F8 starts it.</summary>
+    private void HoldForRegion()
+    {
+        AnimationClock.Pause();
+        AnimationBusHost.LookAhead?.SetAnimationLookAheadPaused(true);   // paused already: the clock says nothing
+        _heldForRegion = true;
+        Main.SetStatus("The animation of this region waits. F8 starts it.");
+    }
+
     /// <summary>End every animation. A region's, a scene's and the Julia animation put the values
     /// they moved back, as their own Stop does.</summary>
     public void StopAnimations()
@@ -62,6 +73,7 @@ public sealed partial class ShellViewModel
     private void OnAnimationsPausedChanged()
     {
         bool paused = AnimationClock.IsPaused;
+        if (!paused) _heldForRegion = false;
         AnimationBusHost.LookAhead?.SetAnimationLookAheadPaused(paused);
         if (_slideshow is { IsRunning: true } s && s.IsPaused != paused)
         {

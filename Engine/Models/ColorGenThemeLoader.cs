@@ -22,13 +22,13 @@ namespace FracturingFog.Models
 {
     public static class ColorGenThemeLoader
     {
-        /// <summary>The options a ColorGen theme is created with: category "User" and
-        /// the theme's own name, description, trap shape and out-of-bounds colour.</summary>
-        public static GenerateOptions Options(string name, string? description, string? trapShape, string? outOfBoundsArgb)
+        /// <summary>The options a ColorGen theme is created with: the
+        /// theme's own name, category ("User" without one), description, trap shape and out-of-bounds colour.</summary>
+        public static GenerateOptions Options(string name, string? description, string? trapShape, string? outOfBoundsArgb, string? category = null)
             => new()
             {
                 ThemeName = name,
-                Category = "User",
+                Category = string.IsNullOrWhiteSpace(category) ? "User" : category.Trim(),   // #2498
                 Description = description ?? "",
                 TrapShape = string.IsNullOrWhiteSpace(trapShape) ? "Point" : trapShape,   // #611
                 OutOfBoundsColor = ParseArgb(outOfBoundsArgb),                            // #615
@@ -54,7 +54,7 @@ namespace FracturingFog.Models
             foreach (var e in store.Entries)
             {
                 if (string.IsNullOrWhiteSpace(e.Name)) continue;
-                var map = Create(e.Source, Options(e.Name, e.Description, e.TrapShape, e.OutOfBoundsColorArgb), out string? err);
+                var map = Create(e.Source, Options(e.Name, e.Description, e.TrapShape, e.OutOfBoundsColorArgb, e.Category), out string? err);
                 if (map == null) { failed.Add((e.Name, err ?? "Theme failed to parse.")); continue; }
                 ColorPalette.RegisterHotLoaded(map);
             }

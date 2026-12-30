@@ -25,7 +25,6 @@ public class S2436NumberFieldGuardTests
         ["Views/ClusterDashboardView.axaml"] = 2,
         ["Views/ControlCenterSections/MakeSectionView.axaml"] = 17,
         ["Views/ControlCenterSections/WindowsSectionView.axaml"] = 2,
-        ["Views/EquationMorphView.axaml"] = 1,
         ["Views/FFClientView.axaml"] = 13,
         ["Views/FloatingMenuView.axaml"] = 1,
         ["Views/JobListView.axaml"] = 1,
@@ -41,7 +40,6 @@ public class S2436NumberFieldGuardTests
         ["Views/ParamForms/SpecialForm.axaml"] = 38,
         ["Views/SceneRenderVideoView.axaml"] = 4,
         ["Views/ServerAdminView.axaml"] = 2,
-        ["Views/UserEquationView.axaml"] = 5,
         ["Views/ZoomPathEditorWindow.axaml"] = 3,
     };
 

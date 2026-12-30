@@ -36,7 +36,7 @@ public sealed class S2168PhysicsHelpTests
     private static readonly Regex SetTopicLiteral = new(@"Help\.SetTopic\(\s*[^,()]+,\s*""(?<t>[^""]+)""\s*\)", RegexOptions.Compiled);
     private static readonly Regex TopicConst = new(@"\bconst\s+string\s+\w*HelpTopic\s*=\s*""(?<t>[^""]+)""", RegexOptions.Compiled);
     // A key handed to a helper that sets it (UserSystemSectionsView.Section(..., "physics.section.params")).
-    private static readonly Regex PhysicsTopicArg = new(@",\s*""(?<t>physics\.[a-z0-9.-]+)""\s*\)", RegexOptions.Compiled);
+    private static readonly Regex PhysicsTopicArg = new(@",\s*""(?<t>(?:physics|equation)\.[a-z0-9.-]+)""\s*\)", RegexOptions.Compiled);
 
     private static IEnumerable<string> UiCsFiles()
         => Directory.EnumerateFiles(Path.Combine(RepoRoot(), "UI.Avalonia"), "*.cs", SearchOption.AllDirectories)
@@ -89,10 +89,10 @@ public sealed class S2168PhysicsHelpTests
         string sections = R("UI.Avalonia", "Views", "UserSystemSectionsView.cs");
         foreach (var s in new[] { "Params", "Launch", "Outcomes", "Colouring", "Integrator" })
             Assert.Matches($@"Section\(""{s}"",[^\n]*""physics\.section\.{s.ToLowerInvariant()}""\)", sections);
-        Assert.Contains("SetTopic(card, helpTopic)", sections);
+        Assert.Contains("SetTopic(card, helpTopic)", R("UI.Avalonia", "Controls", "SectionsPanel.cs"));   // shared since #2492
         string lab = R("UI.Avalonia", "Views", "PhysicsLabView.cs");
-        foreach (var (control, topic) in new[] { ("_editor", "physics.language"), ("_symbolsScroll", "physics.symbols"),
-                                                 ("problemsBox", "physics.problems"), ("_inspector", "physics.inspector"),
+        foreach (var (control, topic) in new[] { ("_shell.Editor", "physics.language"), ("symbols", "physics.symbols"),
+                                                 ("_shell.ProblemsPane", "physics.problems"), ("_inspector", "physics.inspector"),
                                                  ("this", "form.physics-lab") })
             Assert.Contains($"SetTopic({control}, \"{topic}\")", lab);
     }

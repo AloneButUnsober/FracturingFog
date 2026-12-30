@@ -541,14 +541,10 @@
         <Border Grid.Row="6" x:Name="SceneTextPane" Classes="group" IsVisible="False" Margin="0,8,0,0">
             <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="section" Text="Scene text" />
+                    <TextBlock Classes="section" Text="Scene text" ToolTip.Tip="The scene as text (also what --param MathPlaneScene takes). Ctrl+Enter or leaving the box applies it; Ctrl+Space lists what can come next." />
                     <Button x:Name="CloseSceneText" Grid.Column="1" Content="Close" Padding="8,1" />
                 </Grid>
-                <TextBox Text="{Binding SceneText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
-                         MinHeight="60" MaxHeight="220" Classes="mono" FontSize="11"
-                         ToolTip.Tip="The scene as stored (also what --param MathPlaneScene takes). Edit and leave the box to apply." />
-                <TextBlock Classes="warn" Text="{Binding SceneError}"
-                           IsVisible="{Binding SceneError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <c:MathPlaneSceneEditor x:Name="SceneEditor" Text="{Binding SceneText, Mode=TwoWay}" />
             </StackPanel>
         </Border>
     </Grid>

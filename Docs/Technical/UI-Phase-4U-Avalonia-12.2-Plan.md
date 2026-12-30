@@ -75,7 +75,7 @@ Status: ● built as designed or close · ◐ built with recorded gaps · ○ no
 | 21–24 | Scene, camera path, animation | ◐ | Not in this phase (T-3D: #1279, #1280, #1281, #2193 done) |
 | 25–28 | Slideshow, Video Zoom, Output profile, audio | ● | Container queries only |
 | 29–31 | Poster, Command | ◐ | Container queries; Command recipes in U9 if the user wants them |
-| 32–34 | Math Studio | ◐ | Tool strip on the main render (U5, U12); code editor through the shell (U17 → #2220) |
+| 32–34 | Math Studio | ◐ | Tool strip on the main render (U5, U12); scene text in the code editor (#2220, built 2026-12-29) |
 | 35–38 | Help | ● | In-window drawer (U13) |
 | 39–46 | Physics Lab | ● | Bottom drawer for long inspectors (U10), shell reuse (U16) |
 | 47–50 | Advanced, Environment, Remote, Server / Cluster | ○ | U24–U27 |
@@ -310,7 +310,7 @@ the bar, the edges and each button for what they are at 80 % to 200 % UI scale (
 - A change of `Width` or `Height` is a wish only when no `Resized` follows in the same call. Limits of the screen, maximising and
   opening write the same properties. `WindowService.AttachUiScale` keeps them apart for #825.
 - Measured on Windows only. Linux and macOS keep the system's bar until someone tries `FF_TOOL_TITLE_BAR=own` there.
-- Camera Path, Zoom Path and ASCII FX are windows of their own, not panels, and still have the system's bar.
+- Camera Path and Zoom Path are windows of their own, not panels, and still have the system's bar. (ASCII FX has FF's since #2499.)
 
 **U12 result (2026-12-29, #2472).** `RenderOverlay` lies over the input area of the main window and is transparent for the
 pointer, so only controls take it. Math Studio 2D and 3D put their tools there (`DockedRenderFrame.OnRenderWindow`, a
@@ -401,14 +401,62 @@ section and the server windows do not yet; the guard test lists them. What to kn
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U16** | Code-editor shell control (F-T): header, DslCodeEditor, problems bar (Apply fix Ctrl+.), docked / floating render, inspector rail, U10 drawer | high | Physics Lab migrates onto it in the same issue (no visual change intended) |
-| 2 | **U17** | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
-| 3 | **U18** | Sandbox: decide one window (language tab) or two; then move it onto the shell | medium | Open question for the user |
-| 4 | **U19** | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + follow-up issue |
-| 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting (confirm the mapping first). Folds #256 (animation auto-start opt-out) |
-| 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. Coordinate with #1546 |
-| 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch |
-| 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69 |
+| 1 | **U16** #2491 | Code-editor shell control (F-T): header, DslCodeEditor, problems bar (Apply fix Ctrl+.), docked / floating render, inspector rail, U10 drawer | high | Physics Lab migrates onto it in the same issue (no visual change intended) |
+| 2 | **U17** #2492 | Equation Studio: rebuild `UserEquationView` on the shell; Derived maths section / drawer; Newton rows only when used; ⋯ menu | high | Board 63–64. Check that escape r / seed / bail-if / rotation reach `--batch` (`--equation`, `--equation-source`); report a DetectGaps gap or add keys |
+| 3 | **U18** #2493 | Sandbox onto the shell, in its own window | medium | Decided by the user 2026-12-29: no language tab in the Equation Studio |
+| 4 | **U19** #2494 | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + #2495 |
+| 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting. Folds #256 (animation auto-start opt-out). **Built 2026-12-29 (#2496).** Mapping: a saved override always wins, so the "authoritative" box only matters without one; the choices are *Leave*, *Saved* and *Stock* |
+| 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. #1546 done before. **Built 2026-12-29 (#2497)**: the preview is drawn by the code of the real one; another name renames; `ColorField` (swatch + hex) is there for U22 |
+| 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) follows in its own batch. **Built 2026-12-29 (#2498)**: the code box knows the ColorGen language; the category is saved now; another name renames; `CodeEditorShell.RenderTop` is the strip above the render |
+| 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69. **Built 2026-12-29 (#2499)** in FF's own tool window: `AsciiFxCatalog` (effects, groups, ranges) and `AsciiFxPresetStore` are in Abstractions for the terminal panel. Colour has 9 effects, not 10: *Snap to ANSI-16* is a setting of Quantize. Not docked beside the Terminal view: the window moves and snaps |
+
+**U16 result (2026-12-29, #2491).** `Controls/CodeEditorShell` has the layout of the Physics Lab: code with banner, drawer and
+status line, the render docked or in its own window, the inspector, and the keys Ctrl+Enter and Ctrl+. . The Physics Lab is on it
+and looks as before; its status line shows from the start now and not only after the first edit. What to know for U17, U18 and U22:
+
+- The host gives the header and the inspector as controls and adds its own drawer tabs after Problems (`Shell.Drawer.Add`). It
+  implements `IDockedRenderClient` and passes the two calls on, because `DockedRenderFrame` asks the view it holds.
+- The header is the host's own. What Equation Studio and the Lab have in common there is taken out when U17 is built.
+- Problems are a list of `CodeProblem`. With `IsHint` the underline is the blue one of a hint, as for C#-style text.
+- `Start` puts one page in place of everything, the header too.
+- The strip above the render (the gradient of U22) is `RenderTop` since #2498. Language tabs are not needed: Sandbox stays in its own
+  window (user, 2026-12-29).
+
+**U17 result (2026-12-29, #2492).** `UserEquationView` is the Equation Studio, built in C# on the shell. The cards with their
+one-line summaries, yellow labels and *Changed only* are a shared base, `Controls/SectionsPanel`; the User System sections and
+`EquationSectionsView` derive from it. Every command of the old window has a place, and a test compares the list. Where it
+differs from boards 63 and 64:
+
+- *Compile + Save* stays a command of its own in the ⋯ menu. It writes a calculator that every later start loads, which a
+  plain Save must not do.
+- Edits still render by themselves, as before. *Auto-apply* turns that off, and then only Apply renders.
+- The Newton section is always there, closed and marked *not used*, because Φ is entered in it. Roots and basin measures show
+  only with a Φ.
+- Derived maths is a tab of the drawer under the code, where there is room for the typeset equation, and not in the inspector.
+- The name list has no *Open from Library…* and no recent ones on top yet.
+- Below 560 px, the width at which every studio changes, the code and the inspector take turns. The code is in front at first.
+
+Save writes over the selected equation without a question, so whatever puts another equation into the box has to clear the
+selection, as the examples do now. Batch: all settings of the inspector were rendered headless with and without their
+`--param` key, and each changes the picture. Skip Jacobian had no key; `UserEquationSkipJacobian` is new and a saved region
+keeps it too.
+
+**U18 result (2026-12-29, #2493).** The Sandbox editor is on the shell, in its own window. The two equation editors share
+`Controls/EditorHeader` (names, buttons, switches, ⋯ menu; U22 can use it) and `Views/EquationRowsPanel`, the rows of
+`IEquationSettings`. Its inspector shows four settings that the Sandbox render always read and only the other editor could set.
+Export stays in the ⋯ menu. Sandbox and User Equation use one parser, so the window checks a text itself and passes on only
+one that parses; before, a typo and then a pan left the picture empty.
+
+**U19 result (2026-12-29, #2494).** The Examples picker is the picker panel of U14 with `PickerKind.Away`: it belongs to the window
+of its button and never goes on the picture. New in `PickerViewModel`, for any picker: a picture in the detail pane, a note, a
+code subtitle, and `ShowsAtOnce = false`, where a click only selects. The pictures showed that the examples Lambda and Newton
+had always been blank (z₀ = 0 is a fixed point, or divides by 0); they have a start value now.
+
+Morph draws its frames off screen with the poster renderer (`Engine/Export/EquationMorphVideo`) and writes them with the encoder
+of the live recordings. Before, each frame was compiled with Roslyn and drawn on the live render. *Show t on render* puts the
+blend into the parameters, so a saved region or a poster has what is on screen; `UserEquationViewModel.ShowBlend` puts the
+equation back, unless something else replaced it meanwhile. Where it differs from board 65: *Copy as command* gives the picture
+at t, because a whole morph has no batch flag (#2495).
 
 ### 4U-F — Phase 3 panels: Advanced, Environment, Remote, Server / Cluster (high; 1 suite)
 
@@ -562,7 +610,7 @@ would be built on the old layouts and rebuilt here. Recommendation:
 | #1214 Kleinian Parameters reorg | 3P | Numeric rule + container queries; the sphere table stays editable (TableView is read-only) | **Move to 4U-D** (after U7) |
 | #532 Equation Morph UI adjustments | 3P | Superseded by the Morph panel (board 65) | **Fold into U19**; close with it |
 | #871 Morph video function | 3P | Output profile line in the Morph panel | **Fold into U19** |
-| #2220 Math Plane code editor (DSL editor parity) | 3P | Built on the code-editor shell | **Move after U16** (4U-E tail) |
+| #2220 Math Plane code editor (DSL editor parity) | 3P | Built on the code-editor shell | **Move after U16** (4U-E tail). **Built 2026-12-29** with `DslCodeEditor` in the scene-text pane, not the whole shell: a scene has its panel and render beside it already. `MathPlaneSceneLanguage` (Abstractions) holds colours, completion and marks for both grammars |
 | #525 Color Theme Editor component adjustments | 3P | Overlaps #2118 and board 12–13 as built | **Move to U30**; check against #2068 first |
 | #523 ColorGen warp | 3P | Feature, but lives in the editor rebuilt by U22 | **Keep, after U22** (4U-E tail or Phase 5 T-INF) |
 | #872 Random theme generator | 3P | Unaffected (a generator option) | Keep in 3P |

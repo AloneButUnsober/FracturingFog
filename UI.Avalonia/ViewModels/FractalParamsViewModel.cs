@@ -340,7 +340,6 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         _lyapunov?.Reload();   // #2234
         _reliability?.Reload();   // #2235
         _mathPlaneScene = _p.MathPlaneScene ?? string.Empty;
-        UpdateMathPlaneSceneError();
         _raysColorSource = _p.BilliardRaysColorSource;
         _raysMode = _p.BilliardRaysMode;
         _raysCrossWindow = _p.BilliardRaysCrossingWindow;
@@ -2421,17 +2420,9 @@ public sealed partial class FractalParamsViewModel : ViewModelBase
         {
             Set(ref _mathPlaneScene, value ?? string.Empty);
             _p.MathPlaneScene = _mathPlaneScene;
-            UpdateMathPlaneSceneError();
             Fire();
         }
     }
-    private string? _mathPlaneSceneError;
-    /// <summary>The scene's parse error ("statement 2, col 9: ..."), or null.</summary>
-    public string? MathPlaneSceneError { get => _mathPlaneSceneError; private set => Set(ref _mathPlaneSceneError, value); }
-    private void UpdateMathPlaneSceneError()
-        => MathPlaneSceneError = FracturingFog.Models.MathPlaneScene.TryParse(_mathPlaneScene, out _, out var e)
-            ? null : e!.ToString();
-
     private bool _raysShowDisks;
     public bool BilliardRaysShowDisks { get => _raysShowDisks; set { Set(ref _raysShowDisks, value); _p.BilliardRaysShowDisks = value; Fire(); } }
 

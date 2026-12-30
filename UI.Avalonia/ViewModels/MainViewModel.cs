@@ -903,6 +903,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             if (this.RaiseAndSetIfChangedReturnsChanged(ref _showWatermark, value))
             {
+                _shownForDraft = false;
                 _renderHost.ShowWatermark = value;
                 _renderHost.RepaintWithPostFx();
             }
@@ -1077,6 +1078,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private bool _shownForDraft;
     private FracturingFog.Models.WatermarkDef? _draftWatermark;
     /// <summary>Unsaved watermark currently being edited in the Watermark
     /// Editor. Outranks every other source while the editor is open, and is
@@ -1088,12 +1090,13 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         get => _draftWatermark;
         set
         {
+            bool first = _draftWatermark == null;
             _draftWatermark = value;
             this.RaisePropertyChanged(nameof(DraftWatermark));
-            // A draft is only visible if the overlay is on at all. Same
-            // intent-signal reasoning as the UseCustomWatermark setter: the
-            // user is actively editing a watermark, so show it.
-            if (value != null && !_showWatermark) ShowWatermark = true;
+            // A draft is only visible if the overlay is on at all, so the first one turns it on, and off
+            // again when it goes (#2497), unless the overlay was switched meanwhile.
+            if (value != null && first && !_showWatermark) { ShowWatermark = true; _shownForDraft = true; }
+            else if (value == null && _shownForDraft) ShowWatermark = false;
             PushActiveWatermark();
             if (_showWatermark) _renderHost.RepaintWithPostFx();
         }

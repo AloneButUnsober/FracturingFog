@@ -231,6 +231,35 @@ namespace FracturingFog.Models
             return c;
         }
 
+        /// <summary>#2220 — the keys <see cref="TryKey"/> takes for this system and statement, each with a
+        /// one-line description (completion).</summary>
+        public static IEnumerable<(string Key, string Doc)> KeyNames(RealSystem sys, MathPlaneUserUse use)
+        {
+            foreach (var p in sys.Params.Take(RealSystem.ParamSlots)) yield return (p.Name, "Param of the system");
+            if (use == MathPlaneUserUse.Flow)
+            {
+                yield return ("t", "The time the field is drawn at (default 0)");
+                yield return ("density", $"Lines across the view's short side, {MinDensity} to {MaxDensity} (default {DefaultDensity})");
+                yield break;
+            }
+            yield return ("tmax", sys.IsMap ? "Iterations" : "Time limit");
+            if (!sys.IsMap)
+            {
+                yield return ("tol", "Step tolerance");
+                yield return ("maxstep", "Longest step");
+                yield return ("h0", "First step");
+                yield return ("budget", "Most steps");
+            }
+            yield return ("plot", use == MathPlaneUserUse.Path3D ? "plot=U,V,W: the drawn axes" : "plot=U,V: the drawn plane");
+            if (sys.LaunchC >= 0) yield return (sys.State[sys.LaunchC], "The third launch variable");
+            if (use != MathPlaneUserUse.Cloud) yield break;
+            yield return ("launches", $"How many launches (default {DefaultLaunches} over a box)");
+            yield return ("skip", "Leave out the first N points of each launch");
+            if (!sys.IsMap && sys.SectionEvery == null) yield return ("every", "Sampling time");
+            yield return ("density", "Brightness: off, linear, log or equal");
+            yield return ("tint", "Colour: none, fate or launch");
+        }
+
         /// <summary>Check one KEY=VALUE; <paramref name="canon"/> is the value as the scene writes it.</summary>
         private static bool TryKey(RealSystem sys, MathPlaneUserUse use, string key, string val, out string canon, out string msg)
         {

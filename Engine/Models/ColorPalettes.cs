@@ -499,6 +499,10 @@ namespace FracturingFog.Models
             return map;
         }
 
+        /// <summary>#2498 — takes a hot-loaded theme out of the list, as when it has another name now.</summary>
+        public static bool RemoveHotLoaded(string name)
+            => HotLoadedPalettes.RemoveAll(m => string.Equals(GetStaticName(m), name, StringComparison.Ordinal)) > 0;
+
         // ── User-theme integration ────────────────────────────────────────────
 
         /// <summary>

@@ -189,7 +189,7 @@ public sealed class UserCodeSourceTests
         {
             UserEquationSource = "z^3 + c", EscapeRadius = 6.5, UserEquationSeed = "0.5",
             UserEquationBailoutCondition = "abs(z - prev) < 1e-8", UserEquationBailoutReplacesModulus = true,
-            UserEquationColorInterior = true,
+            UserEquationColorInterior = true, UserEquationSkipJacobian = true,   // #2492
         };
         var kv = RegionFractalParams.Snapshot(FractalType.UserEquation, live)!.ToKeyValues();
         var back = RegionFractalParams.FromKeyValues(kv, FractalType.UserEquation, out var err);
@@ -202,6 +202,7 @@ public sealed class UserCodeSourceTests
         Assert.Equal(live.UserEquationBailoutCondition, p.UserEquationBailoutCondition);
         Assert.True(p.UserEquationBailoutReplacesModulus);
         Assert.True(p.UserEquationColorInterior);
+        Assert.True(p.UserEquationSkipJacobian);
 
         // Defaults emit nothing.
         var none = RegionFractalParams.Snapshot(FractalType.UserEquation, new FractalParameters())?.ToKeyValues()

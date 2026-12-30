@@ -95,6 +95,12 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("lighting", () => new LightingFxDialog(), () => new FractalParamsViewModel(FractalType.Mandelbulb, new FractalParameters()));
         Both("relief3d", () => new Relief3DDialog(), () => new FractalParamsViewModel(FractalType.Mandelbrot, new FractalParameters()));
         Both("userequation", () => new UserEquationView(), () => new UserEquationViewModel(new FractalParameters()));
+        // With all of the inspector and a problem (#2492).
+        Panel("userequation-busy", () => new UserEquationView(), () =>
+        {
+            var p = new FractalParameters { UserEquationSource = "rand(3)*z^2 + sni(c)", UserEquationSamples = 16, UserEquationSeed = "c", UserEquationBailoutCondition = "abs(z - prev) < 0.0001", ChaosEarlyOut = true };
+            return new UserEquationViewModel(p) { AutoApply = false };
+        }, 1280, 1000);
         Both("userbulb", () => new UserBulbView(), () => new UserBulbViewModel(new FractalParameters()));
         Both("sandbox", () => new SandboxView(), () => new SandboxViewModel(new FractalParameters()));
         Both("physicslab", () => new PhysicsLabView(), () => new PhysicsLabViewModel(new FractalParameters()));
@@ -114,11 +120,11 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         // Where three columns had no room for the timeline (#2462).
         foreach (int w in new[] { 560, 640, 900 })
             Panel("scene-" + w, () => new SceneEditorView(), () => new SceneEditorViewModel(themes), w, 760);
-        Panel("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
-        Panel("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
-        Panel("cookbook", () => new CookbookView(), () => new CookbookViewModel());
+        Both("colorgen", () => new ColorGenEditorView(), () => new ColorGenEditorViewModel());
+        Both("morph", () => new EquationMorphView(), () => new EquationMorphViewModel());
+        Both("cookbook", () => new PickerFlyoutView(), () => ExamplesPicker.Create((_, _, _, _) => Task.FromResult<global::Avalonia.Media.IImage?>(null)));
         Panel("help", () => new HelpCentreView(), () => new HelpCentreViewModel(help));
-        Panel("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
+        Both("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
         Panel("outputprofile", () => new OutputProfileEditorView(), () => new OutputProfileEditorViewModel());
         Panel("ffclient", () => new FFClientView(), () => new FFClientViewModel());
         Panel("serveradmin", () => new ServerAdminView(), () => new ServerAdminViewModel());
@@ -139,7 +145,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("audio", () => new AudioSettingsView(), () => new AudioSettingsViewModel(new global::FracturingFog.Audio.AudioSettings(), null));
         var home = new VideoZoomPoint(-0.5, 0, 0, 0, 0, 0, 0, 0, 1, "Mandelbrot");
         Both("videozoom", () => new VideoZoomView(), () => new VideoZoomViewModel(home, home, [new VideoZoomRegion("Somewhere", home with { Zoom = 1000 }, 500, null)], 5e27));
-        Panel("regioneditor", () => new RegionEditorView(), () => new RegionEditorViewModel(themes, new RegionEditModel { OriginalName = "A region", Name = "A region" }));
+        Both("regioneditor", () => new RegionEditorView(), () => new RegionEditorViewModel(themes, new RegionEditModel { OriginalName = "A region", Name = "A region" }));
         Panel("appsettings", () => new AppSettingsView(), () => new AppSettingsViewModel(null));
         Panel("jobdetail", () => new JobDetailView(), () => new JobDetailViewModel("job-1"));
         Panel("workerdetail", () => new WorkerDetailView(), () => new WorkerDetailViewModel("worker-1"));
@@ -164,7 +170,8 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Shoot("statuspanel", () => new StatusPanelWindow { DataContext = shell });
         Shoot("toolbarpanel", () => new ToolbarWindow { DataContext = shell });
         Shoot("rayinset", () => new BilliardRayInsetWindow());
-        Shoot("asciifx", () => new AsciiFxPanelWindow { DataContext = shell.FxPanel });
+        Shoot("asciifx", () => AsciiFxPanelView.CreateWindow(shell.FxPanel));
+        Shoot("asciifx-wide", () => { var w = AsciiFxPanelView.CreateWindow(shell.FxPanel); w.Width = 760; return w; });
         Shoot("palettebuilder", () => new global::PaletteBuilder.Views.MainWindow());
         Shoot("palettebuilder-inspector", () => new global::PaletteBuilder.Views.InspectorWindow());
     }

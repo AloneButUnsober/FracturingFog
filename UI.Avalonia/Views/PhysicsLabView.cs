@@ -3,22 +3,15 @@
 
 // PhysicsLabView.cs (#2256, Physics Lab P5b — boards 39-41 and 46 in Docs/Design/Physics-Lab/)
 //
-// The Physics Lab window, laid out by its own width (DockedRenderFrame decides the mode, #2067):
-//
-//   Docked    header across the top; code | the live render mirror | inspector (#2257: the shared
-//             User System sections)
-//   Floating  "Render: own window · Snap beside me · Dock here", the header, then code | inspector
-//   Compact   the header and the inspector, with "✎ Edit…" for the code (and "‹ Inspector" back)
-//
-// The code column is the banner, the editor, a drawer for what is only read (#2484: Problems ·
-// Symbols · Derived · Basins) and the status line. The inspector keeps what is edited.
+// The Physics Lab window on the shared code-editor shell (#2491, CodeEditorShell), which lays out the code, the
+// render and the inspector by the width of the window. The Lab brings the header, the inspector (#2257: the
+// shared User System sections) and the drawer's Symbols, Derived and Basins (#2484: what is only read).
 //
 // When the live type is not a User System type the Lab shows its Start view (board 46): try an
 // example, write your own, or convert the User Potential / User Hamiltonian on screen.
-// Keys: Ctrl+Enter = Apply, Ctrl+. = Apply fix. DataContext: the shell's PhysicsLabViewModel.
+// DataContext: the shell's PhysicsLabViewModel.
 
 using System;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 
@@ -26,7 +19,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -43,34 +35,15 @@ namespace FracturingFog.UI.Avalonia.Views;
 
 public sealed class PhysicsLabView : UserControl, IDockedRenderClient
 {
-    /// <summary>The code column beside the docked render.</summary>
-    public const double CodeWidth = 560;
-    /// <summary>The inspector column.</summary>
-    public const double InspectorWidth = 400;
-
     private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#9B9B9B"));
     private static readonly IBrush Rule = new SolidColorBrush(Color.Parse("#2E2E2E"));
-    private static readonly IBrush Warn = new SolidColorBrush(Color.Parse("#FFCC00"));   // yellow, not red (colour-blind safe)
-    private static readonly IBrush Good = new SolidColorBrush(Color.Parse("#85F2BB"));
     private static readonly IBrush Panel2 = new SolidColorBrush(Color.Parse("#1B1B1B"));
     private static readonly FontFamily Mono = new("Consolas, Cascadia Mono, monospace");
 
-    private readonly ContentControl _host = new();
-    private readonly DslCodeEditor _editor = new()
-    {
-        Language = DslLanguage.System, PrefsKey = "PhysicsLab", AcceptsReturn = true,
-        FontFamily = Mono, Background = new SolidColorBrush(Color.Parse("#151515")), Foreground = Brushes.White,
-        PlaceholderText = "state x v\nx' = v\nv' = -x",
-    };
-    private readonly Control _header;
-    private readonly Control _codePane;
-    private readonly BottomDrawer _drawer;
-    private readonly ScrollViewer _symbolsScroll;
-    private readonly ScrollViewer _derivedScroll;
+    private readonly CodeEditorShell _shell;
     // #2257 — the right column: the shared User System sections.
     private readonly SectionScroll _inspector;
     private readonly UserSystemSectionsView _sections = new() { Host = "lab", Margin = new Thickness(10, 8) };
-    private readonly Control _basins;
     private readonly TextBlock _noSections = new()
     {
         Text = "Open or write a system to see its params, launch, outcomes, colouring and integrator.",
@@ -80,68 +53,58 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
     {
         Text = "Open or write a system to see where its launches end.", Margin = new Thickness(12, 10), TextWrapping = TextWrapping.Wrap,
     };
-    private readonly TextBlock _noProblems = new() { Text = "No problems.", Foreground = Dim, Margin = new Thickness(12, 10) };
     private readonly StackPanel _symbols = new() { Spacing = 6, Margin = new Thickness(12, 8) };
     private readonly StackPanel _derived = new() { Spacing = 10, Margin = new Thickness(12, 8) };
     private readonly Control _start;
-    private readonly TextBlock _banner = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
-    private readonly Border _bannerBox;
-    private readonly TextBlock _statusLine = new() { FontSize = 11, Foreground = Dim, TextTrimming = TextTrimming.CharacterEllipsis };
-    private DockedRenderFrame? _frame;
-    private DockedRenderMode _mode = (DockedRenderMode)(-1);
-    private bool _compactShowsCode;
     private PhysicsLabViewModel? _vm;
 
     public PhysicsLabView()
     {
         RedesignTheme.Apply(this);
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "form.physics-lab");
-        _editor.Bind(DslCodeEditor.TextProperty, new AvBinding(nameof(PhysicsLabViewModel.Text)) { Mode = AvBindingMode.TwoWay });
-        _bannerBox = new Border { Child = _banner, Padding = new Thickness(10, 6), Background = new SolidColorBrush(Color.Parse("#2A2410")) };
-        _header = BuildHeader();
-        _symbolsScroll = new ScrollViewer { Content = _symbols, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        _derivedScroll = new ScrollViewer { Content = _derived, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        _basins = BuildBasins();
-        _drawer = new BottomDrawer(_editor, "PhysicsLab");
-        _codePane = BuildCodePane();
-        // #2168 — Help.Topic per pane: the code box opens the language reference, the rest their Lab sections.
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_editor, "physics.language");
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_symbolsScroll, "physics.symbols");
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_derivedScroll, "physics.derived");
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_basins, "physics.basins");
         _sections.Bind(DataContextProperty, new AvBinding(nameof(PhysicsLabViewModel.Sections)));
         _inspector = new SectionScroll(new StackPanel { Children = { _noSections, _sections } }, _sections);
+        _shell = new CodeEditorShell("PhysicsLab", "the Physics Lab", DslLanguage.System, BuildHeader(), _inspector)
+        {
+            CodeColumnHolds = "the system text, its problems and symbols",
+            Apply = () => _vm?.Apply(),
+            ApplyFix = () => _vm?.ApplyFix(),
+        };
+        _shell.Editor.PlaceholderText = "state x v\nx' = v\nv' = -x";
+        _shell.Editor.Bind(DslCodeEditor.TextProperty, new AvBinding(nameof(PhysicsLabViewModel.Text)) { Mode = AvBindingMode.TwoWay });
+        var symbols = new ScrollViewer { Content = _symbols, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        var derived = new ScrollViewer { Content = _derived, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        var basins = BuildBasins();
+        _shell.Drawer.Add("symbols", "Symbols", symbols, "What the text declares: state, params, fates and monitors");
+        _shell.Drawer.Add("derived", "Derived", derived, "What FF will integrate: the equations written out, and the Jacobian");
+        _shell.Drawer.Add("basins", "Basins", basins, "Where the launches of the last frame ended, and how far to trust it");
+        // #2168 — Help.Topic per pane: the code box opens the language reference, the rest their Lab sections.
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_shell.Editor, "physics.language");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(symbols, "physics.symbols");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(derived, "physics.derived");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(basins, "physics.basins");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_shell.ProblemsPane, "physics.problems");
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_inspector, "physics.inspector");   // the sections carry their own
         SyncSectionsVisibility();
         _start = BuildStart();
-        Content = _host;
+        Content = _shell;
 
         DataContextChanged += (_, _) => Attach(DataContext as PhysicsLabViewModel);
-        KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.Enter, KeyModifiers.Control), Command = new RelayCommand(() => _vm?.Apply()) });
-        KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.OemPeriod, KeyModifiers.Control), Command = new RelayCommand(() => _vm?.ApplyFix()) });
-        Loaded += (_, _) =>
-        {
-            if (_mode == (DockedRenderMode)(-1)) ApplyRenderMode(DockedRenderLayout.ModeFor(Bounds.Width, DockPreference.Auto));
-        };
     }
 
     private void Attach(PhysicsLabViewModel? vm)
     {
-        if (_vm != null)
-        {
-            _vm.PropertyChanged -= OnVmChanged;
-            _vm.Problems.CollectionChanged -= OnProblemsChanged;
-        }
+        if (_vm != null) _vm.PropertyChanged -= OnVmChanged;
         _vm = vm;
+        _shell.Problems = vm?.Problems;
         if (vm == null) return;
         vm.PropertyChanged += OnVmChanged;
-        vm.Problems.CollectionChanged += OnProblemsChanged;
         RefreshBanner();
+        RefreshStatus();
         RefreshSymbols();
         RefreshDerived();
-        OnProblemsChanged(null, null!);
         SyncSectionsVisibility();
-        RebuildLayout();
+        SyncStart();
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
@@ -153,8 +116,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
                 RefreshBanner();
                 break;
             case nameof(PhysicsLabViewModel.StatusLine):
-                _statusLine.Text = _vm?.StatusLine;
-                _statusLine.Foreground = _vm is { IsValid: true, Checking: false } ? Good : _vm is { Checking: true } ? Dim : Warn;
+                RefreshStatus();
                 break;
             case nameof(PhysicsLabViewModel.Symbols):
                 RefreshSymbols();
@@ -163,7 +125,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
                 RefreshDerived();
                 break;
             case nameof(PhysicsLabViewModel.IsStart):
-                RebuildLayout();
+                SyncStart();
                 break;
             case nameof(PhysicsLabViewModel.Sections):
                 SyncSectionsVisibility();
@@ -178,159 +140,23 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         _noSections.IsVisible = _noBasins.IsVisible = !has;
     }
 
+    private void SyncStart() => _shell.Start = _vm?.IsStart == true ? _start : null;
+
     private void RefreshBanner()
     {
-        if (_vm == null) return;
-        _banner.Text = _vm.LastGoodBanner;
-        _banner.Foreground = _vm.BannerIsWarning ? Warn : Dim;
-        _bannerBox.IsVisible = _vm.HasBanner;
+        if (_vm != null) _shell.SetBanner(_vm.LastGoodBanner, _vm.BannerIsWarning);
     }
 
-    // The first problem underlines its span in the editor (the parser stops at the first error).
-    private void OnProblemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private void RefreshStatus()
     {
-        var first = _vm?.Problems.FirstOrDefault();
-        if (first != null && first.Length > 0) _editor.ShowError(first.Start, first.Length, first.Message);
-        else _editor.ClearError();
-        int n = _vm?.Problems.Count ?? 0;
-        _drawer.SetCount("problems", n);
-        _noProblems.IsVisible = n == 0;
-        SyncNotice();
-    }
-
-    // #2484 — a problem and its fix are in view also while the Problems tab is not.
-    private void SyncNotice()
-    {
-        var problems = _vm?.Problems;
-        if (problems is not { Count: > 0 } || _drawer.Shows("problems")) { _drawer.Notice = null; return; }
-        var line = new DockPanel { LastChildFill = true };
-        if (problems.Count > 1)
-        {
-            var more = new Button { Classes = { "pill" }, Content = $"+{problems.Count - 1} more", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-            ToolTip.SetTip(more, "Show all the problems");
-            more.Click += (_, _) => _drawer.Show("problems");
-            DockPanel.SetDock(more, Dock.Right);
-            line.Children.Add(more);
-        }
-        line.Children.Add(ProblemRow(problems[0]));
-        var notice = new Border { Child = line, Padding = new Thickness(10, 4), BorderBrush = Rule, BorderThickness = new Thickness(0, 1, 0, 0) };
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(notice, "physics.problems");
-        _drawer.Notice = notice;
+        if (_vm != null) _shell.SetStatus(_vm.StatusLine, _vm.Checking ? CodeStatus.Busy : _vm.IsValid ? CodeStatus.Good : CodeStatus.Warning);
     }
 
     // ── IDockedRenderClient ──
 
-    public void AttachFrame(DockedRenderFrame frame) => _frame = frame;
+    public void AttachFrame(DockedRenderFrame frame) => _shell.AttachFrame(frame);
 
-    public void ApplyRenderMode(DockedRenderMode mode)
-    {
-        if (mode == _mode) return;
-        _mode = mode;
-        RebuildLayout();
-    }
-
-    private void RebuildLayout()
-    {
-        if (_mode == (DockedRenderMode)(-1)) return;
-        DetachAll();
-        Control body = _vm?.IsStart == true ? _start : _mode switch
-        {
-            DockedRenderMode.Docked => BuildDocked(),
-            DockedRenderMode.Compact => BuildCompact(),
-            _ => BuildFloating(),
-        };
-        var root = new DockPanel { LastChildFill = true };
-        if (_mode != DockedRenderMode.Docked && _vm?.IsStart != true)
-        {
-            var strip = RenderStrip();
-            DockPanel.SetDock(strip, Dock.Top);
-            root.Children.Add(strip);
-        }
-        if (_vm?.IsStart != true)
-        {
-            DockPanel.SetDock(_header, Dock.Top);
-            root.Children.Add(_header);
-        }
-        root.Children.Add(body);
-        _host.Content = root;
-    }
-
-    private void DetachAll()
-    {
-        foreach (var c in new Control[] { _header, _codePane, _inspector, _start })
-            Detach(c);
-        if (_frame != null) Detach(_frame.Mirror);
-    }
-
-    private static void Detach(Control c)
-    {
-        switch (c.Parent)
-        {
-            case Panel p: p.Children.Remove(c); break;
-            case ContentControl cc when ReferenceEquals(cc.Content, c): cc.Content = null; break;
-            case Decorator d when ReferenceEquals(d.Child, c): d.Child = null; break;
-            case global::Avalonia.Controls.Presenters.ContentPresenter cp when ReferenceEquals(cp.Content, c): cp.Content = null; break;
-        }
-    }
-
-    private Control BuildDocked()
-    {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"{CodeWidth},*,{InspectorWidth}") };
-        grid.Children.Add(new Border { Child = _codePane, BorderBrush = Rule, BorderThickness = new Thickness(0, 0, 1, 0) });
-        if (_frame != null)
-        {
-            var m = _frame.Mirror;
-            m.IsVisible = true;
-            Grid.SetColumn(m, 1);
-            grid.Children.Add(m);
-        }
-        var right = new Border { Child = _inspector, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
-        Grid.SetColumn(right, 2);
-        grid.Children.Add(right);
-        return grid;
-    }
-
-    private Control BuildFloating()
-    {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"*,{InspectorWidth - 20}") };
-        grid.Children.Add(_codePane);
-        var right = new Border { Child = _inspector, BorderBrush = Rule, BorderThickness = new Thickness(1, 0, 0, 0) };
-        Grid.SetColumn(right, 1);
-        grid.Children.Add(right);
-        return grid;
-    }
-
-    private Control BuildCompact()
-    {
-        var root = new DockPanel { LastChildFill = true };
-        var link = new Button
-        {
-            Classes = { "action", "neutral" }, Margin = new Thickness(12, 4),
-            Content = _compactShowsCode ? "‹ Inspector" : "✎ Edit…",
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
-        ToolTip.SetTip(link, _compactShowsCode ? "Back to the inspector" : "Show the system text, its problems and symbols (widen the window to see both)");
-        link.Click += (_, _) => { _compactShowsCode = !_compactShowsCode; RebuildLayout(); };
-        DockPanel.SetDock(link, Dock.Top);
-        root.Children.Add(link);
-        root.Children.Add(_compactShowsCode ? _codePane : _inspector);
-        return root;
-    }
-
-    private Control RenderStrip()
-    {
-        var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 8, 12, 0) };
-        strip.Children.Add(new TextBlock { Text = "Render: own window", VerticalAlignment = VerticalAlignment.Center, Foreground = Dim });
-        var snap = new Button { Classes = { "action", "neutral" }, Content = "Snap beside me" };
-        ToolTip.SetTip(snap, "Move the render window next to the Physics Lab, the same height, without overlapping it");
-        snap.Click += (_, _) => _frame?.SnapBeside();
-        var dock = new Button { Classes = { "action", "neutral" }, Content = "Dock here" };
-        ToolTip.SetTip(dock, "Show the render inside the Physics Lab (widens the window when the screen allows)");
-        dock.Click += (_, _) => _frame?.Dock();
-        strip.Children.Add(snap);
-        strip.Children.Add(dock);
-        return strip;
-    }
+    public void ApplyRenderMode(DockedRenderMode mode) => _shell.ApplyRenderMode(mode);
 
     // ── Header: system picker, Examples, Save, Save as, Revert, Apply ──
 
@@ -411,39 +237,6 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         return new Border { Child = stack, BorderBrush = Rule, BorderThickness = new Thickness(0, 0, 0, 1) };
     }
 
-    // ── Code: banner, editor, drawer, status ──
-
-    private Control BuildCodePane()
-    {
-        var root = new DockPanel { LastChildFill = true };
-        DockPanel.SetDock(_bannerBox, Dock.Top);
-        root.Children.Add(_bannerBox);
-
-        var footer = new Border { Child = _statusLine, Padding = new Thickness(10, 4), Background = new SolidColorBrush(Color.Parse("#161616")) };
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
-
-        var problems = new ItemsControl
-        {
-            ItemTemplate = new FuncDataTemplate<PhysicsLabProblem>((pr, _) => ProblemRow(pr), true),
-            Margin = new Thickness(10, 4),
-        };
-        problems.Bind(ItemsControl.ItemsSourceProperty, new AvBinding(nameof(PhysicsLabViewModel.Problems)));
-        var problemsBox = new ScrollViewer
-        {
-            Content = new StackPanel { Children = { _noProblems, problems } }, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        };
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(problemsBox, "physics.problems");
-
-        _drawer.Add("problems", "Problems", problemsBox, "What is wrong with the text, with line and column");
-        _drawer.Add("symbols", "Symbols", _symbolsScroll, "What the text declares: state, params, fates and monitors");
-        _drawer.Add("derived", "Derived", _derivedScroll, "What FF will integrate: the equations written out, and the Jacobian");
-        _drawer.Add("basins", "Basins", _basins, "Where the launches of the last frame ended, and how far to trust it");
-        _drawer.Changed += SyncNotice;
-        root.Children.Add(_drawer);
-        return root;
-    }
-
     // ── Basins (#2484): figures of the last frame ──
 
     private Control BuildBasins()
@@ -485,25 +278,6 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         share.Bind(TextBlock.TextProperty, new AvBinding(nameof(UserSysFateRow.ShareText)));
         Cell(3, share);
         return g;
-    }
-
-    private Control ProblemRow(PhysicsLabProblem? pr)
-    {
-        var row = new DockPanel { LastChildFill = true };
-        if (pr == null) return row;
-        var where = new TextBlock { Text = pr.Where, Foreground = Warn, FontFamily = Mono, Width = 54, VerticalAlignment = VerticalAlignment.Top };
-        DockPanel.SetDock(where, Dock.Left);
-        row.Children.Add(where);
-        if (pr.HasFix)
-        {
-            var fix = new Button { Classes = { "action", "neutral" }, Content = $"Apply fix: {pr.Suggestion}", Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-            ToolTip.SetTip(fix, "Put the suggestion in place of the name (Ctrl+.)");
-            fix.Click += (_, _) => _vm?.ApplyFix();
-            DockPanel.SetDock(fix, Dock.Right);
-            row.Children.Add(fix);
-        }
-        row.Children.Add(new SelectableTextBlock { Text = pr.Message, TextWrapping = TextWrapping.Wrap, Foreground = Warn });
-        return row;
     }
 
     // ── Symbols ──
@@ -682,15 +456,5 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         b.Bind(Button.CommandProperty, new AvBinding(command));
         if (enabledBy != null) b.Bind(IsEnabledProperty, new AvBinding(enabledBy));
         return b;
-    }
-
-    /// <summary>A tiny ICommand for the window's key bindings.</summary>
-    private sealed class RelayCommand : System.Windows.Input.ICommand
-    {
-        private readonly Action _run;
-        public RelayCommand(Action run) => _run = run;
-        public event EventHandler? CanExecuteChanged { add { } remove { } }
-        public bool CanExecute(object? parameter) => true;
-        public void Execute(object? parameter) => _run();
     }
 }

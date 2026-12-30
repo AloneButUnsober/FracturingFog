@@ -390,6 +390,8 @@ public sealed class S2111RegionGalleryTests : IDisposable
     [Fact]
     public void An_Edited_Region_Gets_A_New_Picture()
     {
+        // Content no other test draws: an editor opened on the usual one caches its picture (#2496).
+        FractalRegionLibrary.Instance.UserRegions.First(r => r.Name == Mine).Zoom = 3.25;
         Assert.NotNull(_service.GetRegionThumbnailPng(Mine));
         Assert.NotNull(_service.GetRegionThumbnailPng(Mine));
         Assert.Equal(1, _rendered);                                // the second came from the cache

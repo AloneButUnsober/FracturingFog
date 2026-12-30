@@ -1538,16 +1538,16 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    // The floating ASCII FX panel window (a separate top-level so the native GPU
-    // HWND can't occlude it). Reused across opens.
-    private Views.AsciiFxPanelWindow? _asciiFxPanelWindow;
+    // The ASCII FX panel's window (a separate top-level so the native GPU HWND,
+    // where it is in use, can't occlude it). Reused across opens.
+    private PanelHostWindow? _asciiFxPanelWindow;
 
     private void OnAsciiFxPanelRequested(object? sender, EventArgs e)
     {
         if (_shell == null) return;
         if (_asciiFxPanelWindow == null)
         {
-            _asciiFxPanelWindow = new Views.AsciiFxPanelWindow { DataContext = _shell.FxPanel };
+            _asciiFxPanelWindow = Views.AsciiFxPanelView.CreateWindow(_shell.FxPanel);
             _asciiFxPanelWindow.Closed += (_, _) => _asciiFxPanelWindow = null;
             FracturingFog.UI.Avalonia.Services.WindowService.RegisterWindow(
                 FracturingFog.Models.WindowRole.AsciiFx, _asciiFxPanelWindow);
@@ -2045,7 +2045,7 @@ public sealed partial class MainWindow : Window
                     new WatermarkEditorView(),
                     new PanelHostOptions(
                         "Watermark Editor",
-                        Width: 640, Height: 640, MinWidth: 520, MinHeight: 500,
+                        Width: 1120, Height: 740, MinWidth: 340, MinHeight: 380,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))
@@ -2287,10 +2287,10 @@ public sealed partial class MainWindow : Window
             if (_regionEditorWin == null)
             {
                 _regionEditorWin = new PanelHostWindow(
-                    new RegionEditorView(),
+                    RegionThemesPicker.Attach(new RegionEditorView(), _shell.ThemeService, () => _shell?.Main.SelectedFractalType ?? default),
                     new PanelHostOptions(
                         "Region Editor",
-                        Width: 560, Height: 520, MinWidth: 460, MinHeight: 420,
+                        Width: 1180, Height: 720, MinWidth: 340, MinHeight: 380,
                         SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                         StartupLocation: WindowStartupLocation.CenterOwner,
                         Background: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16))))

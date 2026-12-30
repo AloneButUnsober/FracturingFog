@@ -3,7 +3,7 @@ id: library/authoring/user-equation
 title: User Equation
 aliases: [MathUserEquationText, User Equation]
 category: library/authoring
-contexts: [type.UserEquation]
+contexts: [type.UserEquation, equation.problems#the-equation-studio, equation.derived#derived-maths, equation.iteration#orbit-controls, equation.view#view-and-rendering, equation.rendering#view-and-rendering, equation.random#many-runs-of-a-random-equation, equation.newton#real-2d-newton-basins-newton-φ]
 related: [Help/reference/equation-grammar.md, User/CalcGen-UserGuide.md]
 types: [UserEquation]
 order: 1
@@ -28,6 +28,52 @@ after you stop typing).  It has no access to files, the network
 or .NET — equations are safe to share and import.
 
 Open via:  Type → User Equation, then Params.
+
+## The Equation Studio
+
+The window that opens is the **Equation Studio** (#2492): the equation on the left, with its problems below it, and
+everything that is set beside the equation on the right. From 1500 px wide the live render sits between them.
+
+| Control | What it does |
+|---|---|
+| Name list | Opens one of your saved equations with its settings. |
+| Examples… | The [Examples picker](#examples-picker). Save then asks for a name, so an example never replaces a saved equation. |
+| Save (Ctrl+S) | Saves over the selected equation without asking. An unsaved equation asks for a name. |
+| Save as… (Ctrl+Shift+S) | Always asks for a name. |
+| Revert | Back to the equation as it was saved or opened, with the settings that are saved with it. |
+| Morph… | A video or a picture sequence [from one equation to another](../../guide/other-windows.md#equation-morph). |
+| ⋯ | Import, Delete, Paste LaTeX, Paste MathML, Tidy brackets, Compile + Save, Generate via CalcGen and the guides. |
+| In fractal list | Shows the saved equation in the fractal list. |
+| CalcGen | See [CalcGen toggle](#calcgen-toggle). |
+| Auto-apply | On: an edit renders when you stop typing. Off: it is only checked, and a line above the equation says that the render is older than the text. |
+| Apply (Ctrl+Enter) | Renders the equation now. With CalcGen on it also compiles and loads it; this is what 'Compile & Load' below stands for. |
+
+The settings are in sections that open and close: Iteration, Random numbers (only for an equation that draws some),
+View, Rendering and Newton. A closed section shows its values on one line, a changed setting has a yellow label, and
+'Changed only' leaves out the others. The line below each section names the `--param` keys for a batch run.
+
+**Problems**, below the equation, lists what is wrong with line and column. Click one to go there; Apply fix (Ctrl+.)
+puts the suggestion in place. In a window under 560 px wide the equation and the settings take turns.
+
+### Examples picker
+
+**Examples…** lists ready-made equations in groups, and your saved equations below them. Search finds names, equations
+and notes; Ctrl+F marks a favourite. A click, or ↑ and ↓, selects one and shows a small picture of it at its own view, in
+the colours of the render. Nothing else changes until you use it: with **Use**, Enter or a double click.
+
+- An example replaces the equation, *Bail if*, the escape radius and the start value, and moves the view.
+- A saved equation opens with its settings, as from the name list, and keeps the view.
+- **Open as Morph A** and **Open as Morph B** put it into the Equation Morph panel instead.
+
+Pin the picker to keep it open. Lambda and Newton start at 1/2 and at the pixel: from 0 they draw nothing. Only the
+interpreter knows a start value, so CalcGen stays off for them.
+
+### Derived maths
+
+The Derived tab below the equation shows what FF works out from it: the typeset equation, the parsed form, LaTeX and
+MathML to copy, both derivatives, and whether series approximation, deep zoom and surface normals are available. With
+CalcGen on it also says what CalcGen accelerates, or why it cannot compile the equation. While a text does not parse,
+the last good one stays there.
 
 ## CalcGen toggle
 
@@ -63,6 +109,14 @@ The equation language (variables, operators, functions and statements) is descri
 
 The condition is tested from the first iterate on, where `z` and `prev` are both 0 unless a z₀ seed is set. In an
 equation that starts at 0, write `n > 0 && abs(z - prev) < 0.0001`, or every pixel stops at once.
+
+### View and rendering
+
+- **Rotation** turns the picture only; the equation stays as it is. Batch: `--param UserEquationRotationDegrees=30`.
+- **Colour interior** colours pixels in the set by their orbit, with an orbit-aware theme such as Orbit Trap.
+  Batch: `--param UserEquationColorInterior=true`.
+- **Skip Jacobian** leaves out the surface normals: about twice as fast, and flat under a 3D theme. A saved region
+  and the batch command keep it since #2492: `--param UserEquationSkipJacobian=true`.
 
 ### Smoothing
 

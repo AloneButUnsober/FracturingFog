@@ -14,6 +14,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive;
+using System.Threading.Tasks;
+using System.Threading;
 
 using Avalonia.Threading;
 
@@ -264,7 +266,44 @@ public sealed class PickerViewModel : ViewModelBase, IPickerModel
         this.RaisePropertyChanged(nameof(DetailGroupLabel));
         this.RaisePropertyChanged(nameof(DetailMetaText));
         this.RaisePropertyChanged(nameof(DetailColor));
+        this.RaisePropertyChanged(nameof(DetailNoteText));
+        LoadPicture();
     }
+
+    // ── A picture of the entry (#2494, the Examples picker) ───────────────
+
+    /// <summary>Draws the entry for the detail pane; null: the picker has no pictures.</summary>
+    public Func<PickerEntry, CancellationToken, Task<global::Avalonia.Media.IImage?>>? Picture { get; init; }
+
+    private global::Avalonia.Media.IImage? _detailPicture;
+    public global::Avalonia.Media.IImage? DetailPicture { get => _detailPicture; private set => this.RaiseAndSetIfChanged(ref _detailPicture, value); }
+
+    public bool HasPictures => Picture != null;
+
+    private PickerEntry? _pictured;
+    private CancellationTokenSource? _drawing;
+
+    /// <summary>How long the highlight has to rest before its picture is drawn.</summary>
+    internal static TimeSpan PictureRest { get; set; } = TimeSpan.FromMilliseconds(120);
+
+    private async void LoadPicture()
+    {
+        if (Picture is not { } draw || !_opened || Equals(_pictured, Detail)) return;
+        _drawing?.Cancel();
+        _pictured = Detail;
+        if (Detail is not { } e) { DetailPicture = null; return; }
+        var run = _drawing = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(PictureRest, run.Token);
+            DetailPicture = null;
+            var made = await draw(e, run.Token);
+            if (!run.IsCancellationRequested) DetailPicture = made;
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private bool _opened;
 
     private void RaiseCurrent()
     {
@@ -308,6 +347,20 @@ public sealed class PickerViewModel : ViewModelBase, IPickerModel
         if (!_browsing) CloseRequested?.Invoke();
     }
 
+    /// <summary>#2494 — a text below the others in the detail pane.</summary>
+    public Func<PickerEntry, string>? DetailNote { get; init; }
+    public string DetailNoteText => Detail == null ? "" : DetailNote?.Invoke(Detail) ?? "";
+
+    /// <summary>Width of the detail pane.</summary>
+    public double DetailWidth { get; init; } = 260;
+
+    /// <summary>#2494 — the subtitle is a formula: the rows show it too, in a code font.</summary>
+    public bool SubtitleIsCode { get; init; }
+
+    /// <summary>#2494 — false: a click only selects an entry, and pinned nothing is shown before it is used. For entries
+    /// that change more than the picture.</summary>
+    public bool ShowsAtOnce { get; init; } = true;
+
     public string DetailMetaText => Detail == null ? "" : DetailMeta?.Invoke(Detail) ?? "";
     public string DetailColor => Detail == null ? "#C8C864" : GroupColor?.Invoke(Detail.Group) ?? "#C8C864";
 
@@ -333,7 +386,7 @@ public sealed class PickerViewModel : ViewModelBase, IPickerModel
     public string FooterKeys { get; init; } = "↑ ↓ move    Enter pick    Ctrl+F favourite    Esc close";
 
     /// <summary>The footer's keys as they work now.</summary>
-    public string FooterText => _browsing ? "↑ ↓ show at once    Enter keep    Esc back to before" : FooterKeys;
+    public string FooterText => _browsing && ShowsAtOnce ? "↑ ↓ show at once    Enter keep    Esc back to before" : FooterKeys;
 
     /// <summary>Footer note (right).</summary>
     public string? FooterNote { get; init; }
@@ -507,7 +560,7 @@ public sealed class PickerViewModel : ViewModelBase, IPickerModel
         int idx = _highlighted == null ? -1 : items.IndexOf(_highlighted);
         int next = idx < 0 ? (delta >= 0 ? 0 : items.Count - 1) : Math.Clamp(idx + delta, 0, items.Count - 1);
         Highlighted = items[next];
-        if (_browsing) ShowSoon();
+        if (_browsing && ShowsAtOnce) ShowSoon();
     }
 
     /// <summary>Picks the highlighted row (Enter). While browsing it is kept, and the panel stays.</summary>
@@ -541,7 +594,7 @@ public sealed class PickerViewModel : ViewModelBase, IPickerModel
     /// <see cref="Chosen"/>, and asks the host to close.</summary>
     public void Choose(PickerEntry e)
     {
-        if (_browsing && CanBrowse(e)) { Show(e); return; }
+        if (_browsing && ShowsAtOnce && CanBrowse(e)) { Show(e); return; }
         _settle?.Stop();
         AddRecent(e);
         CurrentKey = e.Key;
@@ -611,7 +664,12 @@ public sealed class PickerViewModel : ViewModelBase, IPickerModel
     }
 
     /// <inheritdoc/>
-    public void Opening() => ResetFilters();
+    public void Opening()
+    {
+        _opened = true;
+        _pictured = null;   // the colours may be others now
+        ResetFilters();
+    }
 
     /// <inheritdoc/>
     public void Keep()
@@ -634,7 +692,12 @@ public sealed class PickerViewModel : ViewModelBase, IPickerModel
     }
 
     /// <inheritdoc/>
-    public void Closed() => _settle?.Stop();
+    public void Closed()
+    {
+        _settle?.Stop();
+        _opened = false;
+        _drawing?.Cancel();
+    }
 
     /// <inheritdoc/>
     public void PointerLeft() { }

@@ -128,6 +128,64 @@ public sealed class S1245AnimationKeysTests : IDisposable
         Assert.Equal(0.15, c.Time, 6);
     }
 
+    // #256: a region can wait with its animation. The next region's starts again, a scene shot of it plays, and a
+    // look at it in a picker leaves the clock as it was.
+    [Fact]
+    public void A_Region_Without_Auto_Start_Waits_For_F8()
+    {
+        string tag = Guid.NewGuid().ToString("N"), waits = "waits " + tag, plays = "plays " + tag, still = "still " + tag, fog = "fog " + tag;
+        string motion = "motion " + tag;
+        Assert.True(new HostColorThemeService(_host).SaveAnimation(new AnimationData
+        {
+            Name = motion, TargetFractalTypes = { FractalType.Julia }, Tracks = { new AnimationTrack { ParamName = "JuliaC", Min = 0.1, Max = 1.0 } },
+        }));
+        var lib = FractalRegionLibrary.Instance;
+        FractalRegion R(string name, string? animation, bool? auto, FractalType type = FractalType.Mandelbrot)
+            => new() { Name = name, Zoom = 1, Iterations = 64, FractalType = type, AnimationName = animation, AutoStartAnimation = auto };
+        void Go(string name, bool playing = false)
+            => typeof(ShellViewModel).GetMethod("JumpToRegion", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(_shell, [name, playing]);
+        try
+        {
+            foreach (var r in new[] { R(waits, motion, false, FractalType.Julia), R(plays, motion, null, FractalType.Julia), R(still, null, null), R(fog, null, false, FractalType.AcidWarp) }) lib.UserRegions.Add(r);
+
+            Go(waits);
+            Assert.True(AnimationClock.IsPaused);
+            Assert.True(AnimationBusHost.Bus!.HasDynamic);
+            _shell.ToggleAnimationsPaused();
+            Assert.False(AnimationClock.IsPaused);
+
+            Go(waits);
+            Go(plays);
+            Assert.False(AnimationClock.IsPaused);
+            Go(waits);
+            Go(still);   // the pause was the region's
+            Assert.False(AnimationClock.IsPaused);
+            Go(waits, playing: true);
+            Assert.False(AnimationClock.IsPaused);
+
+            Go(fog);     // palette rotation waits too, though switching it on starts the clock
+            Assert.True(_shell.Main.PaletteCycleEnabled);
+            Assert.True(AnimationClock.IsPaused);
+
+            // The user's own pause is not ended by a region without an animation.
+            Go(plays);
+            AnimationClock.Pause();
+            Go(still);
+            Assert.True(AnimationClock.IsPaused);
+            AnimationClock.Resume();
+
+            // Shown in a picker, and back.
+            Go(plays);
+            var undo = (IBrowseUndo)typeof(ShellViewModel).GetMethod("NewBrowseUndo", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(_shell, null)!;
+            undo.Before(new PickerEntry("r", "r", null, "", "", [], waits));
+            Go(waits);
+            Assert.True(AnimationClock.IsPaused);
+            undo.Restore();
+            Assert.False(AnimationClock.IsPaused);
+        }
+        finally { lib.UserRegions.RemoveAll(r => r.Name.EndsWith(tag)); }
+    }
+
     [Fact]
     public void Palette_Cycling_And_The_Adaptive_Sweep_Hold_Together()
     {

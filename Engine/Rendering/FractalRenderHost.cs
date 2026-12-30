@@ -6437,6 +6437,47 @@ namespace FracturingFog.Rendering
                 defaultTextColor: new FracturingFog.Models.RgbDef(230, 230, 230),
                 fields: () => CurrentWatermarkFields(w, h));
 
+        /// <inheritdoc/>
+        public uint[]? RenderWatermarkPreview(FracturingFog.Models.WatermarkDef def, WatermarkPreview on, int maxWidth, int maxHeight, out int width, out int height)
+        {
+            width = height = 0;
+            uint[] frame;
+            int w, h;
+            if (on == WatermarkPreview.Sample)
+            {
+                (w, h) = (maxWidth, maxHeight);
+                frame = new uint[w * h];
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        // Dark to light, with some detail for the letters to stand on.
+                        double v = 0.06 + 0.86 * x / w + 0.05 * Math.Sin(x * 0.045 + 6 * Math.Sin(y * 0.021));
+                        frame[y * w + x] = 0xFF000000u | (uint)(255 * Math.Clamp(v * 0.92, 0, 1)) << 16 | (uint)(255 * Math.Clamp(v * 0.97, 0, 1)) << 8 | (uint)(255 * Math.Clamp(v + 0.05, 0, 1));
+                    }
+            }
+            else
+            {
+                // Before the overlays, as a saved picture: the shown frame has the live watermark on it already.
+                lock (_uploadGate)
+                {
+                    var src = _lastPreOverlayBuffer ?? _lastUploadedBuffer;
+                    (w, h) = (_lastUploadedWidth, _lastUploadedHeight);
+                    if (src == null || w <= 1 || h <= 1 || src.Length < w * h) return null;
+                    frame = src.AsSpan(0, w * h).ToArray();
+                }
+            }
+            // The size the watermark is laid out for: the screen's, or a saved picture's.
+            var (fullW, fullH) = on == WatermarkPreview.Saved ? (3840, 2160) : (w, h);
+            double fit = Math.Min(1.0, Math.Min(maxWidth / (double)fullW, maxHeight / (double)fullH));
+            width = Math.Max(2, (int)Math.Round(fullW * fit));
+            height = Math.Max(2, (int)Math.Round(fullH * fit));
+            var wm = FracturingFog.Imaging.WatermarkResolver.Resolve(def, null, true, true, "", "",
+                ProgramName ?? "Fracturing Fog", ProgramVersion ?? "", new FracturingFog.Models.RgbDef(255, 255, 255), () => CurrentWatermarkFields(fullW, fullH));
+            float? scale = on == WatermarkPreview.Saved ? null : on == WatermarkPreview.Screen ? (float)DisplayScale : 1f;
+            return FracturingFog.Imaging.WatermarkPainterSkia.PaintPreview(frame, w, h, wm, fullW, fullH, width, height, scale,
+                on == WatermarkPreview.Screen ? OverlayContrastLuma < 128 ? new FracturingFog.Models.RgbaDef(0, 0, 0, 120) : new FracturingFog.Models.RgbaDef(255, 255, 255, 120) : null);
+        }
+
         /// <summary>#1546 — the view's watermark field values for a picture of this size.</summary>
         private FracturingFog.Imaging.WatermarkFields CurrentWatermarkFields(int w, int h)
             => FracturingFog.Imaging.WatermarkFields.Of(ViewState, RegionName, ThemeName,

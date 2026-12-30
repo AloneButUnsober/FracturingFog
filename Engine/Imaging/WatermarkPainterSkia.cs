@@ -110,6 +110,32 @@ namespace FracturingFog.Imaging
             canvas.DrawText(line.Text, line.X, baseline, font, fillPaint);
         }
 
+        /// <summary>#2497: <paramref name="frame"/> filling a small picture of a
+        /// <paramref name="fullW"/> x <paramref name="fullH"/> one, with the watermark as it lies on the full one.</summary>
+        public static uint[] PaintPreview(uint[] frame, int w, int h, WatermarkRender wm, int fullW, int fullH, int outW, int outH, float? scale, RgbaDef? defaultHalo)
+        {
+            var pixels = new uint[outW * outH];
+            var from = System.Runtime.InteropServices.GCHandle.Alloc(frame, System.Runtime.InteropServices.GCHandleType.Pinned);
+            var to = System.Runtime.InteropServices.GCHandle.Alloc(pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                var src = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Opaque);
+                using var image = SKImage.FromPixels(src, from.AddrOfPinnedObject(), src.RowBytes);
+                var info = new SKImageInfo(outW, outH, SKColorType.Bgra8888, SKAlphaType.Unpremul);   // as the live overlay
+                using var bmp = new SKBitmap();
+                bmp.InstallPixels(info, to.AddrOfPinnedObject(), info.RowBytes);
+                using var canvas = new SKCanvas(bmp);
+                float fill = Math.Max(outW / (float)w, outH / (float)h);
+                var at = SKRect.Create((outW - w * fill) / 2, (outH - h * fill) / 2, w * fill, h * fill);
+                canvas.DrawImage(image, at, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+                canvas.Scale(outW / (float)fullW, outH / (float)fullH);
+                Paint(canvas, wm, fullW, fullH, defaultHalo, scale);
+                canvas.Flush();
+            }
+            finally { from.Free(); to.Free(); }
+            return pixels;
+        }
+
         /// <summary>Paint straight into a tightly-packed BGRA buffer — the
         /// shape batch/video frame paths need. Buffer is modified in place.</summary>
         public static void PaintOntoBgra(

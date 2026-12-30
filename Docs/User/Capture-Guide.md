@@ -1187,12 +1187,12 @@ Watermark composition:
 
 | Element | Default | Configurable |
 |---|---|---|
-| Region name | active region | yes (Slideshow form → Look → Region watermark) |
-| Theme name | active theme | yes |
+| Region name | active region | yes: a watermark of your own replaces this line |
+| Theme name | active theme | yes, the same |
 | Program label | ""Fracturing Fog v0.6.2"" | no |
-| Position | bottom-right | yes (corner picker) |
-| Opacity | 80 % | yes (slider) |
-| Color | auto (contrast-aware) | manual override available |
+| Position | bottom-right | yes (Watermark Editor → Placement) |
+| Opacity | 80 % | yes, of the highlight and the background |
+| Color | auto (contrast-aware) | yes (Watermark Editor → Colours) |
 
 The watermark is **CPU-composited into the BGRA buffer** before swap-chain upload, which is why it survives into screenshots, posters, and videos — the GPU never sees an unwatermarked frame when the toggle is on.
 
@@ -1203,10 +1203,34 @@ Headless renders follow the same rule but the other way round: the watermark is
 it. See [Watermark (on by default)](#watermark-on-by-default) under the Batch CLI
 section.
 
+### Watermark Editor
+
+**Control Center → Capture → Watermark → Edit…** opens it, and so do the Library, the Region Editor and the
+Poster form. The list on the left holds your saved watermarks; the search looks in names and texts.
+In a narrow window, choose one at the top instead.
+
+- **The picture** shows the watermark as it is really drawn. *Current render* is the render window as it is on the
+  screen. *Sample* goes from dark to light, to see whether the text can be read on both. *Saved picture* is the
+  render saved at 3840 x 2160, where the watermark grows with the picture.
+- **Also show on the live render** puts the watermark you are editing on the render, saved or not, until the editor
+  closes. If the watermark was off, it is turned on for that time and off again after.
+- **Name and top text.** The program and version line below the text is always drawn.
+- **Colours.** Click a swatch to pick a colour, or type it: `#RRGGBB`, or `#AARRGGBB` with the opacity first.
+  *Highlight* is the shadow behind the letters; without it the shadow is dark or light, whichever can be read.
+  *Background* is a filled box behind the text.
+- **Placement.** Click an edge of the small picture. *Justify* moves the text along that edge: left, center or right,
+  and top, middle or bottom on the left and right edges.
+- **Save** writes it. Another name renames it, also where slideshows and workspaces use it. **Save as…** writes
+  a copy and leaves the original alone. **Revert** goes back to the saved one. New, Import… and Delete… are in the **⋯**
+  menu. The editor counts your changes at the foot and asks before it drops them.
+
+A saved watermark becomes the one chosen in the Control Center. The line at the foot (`--watermark-name "name"`) is
+what a batch command takes.
+
 ### Picture data in a custom watermark
 
 A watermark made in the Watermark Editor can carry facts about the picture. Type a field in
-**Top text**, or click one under **Insert picture data** to put it at the cursor. For example,
+**Top text** of the Watermark Editor, or click one under **Insert picture data** to put it at the cursor. For example,
 `{region}, zoom {zoom}, {date}` is drawn as `Seahorse Valley, zoom 1500, 2026-12-26`.
 
 | Field | What is drawn |

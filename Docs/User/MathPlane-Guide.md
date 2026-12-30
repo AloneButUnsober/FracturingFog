@@ -311,6 +311,31 @@ Everything in sections 1–5 is stored as one line of text. To see and edit it, 
 the top of the panel (the box also opens by itself when the text has an error).
 Statements are separated by `;` or newlines.
 
+### The editor
+
+The box is the same code editor as the equation windows, with one statement on each line. What is stored
+keeps its one-line form, so a region or `--param MathPlaneScene` does not change when you only look.
+
+- **Apply:** press **Ctrl+Enter** or leave the box. A grey line says when an edit is not applied yet.
+- **Size:** drag the short grey bar above the box to make it taller or shorter; the height is kept. A
+  double-click makes it as tall as its text again. With the render docked in Math Studio, drag the line between
+  the render and the panel to make the panel, and the box in it, wider; a double-click brings the usual width back.
+- **Colours:** statements, actions, options, names, numbers and the expressions in quotes each have their own
+  colour, and `#RRGGBB` is drawn on the colour it stands for. A blue bar beside the text marks each `step`, a
+  shorter one each `with`.
+- **Completion:** a list opens while you type, and **Ctrl+Space** opens it anywhere. It holds what fits there:
+  statements at the start of a line, actions and `ease` after `step 1`, launch rules, keys and options after an
+  object. After `show`, `hide`, `move` and `draw` it holds the objects of this scene that the action can use.
+  Inside quotes it holds functions and the inputs that expression may read.
+- **Mistakes:** a moment after you stop typing, the first mistake gets a yellow wavy line. The message is under
+  the box with line and column, and also shows when you point at the mark.
+- **Help on a word:** point at a statement, an action, a key or a function to read how it is written.
+- **Steps:** while the box is open, a click on a row of **Steps** in the script strip puts the caret on that step.
+- **Format** (or **Shift+Alt+F**) puts each statement on its own line, for example after pasting a scene.
+- **{ }** switches between this view and a plain text box. The choice is kept, and Math Plane 3D shares it.
+
+### Statements
+
 ```
 v1
 axes on|off   grid on|off   ticks on|off   labels auto|offset|fixed:N|sci:N

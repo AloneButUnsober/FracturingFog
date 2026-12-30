@@ -30,6 +30,15 @@ Front / Side / Top / Iso / Reset). Keys: F frames the selection,
 Delete removes it, Esc finishes a polyline or returns to Select,
 Ctrl+Z undoes the last open; the wheel zooms.
 
+Scene text editor (#2220): one statement per line, with colours,
+a list of what fits at the caret (Ctrl+Space), a yellow wavy line
+under a mistake and its message below. Ctrl+Enter or leaving the
+box applies the text. Format puts each statement on its own line;
+{ } switches to a plain text box. A click on a row of Steps puts
+the caret on that step. Drag the grey bar above the box for its
+height, and the line beside the docked render for the panel's
+width; a double-click on either brings the usual size back.
+
 Scripts (#2217): step / with lines in the scene text play the
 scene over time, as in 2D: wait, show / hide NAME..., t V,
 matrix (nine numbers, row by row; with the map off it turns the
