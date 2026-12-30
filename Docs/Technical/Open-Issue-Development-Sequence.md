@@ -821,6 +821,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2449 | 2026-12-28 spike #2434: hint text in empty text boxes has a contrast of 2.5 to 1 | T-INF, next debt batch (low) |
 | #2451 | 2026-12-28 spike #2378: discs in the wrong colour where an orbit leaves in one leap (Magnet 1 and 2, equations with a pole) | T-INF, next debt batch (medium); show pictures of both rules first |
 | #2455 | 2026-12-28 spike #2381: colour-language themes get 0 for nx, ny and pxScale on the shallow GPU path | T-INF, next debt batch (medium); before the engraving theme |
+| #2501 | 2026-12-30 smoke test of #523 (older bug): ColorGen themes Two Tone Moon and Two Tone Red Moon do not work, Example Plasma equals Disco Interference | **deferred** by the user until Phase 4U is complete; then T-INF, with #2455 (its main cause) |
 | #2478 | 2026-12-29 promoted idea card (*Branes with tension*), R&D spike | T-FRO, end of the track (§8.2); no engine code, so it needs no place in the suite windows. Done 2026-12-29 |
 | #2428 | 2026-12-27 spike #70: a JPEG over 65,500 pixels ends the app, WebP over 16,383 is saved as PNG, a watermark fails over 2 GiB of pixels | T-INF, next debt batch |
 | #2385 | 2026-12-25 batch 3J (#275): the User Bulb Orbit trap driver is one flat colour at its default offset | 3J, with #1202 |
@@ -944,6 +945,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-29 | 4U-E smoke test | Green on the RTX 5080, with one wish: the scene text box was small and had no size of its own. It has a grip for the height, the docked Math Studios a splitter for the panel's width, both kept (#2220). `--rendersurfaceprobe` said 11 BAD in the pickers there: its simulated drag went astray after one other pointer move, a drag by hand is good; it now aims at a place on the screen. | Next: PR for 4U-E, then #523. |
 | 2026-12-30 | 4U-E merged (PR #2500) | All twelve issues closed. | Next: #523 at high. |
 | 2026-12-30 | 4U-E: #523 | At high. Warp moves every colour theme: a gradient turns, a ColorGen theme that reads the new input `warp` does what it says, all others turn their hue. The live view draws a step from the finished frame, so it works at deep zoom: at zoom 2.6e39 and 1920 x 1080 a step takes 5 ms (hue) or 36 ms (gradient) and no frame is calculated, where each step was a whole frame of 0.6 to 1 s before. A step no longer cancels a frame in flight. `--warp` and `--warp-rate` for batch. | Next: full suite, smoke test, PR; then 4U-F (#2096). |
+| 2026-12-30 | #523 smoke test | Green on the RTX 5080. Full suite green (14,705 passed). An older bug with three ColorGen themes was filed as #2501 and waits for the end of Phase 4U. A card for a toolbar over the picture is in the parking lot. | Next: 4U-F (U24 to U27). |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1284,5 +1286,6 @@ or tracker; closes with its slices).
 | #2452 | Magnet free energy: a weighted sum along the orbit as a colour channel (slice 2 of the #2378 spike) | high | T-FRO |
 | #2453 | Potts magnet presets: the temperature plane of Magnet 1 and 2, regions at the published crossings (slice 1 of the #2378 spike) | medium | T-FRO |
 | #2455 | Bug: colour-language themes that read nx, ny or pxScale get 0 for them on shallow GPU frames | medium | T-INF |
+| #2501 | Bug: ColorGen themes Two Tone Moon and Two Tone Red Moon no longer work, Example Plasma equals Disco Interference | medium | T-INF, after Phase 4U; with #2455 |
 | #2456 | Engraving theme: line art on the field lines of the Mandelbrot set (slice 1 of the #2381 spike) | medium | T-FRO |
 | #2478 | R&D spike: branes with tension, dimension and Wada property against T (four touching holes first) | xhigh | T-FRO |
