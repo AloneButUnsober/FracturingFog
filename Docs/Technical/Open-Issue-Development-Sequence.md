@@ -580,7 +580,7 @@ the epic, U-S1, U-S2, U1 and U7 first; later batches' issues are filed one or tw
 | **4U-C** Chrome, overlays, pickers, toolbox | #2471 U11 tool-window chrome (+ #825, for every window that can be resized) → #2472 U12 overlay host on the main render → #2475 U13 in-window help drawer → #2479 U14 movable pickers (board 54) → #2480 U15 floating toolbox (board 55); done 2026-12-29 (PR #2477, #2483) | high | 1 | F-S. |
 | **4U-D** Long inspectors, numeric rollout | #2484 U10 bottom drawer → #2485 U9 Num.Kind rollout on the audited forms (+ #1214, #2461, #2462, #2463, #2482) → #2270 slices: #2486 U9a (+ #2488) → #2487 U9b; #2489; done 2026-12-29 (PR #2490) | high | 1 | Board 52–53, 73. |
 | **4U-E** Code shell + group 1 editors | #2491 U16 shell (Physics Lab on it; built 2026-12-29) → #2492 U17 Equation Studio (built 2026-12-29) → #2493 U18 Sandbox, in its own window (built 2026-12-29) → #2494 U19 Examples + Morph (+ #532, #871; built 2026-12-29) → #2496 U20 Region Editor (+ #256; built 2026-12-29) → #2497 U21 Watermark Editor (built 2026-12-29) → #2498 U22 ColorGen Editor (built 2026-12-29) → #2499 U23 ASCII FX (built 2026-12-29) → #2220 Math Plane scene text (built 2026-12-29); merged, PR #2500. → #523 Warp for every colour theme (built 2026-12-30, own PR) | high | 2 | F-T. Boards 62–69. U17 checks escape r / seed / bail-if / rotation reach `--batch`. |
-| **4U-F** Phase 3 panels | U24 Performance · System · Environment → U25 Remote hub → U26 TableView + Server / Cluster → U27 tray icon, #71 | high | 1 | F-U. Boards 47–50. Closes #2096. |
+| **4U-F** Phase 3 panels | U24 Performance · System · Environment → U25 Remote hub → U26 TableView + Server / Cluster → U27 tray icon, #71; #2503 Library *Apply to view* (bug, low) | high | 1 | F-U. Boards 47–50. Closes #2096. |
 | **4U-G** Polish, theme, accessibility | U28 Library list mode, Julibrot two columns → U29 composition-brush previews → U30 #2118 rest, #525, Bulb toggles → U31 focus order + automation names + Palette Builder WCAG matrix colours (symbol + word + ratio, pass blue, fail yellow; user 2026-12-25) → U-S2 decision | medium-high | 1 | Board 74. |
 | **4U-H** Close-out | "As built" notes, final baselines, docs site, close the epic; re-scope #75 | medium | 0-1 | |
 
@@ -822,6 +822,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | #2451 | 2026-12-28 spike #2378: discs in the wrong colour where an orbit leaves in one leap (Magnet 1 and 2, equations with a pole) | T-INF, next debt batch (medium); show pictures of both rules first |
 | #2455 | 2026-12-28 spike #2381: colour-language themes get 0 for nx, ny and pxScale on the shallow GPU path | T-INF, next debt batch (medium); before the engraving theme |
 | #2501 | 2026-12-30 smoke test of #523 (older bug): ColorGen themes Two Tone Moon and Two Tone Red Moon do not work, Example Plasma equals Disco Interference | **deferred** by the user until Phase 4U is complete; then T-INF, with #2455 (its main cause) |
+| #2503 | 2026-12-30 smoke test of #523 (older bug): Library, Colour themes, *Apply to view* changes the theme's name but not the picture | 4U-F, with its first slice (low); order set by the user |
 | #2478 | 2026-12-29 promoted idea card (*Branes with tension*), R&D spike | T-FRO, end of the track (§8.2); no engine code, so it needs no place in the suite windows. Done 2026-12-29 |
 | #2428 | 2026-12-27 spike #70: a JPEG over 65,500 pixels ends the app, WebP over 16,383 is saved as PNG, a watermark fails over 2 GiB of pixels | T-INF, next debt batch |
 | #2385 | 2026-12-25 batch 3J (#275): the User Bulb Orbit trap driver is one flat colour at its default offset | 3J, with #1202 |
@@ -945,7 +946,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2026-12-29 | 4U-E smoke test | Green on the RTX 5080, with one wish: the scene text box was small and had no size of its own. It has a grip for the height, the docked Math Studios a splitter for the panel's width, both kept (#2220). `--rendersurfaceprobe` said 11 BAD in the pickers there: its simulated drag went astray after one other pointer move, a drag by hand is good; it now aims at a place on the screen. | Next: PR for 4U-E, then #523. |
 | 2026-12-30 | 4U-E merged (PR #2500) | All twelve issues closed. | Next: #523 at high. |
 | 2026-12-30 | 4U-E: #523 | At high. Warp moves every colour theme: a gradient turns, a ColorGen theme that reads the new input `warp` does what it says, all others turn their hue. The live view draws a step from the finished frame, so it works at deep zoom: at zoom 2.6e39 and 1920 x 1080 a step takes 5 ms (hue) or 36 ms (gradient) and no frame is calculated, where each step was a whole frame of 0.6 to 1 s before. A step no longer cancels a frame in flight. `--warp` and `--warp-rate` for batch. | Next: full suite, smoke test, PR; then 4U-F (#2096). |
-| 2026-12-30 | #523 smoke test | Green on the RTX 5080. Full suite green (14,705 passed). An older bug with three ColorGen themes was filed as #2501 and waits for the end of Phase 4U. A card for a toolbar over the picture is in the parking lot. | Next: 4U-F (U24 to U27). |
+| 2026-12-30 | #523 smoke test | Green on the RTX 5080. Full suite green (14,705 passed). An older bug with three ColorGen themes was filed as #2501 and waits for the end of Phase 4U. The Library's *Apply to view* does nothing for themes: #2503, in 4U-F. Cards for a toolbar over the picture and for ColorGen themes in the Library are in the parking lot. | Next: 4U-F (U24 to U27). |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1287,5 +1288,6 @@ or tracker; closes with its slices).
 | #2453 | Potts magnet presets: the temperature plane of Magnet 1 and 2, regions at the published crossings (slice 1 of the #2378 spike) | medium | T-FRO |
 | #2455 | Bug: colour-language themes that read nx, ny or pxScale get 0 for them on shallow GPU frames | medium | T-INF |
 | #2501 | Bug: ColorGen themes Two Tone Moon and Two Tone Red Moon no longer work, Example Plasma equals Disco Interference | medium | T-INF, after Phase 4U; with #2455 |
+| #2503 | Bug: Library, Colour themes: Apply to view changes the theme's name but not the picture | low | 4U-F |
 | #2456 | Engraving theme: line art on the field lines of the Mandelbrot set (slice 1 of the #2381 spike) | medium | T-FRO |
 | #2478 | R&D spike: branes with tension, dimension and Wada property against T (four touching holes first) | xhigh | T-FRO |

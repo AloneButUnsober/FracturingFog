@@ -594,6 +594,29 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Kill criterion:** drop the floating bar if it is in the way of the picture in a mock-up, or if drags get slower on the RTX 5080. The
   docked look stands on its own.
 
+### Library: ColorGen themes
+- **Added:** 2026-12-30 · **Last touched:** 2026-12-30 · **Session:** smoke test of #523; the user misses the ColorGen themes in the
+  Library
+- **Hook:** the Library shows every other kind of saved item, but not the ColorGen themes. With them there they get what the rest has:
+  pictures, search, favourites, rename, duplicate, delete with Undo, export and import, backup, "Used by".
+- **Attaches to:** the Library (#2071) and its asset sources (#2070); the ColorGen Editor (#2498). Fits 4U-G beside U28 (Library list
+  mode), as a follow-up.
+- **Smallest slice:** an asset source over the saved ColorGen themes (`UserColorGenStore`, `colorgen.json`), a kind of its own in the
+  Library, *Apply to view* and *Open in editor*. The source text gives the code card, the theme itself the picture strip
+  (`ColorMapStrip`).
+- **To settle:**
+  - A kind of its own, or among the Colour themes with a mark? Their editor differs, and *Two Tone Moon* is both built in and saved
+    (#2501).
+  - The app does not load the saved ColorGen themes when it starts, as far as the code shows; `--batch` does (#1684). A theme then only
+    has a name to apply after the editor has used it. The Library, scenes, slideshows and the Theme gallery would all gain from loading
+    them.
+  - A text that no longer parses: show it with its error, do not hide it.
+  - Two themes with the same text (*Example Plasma* and *Disco Interference*, #2501): the Library could say so.
+- **Sources to read first:** none needed.
+- **Prior art:** FF's own asset sources; the one for user systems (#2255) is the nearest model. Nothing here is new.
+- **Cost guess:** well under one batch · medium.
+- **Kill criterion:** none. Loading at start is dropped if it slows the start by more than a user would notice; then load on demand.
+
 ## Promoted
 
 | Card | Promoted on | Issues |
