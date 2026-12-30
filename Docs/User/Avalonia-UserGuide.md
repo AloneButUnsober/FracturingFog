@@ -798,7 +798,8 @@ the system renders and the Lab opens on it), and **Duplicate** on an example mak
   kind's main action: *Go to region*, *Apply to view* (themes), *Recall workspace*, or opening
   the item where it is used (Lighting & FX, the Watermark, Animation and Scene editors,
   slideshow settings, the equation editors). **Open in editor**, **Duplicate** (adds "Name (copy)"), **Export…** and **Delete…**
-  sit under it. Double-click an item for the main action.
+  sit under it. Double-click an item for the main action. *Apply to view* on a theme is the same as
+  picking it in the Color Theme gallery: its Lighting & FX come with it unless the lighting is locked.
 - **Several at once.** Shift-click selects a range and Ctrl-click adds or removes one; the bar
   at the bottom exports, favourites or deletes the selection.
 - **Delete** asks once (click again to confirm), then removes the items at once and shows

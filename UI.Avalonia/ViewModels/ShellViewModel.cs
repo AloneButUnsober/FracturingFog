@@ -1473,7 +1473,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 FloatingMenu.SetRegionSilent(name);
                 break;
             case FracturingFog.Abstractions.Assets.AssetKind.ColorTheme:
-                Main.SetThemeName(name);
+                FloatingMenu.SelectedTheme = name;   // #2503: the same pick as the Theme gallery's (picture, names, lighting)
                 break;
             case FracturingFog.Abstractions.Assets.AssetKind.UserSystem:
                 OpenUserSystemInLab(name);   // #2255 / #2256: the system renders and the Lab opens on it
@@ -2805,7 +2805,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             // the FloatingMenu region combo uses, then mirror the pick into
             // the menu combo so the toolbar reflects it.
             vm.RegionRequested        += (_, name) => { JumpToRegion(name); FloatingMenu.SetRegionSilent(name); };
-            vm.EditorThemeSelected    += (_, name) => Main.SetThemeName(name);
+            // The editor recolours the picture itself (its preview); here only the names follow.
+            vm.EditorThemeSelected    += (_, name) => NameTheme(name);
             // Global 2D interior-alpha background edits (mode / colours / image)
             // mutate the shared FractalParameters in place — just repaint.
             vm.InteriorBackgroundChanged += (_, _) => Main.RenderHost.Trigger();
