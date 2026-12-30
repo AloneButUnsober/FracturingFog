@@ -466,7 +466,7 @@ at t, because a whole morph has no batch flag (#2495).
 | 2 | **U25a** #2505 | Remote hub: Connections (was FF Client) | high | Board 49. Vault first, states, test, certificates. "Server reports" tiles only where the protocol provides them (no build, no worker count). Live Cluster block kept (#2200). Built 2026-12-30 |
 | 2b | **U25b** #2506 | Remote renders from the Command panel; the old request form goes | high | Board 49. `--remote` without `--render` takes the ordinary options, sent as one inline region; what a server cannot do is refused by name. Run hands the master password over on standard input. Old render presets open as options. Built 2026-12-30 |
 | 3 | **U26** #2508 | TableView foundation (F-U) + Server and Cluster screens (was six windows): workers, jobs, tile map, config with diff | high | Board 50. TableView is read-only; config edits stay rows. Two parts of the Remote section beside the connections; tables are `ctl:ListTable`. Built 2026-12-30, with bug #2509 |
-| 4 | **U27** | Server mode `TrayIcon` (optional) and #71 custom file locations in System | medium | #71 currently sits in T-INF |
+| 4 | **U27** #2510 | Server mode `TrayIcon` (optional) and #71 custom file locations in System | medium | #71 currently sits in T-INF |
 | 5 | **#2503** | Bug: the Library's *Apply to view* changes a theme's name but not the picture | low | Found 2026-12-30; built 2026-12-30 |
 
 Closes #2096 (its design part is done; this is its build).
