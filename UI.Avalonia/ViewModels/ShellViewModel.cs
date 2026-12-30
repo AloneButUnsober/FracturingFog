@@ -244,7 +244,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         FloatingMenu.HelpClick         += (_, _) => ShowHelp();
         FloatingMenu.EditThemeClick    += (_, _) => ShowColorThemeEditor();
         FloatingMenu.ServerClick       += (_, _) => ShowServerAdmin();
-        FloatingMenu.ClientClick       += (_, _) => ShowFFClient();
+        FloatingMenu.ClientClick       += (_, _) => ShowRemote();
         FloatingMenu.BrightnessSlide   += (_, v) => Main.Brightness = v;
         FloatingMenu.ContrastSlide     += (_, v) => Main.Contrast = v;
         FloatingMenu.AdaptiveSlide     += (_, v) => Main.Adaptive = v;
@@ -1668,13 +1668,6 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     {
         get => _isToolbarVisible;
         set => this.RaiseAndSetIfChanged(ref _isToolbarVisible, value);
-    }
-
-    private bool _isFFClientVisible;
-    public bool IsFFClientVisible
-    {
-        get => _isFFClientVisible;
-        set => this.RaiseAndSetIfChanged(ref _isFFClientVisible, value);
     }
 
     private bool _isServerAdminVisible;
@@ -3950,15 +3943,26 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void ShowFFClient()
+    /// <summary>#2505 — the connections live in the Control Center's Remote section.</summary>
+    private void ShowRemote()
+    {
+        EnsureControlCenter().SelectedSection = ControlCenterSection.Remote;
+        IsControlCenterVisible = true;
+    }
+
+    /// <summary>Raised once, when the Remote section's view model is made, so the host can wire its file pickers.</summary>
+    public event EventHandler<FFClientViewModel>? FFClientCreated;
+
+    /// <summary>The Remote section's view model; made when the section is first shown.</summary>
+    public FFClientViewModel EnsureFFClient()
     {
         if (FFClient == null)
         {
             FFClient = new FFClientViewModel(_themeService);
-            // Close => hide via the shell visibility flag (same pattern as the
-            // sibling floating windows). The view is a UserControl now and can
-            // no longer self-close.
-            FFClient.CloseRequested += (_, _) => IsFFClientVisible = false;
+            FFClientCreated?.Invoke(this, FFClient);
+            // "Send custom watermark" sends the one in use.
+            FFClient.WatermarkSource = () => Main.ActiveCustomWatermark;
+            Main.WhenAnyValue(x => x.SelectedCustomWatermarkName).Subscribe(_ => FFClient.WatermarkChanged());
 
             // #269 follow-up — surface server-dispatched renders on the shared
             // status-bar busy chip (the client view has its own status too).
@@ -3974,10 +3978,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                     UpdateRenderBusy("Server render — " + s);
             });
         }
-        // Mirror MainViewModel's active custom watermark in so the form's
-        // "Send custom watermark" checkbox has something to send.
-        FFClient.ActiveWatermark = Main.ActiveCustomWatermark;
-        IsFFClientVisible = true;
+        return FFClient;
     }
 
     private void ShowServerAdmin()

@@ -144,7 +144,7 @@ public sealed partial class ShellViewModel
 
         yield return A("gpu-compute", performance, null, "GPU compute", Flip(() => m.UseGpuCompute, v => m.UseGpuCompute = v), on: () => m.UseGpuCompute);
         yield return A("server", remote, null, "Server…", Cmd(m.ServerCommand));
-        yield return A("client", remote, null, "Client…", Cmd(m.ClientCommand));
+        yield return A("client", remote, null, "Connections…", Cmd(m.ClientCommand), "Remote connections", "Command · render on another computer");
         yield return A("app-settings", system, null, "App Settings…", Cmd(m.AppSettingsCommand));
         yield return A("ffmpeg", system, "Set up", "FFmpeg…", Cmd(m.FfmpegSetupCommand));
         yield return A("denoiser", system, "Set up", "Denoiser…", Cmd(m.OidnSetupCommand));

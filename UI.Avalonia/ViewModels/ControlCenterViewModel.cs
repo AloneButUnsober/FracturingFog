@@ -104,7 +104,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli", "build --batch commands from the live view"),
         new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor", "everything you have saved"),
         new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale", "tool windows, overlays and layout"),
-        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client cluster jobs", "render on another computer, or let others use this one"),
+        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client connections certificate vault master password live cluster jobs", "render on another computer, or let others use this one"),
         new(ControlCenterSection.Performance, "Performance",   "◔", "System",       "advanced gpu compute precision deep zoom route calibration preview temporal distance field cache diagnostics bypass bla sa rebasing", "graphics card, deep-zoom route, previews"),
         new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "advanced environment switches recipes restart safe mode ff_", "switches read when Fracturing Fog starts"),
         new(ControlCenterSection.System,      "System",        "⚙", "System",       "advanced app settings ffmpeg denoiser oidn appdata data folder close quit", "settings, FFmpeg, denoiser, data folder"),
@@ -359,6 +359,9 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
 
     /// <summary>Board 9 page header subtitle (design source ControlCenter.dc.html).</summary>
     public string PageSubtitle => AllNav.FirstOrDefault(n => n.Section == _selectedSection)?.Subtitle ?? "";
+
+    /// <summary>#2505 — the Remote section's view model (connections, live cluster, render request).</summary>
+    public FFClientViewModel Remote => Shell.EnsureFFClient();
 
     /// <summary>#1669 — the Environment section's view model.</summary>
     public EnvironmentPanelViewModel Environment { get; }

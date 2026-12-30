@@ -51,7 +51,7 @@ public static class ControlCenterCards
     // Cards that moved to another section or were renamed; saved workspaces still name the old place.
     private static readonly Dictionary<string, (ControlCenterSection, string)> s_moved = new()
     {
-        ["Advanced/Remote Rendering"] = (ControlCenterSection.Remote, "Remote Rendering"),   // #2504
+        ["Advanced/Remote Rendering"] = (ControlCenterSection.Remote, "Connections"),   // #2504, #2505
         ["Advanced/GPU / Performance"] = (ControlCenterSection.Performance, "GPU"),
         ["Advanced/System"] = (ControlCenterSection.System, "System"),
         ["Advanced/Diagnostics: deep zoom"] = (ControlCenterSection.Performance, "Diagnostics"),

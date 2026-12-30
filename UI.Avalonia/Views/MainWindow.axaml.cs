@@ -56,7 +56,6 @@ public sealed partial class MainWindow : Window
     private PanelHostWindow? _helpWin;
     private HelpDockTether? _helpDock;                 // #2092: Help Centre docked
     private HelpCentreViewModel? _helpHooked;
-    private PanelHostWindow? _ffClientWin;
     private PanelHostWindow? _serverAdminWin;
     private PanelHostWindow? _clusterDashboardWin;
     private PanelHostWindow? _jobListWin;
@@ -1104,10 +1103,6 @@ public sealed partial class MainWindow : Window
             case nameof(ShellViewModel.IsHelpVisible):
             case nameof(ShellViewModel.Help):
                 SyncHelp();
-                break;
-            case nameof(ShellViewModel.IsFFClientVisible):
-            case nameof(ShellViewModel.FFClient):
-                SyncFFClient();
                 break;
             case nameof(ShellViewModel.IsServerAdminVisible):
             case nameof(ShellViewModel.ServerAdmin):
@@ -2465,42 +2460,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void SyncFFClient()
-    {
-        if (_shell == null) return;
-        if (_shell.IsFFClientVisible && _shell.FFClient != null)
-        {
-            if (_ffClientWin == null)
-            {
-                _ffClientWin = new PanelHostWindow(
-                    new FFClientView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Remote Client",
-                        Width: 720, Height: 780, MinWidth: 600, MinHeight: 600,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = _shell.FFClient,
-                };
-                _ffClientWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsFFClientVisible = false;
-                };
-            }
-            else if (_ffClientWin.DataContext != _shell.FFClient)
-            {
-                _ffClientWin.DataContext = _shell.FFClient;
-            }
-            if (!_ffClientWin.IsVisible) _stage.Show(_ffClientWin);
-        }
-        else
-        {
-            _ffClientWin?.Hide();
-        }
-    }
-
     private void SyncServerAdmin()
     {
         if (_shell == null) return;
@@ -2793,7 +2752,6 @@ public sealed partial class MainWindow : Window
         _mathStudio3DWin?.Close();
         _regionEditorWin?.Close();
         _helpWin?.Close();
-        _ffClientWin?.Close();
         _serverAdminWin?.Close();
         _clusterDashboardWin?.Close();
         _jobListWin?.Close();

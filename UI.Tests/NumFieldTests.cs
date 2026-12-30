@@ -211,7 +211,7 @@ public class NumFieldTests
     [Fact]
     public void Widths_grow_to_one_and_a_half_and_then_the_text_gets_shorter() => Ui.Run(() =>
     {
-        foreach (var (kind, width) in new[] { (NumKind.Unit, 64), (NumKind.Short, 84), (NumKind.Count, 96), (NumKind.Big, 120), (NumKind.Sci, 104) })
+        foreach (var (kind, width) in new[] { (NumKind.Unit, 64), (NumKind.Short, 84), (NumKind.Port, 84), (NumKind.Count, 96), (NumKind.Big, 120), (NumKind.Sci, 104) })
         {
             using var f = new Form(1, kind);
             Assert.Equal(width, f.Field.Bounds.Width);

@@ -27,6 +27,8 @@ public enum NumKind
     Big,
     /// <summary>Very small or very large values. 104 px.</summary>
     Sci,
+    /// <summary>A network port: a name, not an amount, so its digits are never grouped. 84 px.</summary>
+    Port,
     /// <summary>High-precision coordinates: every digit, stretches.</summary>
     Coord,
 }
@@ -71,7 +73,7 @@ public static class NumText
         if (abs != 0 && abs < SmallBelow) return Scientific(value, 4, culture);
         if (abs >= (whole && kind is NumKind.Count or NumKind.Big ? GroupBelow : LargeFrom)) return Scientific(value, 4, culture);
         var nfi = Digits(culture);
-        if (whole && abs >= GroupFrom) return value.ToString("#,0", nfi);
+        if (whole && abs >= GroupFrom && kind != NumKind.Port) return value.ToString("#,0", nfi);
         if (string.IsNullOrEmpty(format))
         {
             int before = 1;

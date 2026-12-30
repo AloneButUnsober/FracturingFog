@@ -34,10 +34,10 @@ The dev bundle the first run creates, and the production PKI steps:
 [5. Self-Signed Cert Bundle](../../User/ServerAdmin-Guide.md#5-self-signed-cert-bundle) and
 [6. Production PKI Deployment](../../User/ServerAdmin-Guide.md#6-production-pki-deployment).
 
-## Client dialog
+## Connections
 
-The Client dialog drives a remote server; see the
-[Client / Server user guide](../../User/ClientServer-UserGuide.md#3-client-dialog-walkthrough).
+Control Center → Remote drives a remote server; see the
+[Client / Server user guide](../../User/ClientServer-UserGuide.md#3-connections-and-remote-renders).
 
 ## See also
 

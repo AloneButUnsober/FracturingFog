@@ -3130,6 +3130,15 @@ namespace FracturingFog.Hosting
             // Control Center workspace (#433 slice 3): wire its name-prompt +
             // file-picker + delete-confirm delegates to the host dialogs when the
             // VM is first created (UI.Avalonia can't reach AvaloniaDialogs).
+            // #2505 — the Remote section's pickers.
+            shell.FFClientCreated += (_, remote) =>
+            {
+                remote.CertificatePathRequested = title =>
+                    AvaloniaDialogs.PickOpenFileAsync(title, "Certificate (*.pfx;*.p12)|*.pfx;*.p12|All files (*.*)|*.*");
+                remote.SavePathRequested = name =>
+                    AvaloniaDialogs.PickSaveFileAsync("Save Rendered File", name,
+                        "PNG (*.png)|*.png|MP4 video (*.mp4)|*.mp4|All files (*.*)|*.*");
+            };
             shell.ControlCenterCreated += (_, cc) =>
             {
                 cc.WorkspaceNamePromptRequested = def =>

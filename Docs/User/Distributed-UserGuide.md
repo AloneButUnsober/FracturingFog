@@ -57,7 +57,7 @@ deliberately small:
 - An **admin UI** opens a tab inside the regular Avalonia shell. From it
   you watch workers heartbeat, drill into a job's tile map, quiesce a
   worker for maintenance, or live-edit cluster knobs.
-- A **client** is unchanged — the FFClient dialog uses the same
+- A **client** is unchanged — Control Center → **Remote** uses the same
   `FracturingFog.exe` binary and the same mTLS handshake as the
   single-server path, but the master replies with a `JobId` and the
   client polls until the artifact is ready.
@@ -161,8 +161,8 @@ You will:
    bundle on first run).
 2. Copy `ca.pfx` + `worker.pfx` to `tower-2`. Start a worker that dials
    `tower-1:47823`.
-3. Copy `ca.pfx` + `cluster-client.pfx` to `laptop`. Open FFClient,
-   point it at `tower-1:47823`, submit a render.
+3. Copy `ca.pfx` + `cluster-client.pfx` to `laptop`. Open Control
+   Center → **Remote**, add a connection to `tower-1:47823`, submit a render.
 4. On `tower-1`, open the Cluster Dashboard (Server admin → **Cluster** group) and
    watch the tiles drain.
 
@@ -687,9 +687,8 @@ editor and restart the master to apply.
 
 ## 10. Submitting Jobs as a Client
 
-A client points the FFClient dialog at the master's
-`host:port` and uses the **cluster-client.pfx** cert. From the user's
-perspective the dialog behaves identically to the single-server path
+A client adds the master's `host:port` as a connection in Control Center → **Remote** and uses the **cluster-client.pfx** cert. From the user's
+perspective it behaves identically to the single-server path
 ([Client / Server Guide](ClientServer-UserGuide.md) §3).
 
 The protocol difference is hidden inside `FFClientConnection`:
@@ -729,10 +728,10 @@ the rest, and each tile is drawn the moment it lands (over the quick
 preview the view always shows first).
 
 **Setup.** Start a master and at least one worker as in §3 and §7. Open
-the Remote Render form (the FFClient dialog), pick the saved connection
+Control Center → **Remote**, choose the saved connection
 for the master (unlock the master password first if its cert password is
-sealed), and tick **Use this connection's cluster for the live view** in
-the **Live Cluster** block. **Frames slower than (ms)** (default 300)
+sealed), and tick **Use the chosen connection's cluster for the live view** in
+the **Live Cluster** block. **Frames slower than** (default 300 ms)
 sets the threshold. The block's status line, and the status bar, report
 each cluster frame: its time against this machine's own, the workers in
 use, and each worker's tiles and milliseconds a tile. Live cluster mode
@@ -1121,7 +1120,7 @@ startup only; edit and restart to apply.
 ## 17. See Also
 
 - [Client / Server Guide](ClientServer-UserGuide.md) — single-server
-  mode, FFClient dialog, render presets, batch mode.
+  mode, connections, render presets, batch mode.
 - [Server Admin Guide](ServerAdmin-Guide.md) — TLS hardening,
   per-IP rate limiting, payload validators, stale-work sweep, status-
   bar indicator. The cluster master inherits every knob there.

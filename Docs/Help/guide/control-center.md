@@ -284,10 +284,26 @@ the part that replaced it.
 
 ## Remote
 
-### Remote Rendering
+### Connections
 
-**Server…** manages the local render server; **Client…** connects to a remote one. See
-[Server admin](server-admin.md) and [Client and server](client-server.md).
+Other computers that render for you, each with its state and its certificates. **Test connection** asks
+the server for its status without rendering anything. Everything about it is in the
+[Client / Server user guide](../../User/ClientServer-UserGuide.md#3-connections-and-remote-renders).
+
+### Live Cluster
+
+Hands the live view's heavy frames to the chosen connection's render cluster:
+[3.7 Live Cluster block](../../User/ClientServer-UserGuide.md#37-live-cluster-block-2200).
+
+### Render on this server
+
+An image, a poster or a video, rendered by the chosen connection's server:
+[3.3 Render presets](../../User/ClientServer-UserGuide.md#33-render-presets).
+
+### This computer as server
+
+**Server…** manages the local render server. See [Server admin](server-admin.md) and
+[Client and server](client-server.md).
 
 ## Performance
 

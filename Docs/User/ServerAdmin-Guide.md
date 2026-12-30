@@ -154,7 +154,7 @@ The auto-generated bundle is **convenient for loopback + small LAN deployments**
 
 | File | Purpose | Distribute to |
 |---|---|---|
-| `ca.pfx` | Trust root | Every client (placed as ""Server CA"" in Client dialog) |
+| `ca.pfx` | Trust root | Every client (chosen as ""Server CA"" in Control Center → Remote) |
 | `server.pfx` | Server identity | The server only |
 | `client.pfx` | Default client identity | Every client (placed as ""Client cert"") |
 
@@ -163,15 +163,15 @@ Dev certs have **no password** — `Cert password` field is blank.
 For loopback (single machine):
 
 1. Run `FracturingFog.exe --server` once.
-2. Client dialog → Client cert → `%APPDATA%\FracturingFog\server-certs\client.pfx`.
-3. Client dialog → Server CA → `%APPDATA%\FracturingFog\server-certs\ca.pfx`.
+2. Control Center → Remote → **+ Add** → Client certificate → `%APPDATA%\FracturingFog\server-certs\client.pfx`.
+3. Server CA → `%APPDATA%\FracturingFog\server-certs\ca.pfx`.
 4. Save the connection.
 
 For LAN (different machines):
 
 1. On the server host: `FracturingFog.exe --server --bind 0.0.0.0`.
 2. Copy `client.pfx` + `ca.pfx` to each client over a trusted channel (encrypted USB, SCP, Bitlocker share — **never email**).
-3. On each client, browse to the copies in the Client dialog.
+3. On each client, choose the copies in Control Center → Remote.
 
 ---
 
@@ -229,10 +229,10 @@ Cert password handling for password-protected PFX files: pass the password via t
 
 ### Configure each client
 
-In the Client dialog:
-- Client cert → `alice.pfx`.
+In Control Center → **Remote**:
+- Client certificate → `alice.pfx`.
 - Server CA → `ca.pfx`.
-- Cert password → the password used during `openssl pkcs12 -export`.
+- Its password → the password used during `openssl pkcs12 -export`.
 - The first save of a connection with a non-empty cert password sets the **master password** for the local vault. All subsequent sessions must enter the same master password to decrypt.
 
 ---

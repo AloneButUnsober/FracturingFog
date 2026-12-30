@@ -2,13 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // ViewModels/FFClientViewModel.cs
-// Phase 3 client dialog. Holds:
-//   • Saved connections combo (ClientConnectionStore-backed, AES vault locked)
-//   • Master-password unlock state
-//   • Live connection form fields (Name / Host / Port / cert paths)
-//   • Saved render presets combo + form fields
-//   • Render output target + return-mode radio
-//   • Render button (image or video, sync or fire-and-forget)
+// The Remote section's view model (#2505; was the client dialog's): the live cluster and the render
+// request with its presets. The connections are in FFClientViewModel.Connections.cs.
 // Block list: UserEquation / Sandbox / UserBulb are filtered out of the
 // FractalType combo so the user cannot author a remote request the server
 // will refuse anyway.
@@ -30,12 +25,11 @@ using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
-public sealed class FFClientViewModel : ViewModelBase
+public sealed partial class FFClientViewModel : ViewModelBase
 {
     public ClientConnectionStore Connections { get; private set; }
     public RenderOptionsStore Presets { get; private set; }
 
-    public ObservableCollection<string> ConnectionNames { get; } = new();
     public ObservableCollection<string> PresetNames { get; } = new();
 
     /// <summary>Populated from host IColorThemeService when supplied; otherwise empty
@@ -75,7 +69,6 @@ public sealed class FFClientViewModel : ViewModelBase
         _themeService = themeService;
         Connections = ClientConnectionStore.LoadOrCreate();
         Presets = RenderOptionsStore.LoadOrCreate();
-        RefreshConnectionNames();
         RefreshPresetNames();
         if (themeService != null)
         {
@@ -83,91 +76,18 @@ public sealed class FFClientViewModel : ViewModelBase
             foreach (var n in themeService.EnumerateThemeNames()) ThemeNames.Add(n);
         }
 
-        UnlockCommand           = ReactiveCommand.Create(Unlock);
-        SaveConnectionCommand   = ReactiveCommand.Create(SaveConnection);
-        DeleteConnectionCommand = ReactiveCommand.Create(DeleteConnection);
+        InitConnections();
         SavePresetCommand       = ReactiveCommand.Create(SavePreset);
         DeletePresetCommand     = ReactiveCommand.Create(DeletePreset);
-        BrowseClientCertCommand = ReactiveCommand.Create(() => BrowseFileRequested?.Invoke(this, ("clientCert", null, (Action<string>)(p => ClientCertPath = p))));
-        BrowseServerCaCommand   = ReactiveCommand.Create(() => BrowseFileRequested?.Invoke(this, ("serverCa",   null, (Action<string>)(p => ServerCaCertPath = p))));
-        BrowseOutputCommand     = ReactiveCommand.Create(() =>
+        BrowseOutputCommand     = ReactiveCommand.CreateFromTask(async () =>
         {
             string defaultExt = Mode == "video"
                 ? ((string.Equals(BuildRequest().Lossless, "ffv1", StringComparison.OrdinalIgnoreCase)) ? "mkv" : "mp4")
                 : "png";
             string suggested = BuildSuggestedFileName(BuildRequest(), new RenderResponseDto(), defaultExt);
-            BrowseFileRequested?.Invoke(this, ("output", suggested, (Action<string>)(p => OutputPath = p)));
+            if (SavePathRequested is { } pick && await pick(suggested) is { Length: > 0 } path) OutputPath = path;
         });
         RenderCommand           = ReactiveCommand.CreateFromTask(RenderAsync);
-        CloseCommand            = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
-    }
-
-    // ── Master password state ─────────────────────────────────────────────
-
-    private string _masterPassword = "";
-    public string MasterPassword
-    {
-        get => _masterPassword;
-        set => this.RaiseAndSetIfChanged(ref _masterPassword, value);
-    }
-
-    private bool _isUnlocked;
-    public bool IsUnlocked
-    {
-        get => _isUnlocked;
-        set => this.RaiseAndSetIfChanged(ref _isUnlocked, value);
-    }
-
-    private string _unlockStatus = "Enter master password.";
-    public string UnlockStatus
-    {
-        get => _unlockStatus;
-        set => this.RaiseAndSetIfChanged(ref _unlockStatus, value);
-    }
-
-    private void Unlock()
-    {
-        if (string.IsNullOrEmpty(MasterPassword))
-        {
-            UnlockStatus = "Empty password — cannot unlock saved entries.";
-            return;
-        }
-        bool hasSealed = Connections.Entries.Exists(e => e.SealedPfxPassword != null);
-        if (!hasSealed)
-        {
-            // Vault empty (or no sealed cert passwords). VerifyMasterPassword
-            // can't actually verify anything in this state, so just accept the
-            // pw and tell the user it becomes the master pw on first save.
-            IsUnlocked = true;
-            UnlockStatus = Connections.Entries.Count == 0
-                ? "Unlocked (vault empty — this password becomes the master pw when you save a connection)."
-                : $"Unlocked ({Connections.Entries.Count} saved, none with sealed cert pw — first sealed save sets the master pw).";
-            return;
-        }
-        if (Connections.VerifyMasterPassword(MasterPassword))
-        {
-            IsUnlocked = true;
-            UnlockStatus = $"Unlocked ({Connections.Entries.Count} saved).";
-        }
-        else
-        {
-            IsUnlocked = false;
-            UnlockStatus = "Wrong password — the master pw is the one used on the first Save of a connection with a cert password.";
-        }
-    }
-
-    // ── Connection form ───────────────────────────────────────────────────
-
-    private string? _selectedConnection;
-    public string? SelectedConnection
-    {
-        get => _selectedConnection;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _selectedConnection, value);
-            LoadConnectionIntoForm(value);
-            if (LiveClusterEnabled) ApplyLiveCluster(reconnect: true);   // #2200
-        }
     }
 
     // ── Live cluster mode (#2200) ─────────────────────────────────────────
@@ -250,96 +170,6 @@ public sealed class FFClientViewModel : ViewModelBase
 
     private void OnLiveStatus(object? sender, string text)
         => global::Avalonia.Threading.Dispatcher.UIThread.Post(() => LiveClusterStatus = text);
-
-    private string _connectionName = "local";
-    public string ConnectionName { get => _connectionName; set => this.RaiseAndSetIfChanged(ref _connectionName, value); }
-
-    private string _host = "127.0.0.1";
-    public string Host { get => _host; set => this.RaiseAndSetIfChanged(ref _host, value); }
-
-    private int _port = 47823;
-    public int Port { get => _port; set => this.RaiseAndSetIfChanged(ref _port, value); }
-
-    private string _clientCertPath = "";
-    public string ClientCertPath { get => _clientCertPath; set => this.RaiseAndSetIfChanged(ref _clientCertPath, value); }
-
-    private string _serverCaCertPath = "";
-    public string ServerCaCertPath { get => _serverCaCertPath; set => this.RaiseAndSetIfChanged(ref _serverCaCertPath, value); }
-
-    private string _clientCertPassword = "";
-    public string ClientCertPassword { get => _clientCertPassword; set => this.RaiseAndSetIfChanged(ref _clientCertPassword, value); }
-
-    private string _connectionRemark = "";
-    public string ConnectionRemark { get => _connectionRemark; set => this.RaiseAndSetIfChanged(ref _connectionRemark, value); }
-
-    private void LoadConnectionIntoForm(string? name)
-    {
-        if (string.IsNullOrEmpty(name)) return;
-        var e = Connections.Entries.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
-        if (e == null) return;
-        ConnectionName = e.Name;
-        Host = e.Host;
-        Port = e.Port;
-        ClientCertPath = e.ClientCertPath;
-        ServerCaCertPath = e.ServerCaCertPath;
-        ConnectionRemark = e.Remark ?? "";
-        if (IsUnlocked && e.SealedPfxPassword != null)
-        {
-            try { ClientCertPassword = Connections.UnlockPfxPassword(e, MasterPassword) ?? ""; }
-            catch { ClientCertPassword = ""; }
-        }
-        else
-        {
-            ClientCertPassword = "";
-        }
-    }
-
-    private void SaveConnection()
-    {
-        if (string.IsNullOrWhiteSpace(ConnectionName))
-        {
-            LastError = "Connection name is required.";
-            return;
-        }
-        if (!IsUnlocked && !string.IsNullOrEmpty(ClientCertPassword))
-        {
-            LastError = "Unlock master password first (need it to seal the cert password).";
-            return;
-        }
-
-        var existing = Connections.Entries.FirstOrDefault(
-            x => string.Equals(x.Name, ConnectionName, StringComparison.OrdinalIgnoreCase));
-        if (existing == null)
-        {
-            existing = new ClientConnectionEntry { Name = ConnectionName };
-            Connections.Entries.Add(existing);
-        }
-        existing.Host = Host;
-        existing.Port = Port;
-        existing.ClientCertPath = ClientCertPath;
-        existing.ServerCaCertPath = ServerCaCertPath;
-        existing.Remark = string.IsNullOrEmpty(ConnectionRemark) ? null : ConnectionRemark;
-        Connections.SealPfxPassword(existing, ClientCertPassword, MasterPassword);
-        Connections.Save();
-        RefreshConnectionNames();
-        SelectedConnection = existing.Name;
-        LastError = "Saved.";
-    }
-
-    private void DeleteConnection()
-    {
-        if (string.IsNullOrEmpty(SelectedConnection)) return;
-        Connections.Entries.RemoveAll(x => string.Equals(x.Name, SelectedConnection, StringComparison.OrdinalIgnoreCase));
-        Connections.Save();
-        RefreshConnectionNames();
-        SelectedConnection = null;
-    }
-
-    private void RefreshConnectionNames()
-    {
-        ConnectionNames.Clear();
-        foreach (var e in Connections.Entries.OrderBy(x => x.Name)) ConnectionNames.Add(e.Name);
-    }
 
     // ── Render preset form (mirrors RenderRequestDto) ─────────────────────
 
@@ -564,9 +394,9 @@ public sealed class FFClientViewModel : ViewModelBase
             PosterPortrait = EnablePoster && PosterPortrait,
             ThemeJson = themeJson,
             RegionJson = regionJson,
-            UseClientWatermark = SendClientWatermark && _activeWatermark != null,
-            ClientWatermarkJson = (SendClientWatermark && _activeWatermark != null)
-                ? UserWatermarkStore.SerializeOne(_activeWatermark)
+            UseClientWatermark = SendClientWatermark && ActiveWatermark != null,
+            ClientWatermarkJson = (SendClientWatermark && ActiveWatermark != null)
+                ? UserWatermarkStore.SerializeOne(ActiveWatermark)
                 : null,
         };
     }
@@ -580,12 +410,10 @@ public sealed class FFClientViewModel : ViewModelBase
     // active def is non-null, BuildRequest packs it into the wire payload —
     // the server's WatermarkMode decides whether to honour it.
 
-    private WatermarkDef? _activeWatermark;
-    public WatermarkDef? ActiveWatermark
-    {
-        get => _activeWatermark;
-        set => this.RaiseAndSetIfChanged(ref _activeWatermark, value);
-    }
+    /// <summary>The custom watermark in use, asked for each time: its editor may have changed it.</summary>
+    public Func<WatermarkDef?>? WatermarkSource { get; set; }
+    public WatermarkDef? ActiveWatermark => WatermarkSource?.Invoke();
+    public void WatermarkChanged() => this.RaisePropertyChanged(nameof(ActiveWatermark));
 
     private bool _sendClientWatermark;
     public bool SendClientWatermark
@@ -670,54 +498,6 @@ public sealed class FFClientViewModel : ViewModelBase
     private string _renderStatus = "";
     public string RenderStatus { get => _renderStatus; set => this.RaiseAndSetIfChanged(ref _renderStatus, value); }
 
-    /// <summary>The selected saved connection as connect options, or why it cannot be used.</summary>
-    private FFClientConnection.ConnectOptions? ResolveConnection(out string error)
-    {
-        error = "";
-        if (string.IsNullOrEmpty(SelectedConnection))
-        {
-            error = "Select a saved connection first.";
-            return null;
-        }
-        var entry = Connections.Entries.FirstOrDefault(x => string.Equals(x.Name, SelectedConnection, StringComparison.OrdinalIgnoreCase));
-        if (entry == null) { error = "Connection vanished."; return null; }
-        if (entry.SealedPfxPassword != null && !IsUnlocked)
-        {
-            error = "Unlock master password to use this connection.";
-            return null;
-        }
-        if (string.IsNullOrWhiteSpace(entry.ClientCertPath))
-        {
-            error = "This connection has no client cert (.pfx) path. Open the connection, browse to the client .pfx, and Save.";
-            return null;
-        }
-        if (!File.Exists(entry.ClientCertPath))
-        {
-            error = $"Client cert not found at: {entry.ClientCertPath}";
-            return null;
-        }
-        if (!string.IsNullOrWhiteSpace(entry.ServerCaCertPath) && !File.Exists(entry.ServerCaCertPath))
-        {
-            error = $"Server CA cert not found at: {entry.ServerCaCertPath}";
-            return null;
-        }
-
-        string? pfxPwd = null;
-        if (entry.SealedPfxPassword != null)
-        {
-            try { pfxPwd = Connections.UnlockPfxPassword(entry, MasterPassword); }
-            catch (Exception ex) { error = "Vault unlock failed: " + ex.Message; return null; }
-        }
-        return new FFClientConnection.ConnectOptions
-        {
-            Host = entry.Host,
-            Port = entry.Port,
-            ClientCertPath = entry.ClientCertPath,
-            ClientCertPassword = pfxPwd,
-            ServerCaCertPath = string.IsNullOrEmpty(entry.ServerCaCertPath) ? null : entry.ServerCaCertPath,
-        };
-    }
-
     private async Task RenderAsync()
     {
         LastError = "";
@@ -767,20 +547,11 @@ public sealed class FFClientViewModel : ViewModelBase
             if (string.IsNullOrEmpty(path))
             {
                 string defaultExt = isVideo ? (req.Lossless == "ffv1" ? "mkv" : "mp4") : "png";
-                // Bubble up — host pops a SaveFileDialog and writes.
-                var args = new SaveBytesEventArgs
-                {
-                    DefaultExtension = defaultExt,
-                    Bytes = bytes,
-                    SuggestedName = BuildSuggestedFileName(req, resp, defaultExt),
-                };
-                SaveBytesRequested?.Invoke(this, args);
-                await args.Completion.Task.ConfigureAwait(false);
-                if (!string.IsNullOrEmpty(args.WrittenPath))
-                    LastError = $"Saved to {args.WrittenPath}";
-                else
-                    LastError = "User cancelled.";
-                return;
+                // The section may have been closed while the server worked, so the host's window asks.
+                string name = BuildSuggestedFileName(req, resp, defaultExt);
+                path = SavePathRequested is { } pick
+                    ? await global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => pick(name)) ?? "" : "";
+                if (path.Length == 0) { LastError = "Not saved."; return; }
             }
             await File.WriteAllBytesAsync(path, bytes).ConfigureAwait(false);
             LastError = $"Saved to {path}";
@@ -860,27 +631,11 @@ public sealed class FFClientViewModel : ViewModelBase
 
     // ── Commands + events ─────────────────────────────────────────────────
 
-    public ReactiveCommand<Unit, Unit>   UnlockCommand { get; }
-    public ReactiveCommand<Unit, Unit>   SaveConnectionCommand { get; }
-    public ReactiveCommand<Unit, Unit>   DeleteConnectionCommand { get; }
     public ReactiveCommand<Unit, Unit>   SavePresetCommand { get; }
     public ReactiveCommand<Unit, Unit>   DeletePresetCommand { get; }
-    public ReactiveCommand<Unit, Unit>   BrowseClientCertCommand { get; }
-    public ReactiveCommand<Unit, Unit>   BrowseServerCaCommand { get; }
     public ReactiveCommand<Unit, Unit>   BrowseOutputCommand { get; }
     public ReactiveCommand<Unit, Unit>   RenderCommand { get; }
-    public ReactiveCommand<Unit, Unit>   CloseCommand { get; }
 
-    public event EventHandler? CloseRequested;
-    public event EventHandler<(string kind, string? suggestedName, Action<string> assign)>? BrowseFileRequested;
-    public event EventHandler<SaveBytesEventArgs>? SaveBytesRequested;
-}
-
-public sealed class SaveBytesEventArgs : EventArgs
-{
-    public required string DefaultExtension { get; init; }
-    public required byte[] Bytes { get; init; }
-    public string? SuggestedName { get; init; }
-    public string? WrittenPath { get; set; }
-    public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// <summary>Host save-file picker (suggested file name → chosen path).</summary>
+    public Func<string, Task<string?>>? SavePathRequested { get; set; }
 }

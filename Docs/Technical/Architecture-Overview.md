@@ -195,7 +195,7 @@ UI.Avalonia/
 │   ├── SlideshowVcrViewModel.cs       VCR transport state
 │   ├── ImagePaletteViewModel.cs       Image → palette helper
 │   ├── ServerAdminViewModel.cs        Local server admin dialog
-│   ├── FFClientViewModel.cs           Remote-render client dialog
+│   ├── FFClientViewModel.cs           Remote section: connections, live cluster, render request
 │   ├── MiniMapViewModel.cs            Mini map state
 │   ├── MiniDepthViewModel.cs          Mini depth heatmap state
 │   ├── FractalTypeEntry.cs            Toolbar Type combo entry
@@ -219,7 +219,7 @@ UI.Avalonia/
     ├── SlideshowSettingsView.axaml    Slideshow config
     ├── ImagePaletteView.axaml         Image palette helper
     ├── ServerAdminView.axaml          Local server admin
-    ├── FFClientView.axaml             Remote-render client
+    ├── RemoteRequestForm.axaml        Render request of the Remote section
     ├── MiniMapWindow.axaml            Mini map inset
     └── MiniDepthWindow.axaml          Mini depth inset
 ```

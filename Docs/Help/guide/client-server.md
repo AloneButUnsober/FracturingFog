@@ -32,18 +32,18 @@ Same machine, different machine, and per-user certificates from your own PKI:
 
 ## 3. Master password
 
-How the master password seals saved certificate passwords, Unlock, and what to do if it's
+How the master password seals saved certificate passwords, Unlock, Lock now, and what to do if it's
 forgotten: [3.1 Master password](../../User/ClientServer-UserGuide.md#31-master-password).
 
-## 4. Client dialog
+## 4. Connections
 
-Saving a connection, render presets, output and rendering a still:
-[3. Client dialog walkthrough](../../User/ClientServer-UserGuide.md#3-client-dialog-walkthrough).
+Control Center → Remote: saving and testing a connection, render presets, output and rendering a still:
+[3. Connections and remote renders](../../User/ClientServer-UserGuide.md#3-connections-and-remote-renders).
 
-## 4a. Rendering a video from the Client dialog
+## 4a. Rendering a video
 
 Video mode, the video options (seconds, fps, start zoom, reverse, lossless presets), output and
-return modes: [3.6 Rendering a video from the dialog](../../User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog).
+return modes: [3.6 Rendering a video](../../User/ClientServer-UserGuide.md#36-rendering-a-video).
 
 ## 4b. Live cluster mode
 

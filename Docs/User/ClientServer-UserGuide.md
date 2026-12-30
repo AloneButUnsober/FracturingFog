@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093; moved here from Help/guide/client-server.md in #2226)
-contexts: [form.client#3-client-dialog-walkthrough]
+contexts: [remote.connection#3-connections-and-remote-renders, form.client#33-render-presets]
 ---
 
 # FracturingFog Client/Server User Guide
@@ -20,16 +20,10 @@ AES-GCM derived from a master password the user enters once per session.
 
 > Companion pages: [User Index](_Index.md) · [Server Admin Guide](ServerAdmin-Guide.md) · [Capture Guide](Capture-Guide.md)
 
-FFClient is a tall dialog — the connection list, certificate fields, preset chooser, render controls, and video options don't fit in one screen capture, so the guide shows it in three stitched panels.
+The client side lives in the Control Center's **Remote** section (#2505; before that it was a window of its own).
 
-![FFClient — top: master password, vault status, connection list, certificate path / password.](../Images/dialogs/ffclient-top.png)
-*FFClient — top panel. Master password, vault status, saved connection list, certificate path + password.*
-
-![FFClient — middle: render preset chooser through to the iteration field.](../Images/dialogs/ffclient-middle.png)
-*FFClient — middle panel. Render preset, dimensions, output path, iteration field.*
-
-![FFClient — bottom: video options through to the **Close** button.](../Images/dialogs/ffclient-bottom.png)
-*FFClient — bottom panel. Video options, heartbeat indicator, **Render** / **Cancel** / **Close**.*
+![Control Center, Remote: the list of connections, the chosen one beside it with its certificates and what its server reports.](../Images/dialogs/remote-connections.png)
+*Control Center → Remote. Connections on the left with their state, the chosen one beside them. In a narrow window the list stands above.*
 
 ---
 
@@ -39,7 +33,7 @@ Think of Client / Server mode as **rendering at a friend's house while you watch
 
 - **The Server** is a copy of Fracturing Fog running on a beefy machine (a desktop with a fast GPU,
   a workstation, a render box). It has no UI — it just sits and waits for someone to ask it to render.
-- **The Client** is the dialog inside the regular UI on your laptop. You pick a server, you pick a
+- **The Client** is the Remote section of the Control Center on your laptop. You pick a server, you pick a
   region/theme/quality, and you hit **Render**. The picture is calculated on the server, sent back
   over the network, and saved to *your* disk.
 
@@ -58,25 +52,28 @@ Imagine your desktop is on `192.168.1.50` and you are on a laptop on the same LA
 2. Run `FracturingFog.exe --server --bind 0.0.0.0`.
 3. The server starts, prints its listening address, and writes a fresh certificate bundle to
    `%APPDATA%\FracturingFog\server-certs\`.
-4. Copy `client.pfx` from that folder somewhere you can move it — USB stick, OneDrive, Resilio,
+4. Copy `client.pfx` and `ca.pfx` from that folder somewhere you can move it — USB stick, OneDrive, Resilio,
    anything.
 
 **On the laptop:**
 
-5. Move `client.pfx` somewhere private. **Do not put it in source control.**
-6. Open Fracturing Fog (regular UI). Control Center → Remote → **Client…**
-7. The dialog asks for a *master password* the first time. Pick one; you will type it once per
-   session to unlock saved connections.
-8. Click **Add Connection**. Pick:
-   - Host: `192.168.1.50`
-   - Port: the number the server printed
-   - Client cert path: where you saved `client.pfx`
-   - Cert password: the one the server printed (or `cert` for the first-run default)
-9. Save. The connection appears in the *Connections* dropdown.
+5. Move both files somewhere private. **Do not put it in source control.**
+6. Open Fracturing Fog (regular UI). Control Center → **Remote**.
+7. Click **+ Add** and fill in:
+   - Name: `desktop`
+   - Address and port: `192.168.1.50` and the number the server printed
+   - Client certificate: **Choose…** `client.pfx`
+   - Its password: leave it empty. The files the server makes have none.
+   - Server CA: **Choose…** `ca.pfx`
+8. Click **Test connection**. A blue dot and *Connected* mean both sides accept each other.
+9. Click **Save**. The connection stays in the list.
+
+If your certificate file does have a password, the first save asks you to choose a *master
+password*. You type it once per session to unlock the saved certificate passwords.
 
 **Render a poster remotely:**
 
-10. Pick the connection. Mode = `image`. Width × Height = `7680 × 4320`. Fractal = `Mandelbrot`.
+10. Pick the connection and open **Render on this server** below it. Mode = `image`. Width × Height = `7680 × 4320`. Fractal = `Mandelbrot`.
     Region = `Seahorse Valley`. Theme = `Fire`.
 11. Output path = `C:\Posters\seahorse-8k.png` *on your laptop*.
 12. Click **Render**.
@@ -84,10 +81,10 @@ Imagine your desktop is on `192.168.1.50` and you are on a laptop on the same LA
 Progress streams from the server. When it finishes, the PNG lands on your laptop's disk. Open it.
 
 > [!IMPORTANT]
-> The first time you connect, the server's self-signed certificate is pinned. If the server's cert
-> ever changes — for example because someone re-ran first-time setup — the client refuses to
-> connect until you accept the new fingerprint. This is the entire point of mutual TLS; do not
-> blindly trust new fingerprints.
+> The client accepts only a server whose certificate is signed by the **Server CA** file of the
+> connection. If someone makes new certificates on the server, the test and every render fail until
+> you copy the new files over. Take them from the server yourself; this check is the entire point of
+> mutual TLS.
 
 ---
 
@@ -182,10 +179,10 @@ Click the pill to open the Server Admin dialog.
 ### 2.1 Same machine (loopback)
 
 1. Run `FracturingFog.exe --server` once to generate the bundle.
-2. Open the Client dialog. Browse **Client cert** to
+2. Control Center → **Remote** → **+ Add**. Choose as **Client certificate**
    `%APPDATA%\FracturingFog\server-certs\client.pfx`.
-3. Browse **Server CA** to the same folder's `ca.pfx`.
-4. **Cert password** is blank — the auto-generated dev certs have no password.
+3. Choose as **Server CA** the same folder's `ca.pfx`.
+4. **Its password** stays empty — the auto-generated dev certs have no password.
 
 ### 2.2 Different machine
 
@@ -195,8 +192,8 @@ Click the pill to open the Server Admin dialog.
    (Bitlocker USB, SSH, etc. — do **not** email them).
 3. On the **client machine**, place both files somewhere the user can read
    them — `%APPDATA%\FracturingFog\server-certs\` is fine but any path works.
-4. In the Client dialog, browse **Client cert** to the copy of `client.pfx`,
-   **Server CA** to the copy of `ca.pfx`, leave **Cert password** blank.
+4. In Control Center → **Remote**, choose the copy of `client.pfx` as **Client
+   certificate** and the copy of `ca.pfx` as **Server CA**; leave **Its password** empty.
 
 ### 2.3 Production / shared deployment
 
@@ -207,39 +204,75 @@ CA chain ends in the same `ca.pfx`. Each user gets their own client cert; all
 trust the same server.
 
 If you store the client `.pfx` with a password (recommended on shared
-machines), enter that password in **Cert password** before saving the
+machines), type that password into **Its password** before saving the
 connection — it will be sealed under your master password.
 
 ---
 
-## 3. Client dialog walkthrough
+## 3. Connections and remote renders
 
-Open: Control Center → Remote → **Client…**.
+Open: Control Center → **Remote**, or **Connections…** in the command search. **Detach section** gives it
+its own window; a saved workspace remembers it.
 
 ### 3.1 Master password
 
-The first time you save a connection that has a sealed cert password, the
-master password you entered becomes the vault key. Every subsequent session
-must enter the **same** master password to use saved connections.
+A certificate file can have a password. When you save one, it is sealed (encrypted) in the *vault* on
+this computer, under a master password you choose. The first such save asks for it, twice.
 
-* Empty vault: any password is accepted. The one used at first save sticks.
-* Vault with sealed entries: `Unlock` verifies via decrypt. Wrong password →
-  `Wrong password` message. There is no recovery — if forgotten, delete
-  `%APPDATA%\FracturingFog\client-connections.json` and start over.
+* **Unlock first.** While the vault holds a sealed password, Remote starts with *Unlock your
+  connections*. Type the master password and press Enter. It is needed once per session.
+* **Go on without it** shows the connections anyway. Those with a saved certificate password cannot be
+  used until you unlock.
+* **Lock now**, under the list, forgets the master password and every password typed here. The live
+  cluster stops if its connection needs one.
+* A saved certificate password is never shown again and never put back into a field. The field says
+  *saved in the vault*; type there only to change it.
+* There is no recovery. If the master password is forgotten, delete
+  `%APPDATA%\FracturingFog\client-connections.json` and start over; your certificate files stay.
 
 The master password is held in process memory only; closing the UI clears it.
 
 ### 3.2 Saving a server connection
 
-1. Enter **Name** (e.g. `local` or `render-box-2`).
-2. **Host** + **Port** of the server.
-3. **Client cert (.pfx)** — browse to the file.
-4. **Cert password** — only if the .pfx itself is password-protected.
-5. **Server CA (.pfx)** — the trust root the server presents.
-6. **Remark** — free-form note (e.g. `RTX 4090 box in basement`).
-7. Click **Save**. The vault is rewritten.
+1. **+ Add**, or choose one in the list. A changed connection says *not saved* until you click **Save**;
+   **Discard** goes back to the saved one.
+2. **Name** (e.g. `local` or `render-box-2`). Each name can be used once. Changing it renames the
+   connection.
+3. **Address and port** of the server.
+4. **Remark** — free-form note (e.g. `RTX 4090 box in basement`).
+5. **Client certificate** — **Choose…** the `.pfx` file. The line says until when it is valid.
+6. **Its password** — only if the `.pfx` itself is password-protected.
+7. **Server CA** — the `.pfx` whose signature the server's certificate must carry.
+
+**Test connection** connects the way a render does and asks the server for its status. Nothing is
+rendered. It uses what is on screen, so you can test before you save. When it fails, the line under the
+name says why: nothing listens there, no answer, the server's certificate was not accepted, or the
+server refused yours.
+
+The dot and the words beside it tell the state:
+
+| Dot | Words | Meaning |
+|---|---|---|
+| Blue | Connected · 4 ms | The last test worked; the time is one question and answer. |
+| Orange | Testing… | A test is running. |
+| Grey | Not tested | Not tested since Fracturing Fog started, or since you changed the address or a certificate. |
+| Yellow | Test failed, or a certificate that expires in 30 days or less, has expired or cannot be opened | Look at it before the next render. |
+
+After a good test, **The server reports** shows what the server itself says: jobs running, done and
+failed, how long it has been running, and the longest job it allows. It is the state at the time shown;
+test again to refresh it.
+
+**Certificate details** shows who each certificate was made for, who signed it, its dates and its
+thumbprint. The **…** menu duplicates a connection, forgets its certificate password, or deletes it
+(after asking; your certificate files stay).
 
 ### 3.3 Render presets
+
+The rest of this chapter is the card **Render on this server**: open it to ask the chosen connection for an
+image, a poster or a video.
+
+![Render on this server — the preset, its fields and the output path.](../Images/dialogs/ffclient-middle.png)
+*Render on this server — preset, dimensions, output path, iteration field.*
 
 A preset captures every field of a render request (mode, region, theme,
 quality, size, video parameters, return mode, optional output path) under a
@@ -279,16 +312,16 @@ Click **Render Image** or **Render Video** — the button label tracks the
 Mode combo. The button is disabled until the response arrives.
 
 Status line shows `Connecting…` → `Rendering…` → `Done (NNN ms, WxH)`.
-Errors are surfaced in red below.
+Errors are shown in yellow below.
 
-### 3.6 Rendering a video from the dialog
+### 3.6 Rendering a video
 
-The same dialog produces both stills and videos. The Mode combo decides
+The same card produces both stills and videos. The Mode combo decides
 which path runs:
 
-1. Unlock the master password.
-2. Pick a saved connection.
-3. In the Render Preset group, set **Mode** = `video`. The banner above
+1. Unlock the vault if the connection has a saved certificate password.
+2. Choose the connection and open **Render on this server**.
+3. Under Render Preset, set **Mode** = `video`. The banner above
    the form turns orange (`▶ VIDEO MODE — output will be an MP4/MKV`)
    and the bottom button relabels to **Render Video**.
 4. Pick the **target** of the zoom — either set a Region (recommended,
@@ -310,6 +343,9 @@ which path runs:
    `ffv1`), or leave blank to be prompted on completion.
 7. Click **Render Video**.
 
+![Render on this server — video options.](../Images/dialogs/ffclient-bottom.png)
+*Render on this server — video options, **Render** and its progress.*
+
 Notes:
 * The `h264` / `ffv1` / `h264hq` presets require `ffmpeg.exe` on the
   **server's** PATH. The `none` preset uses the in-process Mp4Writer.
@@ -323,7 +359,7 @@ Notes:
 
 ### 3.7 Live Cluster block (#2200)
 
-The **Live Cluster** block, under the server connection, hands the live
+The **Live Cluster** block, under the connections, hands the live
 view's heavy frames to the selected connection's render cluster while you
 explore: this machine renders its share of each frame's tiles and the
 cluster's workers render the rest, drawn as they arrive.
@@ -331,8 +367,8 @@ cluster's workers render the rest, drawn as they arrive.
 1. Select the saved connection for a cluster **master** (a single server
    with no workers has nobody to share with). Unlock the master password
    first when the connection's cert password is sealed.
-2. Tick **Use this connection's cluster for the live view**.
-3. Optionally change **Frames slower than (ms)** (default 300): only a
+2. Tick **Use the chosen connection's cluster for the live view**.
+3. Optionally change **Frames slower than** (default 300 ms): only a
    frame this machine took longer than that to render goes to the
    cluster.
 
@@ -410,8 +446,8 @@ Local batch (`--batch` without `--remote`) is unchanged.
 | `bad-request` | Invalid dimensions, video seconds out of range, etc. | Check the request limits (16-32768 px, 0.5-600 s, 1-240 fps). |
 | `timeout` | Render exceeded `--max-minutes`. | Shrink size / lower iterations / raise server `--max-minutes`. |
 | `busy` | Server queue full. | Retry; or raise `--queue-depth` server-side. |
-| `ArgumentException ... 'path'` | Client connection has no cert path. | Open the connection, browse to the client .pfx, Save. |
-| `Wrong password` (Unlock) | Master pw differs from what sealed entries were encrypted with. | The master pw is set the first time you Save with a non-empty cert password. If forgotten, delete `client-connections.json`. |
+| *This connection has no client certificate* | No client certificate chosen. | Control Center → Remote: choose the client `.pfx`, Save. |
+| *That is not the master password* (Unlock) | Master pw differs from what sealed entries were encrypted with. | The master pw is set the first time you Save with a non-empty cert password. If forgotten, delete `client-connections.json`. |
 | Hangs on Connect | Wrong host/port, firewall blocking TLS, server not bound to a routable interface (loopback-only by default). | Confirm `--bind 0.0.0.0` server-side and the port is reachable. |
 
 ---

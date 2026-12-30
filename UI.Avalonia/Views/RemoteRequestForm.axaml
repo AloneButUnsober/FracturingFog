@@ -4,13 +4,13 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
         mc:Ignorable="d"
-        x:Class="FracturingFog.UI.Avalonia.Views.FFClientView"
+        x:Class="FracturingFog.UI.Avalonia.Views.RemoteRequestForm"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="form.client"
         x:DataType="vm:FFClientViewModel">
 
-    <!-- Chrome (title/720x780/#171717 bg) lives on the PanelHostWindow built
-         in MainWindow.SyncFFClient. -->
+    <!-- The render request of the former client window (#2505). It goes when the Command panel can make
+         the same requests (#2506). -->
 
     <UserControl.Styles>
         <Style Selector="TextBlock.section">
@@ -48,81 +48,7 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer>
-        <StackPanel Margin="12" Spacing="2">
-
-            <!-- Vault unlock -->
-            <Border Classes="group">
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="section" Text="Master Password" />
-                    <TextBlock Foreground="#7E7E7E" TextWrapping="Wrap"
-                               Text="The first time you Save a connection that has a client-cert (.pfx) password, the password you enter here is used to encrypt it on disk. Every later session must enter the SAME master password to use the saved connection." />
-                    <Grid ColumnDefinitions="*,Auto" >
-                        <TextBox Grid.Column="0" PasswordChar="•" Text="{Binding MasterPassword}" />
-                        <Button Grid.Column="1" Margin="6,0,0,0" Content="Unlock" Command="{Binding UnlockCommand}" />
-                    </Grid>
-                    <TextBlock Foreground="#9B9B9B" Text="{Binding UnlockStatus}" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-
-            <!-- Connection picker + form -->
-            <Border Classes="group">
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="section" Text="Server Connection" />
-                    <Grid ColumnDefinitions="*,Auto,Auto" >
-                        <ComboBox Grid.Column="0" ItemsSource="{Binding ConnectionNames}" SelectedItem="{Binding SelectedConnection}"
-                                  HorizontalAlignment="Stretch" />
-                        <Button Grid.Column="1" Margin="6,0,0,0" Content="Save"   Command="{Binding SaveConnectionCommand}" />
-                        <Button Grid.Column="2" Margin="6,0,0,0" Content="Delete" Command="{Binding DeleteConnectionCommand}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,6,0,0">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="Name" />
-                        <TextBox   Grid.Row="0" Grid.Column="1" Text="{Binding ConnectionName}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="Host" Margin="0,4,0,0" />
-                        <TextBox   Grid.Row="1" Grid.Column="1" Text="{Binding Host}" Margin="0,4,0,0" />
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="label" Text="Port" Margin="0,4,0,0" />
-                        <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding Port}" Minimum="1" Maximum="65535" Margin="0,4,0,0" />
-
-                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="label" Text="Client cert (.pfx)" Margin="0,4,0,0" />
-                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                            <TextBox Grid.Column="0" Text="{Binding ClientCertPath}" />
-                            <Button  Grid.Column="1" Margin="4,0,0,0" Content="…" Command="{Binding BrowseClientCertCommand}" />
-                        </Grid>
-
-                        <TextBlock Grid.Row="4" Grid.Column="0" Classes="label" Text="Cert password" Margin="0,4,0,0" />
-                        <TextBox   Grid.Row="4" Grid.Column="1" PasswordChar="•" Text="{Binding ClientCertPassword}" Margin="0,4,0,0" />
-
-                        <TextBlock Grid.Row="5" Grid.Column="0" Classes="label" Text="Server CA (.pfx)" Margin="0,4,0,0" />
-                        <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                            <TextBox Grid.Column="0" Text="{Binding ServerCaCertPath}" />
-                            <Button  Grid.Column="1" Margin="4,0,0,0" Content="…" Command="{Binding BrowseServerCaCommand}" />
-                        </Grid>
-
-                        <TextBlock Grid.Row="6" Grid.Column="0" Classes="label" Text="Remark" Margin="0,4,0,0" />
-                        <TextBox   Grid.Row="6" Grid.Column="1" Text="{Binding ConnectionRemark}" Margin="0,4,0,0" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- #2200 — live cluster mode: the live view's heavy frames on this connection's cluster -->
-            <Border Classes="group">
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="section" Text="Live Cluster" />
-                    <TextBlock Foreground="#7E7E7E" TextWrapping="Wrap"
-                               Text="Hands the live view's heavy frames to this connection's render cluster: this machine renders its share of the tiles and the workers render the rest, drawn as they arrive. Only families that split into exact tiles (the physics families), only frames this machine rendered on its CPU slower than the threshold, and never while the cluster is measured slower. Off again when Fracturing Fog closes." />
-                    <CheckBox Content="Use this connection's cluster for the live view"
-                              IsChecked="{Binding LiveClusterEnabled}" IsEnabled="{Binding LiveClusterAvailable}" />
-                    <Grid ColumnDefinitions="Auto,140">
-                        <TextBlock Grid.Column="0" Classes="label" Text="Frames slower than (ms)" Margin="0,0,8,0" />
-                        <NumericUpDown Grid.Column="1" Value="{Binding LiveClusterThresholdMs}"
-                                       Minimum="50" Maximum="60000" Increment="50" FormatString="0" />
-                    </Grid>
-                    <TextBlock Foreground="#9B9B9B" Text="{Binding LiveClusterStatus}" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-
+    <StackPanel Spacing="2">
             <!-- Render preset -->
             <Border Classes="group">
                 <StackPanel Spacing="4">
@@ -260,20 +186,9 @@
                                 IsEnabled="{Binding !IsRendering}"
                                 ToolTip.Tip="Same button drives both image and video — the Mode combo above decides which. Label updates to match." />
                     </Grid>
-                    <TextBlock Foreground="#E08C8C" Text="{Binding LastError}" TextWrapping="Wrap" />
+                    <TextBlock Foreground="#FFCC00" Text="{Binding LastError}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-                <Button Content="?"
-                        Click="OnHelpClick"
-                        ToolTip.Tip="Open the Client / Server guide"
-                        Padding="10,4"
-                        Background="#283C50"
-                        Foreground="#FFCC00"
-                        FontWeight="Bold" />
-                <Button Classes="primary" Content="Close" Command="{Binding CloseCommand}" />
-            </StackPanel>
-        </StackPanel>
-    </ScrollViewer>
+    </StackPanel>
 </UserControl>

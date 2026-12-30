@@ -344,7 +344,7 @@ as cards that use the full width:
 | Output | **Automate** | The Command builder (the `--batch` command line for the current view). |
 | Organise | **Library** | Cards (with counts) that open the Region, Theme, ColorGen, Scene, Animation and Asset editors, and Workspaces. |
 | Organise | **Windows** | Tool windows as toggles that light up while open (Mini Map, Mini Depth, Post-FX HUD, Status Panel, Toolbar Panel, Ray Paths), the render window (Reset, Span, Mini / Toy Mode, Size, Keep on top), overlays (Status, Grid + labels, Math overlay) and UI & text scale. |
-| System | **Remote** | **Server…** and **Client…**: render on another computer, or let others use this one. |
+| System | **Remote** | Connections to other computers that render for you, with a test and their certificates; the live cluster; a render request; **Server…** to let others use this one. |
 | System | **Performance** | GPU compute and precision, the measured deep-zoom route, preview and 3D options, and the deep-zoom diagnostics (for testing only; a yellow dot here and *Diagnostics on* in the status bar while one is on). |
 | System | **Environment** | The `FF_*` environment switches. **Changed** lists only the ones not at their default; **Developer** adds the probe, test and diagnostic ones. |
 | System | **System** | App settings, FFmpeg, the denoiser and the data folder. |
@@ -601,7 +601,7 @@ Slideshow
   [ Slideshow Settings… ]
 
 Remote
-  [ Server… ]   [ Client… ]
+  Connections   Live Cluster   Render on this server   [ Server… ]
 ```
 
 The Span / Video / Adaptive Sweep button labels flip while active (`Back`, `Stop`, `Stop Sweep`).
@@ -1154,9 +1154,9 @@ Batch parity: `--width` / `--height`, `--dpi N`, `--rotate`, `--fit crop|more|ba
 on-screen size the view was framed on), and `--watermark-name NAME`. A turned live view (Navigate → Turn, #2223)
 renders turned on the poster too, in the preview and the saved file; its batch flag is `--view-turn DEG`.
 
-### Remote poster (via Client dialog)
+### Remote poster (Control Center → Remote)
 
-Pick a saved server connection → Mode = `image` → set Width / Height to your poster dimensions → render. Bytes stream back over TLS. For huge posters, use Return mode = `saved-path` (server keeps the file; you read it later over file share).
+Choose a connection, open **Render on this server** → Mode = `image` → set Width / Height to your poster dimensions → render. Bytes stream back over TLS. For huge posters, use Return mode = `saved-path` (server keeps the file; you read it later over file share).
 
 See [Capture-Guide.md](Capture-Guide.md) for resolution / DPI calculations and ffmpeg flag references.
 
@@ -1337,11 +1337,12 @@ Floating Menu → **Server…**:
 
 See [ServerAdmin-Guide.md](ServerAdmin-Guide.md).
 
-### Client dialog (laptop)
+### Connections (laptop)
 
-Floating Menu → **Client…**. Master password unlocks the sealed connection vault (AES-GCM, PBKDF2-SHA256 200k iter). Then:
-- Pick / save / delete a named server connection (cert + CA + optional password).
-- Pick / save / delete a render preset (mode = image / video, fractal, region, theme, quality, size, video sub-options).
+Control Center → **Remote**. The master password unlocks the sealed connection vault (AES-GCM, PBKDF2-SHA256 200k iter). Then:
+- Add, test, save, duplicate or delete a named server connection (certificate + CA + optional password), and see until when its certificates are valid.
+- Open **Render on this server**:
+  Pick / save / delete a render preset (mode = image / video, fractal, region, theme, quality, size, video sub-options).
 - Output path + return mode (inline-bytes / saved-path).
 - Hit **Render Image** / **Render Video** — the button label flips with Mode.
 
@@ -1551,7 +1552,7 @@ All JSON is human-readable indented output via `System.Text.Json`. Region + them
 
 **Server status pill stays grey.** No local `--server` is running. Open the Server Admin dialog and click **Start**, or launch `FracturingFog.exe --server` from a separate command line.
 
-**Client dialog reports `forbidden-fractal`.** The preset names a User Equation / Sandbox / User Bulb type. These are blocked over the wire. Pick a built-in fractal type instead.
+**A remote render reports `forbidden-fractal`.** The preset names a User Equation / Sandbox / User Bulb type. These are blocked over the wire. Pick a built-in fractal type instead.
 
 **Sweep button is greyed out.** Adaptive must be enabled (not locked at 0 by a theme). Tick the Adaptive checkbox in Post-FX.
 

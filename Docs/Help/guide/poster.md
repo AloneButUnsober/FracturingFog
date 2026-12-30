@@ -28,7 +28,7 @@ Paper, size, print quality (DPI), framing, watermark and format, plus the memory
 Framing, preview, render and cancel, and **Copy as command** for the same poster headless:
 [Workflow](../../User/Capture-Guide.md#workflow).
 
-## Remote poster (Client dialog)
+## Remote poster (Control Center → Remote)
 
 [Remote poster](../../User/Capture-Guide.md#remote-poster).
 

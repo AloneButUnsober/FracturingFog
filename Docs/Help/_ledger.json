@@ -168,11 +168,11 @@
    "target": "Help/guide/navigation-and-features.md#capture",
    "blocks": [
     {
-     "n": 88,
-     "h": "5a6302e8a9374094"
+     "n": 90,
+     "h": "b1d2b9b1e7fdb53d"
     }
    ],
-   "note": ""
+   "note": "#2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "FeaturesText",
@@ -345,11 +345,11 @@
    "target": "User/Avalonia-UserGuide.md#the-floating-menu-layout-retired",
    "blocks": [
     {
-     "n": 85,
-     "h": "cbcc3db3bfbf299a"
+     "n": 89,
+     "h": "82b7aa901e69c518"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "FeaturesText",
@@ -358,11 +358,11 @@
    "target": "User/Avalonia-UserGuide.md#the-control-center-2062",
    "blocks": [
     {
-     "n": 497,
-     "h": "84219fc06def019f"
+     "n": 511,
+     "h": "c30dbe6f9546fd34"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "FeaturesText",
@@ -1084,11 +1084,11 @@
      "h": "38e9544723fdbefd"
     },
     {
-     "n": 36,
-     "h": "513d2193d1d6e4d1"
+     "n": 40,
+     "h": "ed9e8e3ab69d24f8"
     }
    ],
-   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "PosterText",
@@ -1149,11 +1149,11 @@
    "target": "User/Capture-Guide.md#remote-poster",
    "blocks": [
     {
-     "n": 36,
-     "h": "513d2193d1d6e4d1"
+     "n": 40,
+     "h": "ed9e8e3ab69d24f8"
     }
    ],
-   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "PosterText",
@@ -2086,11 +2086,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 226,
+     "h": "25308e85e38ce7f1"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2143,18 +2143,18 @@
    "constant": "ClientServerText",
    "section": "4a. Rendering a video from the Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog",
+   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video",
    "blocks": [
     {
-     "n": 198,
-     "h": "f7d9e216e40c4e28"
+     "n": 208,
+     "h": "d044b6ebf78cf6fe"
     },
     {
      "n": 99,
      "h": "4612e658aa6877e7"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2186,14 +2186,14 @@
    "constant": "ClientServerText",
    "section": "4. Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog",
+   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video",
    "blocks": [
     {
-     "n": 198,
-     "h": "f7d9e216e40c4e28"
+     "n": 208,
+     "h": "d044b6ebf78cf6fe"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2202,11 +2202,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 226,
+     "h": "25308e85e38ce7f1"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2215,11 +2215,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 226,
+     "h": "25308e85e38ce7f1"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2228,15 +2228,15 @@
    "target": "User/ClientServer-UserGuide.md#31-master-password",
    "blocks": [
     {
-     "n": 35,
-     "h": "3617c7170f4a9ac0"
+     "n": 82,
+     "h": "1cb9d23e79ef807b"
     },
     {
-     "n": 39,
-     "h": "a4d1881daf13a6ae"
+     "n": 45,
+     "h": "ace8dfd59ed3137e"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2271,11 +2271,11 @@
    "target": "User/ClientServer-UserGuide.md#22-different-machine",
    "blocks": [
     {
-     "n": 85,
-     "h": "3e40199ebb36b52a"
+     "n": 87,
+     "h": "ba7081a30e553fa5"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2284,11 +2284,11 @@
    "target": "User/ClientServer-UserGuide.md#22-different-machine",
    "blocks": [
     {
-     "n": 85,
-     "h": "3e40199ebb36b52a"
+     "n": 87,
+     "h": "ba7081a30e553fa5"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2327,11 +2327,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 226,
+     "h": "25308e85e38ce7f1"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2379,11 +2379,11 @@
    "target": "User/ServerAdmin-Guide.md#5-self-signed-cert-bundle",
    "blocks": [
     {
-     "n": 49,
-     "h": "541f2713e9b108a1"
+     "n": 51,
+     "h": "0ced4f45aab67775"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ServerAdminText",

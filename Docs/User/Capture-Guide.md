@@ -195,9 +195,9 @@ FracturingFog.exe --batch --region "Seahorse Valley" --width 7200 --height 10800
 
 ### Remote poster
 
-Use the Client dialog instead of the local Poster button:
+Use Control Center → **Remote** instead of the local Poster button:
 
-1. Pick a saved server connection.
+1. Choose a connection and open **Render on this server**.
 2. Mode = `image`.
 3. Width × Height = your poster dimensions.
 4. Pick fractal / region / theme / quality.

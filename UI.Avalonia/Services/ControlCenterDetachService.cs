@@ -144,7 +144,7 @@ public static class ControlCenterDetachService
             new PanelHostOptions(
                 "Control Center — " + ControlCenterViewModel.LabelFor(section),
                 // #2086 — the Command panel opens full size (three columns).
-                Width: section == ControlCenterSection.Command ? 1320 : 520, MinWidth: 300,
+                Width: section switch { ControlCenterSection.Command => 1320, ControlCenterSection.Remote => 900, _ => 520 }, MinWidth: 300,
                 Height: section == ControlCenterSection.Command ? 860 : 620, MinHeight: 200,
                 SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
                 StartupLocation: WindowStartupLocation.CenterOwner,

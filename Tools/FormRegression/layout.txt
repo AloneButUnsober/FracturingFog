@@ -4685,15 +4685,36 @@ AccessText "⧉ Detach section" | 807,53 118x19
 HelpButton "?" | 950,48 26x30
 AccessText "?" | 959,54 8x17
 ScrollViewer#ContentScroll | 230,94 770x698
-TransitioningContentControl#SectionHost "REMOTE RENDERING" | 230,94 770x698
+TransitioningContentControl#SectionHost "CONNECTIONS" | 230,94 770x698
 RemoteSectionView | 254,112 722x662
-TextBlock "REMOTE RENDERING" | 271,127 688x14
-Button "Server…" | 271,147 340x31
-AccessText "Server…" | 414,154 55x17
-Button "Client…" | 615,147 344x31
-AccessText "Client…" | 762,154 50x17
+TextBlock "CONNECTIONS" | 271,127 688x14
+Grid#Hub "+ Add" | 271,149 688x57
+Button "+ Add" | 271,149 67x31
+AccessText "+ Add" | 284,156 41x17
+ListBox#Links | 271,186 220x0
+TextBlock "No certificate password saved" | 271,192 159x14
+TextBlock "No connection yet. Add one: the server's.." | 507,149 452x57
 Button "⧉" | 956,114 18x15
 AccessText "⧉" | 959,114 12x15
+TextBlock "LIVE CLUSTER" | 271,248 688x14
+TextBlock "Hands the live view's heavy frames to th.." | 271,268 688x54
+CheckBox "Use the chosen connection's cluster for .." | 271,328 377x32
+AccessText "Use the chosen connection's cluster for .." | 299,336 349x17
+TextBlock "Frames slower than" | 271,372 112x15
+NumericUpDown | 391,366 96x28
+RepeatButton#PART_NumUp | 468,367 18x13
+RepeatButton#PART_NumDown | 468,380 18x13
+Button "⧉" [2] | 956,235 18x15
+AccessText "⧉" [2] | 959,235 12x15
+Expander#RequestBox "RENDER ON THIS SERVER" | 259,428 712x48
+Button "⧉" [3] | 956,423 18x15
+AccessText "⧉" [3] | 959,423 12x15
+TextBlock "THIS COMPUTER AS SERVER" | 271,510 688x14
+TextBlock "Let other computers render on this one, .." | 271,530 688x14
+Button "Server…" | 271,550 81x31
+AccessText "Server…" | 284,557 55x17
+Button "⧉" [4] | 956,497 18x15
+AccessText "⧉" [4] | 959,497 12x15
 TextBlock "cc-Remote" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -4761,15 +4782,36 @@ AccessText "⧉ Detach section" | 347,53 118x19
 HelpButton "?" | 490,48 26x30
 AccessText "?" | 499,54 8x17
 ScrollViewer#ContentScroll | 52,94 488x698
-TransitioningContentControl#SectionHost "REMOTE RENDERING" | 52,94 488x698
+TransitioningContentControl#SectionHost "CONNECTIONS" | 52,94 488x698
 RemoteSectionView | 76,112 440x662
-TextBlock "REMOTE RENDERING" | 93,127 406x14
-Button "Server…" | 93,147 199x31
-AccessText "Server…" | 165,154 55x17
-Button "Client…" | 296,147 203x31
-AccessText "Client…" | 373,154 50x17
+TextBlock "CONNECTIONS" | 93,127 406x14
+Grid#Hub "+ Add" | 93,149 406x94
+Button "+ Add" | 93,149 67x31
+AccessText "+ Add" | 106,156 41x17
+ListBox#Links | 93,186 406x0
+TextBlock "No certificate password saved" | 93,192 159x14
+TextBlock "No connection yet. Add one: the server's.." | 93,216 406x27
 Button "⧉" | 496,114 18x15
 AccessText "⧉" | 499,114 12x15
+TextBlock "LIVE CLUSTER" | 93,285 406x14
+TextBlock "Hands the live view's heavy frames to th.." | 93,305 406x80
+CheckBox "Use the chosen connection's cluster for .." | 93,391 377x32
+AccessText "Use the chosen connection's cluster for .." | 121,399 349x17
+TextBlock "Frames slower than" | 93,435 112x15
+NumericUpDown | 213,429 96x28
+RepeatButton#PART_NumUp | 290,430 18x13
+RepeatButton#PART_NumDown | 290,443 18x13
+Button "⧉" [2] | 496,272 18x15
+AccessText "⧉" [2] | 499,272 12x15
+Expander#RequestBox "RENDER ON THIS SERVER" | 81,491 430x48
+Button "⧉" [3] | 496,486 18x15
+AccessText "⧉" [3] | 499,486 12x15
+TextBlock "THIS COMPUTER AS SERVER" | 93,573 406x14
+TextBlock "Let other computers render on this one, .." | 93,593 406x14
+Button "Server…" | 93,613 81x31
+AccessText "Server…" | 106,620 55x17
+Button "⧉" [4] | 496,560 18x15
+AccessText "⧉" [4] | 499,560 12x15
 TextBlock "cc-Remote-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
@@ -17994,126 +18036,84 @@ TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
 
-== ffclient
-FFClientView | 0,32 1000x760
-ScrollViewer | 0,32 1000x760
-TextBlock "Master Password" | 23,63 954x17
-TextBlock "The first time you Save a connection tha.." | 23,88 954x34
-TextBox | 23,126 884x32
-Button "Unlock" | 913,127 64x30
-AccessText "Unlock" | 922,133 46x17
-TextBlock "Enter master password." | 23,162 954x17
-TextBlock "Server Connection" | 23,219 954x17
-ComboBox | 23,244 830x32
-Button "Save" | 859,245 51x30
-AccessText "Save" | 868,251 33x17
-Button "Delete" | 916,245 61x30
-AccessText "Delete" | 925,251 43x17
-TextBlock "Name" | 103,294 40x17
-TextBox [2] | 143,286 834x32
-TextBlock "Host" | 110,330 33x17
-TextBox [3] | 143,322 834x32
-TextBlock "Port" | 113,366 30x17
-NumericUpDown | 143,358 834x32
-TextBlock "Client cert (.pfx)" | 29,402 114x17
-TextBox [4] | 143,394 800x32
-Button "…" | 947,395 30x30
-AccessText "…" | 956,401 12x17
-TextBlock "Cert password" | 42,438 101x17
-TextBox [5] | 143,430 834x32
-TextBlock "Server CA (.pfx)" | 32,474 111x17
-TextBox [6] | 143,466 800x32
-Button "…" [2] | 947,467 30x30
-AccessText "…" [2] | 956,473 12x17
-TextBlock "Remark" | 90,510 53x17
-TextBox [7] | 143,502 834x32
-TextBlock "Live Cluster" | 23,574 954x17
-TextBlock "Hands the live view's heavy frames to th.." | 23,599 954x51
-CheckBox "Use this connection's cluster for the li.." | 23,654 328x32
-AccessText "Use this connection's cluster for the li.." | 51,662 300x17
-TextBlock "Frames slower than (ms)" | 24,698 170x17
-NumericUpDown [2] | 202,690 141x32
-TextBlock | 23,726 954x17
-TextBlock "Render Preset" | 23,783 954x17
-ComboBox [2] | 23,808 830x32
-Button "Save" [2] | 859,809 51x30
-AccessText "Save" [2] | 868,815 33x17
-Button "Delete" [2] | 916,809 61x30
-AccessText "Delete" [2] | 925,815 43x17
-TextBlock "■ IMAGE MODE — output will be a single P.." | 31,852 938x17
-TextBlock "Preset name" | 57,891 86x17
-TextBox [8] | 143,883 834x32
-TextBlock "Mode" | 104,927 39x17
-ComboBox [3] | 143,919 85x32
-TextBlock "image" | 155,926 41x17
-TextBlock "Fractal" | 95,963 48x17
-ComboBox [4] | 143,955 120x32
-TextBlock "Mandelbrot" | 155,962 76x17
-TextBlock "Region" | 95,999 48x17
-ComboBox [5] | 143,991 834x32
-TextBlock "Theme" | 95,1035 48x17
-ComboBox [6] | 143,1027 834x32
-TextBlock "Quality" | 93,1071 50x17
-ComboBox [7] | 143,1063 105x32
-TextBlock "Standard" | 155,1070 61x17
-TextBlock "Size" | 113,1107 30x17
-NumericUpDown [3] | 143,1099 403x32
-TextBlock "×" | 552,1107 17x17
-NumericUpDown [4] | 575,1099 402x32
-TextBlock "Poster Print (image mode only)" | 23,1143 954x17
-TextBlock "When enabled the Size fields above are i.." | 23,1166 954x34
-CheckBox "Enable poster mode" | 23,1208 161x32
-AccessText "Enable poster mode" | 51,1216 133x17
-TextBlock "Width (in)" | 74,1256 69x17
-NumericUpDown [5] | 143,1248 834x32
-TextBlock "Height (in)" | 70,1292 73x17
-NumericUpDown [6] | 143,1284 834x32
-TextBlock "DPI" | 119,1328 24x17
-ComboBox [8] | 143,1320 71x32
-TextBlock "300" | 155,1327 27x17
-CheckBox "Portrait (rotate 90° CW after render)" | 143,1356 269x32
-AccessText "Portrait (rotate 90° CW after render)" | 171,1364 241x17
-TextBlock "Poster mode off — Size fields above driv.." | 617,1394 360x17
-TextBlock "Manual coords (optional)" | 23,1423 954x17
-TextBlock "centerX" | 88,1454 55x17
-NumericUpDown [7] | 143,1446 834x32
-TextBlock "centerY" | 88,1490 55x17
-NumericUpDown [8] | 143,1482 834x32
-TextBlock "zoom" | 105,1526 38x17
-NumericUpDown [9] | 143,1518 834x32
-TextBlock "iter" | 119,1562 24x17
-NumericUpDown [10] | 143,1554 834x32
-TextBlock "Video options (only used when Mode = vid.." | 23,1598 954x17
-TextBlock "To make a video: set Mode above to 'vide.." | 23,1621 954x34
-TextBlock "seconds" | 84,1671 59x17
-NumericUpDown [11] | 143,1663 834x32
-TextBlock "fps" | 120,1707 23x17
-NumericUpDown [12] | 143,1699 834x32
-TextBlock "start zoom" | 69,1743 74x17
-NumericUpDown [13] | 143,1735 834x32
-CheckBox "Reverse (zoom out)" | 143,1771 157x32
-AccessText "Reverse (zoom out)" | 171,1779 129x17
-TextBlock "lossless" | 86,1815 57x17
-ComboBox [9] | 143,1807 77x32
-TextBlock "none" | 155,1814 33x17
-TextBlock "Output" | 23,1879 954x17
-TextBox "(blank → server prompts for save path on.." | 23,1904 918x32
-Button "…" [3] | 947,1905 30x30
-AccessText "…" [3] | 956,1911 12x17
-TextBlock "Return mode" | 23,1952 88x17
-ComboBox [10] | 119,1944 140x32
-TextBlock "inline" | 131,1951 96x17
-CheckBox "Send custom watermark with request" | 23,1988 276x32
-AccessText "Send custom watermark with request" | 51,1996 248x17
-TextBlock [2] | 23,2052 832x31
-Button "Render Image" | 855,2052 122x31
-AccessText "Render Image" | 870,2059 92x17
-TextBlock [3] | 23,2089 954x17
-Button "?" | 884,2129 30x27
-AccessText "?" | 895,2134 8x17
-Button "Close" | 920,2127 68x31
-AccessText "Close" | 935,2134 38x17
-TextBlock "ffclient" | 12,8 828x15
+== remoterequest
+RemoteRequestForm | 0,32 1000x760
+TextBlock "Render Preset" | 11,51 978x17
+ComboBox | 11,76 854x32
+Button "Save" | 871,77 51x30
+AccessText "Save" | 880,83 33x17
+Button "Delete" | 928,77 61x30
+AccessText "Delete" | 937,83 43x17
+TextBlock "■ IMAGE MODE — output will be a single P.." | 19,120 962x17
+TextBlock "Preset name" | 45,159 86x17
+TextBox | 131,151 858x32
+TextBlock "Mode" | 92,195 39x17
+ComboBox [2] | 131,187 85x32
+TextBlock "image" | 143,194 41x17
+TextBlock "Fractal" | 83,231 48x17
+ComboBox [3] | 131,223 120x32
+TextBlock "Mandelbrot" | 143,230 76x17
+TextBlock "Region" | 83,267 48x17
+ComboBox [4] | 131,259 858x32
+TextBlock "Theme" | 83,303 48x17
+ComboBox [5] | 131,295 858x32
+TextBlock "Quality" | 81,339 50x17
+ComboBox [6] | 131,331 105x32
+TextBlock "Standard" | 143,338 61x17
+TextBlock "Size" | 101,375 30x17
+NumericUpDown | 131,367 415x32
+TextBlock "×" | 552,375 17x17
+NumericUpDown [2] | 575,367 414x32
+TextBlock "Poster Print (image mode only)" | 11,411 978x17
+TextBlock "When enabled the Size fields above are i.." | 11,434 978x34
+CheckBox "Enable poster mode" | 11,476 161x32
+AccessText "Enable poster mode" | 39,484 133x17
+TextBlock "Width (in)" | 62,524 69x17
+NumericUpDown [3] | 131,516 858x32
+TextBlock "Height (in)" | 58,560 73x17
+NumericUpDown [4] | 131,552 858x32
+TextBlock "DPI" | 107,596 24x17
+ComboBox [7] | 131,588 71x32
+TextBlock "300" | 143,595 27x17
+CheckBox "Portrait (rotate 90° CW after render)" | 131,624 269x32
+AccessText "Portrait (rotate 90° CW after render)" | 159,632 241x17
+TextBlock "Poster mode off — Size fields above driv.." | 629,662 360x17
+TextBlock "Manual coords (optional)" | 11,691 978x17
+TextBlock "centerX" | 76,722 55x17
+NumericUpDown [5] | 131,714 858x32
+TextBlock "centerY" | 76,758 55x17
+NumericUpDown [6] | 131,750 858x32
+TextBlock "zoom" | 93,794 38x17
+NumericUpDown [7] | 131,786 858x32
+TextBlock "iter" | 107,830 24x17
+NumericUpDown [8] | 131,822 858x32
+TextBlock "Video options (only used when Mode = vid.." | 11,866 978x17
+TextBlock "To make a video: set Mode above to 'vide.." | 11,889 978x34
+TextBlock "seconds" | 72,939 59x17
+NumericUpDown [9] | 131,931 858x32
+TextBlock "fps" | 108,975 23x17
+NumericUpDown [10] | 131,967 858x32
+TextBlock "start zoom" | 57,1011 74x17
+NumericUpDown [11] | 131,1003 858x32
+CheckBox "Reverse (zoom out)" | 131,1039 157x32
+AccessText "Reverse (zoom out)" | 159,1047 129x17
+TextBlock "lossless" | 74,1083 57x17
+ComboBox [8] | 131,1075 77x32
+TextBlock "none" | 143,1082 33x17
+TextBlock "Output" | 11,1147 978x17
+TextBox "(blank → server prompts for save path on.." | 11,1172 942x32
+Button "…" | 959,1173 30x30
+AccessText "…" | 968,1179 12x17
+TextBlock "Return mode" | 11,1220 88x17
+ComboBox [9] | 107,1212 140x32
+TextBlock "inline" | 119,1219 96x17
+CheckBox "Send custom watermark with request" | 11,1256 276x32
+AccessText "Send custom watermark with request" | 39,1264 248x17
+TextBlock | 11,1320 856x31
+Button "Render Image" | 867,1320 122x31
+AccessText "Render Image" | 882,1327 92x17
+TextBlock [2] | 11,1357 978x17
+TextBlock "remoterequest" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14

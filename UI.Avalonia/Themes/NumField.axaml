@@ -94,6 +94,10 @@
             <Setter Property="MinWidth" Value="84" />
             <Setter Property="MaxWidth" Value="126" />
         </Style>
+        <Style Selector="^.num-port">
+            <Setter Property="MinWidth" Value="84" />
+            <Setter Property="MaxWidth" Value="126" />
+        </Style>
         <Style Selector="^.num-count">
             <Setter Property="MinWidth" Value="96" />
             <Setter Property="MaxWidth" Value="144" />

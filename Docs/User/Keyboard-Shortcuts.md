@@ -342,11 +342,12 @@ See [Help where you are](../Help/guide/help-centre.md#help-where-you-are).
 | Right-click | **? Help on '…'** at the top of the control's menu |
 | **F1** button in the title bar of a tool window | Help for the window (#2471) |
 
-### Server Admin / Client dialog
+### Server Admin / Remote connections
 
 | Key | Action |
 |---|---|
-| `Esc` | Close |
+| `Esc` | Close Server Admin |
+| `Enter` in the master password field | Unlock the connections |
 
 ---
 

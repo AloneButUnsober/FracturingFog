@@ -463,7 +463,8 @@ at t, because a whole morph has no batch flag (#2495).
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **U24** #2504 | Remote · Performance · Environment · System (was Advanced) | high | Board 48. Rail, nothing removed; Close Program → Ctrl+Q. Built 2026-12-30 |
-| 2 | **U25** | Remote rendering hub: Connections (was FF Client) | high | Board 49. "Server reports" tiles only where the protocol provides them. Live Cluster block kept (#2200) |
+| 2 | **U25a** #2505 | Remote hub: Connections (was FF Client) | high | Board 49. Vault first, states, test, certificates. "Server reports" tiles only where the protocol provides them (no build, no worker count). Live Cluster block kept (#2200). Built 2026-12-30 |
+| 2b | **U25b** #2506 | Remote renders from the Command panel; the old request form goes | high | Board 49. `--remote` without `--render` takes the ordinary options |
 | 3 | **U26** | TableView foundation (F-U) + Server and Cluster screens (was six windows): workers, jobs, tile map, config with diff | high | Board 50. TableView is read-only; config edits stay rows |
 | 4 | **U27** | Server mode `TrayIcon` (optional) and #71 custom file locations in System | medium | #71 currently sits in T-INF |
 | 5 | **#2503** | Bug: the Library's *Apply to view* changes a theme's name but not the picture | low | Found 2026-12-30; built 2026-12-30 |
