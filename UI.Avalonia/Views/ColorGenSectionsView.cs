@@ -25,7 +25,7 @@ public sealed class ColorGenSectionsView : SectionsPanel
 
     public ColorGenSectionsView() : base("colorgen", "Every setting is at its default.")
     {
-        Section("Theme", "--theme \"name\" · batch reads the saved theme", Theme, "form.colorgen");
+        Section("Theme", "--theme \"name\" · batch reads the saved theme", ThemeRows, "form.colorgen");
         Section("Inputs", "saved with the theme", Inputs, "form.colorgen");
         RestoreOpen();
         DataContextChanged += (_, _) =>
@@ -54,7 +54,7 @@ public sealed class ColorGenSectionsView : SectionsPanel
         return t;
     }
 
-    private Control Theme()
+    private Control ThemeRows()
     {
         var stack = new StackPanel { Spacing = 4 };
         stack.Children.Add(Row("Name", Plain(nameof(ColorGenEditorViewModel.ThemeName), "a name"), "The name in the theme lists. Another name and Save renames the saved theme."));
