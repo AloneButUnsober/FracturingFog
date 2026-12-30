@@ -201,6 +201,11 @@ public class ColorGenEditorTests
         Ui.Pump();
         Assert.Equal("", r.Vm.TrapNote);
         Assert.Contains(r.Texts(), t => t.Contains("which are 0 here"));
+        Assert.Contains(r.Texts(), t => t.Contains("Warp turns the hue"));   // #523
+        r.Vm.Source = "return hsv(smooth * 0.03 + warp, 1, 1);";
+        ((ICommand)r.Vm.ApplyCommand).Execute(null);
+        Ui.Pump();
+        Assert.Contains(r.Texts(), t => t.Contains("reads warp"));
         r.Vm.ThemeName = "Fire";
         Ui.Pump();
         Assert.Contains(r.Texts(), t => t.StartsWith("Another theme has this name"));

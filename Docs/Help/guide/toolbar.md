@@ -103,6 +103,27 @@ or one of the modeless dialogs.
   Help             Open this Help window.
 ```
 
+## Warp: moving colours
+
+**Warp** moves the colours of the picture without moving the camera, one round in about 7 seconds (#249).
+It works with every colour theme (#523):
+
+- A **gradient** theme turns its palette.
+- A **ColorGen** theme that reads the input `warp` moves as its text says. See
+  [Built-in inputs](../authoring/colorgen.md#built-in-inputs).
+- Every other theme turns its **hue**; brightness and saturation stay. A grey theme therefore does not move,
+  nor does the colour of the inside of the set.
+
+The picture is not calculated again for it, so Warp runs as smoothly at zoom 1e40 as at zoom 1, and keeps
+its anti-aliasing with a theme that turns its hue. A gradient on an anti-aliased picture shows plain samples while it moves;
+the smooth picture is back when you switch Warp off. These are still calculated for each step, and can
+be slow: gradient themes that read the orbit (orbit traps, stripes) or the inside of the set, and
+gradients on 3D and generated types. A step never interrupts a picture that is being calculated.
+
+Math Plane draws its own colours, so Warp does nothing there. While Warp runs, an animation plays live and
+not from its cache, and a cluster is not used. In a command, `--warp` and `--warp-rate` do the same: see
+[Command line](batch-cli.md).
+
 ## Move, pin and resize the pickers
 
 The Type picker, Quick Switch and the Theme gallery are panels on the picture (#2479).

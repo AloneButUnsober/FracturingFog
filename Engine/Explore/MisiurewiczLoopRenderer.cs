@@ -101,6 +101,7 @@ namespace FracturingFog.Explore
 
         public ShiftedColorMap(IColorMap inner, float shift) { _inner = inner; _shift = shift; }
 
+        public IColorMap Inner => _inner;   // #523
         public ColorPaletteType Type => _inner.Type;
         public int MaxIterations { get => _inner.MaxIterations; set => _inner.MaxIterations = value; }
         public uint InSetColor => _inner.InSetColor;

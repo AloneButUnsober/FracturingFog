@@ -1549,6 +1549,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private double _paletteCyclePhase;   // turns, wraps mod 1
     private DateTime _paletteCycleLastTick;
 
+    /// <summary>#523 — how far Warp has turned, 0 to 1.</summary>
+    public double PaletteCyclePhase => _paletteCyclePhase;
+
     private bool _paletteCycleEnabled;
     /// <summary>Toggle live palette cycling on the current view.</summary>
     public bool PaletteCycleEnabled

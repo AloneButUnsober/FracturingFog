@@ -842,6 +842,7 @@ namespace FracturingFog.Imaging
             float prevDitherStrength = GradientColorMap.DitherStrength;
             GradientColorMap.DitherEnabled = req.BandDither;
             GradientColorMap.DitherStrength = Math.Clamp(req.BandDitherStrength, 0, 100) / 100f;
+            using var warpHeld = PaletteWarp.Hold();   // #523 — one phase for the whole picture
             try
             {
 
@@ -877,6 +878,7 @@ namespace FracturingFog.Imaging
                 if (pair != null)
                 {
                     (w, h) = FracturingFog.Rendering.Lighting.StereoRender.OutputDims(alt.Width, alt.Height, tfx.StereoLayout);
+                    PaletteWarp.Turn(pair, w * h, req.ColorMap, req.FractalType, req.FractalParameters);   // #523
                     return pair;
                 }
             }
@@ -910,6 +912,7 @@ namespace FracturingFog.Imaging
                 buffer = alt.ColorBuffer;
                 w = alt.Width;
                 h = alt.Height;
+                PaletteWarp.Turn(buffer, w * h, req.ColorMap, req.FractalType, req.FractalParameters);   // #523 — before relief lights the colours
                 // #102 heightfield relief for non-Mandelbrot families. The
                 // escape-time alt calculators (Julia, BurningShip, Tricorn,
                 // Multibrot, Phoenix, Magnet, Glynn, Spider, Newton, …) expose
@@ -1032,6 +1035,7 @@ namespace FracturingFog.Imaging
                 buffer = calc.ColorBuffer;
                 w = calc.Width;
                 h = calc.Height;
+                PaletteWarp.Turn(buffer, w * h, req.ColorMap, req.FractalType, req.FractalParameters);   // #523
 
                 // #102 heightfield relief — modulate the flat themed colour with
                 // real raised 3D relief so a poster / wallpaper matches the

@@ -149,6 +149,8 @@ size on the screen.
 
 Quick Switch also lists physics systems (#2256: the built-in examples and your saved ones; prefix `sy:`), which open in the Physics Lab, and the command *Physics Lab…*.
 
+**Warp** — moves the colours of any theme without moving the camera: a gradient turns, other themes turn their hue, and a ColorGen theme can say itself what moves. The picture is not calculated again, so it runs at any zoom. See [Warp](../Help/guide/toolbar.md#warp-moving-colours).
+
 **Move, pin and resize a picker (#2479)** — the Type picker, Quick Switch and the Theme gallery lie on the picture as panels with a header. Drag the header to move one, also out of the window, where it becomes a window of its own; drop it on the picture to put it back. Drag the corner, or click ⤢ for the narrow list or the full picker; it opens narrow when the full one would cover more than half of the picture. **Pin** it to browse: the arrow keys or a click show an entry at once, `Enter` keeps it, `Esc` closes the picker and puts the view back as it was, × keeps what is shown. A pinned picker turns see-through while the pointer is over the picture. Place, size and pin are remembered for each.
 
 **Keys in the Theme gallery (#2482)** — the keyboard is in the search box when the gallery opens, and the arrows move between the cards

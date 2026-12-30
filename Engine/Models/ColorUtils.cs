@@ -263,6 +263,10 @@ namespace FracturingFog.Models
             set => _livePaletteRotation = value;
         }
 
+        /// <summary>#523 — do the colours come from this gradient, so that turning it moves them? False
+        /// for a theme that keeps the gradient but colours another way: Warp turns its hue instead.</summary>
+        public virtual bool ColoursFromPalette => true;
+
         private float _paletteDitherStrength = 1f;
 
         /// <summary>Per-theme dither strength carried in the data model so a

@@ -98,6 +98,9 @@ namespace FracturingFog.Cli
         public int Contrast { get; init; }
         public int HistogramEq { get; init; }
         public int Gamma { get; init; }   // #2290 — the live Gamma slider (--gamma)
+        /// <summary>#523 — Warp runs in the live view: its phase now, in turns (<c>--warp</c>), and its
+        /// speed in turns per second; null = Warp is off.</summary>
+        public (double Turns, double Rate)? Warp { get; init; }
 
         /// <summary>Global interior alpha, 0..255 (#96). 255 = opaque (omit the
         /// flag); below 255 emits <c>--interior-alpha N</c>.</summary>
@@ -479,6 +482,7 @@ namespace FracturingFog.Cli
             if (snap.Brightness != 0)  { parts.Add(BatchFlags.Brightness); parts.Add(snap.Brightness.ToString(CultureInfo.InvariantCulture)); }
             if (snap.Contrast != 0)    { parts.Add(BatchFlags.Contrast);   parts.Add(snap.Contrast.ToString(CultureInfo.InvariantCulture)); }
             if (snap.Gamma != 0)       { parts.Add(BatchFlags.Gamma);      parts.Add(snap.Gamma.ToString(CultureInfo.InvariantCulture)); }   // #2290
+            if (snap.Warp is { } warp && Math.Round(warp.Turns, 3) != 0) { parts.Add(BatchFlags.Warp); parts.Add(Num(Math.Round(warp.Turns, 3))); }   // #523
             if (snap.HistogramEq != 0) { parts.Add(BatchFlags.Adaptive);   parts.Add(snap.HistogramEq.ToString(CultureInfo.InvariantCulture)); }
             if (snap.InteriorAlpha < 255) { parts.Add(BatchFlags.InteriorAlpha); parts.Add(snap.InteriorAlpha.ToString(CultureInfo.InvariantCulture)); }
             if (snap.FlattenColor is { } flat) { parts.Add(BatchFlags.Flatten); parts.Add(HexColor(0xFF000000u | flat)); }   // #1283
@@ -924,6 +928,8 @@ namespace FracturingFog.Cli
                 gaps.Add($"{snap.Fractal} has no equation (the render is blank) — write or load one first");
             if (snap.MorphT is { } morph)   // #2494
                 gaps.Add($"Equation Morph: the command draws one picture, at t = {morph.ToString("0.###", CultureInfo.InvariantCulture)}; a whole morph (video or PNG sequence) has no batch flag yet (#2495)");
+            if (snap.Warp is { } warp)   // #523
+                gaps.Add($"Warp is running (a still shows one moment of it, --warp; for a video or slideshow set {BatchFlags.WarpRate} {Num(warp.Rate)})");
             if (!string.IsNullOrWhiteSpace(snap.LiveAnimationName))
                 gaps.Add($"Live animation '{snap.LiveAnimationName}' (a still shows one moment of it; for a video choose it under --animation)");
             // #1432 — audio→param bindings follow live capture. The command carries them

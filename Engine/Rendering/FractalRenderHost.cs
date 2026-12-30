@@ -582,14 +582,17 @@ namespace FracturingFog.Rendering
             // an AA settle of the same view (AaSettle) unless a newer Trigger supersedes it.
             public readonly bool DeferAa;
             public readonly bool AaSettle;
+            // #523 — a step of Warp: recolour the finished frame, calculate nothing.
+            public readonly bool WarpStep;
 
             public FrameJob(CancellationToken token, MandelbrotCalculator calc,
                 IFractalCalculator? altCalc, Stopwatch sw,
                 uint[]? staleBuf, int staleW, int staleH, int calcW, int calcH,
                 long seq, long triggerGen,
                 int taaSampleIndex = 0, int progressiveStage = 0, bool settle = false,
-                bool deferAa = false, bool aaSettle = false)
+                bool deferAa = false, bool aaSettle = false, bool warpStep = false)
             {
+                WarpStep = warpStep;
                 Settle = settle;
                 DeferAa = deferAa;
                 AaSettle = aaSettle;
@@ -629,6 +632,7 @@ namespace FracturingFog.Rendering
                 InteractionTrace.Mark(TraceKind.UploadEnd, ctx.Job.Seq, ctx.Job.ProgressiveStage);   // #1762
                 ctx.Host._bufferGate.ExitReadLock();
                 ctx.Host._uploadIdle.Set();   // #1754 — the calc thread may write again
+                ctx.Host.SettleWarp();   // #523
             }
         };
 
@@ -2081,21 +2085,6 @@ namespace FracturingFog.Rendering
             }
         }
 
-        /// <summary>#249 / IDEA-1 — set the global live palette-rotation phase
-        /// and re-render so the palette appears to rotate over the field. The
-        /// rotation lives on <see cref="GradientColorMap.LivePaletteRotation"/>
-        /// (read inside the per-pixel LUT sample); a fast re-render re-maps the
-        /// field through the rotated LUT. Cheap for procedural / Acid Warp.</summary>
-        public void SetLivePaletteRotation(float turns)
-        {
-            if (_disposed) return;
-            GradientColorMap.LivePaletteRotation = turns;
-            // Re-run the map over the field. TriggerFast keeps live cycling
-            // smooth (capped-iter for heavy types); procedural fills ignore the
-            // cap and just re-evaluate their closed form.
-            TriggerFast();
-        }
-
         /// <summary>#2258 — cancel the frame in flight (the Physics Lab's slow-render Cancel); the view
         /// keeps the last finished frame until the next Trigger.</summary>
         public void CancelRender()
@@ -2363,6 +2352,7 @@ namespace FracturingFog.Rendering
                         InteractionTrace.Mark(TraceKind.CalcEnd, job.Seq, job.ProgressiveStage,
                             job.Token.IsCancellationRequested ? 1 : 0);   // #1762
                         _inFlightStage = -1; _inFlightAaSettle = false; oidn?.Dispose(); _calcIdle.Set();
+                        SettleWarp();   // #523
                     }
                 }
             }
@@ -2385,6 +2375,8 @@ namespace FracturingFog.Rendering
         {
             // (#1754's upload barrier is waited in CalcThreadLoop, before the #1768 buffer gate.)
             ApplyBandDitherState();
+            TakeWarpPhase();   // #523
+            if (job.WarpStep) { RunWarpStep(in job); return; }
             var token = job.Token;
             var calc = job.Calc;
             var altCalc = job.AltCalc;
@@ -2886,6 +2878,15 @@ namespace FracturingFog.Rendering
                     held = true;
                     return false;
                 }
+            }
+
+            // #523 — nor while Warp runs: its steps wait for a frame in flight, and a deep sample takes
+            // seconds. Resumed when Warp stops.
+            if (WarpOn)
+            {
+                _warpTaaHeld = held = true;
+                _warpTaaJob = job;
+                return false;
             }
 
             var nextJob = new FrameJob(
@@ -3455,6 +3456,7 @@ namespace FracturingFog.Rendering
                     // cheap at quarter/half and frames identically (aspect-based),
                     // so the 3D preview lines up with the final — no flash, no jump.
                     int pn = pw * ph;
+                    if (previewSrc != null && previewSrc.Length >= pn) previewSrc = Warped(previewSrc, pn);   // #523
                     int ownPixels = previewOwnPixels > 0 ? previewOwnPixels : pn;   // #1333: the preview's own size, before any resample
                     {
                         var rp = ViewState.FractalParameters;
@@ -3765,6 +3767,7 @@ namespace FracturingFog.Rendering
                     // TaaSampleIndex > 0: keep the locked base height.
                 }
 
+                NoteWarpFrame(in job);   // #523
                 // #86 — newest-wins: only present this final frame if no newer
                 // frame's upload has already reached the screen. A superseded
                 // final still runs its bookkeeping below (status label, events,
@@ -4261,34 +4264,38 @@ namespace FracturingFog.Rendering
         {
             if (_disposed) return;
             NotifyLookAheadChanged();   // #2198
+            DropWarpRest();   // #523
             IFractalCalculator? alt = SelectAltCalculator(ViewState.FractalType);
             // #1381 — the cached buffers hold one sample (the last jittered one of a
             // supersampled / TAA frame), so this cheap recolour can't keep the AA.
             // Show it now for the slider's latency, stop the TAA chain (its samples
             // were equalised at the old strength) and settle with a full render.
-            var q = alt?.Quality ?? _calculator.Quality;
-            if ((q?.AaSamples ?? 1) > 1 || (alt == null && (q?.TaaMaxSamples ?? 1) > 1))
+            if (ColourIsAveraged(alt))
             {
                 InvalidateTaa();
                 ArmColorSettle();
             }
+            if (alt is not (null or FracturingFog.Interefaces.ISupportsHistogramEq))
+            {
+                RepaintWithPostFx();
+                return;
+            }
+            RecolourFromBuffers(alt);
+            UploadProcessedBuffer(alt?.ColorBuffer ?? _calculator.ColorBuffer, alt?.Width ?? _calculator.Width, alt?.Height ?? _calculator.Height);
+        }
+
+        // The finished frame's colours again from its cached buffers, with the view's adaptive
+        // contrast and 2D SSAO. alt: null (Mandelbrot) or an ISupportsHistogramEq calculator.
+        private void RecolourFromBuffers(IFractalCalculator? alt)
+        {
             if (alt != null)
             {
                 // #145 — escape-time alt calculators recolor live from their
                 // cached smooth buffers at the new strength (strength 0 recolors
                 // to the plain linear mapping). No recompute; builds the CDF each
-                // tick (no per-calc CDF cache on the alt path). Non-escape-time
-                // alts have no HE — just re-upload.
+                // tick (no per-calc CDF cache on the alt path).
                 if (alt is FracturingFog.Interefaces.ISupportsHistogramEq heAlt)
-                {
-                    heAlt.ApplyHistogramEqualization(
-                        Math.Clamp(ViewState.HistogramEq / 100.0, 0.0, 1.0));
-                    UploadProcessedBuffer(alt.ColorBuffer, alt.Width, alt.Height);
-                }
-                else
-                {
-                    RepaintWithPostFx();
-                }
+                    heAlt.ApplyHistogramEqualization(Math.Clamp(ViewState.HistogramEq / 100.0, 0.0, 1.0));
                 return;
             }
 
@@ -4342,7 +4349,6 @@ namespace FracturingFog.Rendering
                 _calculator.ApplyBandDitherRecolor(0.0);
             }
             RecolorSsao2D();   // #1816
-            UploadProcessedBuffer(_calculator.ColorBuffer, _calculator.Width, _calculator.Height);
         }
 
         // #1816 — the flat view's 2D SSAO on the canonical Mandelbrot buffer after a cheap
@@ -4367,6 +4373,7 @@ namespace FracturingFog.Rendering
             if (_disposed || map == null) return;
             NotifyLookAheadChanged();   // #2198
             ColorMap = map; // propagate to every calculator + raise ColorMapChanged
+            DropWarpRest();   // #523
 
             // The cheap Mandelbrot recolor path reads only the cached
             // Smooth/Distance/Iter/Normal/FinalZ/Final-dz buffers. Themes that
@@ -4384,10 +4391,7 @@ namespace FracturingFog.Rendering
             // Without this, picking one of those themes only takes effect on
             // the next pan/zoom (visible bug: image stays the previous theme
             // until the user nudges the view).
-            bool needsFullRender =
-                map is IOrbitAwareColorMap     ||
-                map is IInteriorAwareColorMap  ||
-                map is IPostProcessColorMap;
+            bool needsFullRender = NeedsFullRender(map);
 
             IFractalCalculator? altCalc = SelectAltCalculator(ViewState.FractalType);
 
@@ -4427,6 +4431,10 @@ namespace FracturingFog.Rendering
                 Trigger();
             }
         }
+
+        // Does the theme read data the cached buffers do not carry (see ApplyColorMap)?
+        private static bool NeedsFullRender(IColorMap map)
+            => map is IOrbitAwareColorMap or IInteriorAwareColorMap or IPostProcessColorMap;
 
         /// <summary>
         /// (Re)start the color-settle debounce. Each cheap recolor pushes the
@@ -4521,6 +4529,7 @@ namespace FracturingFog.Rendering
             if (_disposed || map == null) return null;
             if (w <= 0 || h <= 0) return null;
             ColorMap = map;
+            DropWarpRest();   // #523
             // #2223 — a turned view's buffers are its square canvas, not a frame: no
             // offscreen recolour (callers hard-cut; the live frame shows the new map).
             if (_turnCanvas > 0) return null;
@@ -4528,10 +4537,7 @@ namespace FracturingFog.Rendering
             // Same gate as ApplyColorMap: themes that need data the cached
             // buffers don't carry (orbit/interior/post-process) can't be drawn
             // by the cheap Mandelbrot recolor — they need a fresh Calculate.
-            bool needsFullRender =
-                map is IOrbitAwareColorMap     ||
-                map is IInteriorAwareColorMap  ||
-                map is IPostProcessColorMap;
+            bool needsFullRender = NeedsFullRender(map);
             if (alt != null)
             {
                 // Alt calculators have no cheap recolor — recompute into the
@@ -4568,6 +4574,7 @@ namespace FracturingFog.Rendering
                 int n = w * h;
                 var altCopy = new uint[n];
                 Array.Copy(altSrc, altCopy, Math.Min(altSrc.Length, n));
+                PaletteWarp.Turn(altCopy, n, map, ViewState.FractalType, ViewState.FractalParameters);   // #523
                 return ApplyCachedRelief(altCopy, w, h);
             }
             if (needsFullRender)
@@ -4599,6 +4606,7 @@ namespace FracturingFog.Rendering
             int mn = w * h;
             var copy = new uint[mn];
             Array.Copy(src, copy, Math.Min(src.Length, mn));
+            PaletteWarp.Turn(copy, mn, map, ViewState.FractalType, ViewState.FractalParameters);   // #523
             return ApplyCachedRelief(copy, w, h);
         }
 
@@ -4883,6 +4891,7 @@ namespace FracturingFog.Rendering
             {
                 if (alt.Width != w || alt.Height != h) alt.Resize(w, h);
                 SyncAltStateFromMandel(alt);
+                DropWarpFrame();   // #523
                 alt.Calculate(CancellationToken.None);
 
                 var src = alt.ColorBuffer;
@@ -4890,6 +4899,7 @@ namespace FracturingFog.Rendering
                 int n = w * h;
                 var copy = new uint[n];
                 Array.Copy(src, copy, Math.Min(src.Length, n));
+                PaletteWarp.Turn(copy, n, alt.ColorMap, region.FractalType, ViewState.FractalParameters);   // #523
                 return copy;
             }
             catch
@@ -5317,6 +5327,7 @@ namespace FracturingFog.Rendering
             if (_uploadDstPool == null || _uploadDstPool.Length < n)
                 _uploadDstPool = GC.AllocateUninitializedArray<uint>(n, pinned: true);
             var dst = _uploadDstPool;
+            if (!srcAlreadyProcessed) src = Warped(src, n);   // #523 — before relief lights the colours
 
             // #102 — heightfield relief: modulate the themed colour with real
             // raised relief + cast shadows before the brightness/contrast pass.

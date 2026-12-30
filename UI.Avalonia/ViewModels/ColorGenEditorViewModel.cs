@@ -221,6 +221,8 @@ public sealed class ColorGenEditorViewModel : ViewModelBase
     public uint[]? Strip { get; private set; }
     public string StripNote { get; private set; } = "";
     public string TrapNote { get; private set; } = "";
+    /// <summary>#523 — what the toolbar's Warp does with this theme.</summary>
+    public string WarpNote { get; private set; } = "";
 
     /// <summary>Is a theme by this name found first where only the name counts?</summary>
     public string NameNote => _name.Trim() is { Length: > 0 } n && OtherThemeHas?.Invoke(n) == true
@@ -237,8 +239,10 @@ public sealed class ColorGenEditorViewModel : ViewModelBase
             StripNote = new[] { CgInputs.OrbitScalars, CgInputs.WaveScalars, CgInputs.BilliardScalars, CgInputs.OutcomeScalars }.Any(reads.Overlaps)
                 ? "Reads the orbit or an outcome, which are 0 here: the render shows the real colours." : "";
             TrapNote = reads.Contains("trap") ? "" : "The source does not read trap, so the shape changes nothing yet.";
+            WarpNote = reads.Contains("warp") ? "Warp: the source reads warp, so it moves its own colours." : "Warp turns the hue of this theme.";
             Strip = _sampleTheme?.Invoke(Current);
             this.RaisePropertyChanged(nameof(StripNote));
+            this.RaisePropertyChanged(nameof(WarpNote));
             this.RaisePropertyChanged(nameof(TrapNote));
             this.RaisePropertyChanged(nameof(Strip));
             Say("✓ Compiled");

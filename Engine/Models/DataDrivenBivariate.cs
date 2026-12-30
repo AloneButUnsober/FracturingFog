@@ -122,6 +122,8 @@ public class DataDrivenBivariate : GradientColorMap, ITwoChannelColorMap, IOutco
         return d;
     }
 
+    public override bool ColoursFromPalette => _palette != TwoChannelPaletteMode.Corners;   // #523
+
     /// <summary>The 2D palette at (u, v).</summary>
     public uint ColourAt(double u, double v)
     {

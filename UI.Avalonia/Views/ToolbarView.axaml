@@ -305,7 +305,7 @@
                         ctl:ToolbarOverflowPanel.Priority="20">
                 <ToggleButton Classes="toolbar" Content="Warp"
                               IsChecked="{Binding Main.PaletteCycleEnabled, Mode=TwoWay}"
-                              ToolTip.Tip="Warp the palette (colour cycling) over the current view — rotates the colour LUT without moving the camera. Cheap on Acid Fog / procedural types." />
+                              ToolTip.Tip="Move the colours of the current view, not the camera: a gradient theme turns its palette, other themes their hue. Runs at any zoom without calculating the picture again (themes that read the orbit, and gradients on 3D types, do calculate)." />
                 <ToggleButton Classes="toolbar" Content="Pulse"
                               IsChecked="{Binding Main.AudioViewBreathe, Mode=TwoWay}"
                               ToolTip.Tip="Audio view-breathe: the view zoom-pulses with the music (kick-driven). Base centre/zoom stay exact — the wobble is render-only. Shallow zoom only. Spins up audio capture." />

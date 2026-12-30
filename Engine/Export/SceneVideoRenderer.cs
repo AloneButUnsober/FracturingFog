@@ -74,6 +74,11 @@ namespace FracturingFog.Export
         /// Off by default → frames byte-identical.</summary>
         public bool DebugOverlay { get; set; }
 
+        /// <summary>#523 — Warp: where it starts, in turns, and the turns per second it moves the
+        /// colours. A rate of 0 leaves the phase as the caller set it.</summary>
+        public double Warp { get; set; }
+        public double WarpRate { get; set; }
+
         /// <summary>S1 (#398) — capture per-frame screen-space motion vectors during a
         /// relief animation. When set, the render carries one persistent previous-frame
         /// camera and fills the motion-vector AOV on each clean continuous relief frame
@@ -283,6 +288,8 @@ namespace FracturingFog.Export
                 {
                     ct.ThrowIfCancellationRequested();
                     Array.Clear(accum, 0, accum.Length);
+                    if (options.WarpRate != 0)
+                        PaletteWarp.Set(PaletteWarp.At(options.Warp, options.WarpRate, framesWritten / (double)Math.Max(1, plan.Fps)));
 
                     // ── Resolve the transition rendering mode for this frame ──
                     // Crossfade / LightSweep composite a frozen outgoing frame;
@@ -781,6 +788,7 @@ namespace FracturingFog.Export
                 alt.Calculate(ct);
                 if (alt.SupportsZoomPan && shot.Quality != null)   // #1344 — the preset's sub-pixel AA
                     FracturingFog.Rendering.Supersampling.AccumulateAlt(alt, shot.Quality.AaSamples, ct);
+                PaletteWarp.Turn(alt.ColorBuffer, w * h, req.ColorMap, shot.RenderType, p);   // #523
                 return CopyBuffer(alt.ColorBuffer, w, h);
             }
 
@@ -808,6 +816,7 @@ namespace FracturingFog.Export
                 FracturingFog.Rendering.Supersampling.AccumulateMandelbrot(calc, shot.Quality.AaSamples,
                     FracturingFog.Rendering.AdaptiveAa.From(p), ct);
             FracturingFog.Rendering.Lighting.ScreenSpacePost.ApplySsao2D(calc, p);   // #1448, after the AA as live
+            PaletteWarp.Turn(calc.ColorBuffer, w * h, calc.ColorMap, shot.RenderType, p);   // #523
             return CopyBuffer(calc.ColorBuffer, w, h);
         }
 

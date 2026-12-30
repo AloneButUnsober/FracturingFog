@@ -564,6 +564,36 @@ CLAUDE.md → *Brainstorm and design sessions*. The work order is
 - **Cost guess:** half a batch each · medium.
 - **Kill criterion:** common viewers refuse the file, or the shape looks worse there than the plain cloud.
 
+### Toolbar over the picture, with the look of the toolbox
+- **Added:** 2026-12-30 · **Last touched:** 2026-12-30 · **Session:** smoke test of #523; the user likes the rounded corners and slight
+  opacity of the status pill and the toolbox and wants the toolbar to match
+- **Hook:** the toolbar becomes a rounded, slightly see-through bar that floats over the top of the picture, blurred behind like the
+  toolbox. The picture gets the height the docked bar takes today. Where the bar must stay docked it has the same corners, border and
+  colours, without the see-through.
+- **Attaches to:** Phase 4U (epic #2432), batch **4U-G** (polish), as a follow-up of the overlay on the render (#2472, U12) and the
+  toolbox (#2480, U15). Foundation F-Q (the render surface in the Avalonia tree). Not in the plan so far.
+- **Smallest slice:** the docked bar in the toolbox's look: corners, border, colours, button shapes. It changes no layout and is right
+  wherever the bar stays docked. Then the floating bar, as a second slice.
+- **To settle:**
+  - The floating bar covers the top of the picture: hide it by itself, pin it, or both? Does it hide during a drag or a video?
+  - It stays docked where the overlay leaves: with the native window, in the ASCII modes and in Span. Mini and Toy Mode hide it today.
+    A change of route must not make it jump (`RenderLayer.IsShown` says which it is).
+  - The second row (ASCII controls, Acid Fog auto-VJ): part of the floating bar, or a bar of its own?
+  - The render window grows by the height of the bar, so a view shows a little more and a frame costs a little more. Does a saved
+    region or an export with the window's shape notice?
+  - Clicks and right-drags beside the buttons must reach the picture, as beside the toolbox. The pickers open under the bar's buttons and
+    must still find their place.
+  - The UI scale (#822), the **…** menu for narrow windows, Mini Mode, Toy Mode and the Toolbar Panel keep working.
+- **Speed:** the blur costs frames on a slow card. #2472 measured on a GT 710 at 3440x1288: 31 frames a second in a drag without it, 16
+  with it; `auto` gives it up there. The cost goes by the size of the window more than by that of the glass, so a bar beside the toolbox
+  should add little, but the bar is always there: a user who shows neither toolbox nor pill pays it for the first time. Measure that case.
+- **Sources to read first:** none needed.
+- **Prior art:** FF's own `RenderOverlay`, `Glass` (the one look for all of it) and `ToolboxHost`. Floating toolbars are ordinary, so nothing here is new.
+- **Cost guess:** the docked look well under one batch · medium. The floating bar about one batch · high (input over the picture, two
+  render routes).
+- **Kill criterion:** drop the floating bar if it is in the way of the picture in a mock-up, or if drags get slower on the RTX 5080. The
+  docked look stands on its own.
+
 ## Promoted
 
 | Card | Promoted on | Issues |

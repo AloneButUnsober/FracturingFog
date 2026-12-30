@@ -200,6 +200,7 @@ namespace FracturingFog.Batch
             {
                 if (opts.Remote)
                     return RemoteBatchRunner.Run(opts);
+                FracturingFog.Models.PaletteWarp.Set(opts.Warp);   // #523
                 return opts.Mode switch
                 {
                     BatchMode.Image => BatchRenderer.RenderImage(opts),
@@ -218,6 +219,7 @@ namespace FracturingFog.Batch
                 if (opts.Verbose) Console.Error.WriteLine(ex.StackTrace);
                 return 1;
             }
+            finally { FracturingFog.Models.PaletteWarp.Set(0); }   // #523
         }
 
         [System.Runtime.Versioning.SupportedOSPlatform("windows")]

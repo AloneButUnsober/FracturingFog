@@ -43,6 +43,9 @@ region's own palette-cycling setting). The **Auto-VJ** toggle, on the toolbar an
 Control Center → This fractal, holds each pattern while the palette cycles, then
 fades and moves to the next; its beat-lock option follows the music.
 
+Warp works with every colour theme, on every type: see
+[Warp](../../guide/toolbar.md#warp-moving-colours).
+
 ## Sources
 
 - [Noah Spurrier, *Acid Warp*, 1992](../../../Resources-Bibliography.md#fractal-software-and-prior-art); see also
