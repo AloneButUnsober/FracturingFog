@@ -528,10 +528,12 @@ public sealed class FFWorkerAgent : IAsyncDisposable
         => CallAsync<HeartbeatAckDto>(ssl, "worker.heartbeat", new HeartbeatDto
         {
             WorkerId      = CurrentWorkerId,
-            TilesInFlight = 0,                     // D-1 has no tile execution
-            CpuPercent    = -1,
-            FreeRamBytes  = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
+            CpuPercent    = _load.CpuPercent(),
+            FreeRamBytes  = MachineLoad.FreeRamBytes(),
+            // The master counts the tiles it gave this worker itself.
         }, ct);
+
+    private readonly MachineLoad _load = new();
 
     private async Task<TResult> CallAsync<TResult>(
         SslStream ssl, string method, object payload, CancellationToken ct,

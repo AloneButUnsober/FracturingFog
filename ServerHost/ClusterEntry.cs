@@ -294,7 +294,7 @@ public static class ClusterEntry
         {
             WorkerName            = opts.WorkerName ?? Environment.MachineName,
             OsPlatform            = OsTag(),
-            CpuModel              = "",
+            CpuModel              = MachineLoad.CpuModel(),
             LogicalCores          = Environment.ProcessorCount,
             TotalRamBytes         = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
             Gpus                  = new(),

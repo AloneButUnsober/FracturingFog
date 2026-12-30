@@ -107,9 +107,7 @@ public sealed partial class ClusterCoordinator
 
         SweepLiveFrames();
 
-        var window = TimeSpan.FromSeconds(Registry.HeartbeatIntervalSeconds * 3);
-        DateTime now = Registry.NowUtc();
-        int workers = Registry.Snapshot().Count(w => !w.Quiesced && now - w.LastHeartbeatUtc <= window);
+        int workers = Registry.Snapshot().Count(w => !w.Quiesced && IsLive(w));
         if (workers == 0) return Ok(new LiveAckDto { Workers = 0 });
 
         TilePlanner.Plan plan;

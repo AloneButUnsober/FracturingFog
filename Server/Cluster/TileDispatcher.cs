@@ -414,6 +414,13 @@ public sealed class TileDispatcher
         return st.InFlight.Count;
     }
 
+    /// <summary>Tiles a worker has at the moment, those it took over from a slow one included (#2509).</summary>
+    public int InFlightOf(string workerId)
+    {
+        lock (_lock)
+            return _jobs.Values.Sum(st => st.InFlight.Values.Count(t => t.WorkerId == workerId || t.Stealers?.Contains(workerId) == true));
+    }
+
     public int CompletedCount(string jobId)
     {
         if (!_jobs.TryGetValue(jobId, out var st)) return 0;
