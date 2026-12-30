@@ -37,7 +37,6 @@ public class S2436NumberFieldGuardTests
         ["Views/ParamForms/PhysicsBasinsForm.axaml"] = 82,
         ["Views/ParamForms/PhysicsWavesForm.axaml"] = 28,
         ["Views/ParamForms/SpecialForm.axaml"] = 38,
-        ["Views/RemoteRequestForm.axaml"] = 11,
         ["Views/SceneRenderVideoView.axaml"] = 4,
         ["Views/ServerAdminView.axaml"] = 2,
         ["Views/ZoomPathEditorWindow.axaml"] = 3,

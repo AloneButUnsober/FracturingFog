@@ -251,7 +251,7 @@ namespace FracturingFog.Batch
             Console.WriteLine();
             Console.WriteLine("A render needs --out plus a view source: --region NAME, or all of");
             Console.WriteLine("--x --y --zoom. --slideshow / --scene / --regrade-exr / --relight-from");
-            Console.WriteLine("bring their own source; --remote uses a saved render preset.");
+            Console.WriteLine("bring their own source. --remote sends the same options to a server.");
             Console.WriteLine();
             // #993 — the flag reference is generated from BatchFlagCatalog so it
             // can never drift from the parser (guard-tested).
@@ -270,11 +270,12 @@ namespace FracturingFog.Batch
             Console.WriteLine("                --width 1920 --height 1080 --fps 30 --encode h264hq \\");
             Console.WriteLine("                --out C:\\out\\slideshow.mp4");
             Console.WriteLine();
-            Console.WriteLine("  Remote image (preset Mode = image):");
+            Console.WriteLine("  On another computer (a connection saved in Control Center > Remote):");
             Console.WriteLine("  FracturingFog --batch --remote --connection render-box \\");
-            Console.WriteLine("                --render seahorse_4k --out C:\\out\\poster.png");
+            Console.WriteLine("                --region \"Seahorse Valley\" --theme Fire \\");
+            Console.WriteLine("                --width 3840 --height 2160 --out C:\\out\\seahorse.png");
             Console.WriteLine();
-            Console.WriteLine("  Remote video (preset Mode = video):");
+            Console.WriteLine("  The same from a saved render preset:");
             Console.WriteLine("  FracturingFog --batch --remote --connection render-box \\");
             Console.WriteLine("                --render seahorse_30s --out C:\\out\\zoom.mp4");
         }

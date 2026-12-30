@@ -21,7 +21,7 @@ public class LibraryApplyThemeTests
 {
     private const string Mine = "Library apply test";
 
-    private static (ShellViewModel Shell, FractalRenderHost Host) Make()
+    internal static (ShellViewModel Shell, FractalRenderHost Host) Make()
     {
         var vs = new FractalViewState { FractalType = FractalType.Mandelbrot, CenterX = -0.5, Zoom = 1 };
         var host = new FractalRenderHost(new PanelWidthTests.NullRenderer(), vs, 64, 36, ColorPalette.BuiltIns[0]);

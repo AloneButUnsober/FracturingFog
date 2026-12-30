@@ -102,8 +102,126 @@ public sealed class CommandBuilderViewModelTests
         Assert.True(vm.ModeValueIsPath);
         vm.ModeValue = @"C:\renders\in file.exr";
         Assert.Contains(@"--regrade-exr ""C:\renders\in file.exr""", vm.CommandText);
-        vm.IsRemote = true;
+        vm.IsRemote = true;                                // #2506 — a server renders images and videos
+        Assert.Equal(BatchMode.Image, vm.SelectedMode.Mode);
         Assert.False(vm.HasModeValue);
+        Assert.Equal(new[] { "Image", "Video" }, vm.ModeItems.Where(m => m.IsOffered).Select(m => m.Label));
+        vm.IsRemote = false;
+        Assert.All(vm.ModeItems, m => Assert.True(m.IsOffered));
+    }
+
+    // ── A render on a server (#2506) ─────────────────────────────────────────
+
+    private static CommandBuilderViewModel RemoteVm(RemotePassword password, string outPath = "o.png")
+    {
+        var vm = new CommandBuilderViewModel { RemotePasswordFor = n => n == "box" ? password : default };
+        vm.Composer.Load($"--remote --connection box --x 0 --y 0 --zoom 1 --out {outPath}".Split(' '));
+        return vm;
+    }
+
+    [Fact]
+    public void Remote_SaysWhatAServerCannotDo_AndWhatIsMissing()
+    {
+        var vm = RemoteVm(default);
+        Row(vm, BatchFlags.Brightness).Value = "10";
+        Assert.Contains(vm.Checks, c => c.Text.Contains("server cannot do") && c.Text.Contains(BatchFlags.Brightness));
+        Assert.DoesNotContain(BatchFlags.Brightness, vm.CommandText);
+        Assert.True(vm.CanRun);
+        Row(vm, BatchFlags.Render).Value = "old";
+        Assert.Contains(vm.Checks, c => c.Text.Contains("whole request"));
+        Assert.All(vm.ModeItems, m => Assert.False(m.IsOffered));
+
+        var bare = new CommandBuilderViewModel();
+        bare.Composer.Load("--remote --connection box --x 0 --y 0 --zoom 1".Split(' '));
+        Assert.True(bare.IsValid, bare.ValidationMessage);
+        Assert.False(bare.CanRun);                         // no output path yet, as for a local render
+    }
+
+    [Fact]
+    public async Task ALockedVault_StopsTheRun_AndPointsAtTheConnections()
+    {
+        var vm = RemoteVm(new RemotePassword(null, "The vault is locked."));
+        int asked = 0, started = 0;
+        vm.ConnectionsRequested += () => asked++;
+        vm.RunExecutable = () => { started++; return "ffrender-that-is-not-there"; };
+        var check = vm.Checks.Single(c => c.Text == "The vault is locked.");
+        check.Action!.Invoke();
+        Assert.Equal(1, asked);
+        await vm.RunCommand.Execute();
+        Assert.Equal("The vault is locked.", vm.RunStatus);
+        Assert.False(vm.HasRunLog);
+    }
+
+    [Fact]
+    public async Task TheMasterPassword_ReachesTheRun_OnlyThroughStandardInput()
+    {
+        const string secret = "s3cret-w\u00f6rd";
+        string dir = Directory.CreateTempSubdirectory("ff-run-").FullName;
+        try
+        {
+            bool win = OperatingSystem.IsWindows();
+            string exe = Path.Combine(dir, win ? "echo.cmd" : "echo.sh"), got = Path.Combine(dir, "got.txt");
+            File.WriteAllText(exe, win ? $"@echo args %*\r\n@findstr \".*\" > \"{got}\"\r\n" : $"#!/bin/sh\necho args $@\ncat > '{got}'\n");
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            var vm = RemoteVm(new RemotePassword(secret, null));
+            vm.RunExecutable = () => exe;
+            await vm.RunCommand.Execute();
+            Assert.Equal(secret, File.ReadAllText(got).TrimEnd());
+            Assert.Contains("args --batch --remote", vm.RunLog);
+            foreach (string shown in new[] { vm.RunLog, vm.CommandText, vm.RunStatus, vm.Hint }) Assert.DoesNotContain("s3cret", shown);
+
+            vm.IsRemote = false;                           // a render on this computer is given none
+            await vm.RunCommand.Execute();
+            Assert.Equal("", File.ReadAllText(got));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void AnOldRenderPreset_OpensAsOrdinaryOptions()
+    {
+        var preset = new Client.RenderOptionPreset
+        {
+            Name = "wall", SuggestedOutputPath = "wall.png",
+            Request = new Protocol.RenderRequestDto
+            {
+                Mode = "image", FractalType = "Julia", ThemeName = "Fire", QualityName = "High", CenterX = 0.1, CenterY = -0.2, Zoom = 3, Iterations = 700,
+                PosterInchesW = 4, PosterInchesH = 2.5, PosterDpi = 150, PosterPortrait = true, RequestedMaxMinutes = 30, ReturnMode = "saved-path",
+            },
+        };
+        var args = Client.RenderPresetArgs.From(preset, _ => false, out var lost);
+        Assert.Contains("--out", Assert.Single(lost));
+        var vm = new CommandBuilderViewModel();
+        vm.Composer.Load("--region Gone --brightness 5".Split(' '));
+        vm.LoadRenderPreset("wall", args, lost, "box");
+        Assert.True(vm.IsValid, vm.ValidationMessage);
+        Assert.Contains("wall", vm.GapWarning);
+        Assert.DoesNotContain("Gone", vm.CommandText);
+        Assert.True(BatchOptions.TryParse(vm.Composer.Args().ToArray(), 0, out var o, out var error), error);
+        var req = RemoteRequestBuilder.Build(o, out _);
+        var was = preset.Request;
+        Assert.Equal((was.FractalType, was.ThemeName, was.QualityName, was.CenterX, was.CenterY, was.Zoom, was.Iterations),
+                     (req.FractalType, req.ThemeName, req.QualityName, req.CenterX, req.CenterY, req.Zoom, req.Iterations));
+        Assert.Equal((was.PosterDpi, was.PosterPortrait, was.RequestedMaxMinutes), (req.PosterDpi, req.PosterPortrait, req.RequestedMaxMinutes));
+        Assert.Equal((600d, 375d), (Math.Ceiling(req.PosterInchesW!.Value * 150), Math.Ceiling(req.PosterInchesH!.Value * 150)));
+        Assert.Equal("wall.png", o.OutputPath);
+    }
+
+    [Fact]
+    public void AnOldVideoPreset_KeepsItsPlaceAndItsLength()
+    {
+        var was = new Protocol.RenderRequestDto
+        {
+            Mode = "video", FractalType = "Mandelbrot", CenterX = -0.75, CenterXLo = 1e-20, CenterY = 0.1, Zoom = 1e18, ThemeName = "HSV",
+            Width = 640, Height = 360, VideoSeconds = 7.5, VideoFps = 24, VideoStartZoom = 0.25, VideoReverse = true, Lossless = "ffv1", KeepFrames = true,
+        };
+        var args = Client.RenderPresetArgs.From(new Client.RenderOptionPreset { Name = "v", Request = was }, _ => false, out var lost);
+        Assert.Single(lost);   // the frames kept on the server
+        Assert.True(BatchOptions.TryParse(args.Prepend("box").Prepend("--connection").Prepend("--remote").Append("--out").Append("o.mkv").ToArray(), 0, out var o, out var error), error);
+        var req = RemoteRequestBuilder.Build(o, out _);
+        Assert.Equal((was.CenterX, was.CenterXLo, was.CenterY, was.Zoom), (req.CenterX, req.CenterXLo, req.CenterY, req.Zoom));
+        Assert.Equal((was.Width, was.Height, was.VideoSeconds, was.VideoFps, was.VideoStartZoom, was.VideoReverse, was.Lossless),
+                     (req.Width, req.Height, req.VideoSeconds, req.VideoFps, req.VideoStartZoom, req.VideoReverse, req.Lossless));
     }
 
     [Fact]

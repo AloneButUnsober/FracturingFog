@@ -37,13 +37,12 @@ forgotten: [3.1 Master password](../../User/ClientServer-UserGuide.md#31-master-
 
 ## 4. Connections
 
-Control Center → Remote: saving and testing a connection, render presets, output and rendering a still:
+Control Center → Remote: saving and testing a connection, and rendering a still from the Command panel:
 [3. Connections and remote renders](../../User/ClientServer-UserGuide.md#3-connections-and-remote-renders).
 
 ## 4a. Rendering a video
 
-Video mode, the video options (seconds, fps, start zoom, reverse, lossless presets), output and
-return modes: [3.6 Rendering a video](../../User/ClientServer-UserGuide.md#36-rendering-a-video).
+Video mode in the Command panel and its options (seconds, fps, start zoom, reverse, lossless): [3.6 Rendering a video](../../User/ClientServer-UserGuide.md#36-rendering-a-video).
 
 ## 4b. Live cluster mode
 
@@ -54,7 +53,7 @@ full rules in the [Distributed guide, 10.1](../../User/Distributed-UserGuide.md#
 
 ## 5. Batch / remote batch
 
-Headless renders against a saved connection and preset:
+Headless renders on the server of a saved connection:
 [4. Batch / remote batch](../../User/ClientServer-UserGuide.md#4-batch--remote-batch).
 
 ## 6. Common errors

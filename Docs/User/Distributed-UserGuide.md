@@ -710,7 +710,7 @@ a normal render session never gets throttled.
 ```
 FracturingFog.exe --batch --remote ^
     --connection fog-cluster ^
-    --render seahorse_8k ^
+    --region "Seahorse Valley" --width 7680 --height 4320 ^
     --out C:\renders\seahorse.png
 ```
 

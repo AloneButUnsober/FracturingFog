@@ -93,16 +93,20 @@ public static class BatchProcessRunner
     /// <summary>#1672 — as above, with the command's environment prefix: the rendering
     /// switches in <paramref name="environment"/> are set for the run and the other
     /// rendering switches removed, so Run takes the route the copied command takes.
-    /// Null passes this process's environment on unchanged.</summary>
+    /// Null passes this process's environment on unchanged. #2506 — <paramref name="input"/> is the child's
+    /// standard input (the vault's master password for a remote render); without it the input is empty, so a
+    /// child that asks for something ends instead of waiting for nobody.</summary>
     public static async Task<int?> RunAsync(
         string executable, IReadOnlyList<string> args, IReadOnlyList<FracturingFog.Cli.EnvSetting>? environment,
-        Action<string, bool> onOutput, CancellationToken cancel)
+        Action<string, bool> onOutput, CancellationToken cancel, string? input = null)
     {
         var psi = new ProcessStartInfo(executable)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
@@ -111,6 +115,12 @@ public static class BatchProcessRunner
         if (environment != null) ApplyEnvironment(psi.Environment, environment);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException($"Could not start {executable}.");
+        try
+        {
+            if (input != null) process.StandardInput.WriteLine(input);
+            process.StandardInput.Close();
+        }
+        catch (IOException) { }   // it ended without reading
         // One splitter per stream (a CR redraw belongs to its own stream), one
         // lock so the two streams' lines interleave whole.
         var gate = new object();

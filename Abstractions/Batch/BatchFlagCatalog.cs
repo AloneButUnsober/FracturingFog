@@ -47,7 +47,7 @@ namespace FracturingFog.Batch
     }
 
     /// <summary>Batch modes a flag takes effect in. <see cref="Remote"/> is the
-    /// <c>--remote</c> overlay, which ignores the local render flags.</summary>
+    /// <c>--remote</c> overlay: a server can do what the flag asks for (#2506).</summary>
     [Flags]
     public enum BatchModes
     {
@@ -206,6 +206,9 @@ namespace FracturingFog.Batch
         /// <summary>1..3 for a <c>--lightN-*</c> flag, 0 otherwise.</summary>
         public int LightNumber { get; init; }
 
+        /// <summary>#2506 — with <c>--remote</c> only for a still: a server's video frames do without it.</summary>
+        public bool RemoteStillOnly { get; init; }
+
         public bool TakesValue => Kind != BatchFlagKind.Switch;
     }
 
@@ -247,7 +250,23 @@ namespace FracturingFog.Batch
         /// <summary>True when <paramref name="spec"/> has an effect in the given
         /// mode (or under <c>--remote</c>).</summary>
         public static bool AppliesIn(BatchFlagSpec spec, BatchMode mode, bool remote = false)
-            => (spec.Modes & (remote ? BatchModes.Remote : MaskOf(mode))) != 0;
+        {
+            if (!remote) return (spec.Modes & MaskOf(mode)) != 0;
+            if ((spec.Modes & BatchModes.Remote) == 0 || (spec.RemoteStillOnly && mode == BatchMode.Video)) return false;
+            return (spec.Modes & BatchModes.AllLocal) == 0 || (spec.Modes & MaskOf(mode)) != 0;
+        }
+
+        /// <summary>#2506 — with <c>--render NAME</c> the saved preset is the request: only the connection,
+        /// the output and the run's own flags still count.</summary>
+        public static bool AppliesWithRenderPreset(BatchFlagSpec spec)
+            => spec.Group == BatchFlagGroup.Remote || spec.Name is BatchFlags.Out or BatchFlags.Verbose;
+
+        /// <summary>#2506 — why <paramref name="spec"/> cannot go into a remote request made from the ordinary
+        /// flags, or null. A flag of another mode is not the server's fault: it is null, as it is locally.</summary>
+        public static string? RemoteRefusal(BatchFlagSpec spec, BatchMode mode)
+            => spec.Name == BatchFlags.Help ? null
+             : (spec.Modes & BatchModes.Remote) == 0 ? spec.Name
+             : spec.RemoteStillOnly && mode == BatchMode.Video ? spec.Name + " (in a video)" : null;
 
         public static string GroupTitle(BatchFlagGroup g) => g switch
         {
@@ -271,7 +290,7 @@ namespace FracturingFog.Batch
             BatchFlagGroup.Isolate       => "Relief isolate masking",
             BatchFlagGroup.Lights        => "Lights (N = 1, 2 or 3; directional fields do not force relief)",
             BatchFlagGroup.Stereo        => "Stereo: side-by-side pairs and autostereograms (3D fractals + relief raymarch)",
-            BatchFlagGroup.Remote        => "Remote rendering (saved FFClient connection + render preset)",
+            BatchFlagGroup.Remote        => "Remote rendering (a saved connection; the ordinary flags are the request)",
             BatchFlagGroup.Misc          => "Miscellaneous",
             _                            => g.ToString(),
         };
@@ -292,9 +311,27 @@ namespace FracturingFog.Batch
                 if (specs.Count == 0) continue;
                 sb.Append(GroupTitle(g)).Append(':').AppendLine();
                 foreach (var s in specs) AppendUsage(sb, s);
+                if (g == BatchFlagGroup.Remote) AppendRemoteLimits(sb);
                 sb.AppendLine();
             }
             return sb.ToString();
+        }
+
+        // #2506 — what a server has no answer for, from the same table the parser refuses by.
+        private static void AppendRemoteLimits(StringBuilder sb)
+        {
+            void Listed(string title, IEnumerable<BatchFlagSpec> specs)
+            {
+                sb.Append("  ").Append(title).AppendLine();
+                foreach (var line in Wrap(string.Join(" ", specs.Where(s => s.LightNumber <= 1)
+                             .Select(s => s.LightNumber > 0 ? s.Name.Replace("--light1-", "--lightN-", StringComparison.Ordinal) : s.Name)),
+                             UsageWidth - 4))
+                    sb.Append("    ").AppendLine(line);
+            }
+            var local = All.Where(s => s.Modes != BatchModes.None && (s.Modes & BatchModes.Remote) == 0);
+            Listed("Not with --remote (the command stops and names them):", local);
+            Listed("With --remote for a still only:", All.Where(s => s.RemoteStillOnly
+                && (s.Modes & BatchModes.Video) != 0));
         }
 
         private static void AppendUsage(StringBuilder sb, BatchFlagSpec s)
@@ -1171,12 +1208,16 @@ namespace FracturingFog.Batch
 
                 // ── Remote ──
                 Sw(BatchFlags.Remote, Remote, BatchModes.Remote,
-                    "Route this batch through a remote FracturingFog server. Image vs video comes from the preset, not --mode.")
-                    with { Requires = new[] { BatchFlags.Connection, BatchFlags.Render } },
-                Txt(BatchFlags.Connection, Remote, BatchModes.Remote, "Saved client-connection name.", BatchFlagSource.RemoteConnection)
+                    "Render on another computer: send this batch to a Fracturing Fog server (--mode image or video). "
+                    + "A flag the server cannot do stops the command.")
+                    with { Requires = new[] { BatchFlags.Connection } },
+                Txt(BatchFlags.Connection, Remote, BatchModes.Remote, "Saved connection name (Control Center > Remote).", BatchFlagSource.RemoteConnection)
                     with { Requires = new[] { BatchFlags.Remote } },
-                Txt(BatchFlags.Render, Remote, BatchModes.Remote, "Saved render-preset name.", BatchFlagSource.RemotePreset)
+                Txt(BatchFlags.Render, Remote, BatchModes.Remote, "A saved render preset is the whole request; the other render flags are not read.", BatchFlagSource.RemotePreset)
                     with { Requires = new[] { BatchFlags.Remote } },
+                Int(BatchFlags.MaxMinutes, Remote, BatchModes.Remote,
+                    "The longest time to ask the server for. The server's own limit still holds unless it lets a request go past it.",
+                    min: 1, enforced: true) with { Requires = new[] { BatchFlags.Remote } },
 
                 // ── Misc ──
                 Txt(BatchFlags.EnvRecipe, Misc, BatchModes.AllLocal,
@@ -1188,7 +1229,44 @@ namespace FracturingFog.Batch
 
             for (int n = 1; n <= 3; n++) list.AddRange(LightSpecs(n));
             // Keep presentation order grouped (lights were appended last).
-            return list.OrderBy(s => (int)s.Group).ThenBy(s => list.IndexOf(s)).ToList();
+            return list.OrderBy(s => (int)s.Group).ThenBy(s => list.IndexOf(s)).Select(ForServer).ToList();
+        }
+
+        // #2506 — what a server can do. A remote request is an inline region (the view, the family's
+        // parameters, Relief 3D, Lighting & FX), a theme, a size and the video fields: a flag that ends up in
+        // one of those can be sent. RemoteRequestTests sends every flag and checks this table against what a
+        // server reads back, so a flag added to one of the groups below is caught when it does not arrive.
+        private static readonly HashSet<BatchFlagGroup> s_serverGroups = new()
+        {
+            BatchFlagGroup.FractalParams, BatchFlagGroup.DomainWarp, BatchFlagGroup.Relief, BatchFlagGroup.ReliefCamera,
+            BatchFlagGroup.Froxel, BatchFlagGroup.Glass, BatchFlagGroup.Denoise, BatchFlagGroup.Relight,
+            BatchFlagGroup.Volumetric, BatchFlagGroup.Isolate, BatchFlagGroup.Lights, BatchFlagGroup.Stereo,
+        };
+        private static readonly HashSet<string> s_serverFlags = new()
+        {
+            BatchFlags.Mode, BatchFlags.Region, BatchFlags.Fractal, BatchFlags.X, BatchFlags.Y, BatchFlags.Zoom,
+            BatchFlags.Iter, BatchFlags.Kfr, BatchFlags.Theme, BatchFlags.Quality,
+            BatchFlags.Name, BatchFlags.Width, BatchFlags.Height, BatchFlags.WatermarkName, BatchFlags.Rotate, BatchFlags.Dpi,
+            BatchFlags.Seconds, BatchFlags.Fps, BatchFlags.StartZoom, BatchFlags.Reverse, BatchFlags.Lossless,
+        };
+        // In those groups, but not part of a region: the flame's iteration count and the Acid Warp seed are not
+        // saved with one, and where the raymarch runs is the server's choice.
+        private static readonly HashSet<string> s_notInARegion = new()
+        {
+            BatchFlags.FlameIter, BatchFlags.AcidSeed, BatchFlags.ReliefCpu,
+        };
+        // The server's video frames are the calculator's: the passes of a finished still are not run on them.
+        private static readonly HashSet<BatchFlagGroup> s_serverStillGroups = new()
+        {
+            BatchFlagGroup.Relief, BatchFlagGroup.ReliefCamera, BatchFlagGroup.Froxel, BatchFlagGroup.Glass,
+            BatchFlagGroup.Denoise, BatchFlagGroup.Relight, BatchFlagGroup.Isolate, BatchFlagGroup.Stereo,
+        };
+
+        private static BatchFlagSpec ForServer(BatchFlagSpec s)
+        {
+            bool sent = s_serverFlags.Contains(s.Name)
+                        || (s_serverGroups.Contains(s.Group) && (s.Modes & BatchModes.Image) != 0 && !s_notInARegion.Contains(s.Name));
+            return sent ? s with { Modes = s.Modes | BatchModes.Remote, RemoteStillOnly = s_serverStillGroups.Contains(s.Group) } : s;
         }
 
         private static IEnumerable<BatchFlagSpec> LightSpecs(int n)

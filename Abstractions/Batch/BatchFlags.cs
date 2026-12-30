@@ -127,9 +127,10 @@ namespace FracturingFog.Batch
         public const string Verbose        = "--verbose";
         public const string Help           = "--help";
 
-        // Remote rendering through a saved FFClient connection + render preset.
+        // Remote rendering through a saved connection (#2506: from the ordinary flags, or a saved render preset).
         public const string Remote         = "--remote";
         public const string Connection     = "--connection";
+        public const string MaxMinutes     = "--max-minutes";
         public const string Render         = "--render";
 
         public const string Brightness     = "--brightness";

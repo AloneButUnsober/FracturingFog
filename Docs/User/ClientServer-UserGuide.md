@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093; moved here from Help/guide/client-server.md in #2226)
-contexts: [remote.connection#3-connections-and-remote-renders, form.client#33-render-presets]
+contexts: [remote.connection#3-connections-and-remote-renders]
 ---
 
 # FracturingFog Client/Server User Guide
@@ -73,12 +73,13 @@ password*. You type it once per session to unlock the saved certificate password
 
 **Render a poster remotely:**
 
-10. Pick the connection and open **Render on this server** below it. Mode = `image`. Width × Height = `7680 × 4320`. Fractal = `Mandelbrot`.
-    Region = `Seahorse Valley`. Theme = `Fire`.
-11. Output path = `C:\Posters\seahorse-8k.png` *on your laptop*.
-12. Click **Render**.
+10. Pick the connection and click **Open in Command panel** below it. The Command panel opens with **Remote
+    render** ticked and your connection filled in.
+11. Set `--region` = `Seahorse Valley`, `--theme` = `Fire`, `--width` = `7680`, `--height` = `4320`.
+12. Set `--out` = `C:\Posters\seahorse-8k.png` *on your laptop*.
+13. Click **Run**.
 
-Progress streams from the server. When it finishes, the PNG lands on your laptop's disk. Open it.
+When the server is done, the PNG lands on your laptop's disk. Open it.
 
 > [!IMPORTANT]
 > The client accepts only a server whose certificate is signed by the **Server CA** file of the
@@ -266,96 +267,70 @@ test again to refresh it.
 thumbprint. The **…** menu duplicates a connection, forgets its certificate password, or deletes it
 (after asking; your certificate files stay).
 
-### 3.3 Render presets
+<a id="33-render-presets"></a>
+### 3.3 Render on this server
 
-The rest of this chapter is the card **Render on this server**: open it to ask the chosen connection for an
-image, a poster or a video.
+A render on a server is a command, like every other render without a window. You compose it in the
+[Command panel](Avalonia-UserGuide.md#command-panel), which checks it, runs it and shows the line to copy into
+a script. The card **Render on this server** in Remote opens the panel for the chosen connection:
 
-![Render on this server — the preset, its fields and the output path.](../Images/dialogs/ffclient-middle.png)
-*Render on this server — preset, dimensions, output path, iteration field.*
+* **Render the live view** puts the picture on screen into the command: its place, colours, quality, Relief 3D
+  and lighting. Set the size and the output file, then **Run**.
+* **Open in Command panel** keeps the command the panel already has and points it at this connection.
+* **Saved render preset** appears when the older request form saved presets on this computer. **Open** turns the
+  chosen one into ordinary options, and the panel says which of its settings have no option. The preset stays saved.
 
-A preset captures every field of a render request (mode, region, theme,
-quality, size, video parameters, return mode, optional output path) under a
-name. To save: fill the preset form → **Save**. To reuse: pick from the combo
-→ fields populate.
+![The Command panel with Remote render on.](../Images/dialogs/remote-command.png)
+*The Command panel with **Remote render** on: the connection, the size and the output file are options like the others.*
 
-* **Mode** = `image` or `video`. The banner under the preset combo turns
-  orange (`▶ VIDEO MODE`) when video is selected so you can see at a glance
-  what will be produced.
-* **Region** + **Theme** are editable comboboxes — pick from the local
-  library or type a name the server will resolve. Leave Region blank and
-  fill the **Manual coords** rows to specify centerX/Y, zoom, iter directly.
-* **Quality** drives the iteration cap and AA strategy on the server.
-* **Size** is bounded server-side: 16×16 to 32768×32768, with a default
-  64-megapixel ceiling (32K × 32K = 1 G px, configurable).
-* **Lossless** picks the encoder: `none` (h264 mp4), `h264`, `ffv1` (mkv),
-  `h264hq` (visually lossless h264).
+In the panel, **Remote render** makes the command a remote one; **Image** and **Video** are the modes a server
+renders. The saved connection is used, so save your changes to it first.
 
-Disallowed fractal types (UserEquation / Sandbox / UserBulb) are not listed
-in the Fractal combo and are rejected server-side as `forbidden-fractal`
-even if a saved region tags one of them.
+If the connection's certificate password is in the vault, unlock the vault in Remote before you press **Run**.
+The panel says so when it is locked. The master password goes to the run directly and is never part of the
+command, the log or a saved script; a command you run yourself asks for it.
 
 ### 3.4 Output
 
-* **Output path** is the file the response writes to. Leave blank to pop a
-  Save dialog on response.
-* **Return mode**:
-  * `inline` — server sends bytes back over TLS. The client writes them to
-    your chosen path. Use for renders you want to keep on the client.
-  * `saved-path` — server keeps the artifact in its work directory and
-    returns the absolute path. Use when client + server share a filesystem
-    or you'll fetch later.
+`--out` is a file or a folder on **your** computer. The server sends the finished file back over the encrypted
+connection and keeps no copy for you. It writes `.png` for an image and `.mp4` for a video (`.mkv` with
+`--lossless ffv1`); another extension is refused before anything is sent.
 
-### 3.5 Rendering
+`--max-minutes N` sets the longest time the render may take on the server. The server's own limit still holds.
 
-Click **Render Image** or **Render Video** — the button label tracks the
-Mode combo. The button is disabled until the response arrives.
+<a id="35-rendering"></a>
+### 3.5 What differs from a render here
 
-Status line shows `Connecting…` → `Rendering…` → `Done (NNN ms, WxH)`.
-Errors are shown in yellow below.
+Your saved regions, themes and lighting are sent with the request, so the server does not need to have them. The
+view, the fractal's options, Relief 3D, Lighting & FX, quality, size, print density and the quarter turn (`--rotate`) all work. These do not:
+
+* **User Equation, Sandbox and User Bulb.** A server never runs equations sent to it.
+* **What this computer does around the render:** brightness, contrast, gamma and warp, a turned view
+  (`--view-turn`), math overlays, QR codes, EXR data files, `--no-watermark` and more. The panel keeps such options, leaves them out of the command and lists
+  them as *A server cannot do these*. In a command you type, they are an error that names them.
+* **Relief 3D and what builds on it, in a video.** A server draws video frames flat.
+* **A theme that is code, not data** (some built-in ones) is sent by its name. The run says so.
+
+A server's still has no temporal smoothing pass and does not raise a too-low iteration count, so set `--iter`
+if the picture comes out too dark. Whose watermark is drawn is the server's choice; `--watermark-name` offers
+yours. `FracturingFog --batch --help` lists the options that do not go with `--remote`.
 
 ### 3.6 Rendering a video
 
-The same card produces both stills and videos. The Mode combo decides
-which path runs:
-
 1. Unlock the vault if the connection has a saved certificate password.
-2. Choose the connection and open **Render on this server**.
-3. Under Render Preset, set **Mode** = `video`. The banner above
-   the form turns orange (`▶ VIDEO MODE — output will be an MP4/MKV`)
-   and the bottom button relabels to **Render Video**.
-4. Pick the **target** of the zoom — either set a Region (recommended,
-   gets centerX/Y + end zoom from the saved region) or fill the Manual
-   coords rows (centerX, centerY, end-zoom, iter).
-5. Fill the **Video options** sub-form near the bottom:
-   - **seconds** — duration (0.5–600).
-   - **fps** — frame rate (1–240; typical 30 or 60).
-   - **start zoom** — how zoomed-out the first frame is. With a Region
-     selected, the animation runs from this zoom to the region's stored
-     zoom (e.g. `0.5` → full set; the clip zooms in to the region).
-   - **reverse** — tick to animate out instead of in.
-   - **lossless**:
-     - `none` — browser-friendly MP4 via built-in Mp4Writer (default).
-     - `h264` — lossless MP4 via ffmpeg.
-     - `ffv1` — lossless MKV via ffmpeg.
-     - `h264hq` — visually lossless high-bitrate H.264 via ffmpeg.
-6. Set **Output path** to a local file ending `.mp4` (or `.mkv` for
-   `ffv1`), or leave blank to be prompted on completion.
-7. Click **Render Video**.
-
-![Render on this server — video options.](../Images/dialogs/ffclient-bottom.png)
-*Render on this server — video options, **Render** and its progress.*
+2. Choose the connection and click **Render the live view**, or **Open in Command panel** and pick a `--region`.
+3. Choose **Video** in the panel. The clip zooms from `--start-zoom` to the zoom of the view.
+4. Set the length and the rest:
+   - `--seconds` (0.5 to 600) and `--fps` (1 to 240, usually 30 or 60).
+   - `--start-zoom`: how far out the first frame is (e.g. `0.5` shows the full set).
+   - `--reverse`: zoom out instead of in.
+   - `--lossless`: `h264` or `ffv1` (lossless), `h264hq` (visually lossless). Without it you get a normal MP4.
+5. Set `--out` to a file ending `.mp4` (`.mkv` for `ffv1`), then **Run**.
 
 Notes:
-* The `h264` / `ffv1` / `h264hq` presets require `ffmpeg.exe` on the
-  **server's** PATH. The `none` preset uses the in-process Mp4Writer.
-* Inline return streams the file back in 1 MB chunks over the TLS
-  socket. Long videos can be hundreds of MB — for multi-GB outputs
-  pick **Return mode = saved-path** and fetch the file later (e.g.
-  over a share). A 60-second 4K lossless render is multi-GB; the
-  `none` preset is usually the right starting point.
-* The end zoom comes from the region. To bypass the region pick, blank
-  the Region field and use the Manual coords `zoom` field.
+* The `--lossless` choices need `ffmpeg.exe` on the **server's** PATH.
+* The file comes back in 1 MB pieces. A 60-second lossless 4K clip is several GB; start without `--lossless`.
+* A server renders a plain zoom. Camera paths, sweeps, loops and sound are for a render on this computer.
 
 ### 3.7 Live Cluster block (#2200)
 
@@ -389,48 +364,48 @@ the measured fallback and the limits are in the
 
 ## 4. Batch / remote batch
 
-Headless single render against a saved connection + saved preset. The
-preset's stored Mode (`image` or `video`) decides which protocol method
-runs — there is no separate `--mode` flag in the remote path.
+Add `--remote` and a saved connection to a batch command, and a server renders it. What works and what does not
+is in [3.5](#35-what-differs-from-a-render-here).
 
 Image:
 ```
 FracturingFog.exe --batch --remote ^
     --connection render-box-2 ^
-    --render seahorse_4k ^
+    --region "Seahorse Valley" --theme Fire ^
+    --width 3840 --height 2160 ^
     --out C:\renders\seahorse.png
 ```
 
-Video (preset saved with `Mode = video`):
+Video:
 ```
 FracturingFog.exe --batch --remote ^
     --connection render-box-2 ^
-    --render seahorse_video_30s ^
+    --mode video --region "Seahorse Valley" --theme Fire ^
+    --seconds 30 --fps 30 ^
     --out C:\renders\seahorse.mp4
 ```
 
-* `--remote` switches batch from local to remote path.
-* `--connection NAME` resolves a saved entry from `client-connections.json`.
-* `--render NAME` resolves a saved entry from `client-render-presets.json`.
-* `--out PATH` is where returned bytes land. Match the extension to the
-  preset's mode — `.png` for image presets, `.mp4` / `.mkv` for video.
-  If you point `.png` at a video preset the file holds video bytes
-  regardless.
+* `--remote` sends the job to a server instead of rendering here.
+* `--connection NAME` is a connection saved in Control Center → Remote.
+* `--out PATH` is where the file lands on this computer.
+* `--max-minutes N` is the longest time to allow on the server.
+* `--render NAME` uses a render preset of the older request form (`client-render-presets.json`). The preset is
+  then the whole request, its image or video mode included; the run says which other options it did not read.
+  Scripts that use it keep working.
 
-On startup the CLI prints:
+On startup the CLI prints what it asks for, and notes such as a theme the server has to know:
 ```
 batch remote → 127.0.0.1:47823
-  preset : seahorse_video_30s
-  mode   : video
+  mode   : image
+  fractal: Mandelbrot  region: Seahorse Valley
+  theme  : Fire    quality: Standard
   size   : 3840x2160
-  out    : C:\renders\seahorse.mp4
+  out    : C:\renders\seahorse.png
 ```
-so you can confirm the preset's Mode before the render begins.
 
-The batch path prompts for the master password on stdin (no echo). After
-unlocking it runs the same `FFClientConnection` the UI uses and writes the
-returned bytes to `--out`. Exit code 0 on success, non-zero on any failure
-(connection refused, cert mismatch, server error, timeout).
+When the connection's certificate password is in the vault, the batch asks for the master password without
+showing it. In a script, pipe it in as one line of standard input; never put it on the command line. Exit code 0
+on success, non-zero on any failure (connection refused, cert mismatch, server error, timeout).
 
 Local batch (`--batch` without `--remote`) is unchanged.
 
@@ -440,11 +415,11 @@ Local batch (`--batch` without `--remote`) is unchanged.
 
 | Error | Cause | Fix |
 |---|---|---|
-| `forbidden-fractal` | Preset asked for UserEquation / Sandbox / UserBulb, or a saved region tags one. | Pick a different fractal or region. |
-| `unknown-region` | Region name not in server's library. | Save the region on the server side first, or use manual coords. |
-| `unknown-theme` | Theme name not in server's library. | Pick from the dropdown (lists local themes) or save the theme server-side. |
+| `forbidden-fractal` | The render asked for UserEquation / Sandbox / UserBulb, or a saved region tags one. | Pick a different fractal or region. |
+| `unknown-region` | A render preset names a region that is not in the server's library. | Open the preset in the Command panel and run it from there: your region is sent along. |
+| `unknown-theme` | Theme name not in server's library, and it is code or not on this computer, so its colours could not be sent. | Pick another theme, or save the theme server-side. |
 | `bad-request` | Invalid dimensions, video seconds out of range, etc. | Check the request limits (16-32768 px, 0.5-600 s, 1-240 fps). |
-| `timeout` | Render exceeded `--max-minutes`. | Shrink size / lower iterations / raise server `--max-minutes`. |
+| `timeout` | Render exceeded `--max-minutes`. | Shrink size / lower iterations / raise `--max-minutes`, here and on the server. |
 | `busy` | Server queue full. | Retry; or raise `--queue-depth` server-side. |
 | *This connection has no client certificate* | No client certificate chosen. | Control Center → Remote: choose the client `.pfx`, Save. |
 | *That is not the master password* (Unlock) | Master pw differs from what sealed entries were encrypted with. | The master pw is set the first time you Save with a non-empty cert password. If forgotten, delete `client-connections.json`. |
@@ -487,7 +462,7 @@ Local batch (`--batch` without `--remote`) is unchanged.
 | `%APPDATA%\FracturingFog\server-logs\*.log` | One file per accepted session |
 | `%APPDATA%\FracturingFog\server-work\` | Temp render output before streaming |
 | `%APPDATA%\FracturingFog\client-connections.json` | Saved server connections (AES-GCM sealed) |
-| `%APPDATA%\FracturingFog\client-render-presets.json` | Saved render presets (plain JSON) |
+| `%APPDATA%\FracturingFog\client-render-presets.json` | Render presets of the older request form (plain JSON); still read |
 
 ---
 

@@ -3460,7 +3460,7 @@ namespace FracturingFog.Batch
             return regions;
         }
 
-        private static (double cx, double cy, double zoom, int iter,
+        internal static (double cx, double cy, double zoom, int iter,
                         FractalType frType, QualityPreset quality, string? regionName)
             ResolveRegion(BatchOptions opts)
         {
@@ -3620,7 +3620,7 @@ namespace FracturingFog.Batch
             return outPath;
         }
 
-        private static string BuildBaseName(
+        internal static string BuildBaseName(
             string? regionName, FractalType frType,
             double cx, double cy, double zoom, string theme, double zoomLog10 = double.NaN)
         {

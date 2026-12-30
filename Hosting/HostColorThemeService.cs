@@ -1888,7 +1888,10 @@ namespace FracturingFog.Hosting
         }
 
         /// <inheritdoc/>
-        public string? SerializeThemeJsonByName(string themeName)
+        public string? SerializeThemeJsonByName(string themeName) => ThemeJsonByName(themeName);
+
+        /// <summary>#2506 — <see cref="SerializeThemeJsonByName"/> for the batch, which has no live host.</summary>
+        public static string? ThemeJsonByName(string themeName)
         {
             if (string.IsNullOrWhiteSpace(themeName)) return null;
             ColorPalette.LoadUserThemes();

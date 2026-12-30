@@ -297,8 +297,9 @@ Hands the live view's heavy frames to the chosen connection's render cluster:
 
 ### Render on this server
 
-An image, a poster or a video, rendered by the chosen connection's server:
-[3.3 Render presets](../../User/ClientServer-UserGuide.md#33-render-presets).
+An image or a video, rendered by the chosen connection's server. **Render the live view** and **Open in
+Command panel** open the Command panel with that connection:
+[3.3 Render on this server](../../User/ClientServer-UserGuide.md#33-render-on-this-server).
 
 ### This computer as server
 

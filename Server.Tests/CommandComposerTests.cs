@@ -112,13 +112,57 @@ public sealed class CommandComposerTests
     }
 
     [Fact]
-    public void Remote_EmitsOnlyRemoteFlags()
+    public void Remote_Keeps_What_A_Server_Can_Do()
+    {
+        var c = Coords();
+        c.Set(BatchFlags.Relief);
+        c.Set(BatchFlags.Brightness, "10");
+        c.Set(BatchFlags.StartZoom, "2");
+        c.Remote = true;
+        Assert.Contains(BatchFlags.Connection, c.Validate());
+        c.Set(BatchFlags.Connection, "box");
+        var args = c.Args();
+        Assert.Contains(BatchFlags.Relief, args);
+        Assert.Contains(BatchFlags.X, args);
+        Assert.DoesNotContain(BatchFlags.Brightness, args);
+        Assert.Equal(new[] { BatchFlags.Brightness }, c.ParkedByServer.Select(x => x.Name));   // a video option is not the server's doing
+        var o = ParseOk(args);
+        Assert.True(o.Remote); Assert.Null(o.RemotePreset); Assert.Equal(-0.75, o.CenterX);
+
+        c.Mode = BatchMode.Video;
+        Assert.Equal(BatchMode.Video, ParseOk(c.Args()).Mode);
+        Assert.Contains(BatchFlags.Relief, c.ParkedByServer.Select(x => x.Name));
+        c.Mode = BatchMode.Slideshow;
+        Assert.NotEqual("", c.Validate());
+        c.Remote = false;
+        Assert.Empty(c.ParkedByServer);
+    }
+
+    [Fact]
+    public void A_Remote_Command_Loads_Back()
+    {
+        foreach (string more in new[] { "--relief", "--mode video --seconds 4", "--max-minutes 20 --dpi 300" })
+        {
+            var c = new CommandComposer();
+            c.Load(("--remote --connection box --x 0.1 --y 0.2 --zoom 3 " + more + " --out o.png").Split(' '));
+            var again = new CommandComposer();
+            again.Load(c.Args());
+            Assert.Equal(c.Args(), again.Args());
+            Assert.Empty(c.Parked);
+            Assert.Equal(more.Contains("video") ? BatchMode.Video : BatchMode.Image, ParseOk(c.Args()).Mode);
+        }
+    }
+
+    [Fact]
+    public void A_Render_Preset_Emits_Only_Remote_Flags()
     {
         var c = Coords();
         c.Set(BatchFlags.Relief);
         c.Remote = true;
         c.Set(BatchFlags.Connection, "box");
         c.Set(BatchFlags.Render, "poster");
+        Assert.True(c.UsesRenderPreset);
+        Assert.Empty(c.ParkedByServer);
         var args = c.Args();
         Assert.Equal(BatchFlags.Remote, args[0]);
         Assert.DoesNotContain(BatchFlags.Relief, args);

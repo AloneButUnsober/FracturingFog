@@ -44,6 +44,9 @@ namespace FracturingFog.UI.Avalonia.ViewModels;
 public sealed record LiveCommandSeed(IReadOnlyList<string> Args, IReadOnlyList<string> Gaps, OutputProfile? Output = null,
     IReadOnlyList<EnvSetting>? Environment = null);
 
+/// <summary>#2506 — what a remote render needs from the vault: the master password, or why it cannot be had.</summary>
+public readonly record struct RemotePassword(string? Password, string? Problem);
+
 public sealed record CommandModeOption(BatchMode Mode, string Label);
 
 public sealed class CommandBuilderViewModel : ViewModelBase
@@ -345,6 +348,72 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         return fixes;
     }
 
+    // Set, but not in the command: what a server cannot do apart from what the mode or the fractal does not use.
+    private IEnumerable<string> ParkedNotes()
+    {
+        if (Composer.UsesRenderPreset)
+        {
+            if (Composer.Parked.ToList() is { Count: > 0 } unread)
+                yield return "The saved render preset is the whole request, so these are kept but not used: " + string.Join(", ", unread.Select(s => s.Name));
+            yield break;
+        }
+        var server = Composer.ParkedByServer.Select(s => s.Name).ToList();
+        if (server.Count > 0) yield return "A server cannot do these, so they are kept but not used: " + string.Join(", ", server);
+        var other = Composer.Parked.Select(s => s.Name).Except(server).ToList();
+        if (other.Count > 0) yield return "Kept but not used in this mode / fractal: " + string.Join(", ", other);
+    }
+
+    // ── A render on another computer (#2506) ──────────────────────────────
+
+    /// <summary>The master password a connection of that name needs, or why there is none. Set by the shell.</summary>
+    public Func<string, RemotePassword>? RemotePasswordFor { get; set; }
+
+    /// <summary>The user wants the connections (to unlock the vault, or to add one).</summary>
+    public event Action? ConnectionsRequested;
+
+    private RemotePassword PasswordNow()
+        => Composer.Remote && Composer.ValueOf(BatchFlags.Connection) is { Length: > 0 } name && RemotePasswordFor is { } ask
+            ? ask(name) : default;
+
+    /// <summary>The vault was locked or unlocked, or a connection saved.</summary>
+    public void ConnectionsChanged()
+    {
+        _names.Remove((BatchFlagSource.RemoteConnection, null));
+        if (Composer.Remote) Refresh();
+    }
+
+    /// <summary>Make the command a render on the server of <paramref name="connection"/> (null: the one it has).</summary>
+    public void RenderRemotely(string? connection)
+    {
+        _names.Remove((BatchFlagSource.RemoteConnection, null));
+        Composer.Batch(() =>
+        {
+            Composer.Remote = true;
+            if (Composer.Mode is not (BatchMode.Image or BatchMode.Video)) Composer.Mode = BatchMode.Image;
+            if (!string.IsNullOrWhiteSpace(connection)) Composer.Set(BatchFlags.Connection, connection);
+        });
+    }
+
+    /// <summary><see cref="RenderRemotely"/> with the picture on screen.</summary>
+    public void RenderLiveViewRemotely(string? connection)
+    {
+        Composer.Clear(BatchFlags.Render);
+        RenderRemotely(connection);
+        SeedFromLive();
+    }
+
+    /// <summary>Replace the command with a saved render preset, as ordinary options.</summary>
+    public void LoadRenderPreset(string name, IReadOnlyList<string> args, IReadOnlyList<string> lost, string? connection)
+    {
+        _environment = [];
+        Composer.Batch(() => { Composer.Load(args); RenderRemotely(connection); });
+        GapWarning = lost.Count == 0 ? "" : $"Render preset '{name}': there is no option for " + string.Join("; ", lost);
+        Refresh();
+    }
+
+    // The rendering switches set this computer's renderer; a server has its own.
+    private IReadOnlyList<EnvSetting> EnvironmentNow => Composer.Remote ? [] : _environment;
+
     private void RebuildChecks()
     {
         var list = new List<CommandCheckItem>();
@@ -364,16 +433,16 @@ public sealed class CommandBuilderViewModel : ViewModelBase
             else
                 list.Add(new CommandCheckItem($"{row.Name}: {row.Status}.", true, "Show", () => JumpTo(row.Name)));
         }
-        if (!Composer.Remote && Composer.HasPlaceholderOutput)
+        if (PasswordNow().Problem is { Length: > 0 } locked)
+            list.Add(new CommandCheckItem(locked, true, "Open Remote", () => ConnectionsRequested?.Invoke()));
+        if (Composer.HasPlaceholderOutput)
             list.Add(new CommandCheckItem("Set an output path before running.", true, "Choose…",
                 () => { if (RowFor(BatchFlags.Out) is { } o) { JumpTo(o.Name); _ = BrowseAsync(o); } }));
         if (HasModeValue && NotFoundNote(ModeValueSource, ModeValue) is { Length: > 0 } missing)
             list.Add(new CommandCheckItem(char.ToUpperInvariant(missing[0]) + missing[1..] + ": the batch will stop with 'not found'.", true, "", null));
         if (_shell != CommandShell.Bash && ShellQuoting.QuotedParamKeys(Composer.Args()) is { Count: > 0 } quoted)
             list.Add(new CommandCheckItem($"--param {string.Join(", ", quoted)} holds double quotes: Run works, but a copied {_shell} line can't pass it. Use --param {quoted[0]}=@file.txt.", true, "", null));
-        var parked = Composer.Parked.Select(s => s.Name).ToList();
-        if (parked.Count > 0)
-            list.Add(new CommandCheckItem("Kept but not used in this mode / fractal: " + string.Join(", ", parked), false, "", null));
+        foreach (string note in ParkedNotes()) list.Add(new CommandCheckItem(note, false, "", null));
         Checks.Clear();
         foreach (var c in list) Checks.Add(c);
         this.RaisePropertyChanged(nameof(HasChecks));
@@ -434,9 +503,8 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         private set { this.RaiseAndSetIfChanged(ref _isRunning, value); PublishRunState(); }
     }
 
-    /// <summary>Run is offered for a valid command with a real output path (a
-    /// remote job names its own output through the preset).</summary>
-    public bool CanRun => !_isRunning && IsValid && (Composer.Remote || !Composer.HasPlaceholderOutput);
+    /// <summary>Run is offered for a valid command with a real output path.</summary>
+    public bool CanRun => !_isRunning && IsValid && !Composer.HasPlaceholderOutput;
 
     private CancellationTokenSource? _runCancel;
     private readonly System.Reactive.Subjects.BehaviorSubject<bool> _canRun = new(false);
@@ -472,6 +540,9 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         string? exe = RunExecutable();
         if (string.IsNullOrWhiteSpace(exe)) { RunStatus = "Cannot find the Fracturing Fog executable to run."; return; }
 
+        var secret = PasswordNow();
+        if (secret.Problem is { Length: > 0 }) { RunStatus = secret.Problem; return; }
+
         var args = new List<string> { "--batch" };
         args.AddRange(Composer.Args());
         var context = SynchronizationContext.Current;
@@ -480,16 +551,16 @@ public sealed class CommandBuilderViewModel : ViewModelBase
         _log.Clear();
         _log.Add("> " + CommandText, false);
         RunLog = _log.ToString();
-        RunStatus = "Running…";
+        RunStatus = Composer.Remote ? "Waiting for the server…" : "Running…";
         RunProgress = 0;
         RunProgressText = "";
         IsRunning = true;
         _runCancel = new CancellationTokenSource();
         try
         {
-            int? exit = await BatchProcessRunner.RunAsync(exe!, args, _environment,
+            int? exit = await BatchProcessRunner.RunAsync(exe!, args, EnvironmentNow,
                 (text, live) => OnUi(() => { _log.Add(text, live); RunLog = _log.ToString(); ReadProgress(text); }),
-                _runCancel.Token);
+                _runCancel.Token, secret.Password);
             OnUi(() => RunStatus = exit switch
             {
                 null => "Cancelled.",
@@ -603,7 +674,8 @@ public sealed class CommandBuilderViewModel : ViewModelBase
 
     /// <summary>#2086 — the Mode segmented control.</summary>
     public IReadOnlyList<CommandSegmentItem> ModeItems => _modeItems ??= Modes
-        .Select(m => new CommandSegmentItem(m.Label, () => Composer.Mode == m.Mode, () => SelectedMode = m)).ToList();
+        .Select(m => new CommandSegmentItem(m.Label, () => Composer.Mode == m.Mode, () => SelectedMode = m,
+            () => !Composer.Remote || (m.Mode is BatchMode.Image or BatchMode.Video && !Composer.UsesRenderPreset))).ToList();
     private IReadOnlyList<CommandSegmentItem>? _modeItems;
 
     /// <summary>#2086 — the Shell segmented control.</summary>
@@ -621,7 +693,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
     public bool IsRemote
     {
         get => Composer.Remote;
-        set => Composer.Remote = value;
+        set { if (value) RenderRemotely(null); else Composer.Remote = false; }
     }
 
     /// <summary>The flag carrying the mode's own value (slideshow / scene name,
@@ -731,13 +803,14 @@ public sealed class CommandBuilderViewModel : ViewModelBase
 
     private void Refresh()
     {
-        CommandText = ShellQuoting.Join(ExecutableName(), Composer.Args(), _shell, _environment);
+        CommandText = ShellQuoting.Join(ExecutableName(), Composer.Args(), _shell, EnvironmentNow);
         var error = Composer.Validate();
         IsValid = error == null;
         ValidationMessage = error == null ? "Valid command — the batch parser accepts it." : error;
 
         var notes = new List<string>();
-        if (!Composer.Remote && Composer.HasPlaceholderOutput)
+        if (PasswordNow().Problem is { Length: > 0 } locked) notes.Add(locked);
+        if (Composer.HasPlaceholderOutput)
             notes.Add("Set an output path (Output → --out) before running.");
         if (HasModeValue && NotFoundNote(ModeValueSource, ModeValue) is { Length: > 0 } missing)
             notes.Add(char.ToUpperInvariant(missing[0]) + missing[1..] + " — the batch will stop with 'not found'.");
@@ -747,9 +820,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
             notes.Add($"--param {string.Join(", ", quoted)} holds double quotes: Run works, but cmd and Windows PowerShell 5.1 "
                       + "can't pass it from a copied line or script. Save the value to a file and use "
                       + $"--param {quoted[0]}=@file.txt.");
-        var parked = Composer.Parked.Select(s => s.Name).ToList();
-        if (parked.Count > 0)
-            notes.Add("Kept but not used in this mode/fractal: " + string.Join(", ", parked));
+        notes.AddRange(ParkedNotes());
         Hint = string.Join(" ", notes);
 
         PublishRunState();
@@ -811,6 +882,7 @@ public sealed class CommandBuilderViewModel : ViewModelBase
 
     private string SuggestedOutputName()
     {
+        if (Composer.Remote && Composer.Mode == BatchMode.Video && Composer.ValueOf(BatchFlags.Lossless) == "ffv1") return "render.mkv";
         if (Composer.Mode is BatchMode.Video or BatchMode.Slideshow or BatchMode.Scene) return "render.mp4";
         return Composer.IsSelected(BatchFlags.AovExr) ? "render.exr" : "render.png";
     }
@@ -1143,8 +1215,11 @@ public sealed class CommandSegmentItem : ViewModelBase
     private readonly Func<bool> _isOn;
     private readonly Action _pick;
 
-    public CommandSegmentItem(string label, Func<bool> isOn, Action pick)
+    private readonly Func<bool>? _isOffered;
+
+    public CommandSegmentItem(string label, Func<bool> isOn, Action pick, Func<bool>? isOffered = null)
     {
+        _isOffered = isOffered;
         Label = label;
         _isOn = isOn;
         _pick = pick;
@@ -1158,7 +1233,10 @@ public sealed class CommandSegmentItem : ViewModelBase
         set { if (value && !_isOn()) _pick(); this.RaisePropertyChanged(); }
     }
 
-    internal void Refresh() => this.RaisePropertyChanged(nameof(IsChecked));
+    /// <summary>#2506 — false for a mode a server does not render.</summary>
+    public bool IsOffered => _isOffered?.Invoke() ?? true;
+
+    internal void Refresh() { this.RaisePropertyChanged(nameof(IsChecked)); this.RaisePropertyChanged(nameof(IsOffered)); }
 }
 
 public enum CommandTokenKind { Executable, Mode, Flag, Value, Environment }

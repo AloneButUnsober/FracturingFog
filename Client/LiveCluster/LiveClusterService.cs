@@ -32,7 +32,7 @@ using FracturingFog.Server.Protocol;
 
 namespace FracturingFog.Client.LiveCluster;
 
-/// <summary>Live cluster settings (the remote render form's Live cluster block).</summary>
+/// <summary>Live cluster settings (the Remote section's Live Cluster card).</summary>
 public sealed record LiveClusterSettings(bool Enabled, int ThresholdMs = LiveClusterSettings.DefaultThresholdMs,
     int TilePixels = LiveClusterSettings.DefaultTilePixels)
 {
@@ -66,7 +66,7 @@ public sealed class LiveClusterService : ILiveClusterRenderer, IAsyncDisposable
     public static TimeSpan SlowPark { get; set; } = TimeSpan.FromSeconds(30);
     public static TimeSpan AbsentPark { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>The service the shell made (the remote render form configures it).</summary>
+    /// <summary>The service the shell made (the Remote section configures it).</summary>
     public static LiveClusterService? Current { get; set; }
 
     public event EventHandler<string>? StatusChanged;

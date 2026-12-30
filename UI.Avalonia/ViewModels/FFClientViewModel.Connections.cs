@@ -107,7 +107,14 @@ public sealed partial class FFClientViewModel
     {
         foreach (string p in new[] { nameof(ShowsUnlock), nameof(ShowsConnections), nameof(HasVaultAction), nameof(VaultText), nameof(VaultActionText), nameof(ChoosesMaster) })
             this.RaisePropertyChanged(p);
+        ConnectionsChanged?.Invoke();
     }
+
+    /// <summary>#2506 — a connection was saved or deleted, or the vault locked or unlocked.</summary>
+    public event Action? ConnectionsChanged;
+
+    /// <summary>The chosen connection's saved name; null for one that was never saved.</summary>
+    public string? SavedName => Selected?.Entry?.Name;
 
     private void Unlock()
     {
@@ -296,6 +303,16 @@ public sealed partial class FFClientViewModel
             try { return Connections.UnlockPfxPassword(new ClientConnectionEntry { SealedPfxPassword = seal }, key); }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or FormatException) { return null; }
         };
+    }
+
+    /// <summary>#2506 — for a render started by name (the Command panel's Run): the master password, when the
+    /// saved connection of that name needs the vault. A name that is not saved needs none; the run says so.</summary>
+    public RemotePassword PasswordFor(string name)
+    {
+        var entry = Connections.Entries.Find(e => Same(e.Name, name));
+        if (entry?.SealedPfxPassword == null) return default;
+        return IsUnlocked ? new RemotePassword(_key, null)
+            : new RemotePassword(null, $"The vault is locked, and connection '{entry.Name}' has a certificate password in it. Unlock it in the Remote section, then run.");
     }
 
     /// <summary>The chosen connection as connect options, or why it cannot be used.</summary>

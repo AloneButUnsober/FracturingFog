@@ -255,6 +255,9 @@
         </Setter>
         <Setter Property="Cursor" Value="Hand" />
     </Style>
+    <Style Selector=".ffr RadioButton.seg:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
     <Style Selector=".ffr RadioButton.seg:checked /template/ Border#SegBorder">
         <Setter Property="Background" Value="#C8C864" />
     </Style>

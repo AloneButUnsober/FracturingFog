@@ -381,7 +381,8 @@ Control Center ▸ **Automate** (Command) builds a `--batch` command line. Every
 by the real batch parser.
 
 - **Header.** Pick the **Mode** (Image, Video, Slideshow, Scene, Regrade EXR, Relight EXR), and
-  optionally **Remote render**. **Seed from live view** copies the current look, and **Reset**
+  optionally **Remote render** (Image and Video only): a saved connection's server renders it
+  ([what differs](ClientServer-UserGuide.md#35-what-differs-from-a-render-here)). **Seed from live view** copies the current look, and **Reset**
   starts over. Docked in the Control Center the panel is one column; **⧉ Full size** (or detaching
   the section) opens it in its own window, where the groups, the flags and the command sit side by
   side.
@@ -1156,7 +1157,7 @@ renders turned on the poster too, in the preview and the saved file; its batch f
 
 ### Remote poster (Control Center → Remote)
 
-Choose a connection, open **Render on this server** → Mode = `image` → set Width / Height to your poster dimensions → render. Bytes stream back over TLS. For huge posters, use Return mode = `saved-path` (server keeps the file; you read it later over file share).
+Choose a connection and click **Render the live view** under **Render on this server**. In the Command panel set `--width`, `--height` and `--dpi` for your poster and `--out`, then **Run**. The file comes back over TLS. See the [Client / Server user guide](ClientServer-UserGuide.md#33-render-on-this-server).
 
 See [Capture-Guide.md](Capture-Guide.md) for resolution / DPI calculations and ffmpeg flag references.
 
@@ -1341,17 +1342,16 @@ See [ServerAdmin-Guide.md](ServerAdmin-Guide.md).
 
 Control Center → **Remote**. The master password unlocks the sealed connection vault (AES-GCM, PBKDF2-SHA256 200k iter). Then:
 - Add, test, save, duplicate or delete a named server connection (certificate + CA + optional password), and see until when its certificates are valid.
-- Open **Render on this server**:
-  Pick / save / delete a render preset (mode = image / video, fractal, region, theme, quality, size, video sub-options).
-- Output path + return mode (inline-bytes / saved-path).
-- Hit **Render Image** / **Render Video** — the button label flips with Mode.
+- **Render on this server**: **Render the live view** or **Open in Command panel** open the Command panel with
+  **Remote render** on. Set the options and the output file there and press **Run**
+  ([how](ClientServer-UserGuide.md#33-render-on-this-server)).
 
 ### Remote batch CLI
 
 ```
 FracturingFog.exe --batch --remote ^
     --connection NAME ^
-    --render NAME ^
+    --region "Seahorse Valley" --width 3840 --height 2160 ^
     --out C:\out\poster.png
 ```
 
@@ -1527,7 +1527,7 @@ whichever you use, the other reflects the change.
     audio-settings.json           audio-reactive slideshow config
     slideshow-settings.json       slideshow timing config
     client-connections.json       sealed mTLS connections
-    client-render-presets.json    client render presets
+    client-render-presets.json    render presets of the older request form
     server-config.json            local server config
     server-certs\*.pfx            self-signed mTLS bundle
     server-logs\*.log             server session logs
@@ -1552,7 +1552,7 @@ All JSON is human-readable indented output via `System.Text.Json`. Region + them
 
 **Server status pill stays grey.** No local `--server` is running. Open the Server Admin dialog and click **Start**, or launch `FracturingFog.exe --server` from a separate command line.
 
-**A remote render reports `forbidden-fractal`.** The preset names a User Equation / Sandbox / User Bulb type. These are blocked over the wire. Pick a built-in fractal type instead.
+**A remote render reports `forbidden-fractal`.** It asks for a User Equation / Sandbox / User Bulb type. These are blocked over the wire. Pick a built-in fractal type instead.
 
 **Sweep button is greyed out.** Adaptive must be enabled (not locked at 0 by a theme). Tick the Adaptive checkbox in Post-FX.
 

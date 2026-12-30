@@ -126,7 +126,6 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Panel("help", () => new HelpCentreView(), () => new HelpCentreViewModel(help));
         Both("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
         Panel("outputprofile", () => new OutputProfileEditorView(), () => new OutputProfileEditorViewModel());
-        Panel("remoterequest", () => new RemoteRequestForm(), () => new FFClientViewModel());
         Panel("serveradmin", () => new ServerAdminView(), () => new ServerAdminViewModel());
         Panel("cluster", () => new ClusterDashboardView(), () => new ClusterDashboardViewModel());
         Panel("jobs", () => new JobListView(), () => new JobListViewModel());

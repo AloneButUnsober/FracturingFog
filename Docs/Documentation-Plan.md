@@ -260,8 +260,7 @@ Status column key: ✅ landed · 🟡 fractal render scripted (see batch recipe 
 | ✅     | `Images/dialogs/colorgen-editor.png`      | User/ColorGen-UserGuide.md                      | New empty editor                             |
 | ✅     | `Images/dialogs/server-admin.png`         | User/ServerAdmin-Guide.md                       | Started server, default limits               |
 | ✅     | `Images/dialogs/remote-connections.png`   | User/ClientServer-UserGuide.md                  | Control Center → Remote: connections, certificates, what the server reports (#2505). |
-| ✅     | `Images/dialogs/ffclient-middle.png`      | User/ClientServer-UserGuide.md                  | FFClient panel 2 — render preset through iteration field.                 |
-| ✅     | `Images/dialogs/ffclient-bottom.png`      | User/ClientServer-UserGuide.md                  | FFClient panel 3 — video options through **Close** button.                |
+| ✅     | `Images/dialogs/remote-command.png`       | User/ClientServer-UserGuide.md                  | The Command panel with Remote render on (#2506).                          |
 | ⬜     | `Images/dialogs/scene-editor.png`         | User/SceneEngine-UserGuide.md                   | Scene Editor with a 2-shot timeline + a camera keyframe row expanded. Reach via floating menu → **Edit Scene…**; load built-in "Bulb → Box". |
 
 #### Fractal batch-render recipe (reproducible)
@@ -298,8 +297,7 @@ Per-dialog launch route:
 | `colorgen-editor.png`     | Floating menu → **Theme** → **ColorGen Editor…**. Default seed DSL in the source pane.                   |
 | `server-admin.png`        | Start the server with `--server --admin`, then capture the admin window after first heartbeat (~3 s).    |
 | `remote-connections.png`  | Control Center → **Remote** with three made-up connections, one tested (drawn off screen, no real address or path). |
-| `ffclient-middle.png`     | Same dialog instance. Crop from the render-preset row down through the iteration field. Slight overlap with the top crop is fine. |
-| `ffclient-bottom.png`     | Same dialog instance. Crop from the video-options row down through the **Close** button. |
+| `remote-command.png`      | Command panel at full size, **Remote render** on, a made-up connection (drawn off screen).               |
 
 ### Citation maintenance
 

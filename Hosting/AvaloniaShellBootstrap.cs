@@ -267,7 +267,7 @@ namespace FracturingFog.Hosting
 
         /// <summary>#2200 — renders a live cluster tile on this machine exactly as a worker does.
         /// Set by the Windows exe before the shell starts (it owns the worker's render engine);
-        /// null: no live cluster mode (the remote render form says so).</summary>
+        /// null: no live cluster mode (the Remote section says so).</summary>
         public static FracturingFog.Client.LiveCluster.LiveLocalTileRenderer? LiveClusterLocalTiles { get; set; }
 
         /// <summary>#2200 — why a request cannot be split into exact sub-rect tiles (null: it can):
@@ -821,7 +821,7 @@ namespace FracturingFog.Hosting
             // WireShellHostEvents can reach it for the SaveRegion / Delete
             // / ReloadThemes flows.
             s_themeService = new HostColorThemeService(s_renderHost);
-            // #2200 — live cluster mode: the remote render form turns it on and picks the master.
+            // #2200 — live cluster mode: the Remote section turns it on and picks the master.
             if (LiveClusterLocalTiles is { } liveTiles && LiveClusterSubRectRefusal is { } liveRefusal)
             {
                 var themesForLive = s_themeService;
@@ -3135,9 +3135,6 @@ namespace FracturingFog.Hosting
             {
                 remote.CertificatePathRequested = title =>
                     AvaloniaDialogs.PickOpenFileAsync(title, "Certificate (*.pfx;*.p12)|*.pfx;*.p12|All files (*.*)|*.*");
-                remote.SavePathRequested = name =>
-                    AvaloniaDialogs.PickSaveFileAsync("Save Rendered File", name,
-                        "PNG (*.png)|*.png|MP4 video (*.mp4)|*.mp4|All files (*.*)|*.*");
             };
             shell.ControlCenterCreated += (_, cc) =>
             {

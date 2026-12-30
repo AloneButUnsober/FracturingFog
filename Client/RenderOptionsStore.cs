@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // Client/RenderOptionsStore.cs
-// Named render presets — same field shape as RenderRequestDto so the FFClient
-// dialog and the --batch --remote path round-trip them losslessly. Plaintext
-// JSON: nothing here is secret.
+// Named render presets — same field shape as RenderRequestDto made by the
+// former request form (#2506: nothing writes new ones). --batch --remote --render reads
+// them, and the Command panel opens them (RenderPresetArgs). Plaintext JSON: nothing
+// here is secret.
 
 using System;
 using System.Collections.Generic;

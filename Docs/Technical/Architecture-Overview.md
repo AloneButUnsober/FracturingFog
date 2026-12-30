@@ -219,7 +219,6 @@ UI.Avalonia/
     ├── SlideshowSettingsView.axaml    Slideshow config
     ├── ImagePaletteView.axaml         Image palette helper
     ├── ServerAdminView.axaml          Local server admin
-    ├── RemoteRequestForm.axaml        Render request of the Remote section
     ├── MiniMapWindow.axaml            Mini map inset
     └── MiniDepthWindow.axaml          Mini depth inset
 ```

@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
-        xmlns:views="using:FracturingFog.UI.Avalonia.Views"
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.RemoteSectionView"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="cc.remote"
@@ -278,29 +277,30 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="group" ctl:Help.Topic="form.client" ctl:Help.Label="Render on this server">
-                <Expander x:Name="RequestBox" HorizontalAlignment="Stretch" Margin="-12,-8,-12,-8">
-                    <!-- The card is its frame. -->
-                    <Expander.Resources>
-                        <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="Transparent" />
-                        <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#282828" />
-                        <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#303030" />
-                        <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
-                        <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent" />
-                        <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent" />
-                        <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
-                        <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
-                    </Expander.Resources>
-                    <Expander.Header>
-                        <StackPanel Spacing="2">
-                            <TextBlock Classes="section" Text="Render on this server" />
-                            <TextBlock Classes="meta" Text="Ask the chosen connection for an image, a poster or a video" />
-                        </StackPanel>
-                    </Expander.Header>
-                    <views:RemoteRequestForm />
-                </Expander>
-            </Border>
         </StackPanel>
+
+        <!-- #2506 — a render on the server is a command like any other: composed, checked and run in the Command panel. -->
+        <Border Classes="group" ctl:Help.Topic="remote.connection#33-render-on-this-server" ctl:Help.Label="Render on this server">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="Render on this server" />
+                <TextBlock Classes="meta" Text="Compose an image or a video in the Command panel and send it to the chosen connection. The finished file comes back to this computer." />
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                    <Button x:Name="RenderLiveButton" Classes="ffbtn primary" Content="Render the live view" Command="{Binding RenderLiveRemotelyCommand}" IsEnabled="{Binding Remote.HasSelected}"
+                            ToolTip.Tip="Opens the Command panel with the picture on screen and this connection. Set the size and the output file there, then Run." />
+                    <Button x:Name="OpenCommandButton" Classes="ffbtn" Content="Open in Command panel" Command="{Binding OpenRemoteCommandCommand}" IsEnabled="{Binding Remote.HasSelected}"
+                            ToolTip.Tip="Opens the Command panel with the command it already has, set to this connection" />
+                </WrapPanel>
+                <TextBlock Classes="warn" Text="A render uses the saved connection. Save your changes above first." IsVisible="{Binding Remote.Selected.IsEdited, FallbackValue=False}" />
+                <Grid x:Name="OldPresets" Classes="field" IsVisible="{Binding Remote.HasPresets}">
+                    <TextBlock Text="Saved render preset" VerticalAlignment="Center" />
+                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <ComboBox ItemsSource="{Binding Remote.PresetNames}" SelectedItem="{Binding Remote.SelectedPreset}" HorizontalAlignment="Stretch" AutomationProperties.Name="Saved render preset" />
+                        <Button Grid.Column="1" Classes="ffbtn" Content="Open" Command="{Binding OpenRenderPresetCommand}" AutomationProperties.Name="Open the render preset"
+                                ToolTip.Tip="Opens a preset from the former request form in the Command panel, as ordinary options" />
+                    </Grid>
+                </Grid>
+            </StackPanel>
+        </Border>
 
         <Border Classes="group" ctl:Help.Topic="cc.remote#this-computer-as-server" ctl:Help.Label="This computer as server">
             <StackPanel Spacing="6">

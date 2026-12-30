@@ -3958,25 +3958,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     {
         if (FFClient == null)
         {
-            FFClient = new FFClientViewModel(_themeService);
+            FFClient = new FFClientViewModel();
             FFClientCreated?.Invoke(this, FFClient);
-            // "Send custom watermark" sends the one in use.
-            FFClient.WatermarkSource = () => Main.ActiveCustomWatermark;
-            Main.WhenAnyValue(x => x.SelectedCustomWatermarkName).Subscribe(_ => FFClient.WatermarkChanged());
-
-            // #269 follow-up — surface server-dispatched renders on the shared
-            // status-bar busy chip (the client view has its own status too).
-            IDisposable? clientBusy = null;
-            FFClient.WhenAnyValue(x => x.IsRendering).Subscribe(rendering =>
-            {
-                if (rendering) clientBusy ??= BeginRenderBusy("Server render…");
-                else { clientBusy?.Dispose(); clientBusy = null; }
-            });
-            FFClient.WhenAnyValue(x => x.RenderStatus).Subscribe(s =>
-            {
-                if (clientBusy != null && !string.IsNullOrWhiteSpace(s))
-                    UpdateRenderBusy("Server render — " + s);
-            });
         }
         return FFClient;
     }

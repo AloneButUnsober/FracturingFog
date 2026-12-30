@@ -250,15 +250,15 @@
    "target": "User/Avalonia-UserGuide.md#17-persistence",
    "blocks": [
     {
-     "n": 66,
-     "h": "0cb53707fef140c7"
+     "n": 70,
+     "h": "0eae97255d56025b"
     },
     {
      "n": 25,
      "h": "ec5b3aeb0cf15ecd"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "FeaturesText",
@@ -1080,15 +1080,15 @@
    "target": "User/Capture-Guide.md#remote-poster",
    "blocks": [
     {
-     "n": 46,
-     "h": "38e9544723fdbefd"
+     "n": 23,
+     "h": "2c878b13544b7dcf"
     },
     {
-     "n": 40,
-     "h": "ed9e8e3ab69d24f8"
+     "n": 39,
+     "h": "c8f4c557eb32770f"
     }
    ],
-   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "PosterText",
@@ -1149,11 +1149,11 @@
    "target": "User/Capture-Guide.md#remote-poster",
    "blocks": [
     {
-     "n": 40,
-     "h": "ed9e8e3ab69d24f8"
+     "n": 39,
+     "h": "c8f4c557eb32770f"
     }
    ],
-   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "PosterText",
@@ -2047,11 +2047,11 @@
    "target": "User/ClientServer-UserGuide.md#7-file-locations",
    "blocks": [
     {
-     "n": 58,
-     "h": "3cfa49b32dcb967d"
+     "n": 64,
+     "h": "91d552424d0351ff"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2086,11 +2086,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 226,
-     "h": "25308e85e38ce7f1"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2112,32 +2112,32 @@
    "target": "User/ClientServer-UserGuide.md#4-batch--remote-batch",
    "blocks": [
     {
-     "n": 62,
-     "h": "99bfa4ba68c03b26"
+     "n": 84,
+     "h": "462fe33206fa6e7f"
     },
     {
-     "n": 45,
-     "h": "69b753f5a390184c"
+     "n": 46,
+     "h": "f235b01d2e54cdff"
     },
     {
-     "n": 33,
-     "h": "ca387c962efe0ab6"
+     "n": 24,
+     "h": "c8b184c825e38192"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
    "section": "4a. Rendering a video from the Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#33-render-presets",
+   "target": "User/ClientServer-UserGuide.md#33-render-on-this-server",
    "blocks": [
     {
-     "n": 111,
-     "h": "0a153d9e4322772f"
+     "n": 248,
+     "h": "70b368722be2c61d"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2146,15 +2146,15 @@
    "target": "User/ClientServer-UserGuide.md#36-rendering-a-video",
    "blocks": [
     {
-     "n": 208,
-     "h": "d044b6ebf78cf6fe"
+     "n": 116,
+     "h": "b1ddcc3651c7fa49"
     },
     {
-     "n": 99,
-     "h": "4612e658aa6877e7"
+     "n": 48,
+     "h": "f0c696e8fe9fb744"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2163,24 +2163,24 @@
    "target": "User/ClientServer-UserGuide.md#34-output",
    "blocks": [
     {
-     "n": 73,
-     "h": "15d50631833f1323"
+     "n": 69,
+     "h": "b0de4dc1b29f4b3b"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
    "section": "4. Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#33-render-presets",
+   "target": "User/ClientServer-UserGuide.md#33-render-on-this-server",
    "blocks": [
     {
-     "n": 111,
-     "h": "0a153d9e4322772f"
+     "n": 248,
+     "h": "70b368722be2c61d"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2189,11 +2189,11 @@
    "target": "User/ClientServer-UserGuide.md#36-rendering-a-video",
    "blocks": [
     {
-     "n": 208,
-     "h": "d044b6ebf78cf6fe"
+     "n": 116,
+     "h": "b1ddcc3651c7fa49"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2202,11 +2202,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 226,
-     "h": "25308e85e38ce7f1"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2215,11 +2215,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 226,
-     "h": "25308e85e38ce7f1"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2327,11 +2327,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 226,
-     "h": "25308e85e38ce7f1"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",

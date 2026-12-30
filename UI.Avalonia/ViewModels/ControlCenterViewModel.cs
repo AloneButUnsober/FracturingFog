@@ -137,6 +137,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         DetachSectionCommand = ReactiveCommand.Create(
             () => DetachRequested?.Invoke(this, _selectedSection));
         CommandBuilder = new CommandBuilderViewModel(BuildLiveSeed, shell.RequestCopyToClipboard);
+        InitRemoteCommands();
         shell.MathPlane.ScriptVideoRequested += SeedScriptVideo;   // #1699
         shell.MathPlane3D.ScriptVideoRequested += SeedScriptVideo;   // #2217
         // #1669; #1670 — Restart relaunches through the shell (bootstrap sets RestartAppAsync).
@@ -360,8 +361,48 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
     /// <summary>Board 9 page header subtitle (design source ControlCenter.dc.html).</summary>
     public string PageSubtitle => AllNav.FirstOrDefault(n => n.Section == _selectedSection)?.Subtitle ?? "";
 
-    /// <summary>#2505 — the Remote section's view model (connections, live cluster, render request).</summary>
-    public FFClientViewModel Remote => Shell.EnsureFFClient();
+    /// <summary>#2505 — the Remote section's view model (connections, live cluster, saved render presets).</summary>
+    public FFClientViewModel Remote
+    {
+        get
+        {
+            var remote = Shell.EnsureFFClient();
+            if (!_remoteHooked) { _remoteHooked = true; remote.ConnectionsChanged += CommandBuilder.ConnectionsChanged; }
+            return remote;
+        }
+    }
+    private bool _remoteHooked;
+
+    // #2506 — a render on the chosen connection's server is a command like any other.
+
+    /// <summary>The Command panel's own command, sent to the chosen connection.</summary>
+    public ReactiveCommand<Unit, Unit> OpenRemoteCommandCommand { get; private set; } = null!;
+    /// <summary>The picture on screen, sent to the chosen connection.</summary>
+    public ReactiveCommand<Unit, Unit> RenderLiveRemotelyCommand { get; private set; } = null!;
+    /// <summary>The chosen render preset of the former request form, as ordinary options.</summary>
+    public ReactiveCommand<Unit, Unit> OpenRenderPresetCommand { get; private set; } = null!;
+
+    private void InitRemoteCommands()
+    {
+        CommandBuilder.RemotePasswordFor = name => Remote.PasswordFor(name);
+        CommandBuilder.ConnectionsRequested += () => SelectedSection = ControlCenterSection.Remote;
+        OpenRemoteCommandCommand = ReactiveCommand.Create(() =>
+        {
+            CommandBuilder.RenderRemotely(Remote.SavedName);
+            SelectedSection = ControlCenterSection.Command;
+        });
+        RenderLiveRemotelyCommand = ReactiveCommand.Create(() =>
+        {
+            CommandBuilder.RenderLiveViewRemotely(Remote.SavedName);
+            SelectedSection = ControlCenterSection.Command;
+        });
+        OpenRenderPresetCommand = ReactiveCommand.Create(() =>
+        {
+            if (Remote.PresetArgs(out var lost) is not { } args) return;
+            CommandBuilder.LoadRenderPreset(Remote.SelectedPreset!, args, lost, Remote.SavedName);
+            SelectedSection = ControlCenterSection.Command;
+        });
+    }
 
     /// <summary>#1669 — the Environment section's view model.</summary>
     public EnvironmentPanelViewModel Environment { get; }

@@ -280,4 +280,67 @@ public class RemoteConnectionTests
         }
         finally { w.Close(); }
     });
+
+    // ── A render on the server is a command (#2506) ──────────────────────────
+
+    [Fact]
+    public void The_Section_Opens_The_Command_Panel_With_The_Chosen_Connection() => With(s =>
+    {
+        Sealed(s);
+        var old = RenderOptionsStore.LoadOrCreate();
+        old.Presets.Add(new RenderOptionPreset { Name = "wall", SuggestedOutputPath = "wall.png", Request = new() { FractalType = "Julia", CenterX = 0.1, CenterY = 0, Zoom = 2, Width = 320, Height = 200 } });
+        old.Save();
+    }, (_, _) =>
+    {
+        try
+        {
+            var (shell, _) = LibraryApplyThemeTests.Make();
+            var cc = shell.EnsureControlCenter();
+            cc.SelectedSection = ControlCenterSection.Remote;
+            var remote = cc.Remote; var panel = cc.CommandBuilder;
+            Assert.Equal("attic", remote.SavedName);
+            var view = new RemoteSectionView { DataContext = cc };
+            var w = new Window { Width = 620, Height = 1200, Content = new ScrollViewer { Content = view } };
+            w.Show(); Ui.Pump();
+            Button B(string name) => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
+            Assert.True(view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "OldPresets").IsVisible);
+
+            // The picture on screen, for the connection in the list.
+            B("RenderLiveButton").Command!.Execute(null);
+            Assert.Equal(ControlCenterSection.Command, cc.SelectedSection);
+            Assert.True(panel.IsRemote);
+            Assert.Contains("--connection attic", panel.CommandText);
+            Assert.Contains("--fractal Mandelbrot", panel.CommandText);
+            Assert.True(panel.IsValid, panel.ValidationMessage);
+
+            // Another connection, the command as it is; its password is in the locked vault.
+            string before = panel.CommandText;
+            remote.Selected = remote.Items.Single(i => i.Name == "office");
+            Do(cc.OpenRemoteCommandCommand);
+            Assert.Equal(before.Replace("attic", "office"), panel.CommandText);
+            var locked = panel.Checks.Single(c => c.Text.Contains("vault is locked"));
+            locked.Action!();
+            Assert.Equal(ControlCenterSection.Remote, cc.SelectedSection);
+            remote.MasterPassword = Master; Do(remote.UnlockCommand);
+            Assert.DoesNotContain(panel.Checks, c => c.Text.Contains("vault is locked"));
+            Assert.Equal(new RemotePassword(Master, null), panel.RemotePasswordFor!("office"));
+            Assert.Equal(default, panel.RemotePasswordFor!("attic"));   // it has no password to open
+            Do(remote.VaultCommand);
+            Assert.Contains(panel.Checks, c => c.Text.Contains("vault is locked"));
+
+            // A preset of the former form, as ordinary options.
+            Do(cc.OpenRenderPresetCommand);
+            Assert.Contains("--fractal Julia", panel.CommandText);
+            Assert.Contains("--out wall.png", panel.CommandText);
+            Assert.DoesNotContain("--render", panel.CommandText);
+            Assert.DoesNotContain(Master, panel.CommandText);
+            w.Close();
+            var c = new Window { Width = 900, Height = 900, Content = new CommandSectionView { DataContext = cc } };
+            c.Show(); Ui.Pump();
+            var modes = c.GetVisualDescendants().OfType<RadioButton>().Where(r => r.GroupName == "cbMode").ToList();
+            Assert.Equal(new[] { "Image", "Video" }, modes.Where(m => m.IsEffectivelyEnabled).Select(m => m.Content));
+            c.Close();
+        }
+        finally { File.Delete(RenderOptionsStore.DefaultPath()); }
+    });
 }
