@@ -581,7 +581,7 @@ the epic, U-S1, U-S2, U1 and U7 first; later batches' issues are filed one or tw
 | **4U-D** Long inspectors, numeric rollout | #2484 U10 bottom drawer → #2485 U9 Num.Kind rollout on the audited forms (+ #1214, #2461, #2462, #2463, #2482) → #2270 slices: #2486 U9a (+ #2488) → #2487 U9b; #2489; done 2026-12-29 (PR #2490) | high | 1 | Board 52–53, 73. |
 | **4U-E** Code shell + group 1 editors | #2491 U16 shell (Physics Lab on it; built 2026-12-29) → #2492 U17 Equation Studio (built 2026-12-29) → #2493 U18 Sandbox, in its own window (built 2026-12-29) → #2494 U19 Examples + Morph (+ #532, #871; built 2026-12-29) → #2496 U20 Region Editor (+ #256; built 2026-12-29) → #2497 U21 Watermark Editor (built 2026-12-29) → #2498 U22 ColorGen Editor (built 2026-12-29) → #2499 U23 ASCII FX (built 2026-12-29) → #2220 Math Plane scene text (built 2026-12-29); merged, PR #2500. → #523 Warp for every colour theme (done 2026-12-30, PR #2502) | high | 2 | F-T. Boards 62–69. U17 checks escape r / seed / bail-if / rotation reach `--batch`. |
 | **4U-F** Phase 3 panels | #2504 U24 Remote · Performance · Environment · System (built 2026-12-30) → #2505 U25a Remote connections (built 2026-12-30) → #2506 U25b remote renders from the Command panel (built 2026-12-30) → #2508 U26 TableView + Server / Cluster (built 2026-12-30) → #2510 U27 tray icon, #71 (built 2027-01-01); #2503 Library *Apply to view* (bug, low; built 2026-12-30), #2509 idle workers count as lost (bug, medium; built 2026-12-30), #2512 server badge in the status lines (bug, medium; built 2027-01-02) | high | 1 | F-U. Boards 47–50. Closes #2096. |
-| **4U-G** Polish, theme, accessibility | #2513 U28 Library list mode, Julibrot two columns (built 2027-01-02) → #2514 U29 moving previews (built 2027-01-02) → U30 #2118 rest, #525, Bulb toggles → U31 focus order + automation names + Palette Builder WCAG matrix colours (symbol + word + ratio, pass blue, fail yellow; user 2026-12-25) → U-S2 decision | medium-high | 1 | Board 74. |
+| **4U-G** Polish, theme, accessibility | #2513 U28 Library list mode, Julibrot two columns (built 2027-01-02) → #2514 U29 moving previews (built 2027-01-02) → #2515 U30 with #2118 and #525 (built 2027-01-02) → U31 focus order + automation names + Palette Builder WCAG matrix colours (symbol + word + ratio, pass blue, fail yellow; user 2026-12-25) → U-S2 decision | medium-high | 1 | Board 74. |
 | **4U-H** Close-out | "As built" notes, final baselines, docs site, close the epic; re-scope #75 | medium | 0-1 | |
 
 About 31 issues, 8 batches (4U-A to 4U-H), about 10 full suites. Character UI: T-INF (#72, designed in boards 56–61, `Docs/Design/UI-Redesign-2026-11/15-Character-UI.md`). HW queue: U1 smoke, U-S1 and U4-U6 on the RTX 5080 and the GT 710
@@ -960,6 +960,7 @@ State: `next`, `active`, `PR #N`, `done`, `blocked (reason)`.
 | 2027-01-02 | 4U-F merged (PR #2511) | 4U-F is complete; #2096 closed. Full suite green for #2512 (14,774 passed), smoke test green. Branch `feat/polish-4u-g` for 4U-G; first two slices filed: #2513 (U28), #2514 (U29). | Next: #2513 at medium. |
 | 2027-01-02 | 4U-G: #2513 (U28) | At medium. The Library's list is a table: sorting by title and by the box are one order for every layout, several rows by mouse or keys, Enter for the main action. In a window under about 1,050 px the Library's sort box and layout buttons were cut off; its bars wrap now. Julibrot Pair, *Field*: gallery and settings side by side from 890 px on. | Next: #2514 (U29) at medium. |
 | 2027-01-02 | 4U-G: #2514 (U29) | At medium. *Show Warp* in the theme gallery, the strips of a cycling region and a small ASCII picture in the FX panel move; they stand still when they cannot be seen or the system asks for less motion. A swatch no longer depends on a running Warp when it is made. GT 710 with the remote session disconnected: no difference in a drag (31.1 ± 1.7 and 31.4 ± 1.5 frames a second), which proves little, because Avalonia hardly draws then. | Measure again with a visible desktop at the batch's smoke test (`--rendersurfaceprobe only=previews`). Next: U30 (high). |
+| 2027-01-02 | 4U-G: #2515 (U30), #2118, #525 | At high. Theme editor: three saved regions in the edited theme beside the live copy, favourites shared with the theme gallery, *Delete from library…*, columns that can be dragged and that no longer squeeze the settings under 900 px. User Bulb, docked: *Julia c* (a pad for the constant), *Light* and *Stats* on the picture; the CPU route counts the steps of its rays for it. Gate-colour themes need their own rule for the previews: the compatibility check knows nothing about outcomes and let them through to the Mandelbrot set. | Next: U31 at medium (to be filed). |
 
 ### 9.4 Active feature epics and WIP overrides
 
@@ -1010,7 +1011,7 @@ or tracker; closes with its slices).
 | #389 | 3D Rendering Roadmap — reuse the passes FF already computes (parent) | varies | P0 |
 | #432 | Benchmark improvements | high | T-INF |
 | #523 | Implement Warp for ColorGen and other algorithmic color themes | high | 4U-E, done 2026-12-30 (PR #2502) |
-| #525 | Color Theme Editor - Component adjustments | medium | 4U-G (U30) |
+| #525 | Color Theme Editor - Component adjustments | medium | 4U-G (U30, done 2027-01-02) |
 | #532 | Equation Morph UI adjustments | medium | 4U-E, built with #2494 |
 | #533 | Update Audio Reactive documentation | medium | 3Q |
 | #568 | S3: motion blur over Scene-Engine time | high | T-3D |
@@ -1146,7 +1147,7 @@ or tracker; closes with its slices).
 | #2077 | Scenes/Engine: camera model for zooming into objects — 3D poses (Dive, Fly-through) and a 2D... | xhigh | EPIC |
 | #2096 | UI redesign phase 3: review and analyse Advanced and Environment panels, and the Server / Cl... | medium | 4U-F |
 | #2111 | UI: Control Center follow-ups — region thumbnails, region filters, Look counts, Lighting & F... | high | 3O |
-| #2118 | Theme Editor: region preview thumbnails, library favourites, delete theme (follow-up to #2068) | high | 4U-G (U30) |
+| #2118 | Theme Editor: region preview thumbnails, library favourites, delete theme (follow-up to #2068) | high | 4U-G (U30, done 2027-01-02) |
 | #2127 | User Equation normals: log-space final step + degree-agnostic smoothing for jump-escape maps... | xhigh | 3I |
 | #2128 | Equation DSL: seeded hash()/rand() for random-iteration fractals | high | 3I |
 | #2129 | User Equation: escape-probability mode (average K random runs per pixel) | high | 3I |
@@ -1311,6 +1312,7 @@ or tracker; closes with its slices).
 | #2510 | U27: tray icon for the server; custom file locations in System (with #71) | medium | 4U-F |
 | #2513 | U28: Library list as a table; Julibrot Pair field gallery in two columns when wide | medium | 4U-G |
 | #2514 | U29: animated previews of palette cycle, hue cycle and ASCII FX on the render thread | medium | 4U-G |
+| #2515 | U30: theme editor previews, favourites, delete and columns; User Bulb picture tools | high | 4U-G |
 | #2507 | Bug: server video frames drop a region's Relief 3D | high | T-INF, after Phase 4U |
 | #2456 | Engraving theme: line art on the field lines of the Mandelbrot set (slice 1 of the #2381 spike) | medium | T-FRO |
 | #2478 | R&D spike: branes with tension, dimension and Wada property against T (four touching holes first) | xhigh | T-FRO |

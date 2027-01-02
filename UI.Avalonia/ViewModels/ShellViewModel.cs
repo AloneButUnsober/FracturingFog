@@ -2727,6 +2727,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             // FractalParameters in place; just repaint.
             vm.SceneLightingChanged += (_, _) => Main.RenderHost.Trigger();
             vm.ThemeSavedToLibrary    += (_, _)    => { RefreshThemeListsFromService(); RefreshAssetManagerIfVisible(); };
+            vm.ThemeDeleted           += (_, _)    => { RefreshThemeListsFromService(); RefreshAssetManagerIfVisible(); };   // #2515
             vm.HelpRequested          += (_, _)    => ShowHelp();
             // Preview pipe-through: ColorThemeEditor produces a ColorThemeDef,
             // the host translates it into an IColorMap on its IColorThemeService

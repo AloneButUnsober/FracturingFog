@@ -1498,7 +1498,7 @@ namespace FracturingFog.Imaging
         // FractalRenderHost.UploadProcessedBuffer so poster output matches the
         // interactive image: contrast pivots around mid-grey (127.5), then
         // brightness offsets in 0..255 space, then the gamma LUT is applied last.
-        private static void ApplyBrightnessContrastGamma(
+        public static void ApplyBrightnessContrastGamma(
             uint[] buf, int n, int brightness, int contrast, int gamma)
         {
             if (brightness == 0 && contrast == 0 && gamma == 0) return;

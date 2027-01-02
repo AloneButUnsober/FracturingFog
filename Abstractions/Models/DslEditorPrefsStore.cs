@@ -27,6 +27,9 @@ namespace FracturingFog.Models
 
         /// <summary>#2220 — heights and widths the user has dragged, per editor. A missing key = automatic.</summary>
         public Dictionary<string, double> Sizes { get; set; } = new(StringComparer.Ordinal);
+
+        /// <summary>#2515 — what the user shows or hides, per editor. A missing key = as the editor starts.</summary>
+        public Dictionary<string, bool> Shown { get; set; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>Loads/saves <see cref="DslEditorPrefs"/> to
@@ -55,6 +58,7 @@ namespace FracturingFog.Models
                 // Re-key with an ordinal comparer: the deserializer builds a default one.
                 prefs.CodeView = new Dictionary<string, bool>(prefs.CodeView ?? new(), StringComparer.Ordinal);
                 prefs.Sizes = new Dictionary<string, double>(prefs.Sizes ?? new(), StringComparer.Ordinal);
+                prefs.Shown = new Dictionary<string, bool>(prefs.Shown ?? new(), StringComparer.Ordinal);
                 return prefs;
             }
             catch

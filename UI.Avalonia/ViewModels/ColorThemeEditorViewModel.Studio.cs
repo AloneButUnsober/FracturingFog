@@ -9,10 +9,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reactive;
+using System.Threading.Tasks;
 
 using Avalonia.Threading;
 
 using FracturingFog.Models;
+using FracturingFog.Pickers;
 
 using ReactiveUI;
 
@@ -84,17 +87,88 @@ public sealed partial class ColorThemeEditorViewModel
         }
     }
 
-    /// <summary>Raised when <see cref="LibraryThemes"/> changed (after a Save).</summary>
+    /// <summary>Raised when <see cref="LibraryThemes"/> changed (after a Save or a delete).</summary>
     public event EventHandler? LibraryChanged;
 
     /// <summary>Name of the theme the editor was loaded from (null for a new / copied theme).</summary>
     public string? LoadedThemeName => _loadedSourceName;
+
+    // ── Favourites (#2515): those of the toolbar's theme gallery, kept by family name ──
+
+    /// <summary>A test for "is this theme a favourite", reading the store once.</summary>
+    public static Func<string, bool> Favourites()
+    {
+        var fav = PickerStateStore.Shared.Favourites(ThemeGalleryViewModel.PickerId);
+        return name => fav.Contains(ThemeFamilies.Split(name).Family);
+    }
+
+    /// <summary>Star or unstar the theme's family. Returns the new state.</summary>
+    public static bool ToggleFavourite(string name) => PickerStateStore.Shared.ToggleFavourite(ThemeGalleryViewModel.PickerId, ThemeFamilies.Split(name).Family);
+
+    // ── Delete (#2515) ──────────────────────────────────────────────────────
+
+    /// <summary>The open theme is one of the user's own.</summary>
+    public bool CanDelete => _loadedSourceName is { Length: > 0 } n && _service.ThemeExistsInLibrary(n);
+
+    /// <summary>Ask the library again (the menu is about to open).</summary>
+    public void RefreshCanDelete() => this.RaisePropertyChanged(nameof(CanDelete));
+
+    /// <summary>Raised after a theme was deleted (its name).</summary>
+    public event EventHandler<string>? ThemeDeleted;
+
+    /// <summary>Ask, then take the open theme out of the user's library. Its colours stay in the editor as a new theme.</summary>
+    public ReactiveCommand<Unit, Unit> DeleteCommand { get; private set; } = null!;
+
+    private async Task DeleteAsync()
+    {
+        if (!CanDelete) return;
+        string name = _loadedSourceName!;
+        var ask = new ThemeMessageEventArgs("Delete Theme",
+            $"Delete \"{name}\" from your theme library?\n\nIts colours stay in this editor until you open another theme; Save puts it back.",
+            MessageSeverity.Question) { ExpectsConfirmation = true };
+        await RaiseMessageAsync(ask);
+        if (!ask.Confirmed || !_service.DeleteTheme(name)) return;
+        _loadedSourceName = null;
+        TitleText = "Color Theme Editor — new theme";
+        _library = null;
+        _suppressChange = true;
+        ThemeNames.Clear();
+        foreach (var n in _service.EnumerateThemeNames(_themeSort, _themeKind, _themeEditableOnly)) ThemeNames.Add(n);
+        SelectedTheme = null;
+        _suppressChange = false;
+        LibraryChanged?.Invoke(this, EventArgs.Empty);
+        ThemeDeleted?.Invoke(this, name);
+    }
+
+    // ── Small previews (#2515) ──────────────────────────────────────────────
+
+    /// <summary>The theme as it stands in the editor changed: an edit (a moment after the last one) or another theme.</summary>
+    public event EventHandler? ThemeEdited;
+
+    /// <summary>A copy of the theme as it stands in the editor.</summary>
+    public ColorThemeDef CurrentTheme() => BuildDef();
+
+    /// <summary>The host's theme and region library.</summary>
+    internal IColorThemeService Service => _service;
+
+    /// <summary>Take the render to a region, as "Preview on" does; again if that is the region picked last.</summary>
+    public void PreviewOn(string region)
+    {
+        if (RegionNames.Contains(region))
+        {
+            _suppressChange = true;
+            SelectedRegion = region;
+            _suppressChange = false;
+        }
+        RegionRequested?.Invoke(this, region);
+    }
 
     /// <summary>Open a library theme (same unsaved-changes guard as the old Theme combo).</summary>
     public void OpenTheme(string name) => SelectedTheme = name;
 
     private void InitStudio()
     {
+        DeleteCommand = ReactiveCommand.CreateFromTask(DeleteAsync);
         ThemeSavedToLibrary += (_, _) => { _library = null; LibraryChanged?.Invoke(this, EventArgs.Empty); };
         PropertyChanged += (_, e) =>
         {
@@ -141,6 +215,7 @@ public sealed partial class ColorThemeEditorViewModel
             strip ??= BlendStops(def.Stops, StripSamples);
         }
         GradientStrip = strip;
+        ThemeEdited?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Plain sRGB blend of the stops with each segment's midpoint bias

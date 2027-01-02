@@ -139,8 +139,15 @@ Modeless window (#2069, design boards 14 / 15):
   epsilon, Jac h, the NonEscaping DE mult / clamp, supersampling, FOV, clip at +Y),
   **Colour & light** (colour driver, axis, trap offset, light 1–3, AO, fog) and **Export** (mesh).
 - **Docked** (≥ 1500 px, or *Dock render here*): the render sits between the code and the tabs.
-  Orbit, zoom and pan in it as in the render window; the **L** compass in its corner aims the
-  light; the **t** timeline (play, scrub, speed, loop) runs along its bottom.
+  Orbit, zoom and pan in it as in the render window; the **t** timeline (play, scrub, speed, loop)
+  runs along its bottom. Three buttons on the picture show or hide tools, and are remembered:
+  - **Julia c** — a pad and sliders for the constant of [Julia mode](#12-julia-mode). Tick *Julia
+    mode (fix c)*, then drag the point: c.x to the right, c.y up, from −2 to 2. The arrow keys move
+    it by 0.01, with Shift by 0.001. Below it is c.z, and c.w in Quat mode.
+  - **Light** — the **L** compass that aims the light.
+  - **Stats** — the time and size of the last frame and the frames a second; with the CPU backend
+    also the steps an average ray took and the share of rays that ran out of steps. When that share
+    is high and the surface has holes, raise *Max steps*. The GPU backend does not count them.
 - **Floating**: code | tabs, with a **View** tab (camera distance / θ / φ sliders, the light
   compass and *Reset camera*) and **Animation (t)** under the tabs, plus *Snap render window
   beside me* and *Dock render here*.
@@ -530,7 +537,7 @@ z^(4 + 2*sin(t)) + c
 
 ## 12. Julia Mode
 
-Tick **Enable (fix c)** in the Julia group to replace the per-pixel `c` with a single user-supplied constant for EVERY iteration.
+Tick **Enable (fix c)** in the Julia group to replace the per-pixel `c` with a single user-supplied constant for EVERY iteration. With the render docked, **Julia c** on the picture has a pad to drag it.
 
 | Field | Vec3 mode | Quat mode |
 |---|---|---|

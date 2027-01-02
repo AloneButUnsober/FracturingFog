@@ -431,6 +431,9 @@ namespace FracturingFog.Render
         /// <summary>#2265 — what the overlay marked on the last frame it was drawn on, or null.</summary>
         TrustOverlayReport? LastTrustOverlay => null;
 
+        /// <summary>#2515 — how hard the last frame's rays had to work, for a type that counts it (User Bulb on the CPU), or null.</summary>
+        MarchStats? LastMarch => null;
+
         /// <summary>#2077 — the distance estimator of <paramref name="type"/>'s 3D
         /// raymarcher as of its last frame, for <see cref="FracturingFog.Render.CameraPathProbe"/>;
         /// null when the type has none or has not rendered yet.</summary>

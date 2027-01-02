@@ -151,6 +151,15 @@ namespace FracturingFog.Models
         /// types compiled from your source text) or takes too long.</summary>
         byte[]? GetRegionThumbnailPng(string regionName) => null;
 
+        /// <summary>#2515 — regions a small picture of <paramref name="def"/> can be made of: types its colours suit
+        /// and that render on their own, not too deep. Those of the type on show come first.</summary>
+        IReadOnlyList<string> ThemePreviewRegions(ColorThemeDef def) => System.Array.Empty<string>();
+
+        /// <summary>#2515 — the named region in the colours of <paramref name="def"/>, its brightness and contrast
+        /// included, without touching the live view. Call it off the UI thread. Null when it cannot be rendered, or when
+        /// <paramref name="ct"/> ends it.</summary>
+        uint[]? RenderThemePreview(string regionName, ColorThemeDef def, int width, int height, System.Threading.CancellationToken ct) => null;
+
         /// <summary>
         /// Load a theme by name and return its UI-neutral definition.
         /// Returns null when the theme is a hand-coded class that exposes

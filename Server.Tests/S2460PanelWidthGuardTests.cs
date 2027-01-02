@@ -27,6 +27,7 @@ public class S2460PanelWidthGuardTests
         ["Controls/RenderOverlay.cs"] = "controls on the picture: an editor in another window takes its tools back when the picture has no room",
         ["Controls/SceneTimeline/SceneTimelineCanvas.cs"] = "drawing: time axis",
         ["Services/PanelHostWindow.cs"] = "the title bar's Compact button shows whether the window is that narrow",
+        ["Views/ColorThemeEditorView.axaml.cs"] = "below 900 the floating parts are put together in two columns instead of three (#2515)",
         ["Views/ControlCenterSections/NavigateSectionView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",
         ["Views/HelpDockTether.cs"] = "follows the main window",
         ["Views/LibraryView.axaml.cs"] = "number of cards in a row of a virtualised list, for the view model",

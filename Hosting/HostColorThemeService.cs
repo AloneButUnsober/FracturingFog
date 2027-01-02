@@ -1493,6 +1493,37 @@ namespace FracturingFog.Hosting
             return RenderRegionWithMap(regionName, region, map, width, height, ct);
         }
 
+        // Deeper regions take too long for a picture that follows every edit.
+        private const double PreviewMaxZoom = 1e12;
+
+        /// <inheritdoc/>
+        public IReadOnlyList<string> ThemePreviewRegions(ColorThemeDef def)
+        {
+            if (BuildColorMap(def) is not { } map) return Array.Empty<string>();
+            var live = _renderHost?.ViewState.FractalType ?? FractalType.Mandelbrot;
+            var suits = new Dictionary<FractalType, bool>();
+            bool Suits(FractalType t)
+            {
+                if (!suits.TryGetValue(t, out bool yes))
+                    suits[t] = yes = t is not (FractalType.UserEquation or FractalType.Sandbox or FractalType.UserBulb) && ColorPalette.IsCompatible(map, t)
+                        // Gate colours: only where there are outcomes to colour.
+                        && (def.Kind != ColorThemeKindDef.Categorical || t is FractalType.ChaoticBilliard or FractalType.BilliardRays || TwoChannelThemes.HasOutcomes(t));
+                return yes;
+            }
+            return FractalRegionLibrary.Instance.All.Where(r => r.Zoom <= PreviewMaxZoom && Suits(r.FractalType))
+                .OrderBy(r => r.FractalType == live ? 0 : r.FractalType == FractalType.Mandelbrot ? 1 : 2)
+                .Select(r => r.Name).ToList();
+        }
+
+        /// <inheritdoc/>
+        public uint[]? RenderThemePreview(string regionName, ColorThemeDef def, int width, int height, System.Threading.CancellationToken ct)
+        {
+            var px = RenderRegionThumbnail(regionName, null, def, width, height, ct);
+            if (px != null)
+                FracturingFog.Imaging.PosterRenderer.ApplyBrightnessContrastGamma(px, px.Length, def.Brightness ?? 0, def.Contrast ?? 0, 0);
+            return px;
+        }
+
         // Region off-screen render with a given colour map (region thumbnails,
         // Video Zoom From / To cards #2083).
         private uint[]? RenderRegionWithMap(string regionName, FractalRegion region, IColorMap map, int width, int height,

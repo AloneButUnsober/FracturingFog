@@ -13,7 +13,8 @@
          Every section below is one named part. The code-behind places the parts
          into one of three layouts by the editor's width (DockedRenderFrame):
            Docked  (≥ 1500): library | render + gradient | kind inspector
-           Floating         : gradient on top; library | settings | live preview
+           Floating         : gradient on top; library | settings | previews
+                              (under 900 the previews go under the settings)
            Compact (< 560)  : gradient on top; one section at a time
          Bindings are the same view-model properties as before the redesign. -->
 
@@ -101,6 +102,9 @@
                                     <MenuItem Header="Export JSON…" Command="{Binding ExportJsonCommand}" IsEnabled="{Binding CanApply}" />
                                     <MenuItem Header="Export C#…" Command="{Binding ExportCSharpCommand}" IsEnabled="{Binding CanApply}" />
                                     <Separator />
+                                    <MenuItem Header="Delete from library…" Command="{Binding DeleteCommand}" IsEnabled="{Binding CanDelete}"
+                                              ToolTip.Tip="Your own themes only; a built-in theme cannot be deleted" ToolTip.ShowOnDisabled="True" />
+                                    <Separator />
                                     <MenuItem Header="Help — Colour Theme Editor guide" Click="OnHelpClick" />
                                 </MenuFlyout>
                             </Button.Flyout>
@@ -187,7 +191,7 @@
                     <TextBlock Text="Kind" FontWeight="SemiBold" FontSize="13" />
                     <TextBlock Classes="hint" Text="what the stops feed" VerticalAlignment="Bottom" />
                 </StackPanel>
-                <UniformGrid Columns="3" ColumnSpacing="6" RowSpacing="6">
+                <ctrl:CardPanel CardMinWidth="118">
                     <RadioButton Classes="seg" GroupName="kind" Content="Gradient" IsChecked="{Binding IsGradient}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                  ToolTip.Tip="The gradient spread once over the escape count" />
                     <RadioButton Classes="seg" GroupName="kind" Content="Cycling" IsChecked="{Binding IsCycling}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
@@ -204,7 +208,7 @@
                                  ToolTip.Tip="Prime escape counts get flat colours by class; other counts show the gradient, dimmed" />
                     <RadioButton Classes="seg" GroupName="kind" Content="Two Channels" IsChecked="{Binding IsBivariate}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                  ToolTip.Tip="Two quantities at once pick a colour in a square: iterations and distance, or a physics type's fate and time" />
-                </UniformGrid>
+                </ctrl:CardPanel>
                 <TextBlock Classes="hint" Text="Only the sections this kind uses are shown." />
             </StackPanel>
 
@@ -341,7 +345,7 @@
                         </StackPanel>
                     </ToggleButton>
                 </UniformGrid>
-                <Grid x:Name="LightCard" ColumnDefinitions="70,*,70,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6" x:DataType="vm:LightSourceRowVm">
+                <Grid x:Name="LightCard" ColumnDefinitions="62,*,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6" x:DataType="vm:LightSourceRowVm">
                     <TextBlock Classes="lbl" Text="Diffuse" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                         <ColorPicker Color="{Binding DiffColor, Mode=TwoWay}" />
@@ -541,12 +545,12 @@
                         <Button Grid.Column="1" Classes="action neutral" Content="Randomise" Command="{Binding RandomizeCommand}" IsEnabled="{Binding CanRandomize}"
                                 ToolTip.Tip="New random values for the parts switched on below; the seed is written into the Seed field" />
                     </Grid>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <TextBlock Classes="lbl" Text="Seed" />
-                        <TextBox Width="110" Text="{Binding RandomSeedText}" IsEnabled="{Binding UseRandomSeed}" PlaceholderText="(random)"
+                        <TextBox Grid.Column="1" MaxWidth="160" Text="{Binding RandomSeedText}" IsEnabled="{Binding UseRandomSeed}" PlaceholderText="(random)"
                                  ToolTip.Tip="With Use seed on, the same number gives the same theme" />
-                        <CheckBox Content="Use seed" IsChecked="{Binding UseRandomSeed}" />
-                    </StackPanel>
+                        <CheckBox Grid.Column="2" Content="Use seed" IsChecked="{Binding UseRandomSeed}" />
+                    </Grid>
                     <TextBlock Classes="hint" Text="Randomise these parts:" />
                     <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
                         <ToggleButton Classes="chip" Content="Colour stops" IsChecked="{Binding RandomIncludeStops}" ToolTip.Tip="Off: keep the stops; light and in-set colours are picked from them" />
@@ -570,11 +574,12 @@
                 <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
                     <TextBlock x:Name="LibraryTitle" Text="Library" FontWeight="SemiBold" FontSize="13" />
                     <TextBox x:Name="LibrarySearch" PlaceholderText="⌕ Search themes" />
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <WrapPanel ItemSpacing="6" LineSpacing="6">
                         <ToggleButton x:Name="FilterAll" Classes="chip" Content="All" IsChecked="True" />
+                        <ToggleButton x:Name="FilterStar" Classes="chip" Content="★" ToolTip.Tip="Your favourites, the same as in the toolbar's theme gallery" AutomationProperties.Name="Favourites" />
                         <ToggleButton x:Name="FilterMine" Classes="chip" Content="Mine" ToolTip.Tip="Your saved themes (category User)" />
                         <ToggleButton x:Name="FilterKind" Classes="chip" Content="This kind" ToolTip.Tip="Themes of the kind being edited" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel x:Name="LibraryList" Spacing="1" />
@@ -582,11 +587,11 @@
             </DockPanel>
 
             <!-- ── Preview on (region) ──────────────────────────────── -->
-            <StackPanel x:Name="PreviewOnRow" Orientation="Horizontal" Spacing="8">
+            <Grid x:Name="PreviewOnRow" ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <TextBlock Classes="lbl" Text="Preview on" />
-                <ComboBox x:Name="RegionCombo" ItemsSource="{Binding RegionNames}" SelectedItem="{Binding SelectedRegion}" MinWidth="200" PlaceholderText="Current view"
+                <ComboBox x:Name="RegionCombo" Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="320" ItemsSource="{Binding RegionNames}" SelectedItem="{Binding SelectedRegion}" MinWidth="120" PlaceholderText="Current view"
                           ToolTip.Tip="Jump the render to a saved region to judge the theme there (right-click to sort)" />
-            </StackPanel>
+            </Grid>
         </Panel>
     </Panel>
 </UserControl>

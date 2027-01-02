@@ -120,6 +120,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("mathstudio", () => new MathStudioView(), () => shell.MathPlane);
         Both("mathstudio3d", () => new MathStudio3DView(), () => shell.MathPlane3D);
         Both("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null));
+        Border("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null), 900);   // the previews go under the settings (#2515)
         Both("scene", () => new SceneEditorView(), () => new SceneEditorViewModel(themes));
         // Where three columns had no room for the timeline (#2462).
         foreach (int w in new[] { 560, 640, 900 })

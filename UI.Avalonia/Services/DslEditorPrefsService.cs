@@ -48,6 +48,16 @@ namespace FracturingFog.UI.Avalonia.Services
             KeptSizeChanged?.Invoke(key);
         }
 
+        /// <summary>#2515 — whether the user shows a part of an editor; <paramref name="usual"/> until they choose.</summary>
+        public static bool GetShown(string key, bool usual) => _prefs.Shown.TryGetValue(key, out bool on) ? on : usual;
+
+        public static void SetShown(string key, bool on)
+        {
+            if (_prefs.Shown.TryGetValue(key, out bool was) && was == on) return;
+            _prefs.Shown[key] = on;
+            DslEditorPrefsStore.Save(_prefs);
+        }
+
         /// <summary>#1419 — minimise brackets on Paste LaTeX / Paste MathML.</summary>
         public static bool MinimiseImportBrackets
         {
