@@ -2709,8 +2709,7 @@ namespace FracturingFog.Batch
             int totalFrames = (int)Math.Round(opts.SlideshowSeconds * fps);
             if (totalFrames < fps) totalFrames = fps; // 1s minimum
 
-            string tempRoot = Path.Combine(
-                Path.GetTempPath(),
+            string tempRoot = global::FracturingFog.Abstractions.FileLocations.Work(
                 "FracturingFog",
                 "batch-slideshow",
                 DateTime.Now.ToString("yyyyMMdd-HHmmss"));

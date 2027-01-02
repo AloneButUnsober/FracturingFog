@@ -3,7 +3,7 @@ id: guide/control-center
 title: Control Center sections
 aliases: [Control Center sections]
 category: guide/using
-contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.remote#remote, cc.performance#performance, cc.system#system, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
+contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.remote#remote, cc.performance#performance, cc.system#system, cc.system#file-locations, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
 related: [User/Avalonia-UserGuide.md, User/Capture-Guide.md, Help/guide/batch-cli.md]
 types: []
 ---
@@ -345,6 +345,29 @@ sections and the status bar says **Diagnostics on**; the tooltip there names the
 **App Settings…** (see [Other windows](other-windows.md#app-settings)), **FFmpeg…**
 (install or update the video encoder), **Denoiser (Intel OIDN)…** and **AppData
 Location…** (where Fracturing Fog keeps its data).
+
+### File locations
+
+Where each kind of file goes. Each row shows the folder in use; **Choose…** takes another one, **Usual place**
+goes back, **Show** opens it. Files that are in the old folder stay there.
+
+| Kind | Used for | Usual place |
+|---|---|---|
+| Pictures | The save window for pictures and text art | where you saved last |
+| Videos | Recordings, and the save window for videos. An Output profile with a folder of its own keeps it | `FracturingFog` in your Videos folder |
+| Audio recordings | Sound recordings | `FracturingFog` in your Music folder |
+| 3D models | The save window for meshes | where you saved last |
+| Exports and scripts | The save window for exported regions, themes, presets, bundles and batch scripts | where you saved last |
+| Test and benchmark reports | The tests and benchmarks of the Command panel | `Fracturing Fog Reports` in your documents |
+| Work files | Frames of a recording or a video until it is finished; they need much room | the system's temporary folder |
+| Shader cache | Compiled graphics card programs | `ShaderCache` in the data folder |
+| Generated calculators | Calculators saved from Equation Studio. Copy the old ones to keep using them after the next start | `FracturingFog\UserCalculators` in your local app data |
+
+A chosen folder that is missing or cannot be written to is not created. The usual place is used instead, and
+the row and the status line say so; when the drive is back, your choice works again. `--batch`, `--server`,
+`--master` and `--worker` use the same choices (`file-locations.json` in the data folder); a video from `--batch --mode video` keeps its frames beside the
+video, as before. The server's own
+folders are in [This computer as server](../../User/ServerAdmin-Guide.md#settings).
 
 Help is **F1** or the **?** button of a window. **Close Program** is in the right-click menu of
 the picture, and **Ctrl+Q** does the same from any window. If an editor (Color Theme, Scene,

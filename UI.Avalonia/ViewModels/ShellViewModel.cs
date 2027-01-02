@@ -3877,7 +3877,24 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     private ClusterViewModel? _cluster;
 
     /// <summary>#2508 — the render server of this computer; made when Remote first shows it.</summary>
-    public ServerAdminViewModel EnsureServerAdmin() => _serverAdmin ??= new ServerAdminViewModel();
+    public ServerAdminViewModel EnsureServerAdmin() => _serverAdmin ??= new ServerAdminViewModel { TrayRequested = ShowTray };
+
+    private Services.ServerTray? _tray;
+
+    /// <summary>#2510 — puts the server's icon in the tray, if the user wants it.</summary>
+    public void RestoreTray() { if (Services.ServerTray.Wanted) ShowTray(true); }
+
+    private void ShowTray(bool on)
+    {
+        _tray?.Dispose();
+        _tray = null;
+        if (!on) return;
+        try { _tray = new Services.ServerTray(EnsureServerAdmin(), () => { ToFrontRequested?.Invoke(); ShowRemotePart(RemotePart.Server); }); }
+        catch (Exception ex) { Console.Error.WriteLine($"[tray] {ex}"); Main.SetStatus("No icon in the tray: " + ex.Message); }
+    }
+
+    /// <summary>Asks the host to bring the program's window to the front.</summary>
+    public Action? ToFrontRequested { get; set; }
 
     /// <summary>#2508 — the render cluster; made when Remote first shows it.</summary>
     public ClusterViewModel EnsureCluster() => _cluster ??= new ClusterViewModel();

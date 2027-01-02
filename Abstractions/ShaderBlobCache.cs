@@ -42,8 +42,6 @@ namespace FracturingFog.Abstractions
         // way that must invalidate every existing entry. Folded into every key.
         private const int FormatVersion = 1;
 
-        private const string CacheDirName = "ShaderCache";
-
         /// <summary>When true, both <see cref="TryLoad"/> and <see cref="Store"/>
         /// are no-ops, so every compile goes to the source path. Defaults to the
         /// FF_NO_SHADER_CACHE env var; settable for tests.</summary>
@@ -51,8 +49,9 @@ namespace FracturingFog.Abstractions
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FF_NO_SHADER_CACHE"));
 
         /// <summary>Cache directory under the app data root
-        /// (<see cref="AppDataPaths.Root"/>/ShaderCache), NOT the install dir.</summary>
-        public static string CacheDir => Path.Combine(AppDataPaths.Root, CacheDirName);
+        /// (<see cref="AppDataPaths.Root"/>/ShaderCache) or the folder chosen for it (#71),
+        /// NOT the install dir.</summary>
+        public static string CacheDir => FileLocations.Current.Folder(FileKind.ShaderCache);
 
         /// <summary>Compute a stable cache key (uppercase hex SHA-256) from the
         /// exact compile inputs. <paramref name="formatTag"/> identifies the

@@ -53,7 +53,7 @@ namespace FracturingFog.Rendering
                     RaiseStatus("Recording not started — nothing is displayed yet.");
                     return false;
                 }
-                string folder = Path.Combine(Path.GetTempPath(), $"fracturingfog_live_{Guid.NewGuid():N}");
+                string folder = global::FracturingFog.Abstractions.FileLocations.Work($"fracturingfog_live_{Guid.NewGuid():N}");
                 try
                 {
                     var rec = new LiveFrameRecorder(folder, captureFps, SnapshotLiveFrame, ExpectedStereoRecordSize());

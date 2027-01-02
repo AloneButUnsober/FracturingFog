@@ -75,6 +75,7 @@ namespace FracturingFog.Hosting
                 Title = string.IsNullOrEmpty(title) ? "Save" : title,
                 SuggestedFileName = suggestedName,
                 FileTypeChoices = ParseFilter(filter),
+                SuggestedStartLocation = await FileLocationStart.ForAsync(top, suggestedName),   // #71
             };
 
             var file = await top.StorageProvider.SaveFilePickerAsync(opts);
@@ -135,6 +136,7 @@ namespace FracturingFog.Hosting
                 Title = string.IsNullOrEmpty(title) ? "Save" : title,
                 SuggestedFileName = suggestedName,
                 FileTypeChoices = ParseFilter(filter),
+                SuggestedStartLocation = await FileLocationStart.ForAsync(top, suggestedName),   // #71
             };
             var file = await top.StorageProvider.SaveFilePickerAsync(opts);
             return file?.TryGetLocalPath();

@@ -104,12 +104,7 @@ namespace FracturingFog.Models
         public string ResolveOutputFolder()
         {
             if (!string.IsNullOrWhiteSpace(OutputFolder)) return OutputFolder;
-            foreach (var f in new[] { Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyDocuments })
-            {
-                string p = Environment.GetFolderPath(f);
-                if (!string.IsNullOrEmpty(p)) return Path.Combine(p, "FracturingFog");
-            }
-            return Path.Combine(Path.GetTempPath(), "FracturingFog");
+            return FracturingFog.Abstractions.FileLocations.Current.Folder(FracturingFog.Abstractions.FileKind.Videos);   // #71
         }
 
         /// <summary>The offline encoders (Scene export,

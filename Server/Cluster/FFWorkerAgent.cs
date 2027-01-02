@@ -262,7 +262,7 @@ public sealed class FFWorkerAgent : IAsyncDisposable
             return;
         }
 
-        string root = _opts.WorkDirRoot ?? Path.Combine(Path.GetTempPath(), "ff-worker");
+        string root = _opts.WorkDirRoot ?? global::FracturingFog.Abstractions.FileLocations.Work("ff-worker");
         string workDir = Path.Combine(root,
             $"job-{tile.JobId}-t{tile.TileId}-{Guid.NewGuid():N}".Substring(0, 48));
         Directory.CreateDirectory(workDir);
@@ -382,7 +382,7 @@ public sealed class FFWorkerAgent : IAsyncDisposable
             return;
         }
 
-        string root = _opts.WorkDirRoot ?? Path.Combine(Path.GetTempPath(), "ff-worker");
+        string root = _opts.WorkDirRoot ?? global::FracturingFog.Abstractions.FileLocations.Work("ff-worker");
         string workDirBase = Path.Combine(root,
             $"job-{tile.JobId}-t{tile.TileId}-{Guid.NewGuid():N}".Substring(0, 48));
         Directory.CreateDirectory(workDirBase);

@@ -71,6 +71,48 @@ public class SystemSectionsTests
         finally { w.Close(); bar.Close(); }
     });
 
+    // ── File locations (#71) ──────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(420)]
+    public void The_folder_of_each_kind_of_file_can_be_chosen(double width) => Ui.Run(() =>
+    {
+        string good = System.IO.Directory.CreateTempSubdirectory("ff-71-").FullName, gone = System.IO.Path.Combine(good, "gone");
+        var shell = Shell();
+        var w = Center(shell, ControlCenterSection.System, width);
+        var vm = shell.EnsureControlCenter().FileLocations;
+        try
+        {
+            string? picked = null;
+            vm.FolderRequested = _ => Task.FromResult(picked);
+            var card = All<Border>(w).Single(b => b.Name == "LocationsCard");
+            Assert.Equal(Enum.GetValues<FracturingFog.Abstractions.FileKind>().Length, All<Button>(card).Count(b => b.Content is "Choose…"));
+            Assert.DoesNotContain(All<Button>(card), b => b.Content is "Usual place" && b.IsEffectivelyVisible);
+            foreach (var c in All<Control>(card).Where(c => c.IsEffectivelyVisible && c is Button or TextBlock))
+                Assert.True(c.TranslatePoint(new(c.Bounds.Width, 0), card)!.Value.X <= card.Bounds.Width + 1, c + " runs out of the card");
+
+            var row = vm.Rows.Single(r => r.Name == "Videos");
+            string usual = row.FolderText;
+            void Choose() { ((System.Windows.Input.ICommand)row.ChooseCommand).Execute(null); Ui.Pump(); }
+            Choose();
+            Assert.False(row.IsChosen || row.HasProblem);   // cancelled
+            picked = gone; Choose();
+            Assert.Equal((false, true, usual), (row.IsChosen, row.HasProblem, row.FolderText));
+            picked = good; Choose();
+            Assert.Equal((true, false, good), (row.IsChosen, row.HasProblem, row.FolderText));
+            Assert.Contains(All<Button>(card), b => b.Content is "Usual place" && b.IsEffectivelyVisible);
+            Assert.Equal(good, FracturingFog.Abstractions.FileLocations.Current.Folder(FracturingFog.Abstractions.FileKind.Videos));
+
+            System.IO.Directory.Delete(good);   // the drive went
+            vm.Look(); Ui.Pump();
+            Assert.Equal((true, true, usual), (row.IsChosen, row.HasProblem, row.FolderText));
+            ((System.Windows.Input.ICommand)row.UsualCommand).Execute(null); Ui.Pump();
+            Assert.Equal((false, false, usual), (row.IsChosen, row.HasProblem, row.FolderText));
+        }
+        finally { FracturingFog.Abstractions.FileLocations.Current.Choose(FracturingFog.Abstractions.FileKind.Videos, null); w.Close(); }
+    });
+
     [Fact]
     public void Diagnostics_start_closed_unless_one_is_on() => Ui.Run(() =>
     {

@@ -91,6 +91,16 @@ those done and failed since its start, and the longest job it allows. Below them
 
 Only a server that was started here can be restarted or stopped here. For any other one the part says so.
 
+### Icon in the system tray
+
+**Show an icon in the system tray** puts Fracturing Fog's icon beside the clock (on macOS in the menu bar). It is
+off until you switch it on, and comes back at the next start. Its menu shows the server's state, opens this page,
+and starts, restarts and stops the server. When a render would be lost it opens this page with the question
+instead. With this page closed it asks the server every 20 seconds.
+
+The icon goes when Fracturing Fog is closed; the server goes on. Some Linux desktops have no place for such
+icons (GNOME needs an extension).
+
 ### Settings
 
 | Setting | Default | Meaning |

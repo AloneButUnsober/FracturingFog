@@ -41,6 +41,12 @@
                 <ToggleButton Classes="ffbtn" Content="Let it finish" IsChecked="{Binding !AsksRestart}" />
             </WrapPanel>
 
+            <WrapPanel x:Name="StopQuestion" IsVisible="{Binding AsksStopHere}" ItemSpacing="8" LineSpacing="6">
+                <TextBlock Classes="warn" Text="{Binding LossText, StringFormat='Stop the server at once? {0}'}" VerticalAlignment="Center" />
+                <Button Classes="ffbtn" Content="Stop anyway" Command="{Binding KillCommand}" />
+                <ToggleButton Classes="ffbtn" Content="Let it finish" IsChecked="{Binding !AsksStopHere}" />
+            </WrapPanel>
+
             <WrapPanel x:Name="ServerTiles" IsVisible="{Binding HasReport}">
                 <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding RunningFor}" /><TextBlock Classes="meta" Text="running for" /></StackPanel></Border>
                 <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding InFlightText}" /><TextBlock Classes="meta" Text="{Binding QueueText}" /></StackPanel></Border>
@@ -104,6 +110,11 @@
                     <TextBlock Classes="meta" Text="{Binding WatermarkHint}" />
                 </StackPanel>
             </Grid>
+            <StackPanel Spacing="2">
+                <CheckBox x:Name="TrayBox" Content="Show an icon in the system tray" IsChecked="{Binding ShowsTray}"
+                          ToolTip.Tip="Its menu shows the server's state and starts, restarts and stops it. The icon goes when Fracturing Fog is closed; the server goes on." />
+                <TextBlock Classes="meta" Text="{Binding TrayNote}" IsVisible="{Binding ShowsTray}" />
+            </StackPanel>
             <WrapPanel x:Name="ServerEditBar" IsVisible="{Binding IsEdited}" ItemSpacing="8" LineSpacing="6">
                 <Button Classes="ffbtn primary" Content="Apply" Command="{Binding ApplyCommand}"
                         ToolTip.Tip="Saves the settings. A server started here and not at work is started again with them." />

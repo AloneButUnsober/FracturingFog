@@ -150,6 +150,11 @@ public sealed partial class ShellViewModel
         yield return A("ffmpeg", system, "Set up", "FFmpeg…", Cmd(m.FfmpegSetupCommand));
         yield return A("denoiser", system, "Set up", "Denoiser…", Cmd(m.OidnSetupCommand));
         yield return A("data-folder", system, "Set up", "AppData location…", Cmd(m.AppDataLocationCommand));
+        yield return A("file-locations", system, "Set up", "File locations…", new QuickCommand(() =>
+        {
+            EnsureControlCenter().SelectedSection = ControlCenterSection.System;
+            IsControlCenterVisible = true;
+        }), "File locations", "Command · folders for pictures, videos, work files");
         yield return A("help", system, null, "Help", Cmd(ShowHelpCommand), "Help", "Command · F1");
         yield return A("close-program", system, null, "Close Program", Cmd(m.CloseProgramCommand), "Close Fracturing Fog", "Command · Ctrl+Q");
     }

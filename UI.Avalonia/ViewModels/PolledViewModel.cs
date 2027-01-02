@@ -55,8 +55,20 @@ public abstract class PolledViewModel : ViewModelBase, ILiveSource, IDisposable
     internal bool IsWatched => _watchers > 0;
     internal bool IsRunning => _timer.IsEnabled;
 
-    public void Watch() { _watchers++; if (_watchers == 1) Run(); }
-    public void Unwatch() { _watchers = Math.Max(0, _watchers - 1); if (_watchers == 0) Run(); }
+    /// <summary>At least that many show it.</summary>
+    protected bool IsWatchedBy(int count) => _watchers >= count;
+
+    public void Watch()
+    {
+        _watchers++;
+        if (_watchers == 1) { Run(); return; }
+        // Another one may want it more often than those before.
+        int before = (int)_timer.Interval.TotalSeconds;
+        Pace();
+        if (IsRunning && Seconds < before) _ = PollOnceAsync();
+    }
+
+    public void Unwatch() { _watchers = Math.Max(0, _watchers - 1); if (_watchers == 0) Run(); else Pace(); }
 
     private void Run()
     {

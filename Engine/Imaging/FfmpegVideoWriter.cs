@@ -72,7 +72,7 @@ namespace FracturingFog.Imaging
             _keepIntermediatePngs = keepIntermediatePngs;
 
             _tempFolder = tempFolder
-                ?? Path.Combine(Path.GetTempPath(), "FracturingFog-ffmpeg-" + Guid.NewGuid().ToString("N"));
+                ?? global::FracturingFog.Abstractions.FileLocations.Work("FracturingFog-ffmpeg-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempFolder);
 
             _pngWriter = new PngSequenceWriter(_tempFolder, sourceWidth, sourceHeight);

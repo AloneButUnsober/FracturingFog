@@ -522,6 +522,7 @@ namespace FracturingFog.Hosting
             {
                 try
                 {
+                    FracturingFog.CalculatorGen.CalculatorGenHotLoad.PersistDir = FileLocations.Current.Folder(FileKind.Calculators);   // #71
                     var persisted = FracturingFog.CalculatorGen.CalculatorGenHotLoad.LoadAllPersisted();
                     foreach (var entry in persisted)
                     {
@@ -1294,6 +1295,25 @@ namespace FracturingFog.Hosting
 
                 // #1670 — a restart from the Environment panel handed the view over.
                 RestoreHandoffView(viewState);
+                // #71 — a chosen folder that cannot be used is said in the status line.
+                FileLocations.Notice = text => Dispatcher.UIThread.Post(() => SetStatus(text));
+                _ = Task.Run(() => { foreach (string text in FileLocations.Current.Problems()) FileLocations.Notice(text); });   // a far drive may answer slowly
+                FileLocations.Changed += kind =>
+                {
+                    if (kind == FileKind.Calculators)
+                        FracturingFog.CalculatorGen.CalculatorGenHotLoad.PersistDir = FileLocations.Current.Folder(kind);
+                };
+                // #2510 — the server's icon in the tray.
+                if (s_shell != null)
+                {
+                    s_shell.ToFrontRequested = () =>
+                    {
+                        if (AvaloniaDialogs.ActiveMainWindow is not { } main) return;
+                        if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
+                        main.Activate();
+                    };
+                    s_shell.RestoreTray();
+                }
                 // #1671 — say why saved switches were skipped (Shift held, safe mode).
                 if (FracturingFog.Cli.EnvSafeMode.Current?.Notice is { } envNotice && s_shell != null)
                     s_shell.Main.SetStatus(envNotice);

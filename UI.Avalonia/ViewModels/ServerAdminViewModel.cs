@@ -199,7 +199,8 @@ public sealed class ServerAdminViewModel : PolledViewModel
             this.RaisePropertyChanged(n);
     }
 
-    protected override int Seconds => _starting ? 1 : 5;
+    // The tray icon alone does not need it fresh: every question is a new mutual-TLS connection.
+    protected override int Seconds => _starting ? 1 : _trayWatches && !IsWatchedBy(2) ? 20 : 5;
 
     protected override async Task AskAsync()
     {
@@ -247,6 +248,54 @@ public sealed class ServerAdminViewModel : PolledViewModel
         }).ConfigureAwait(false);
     }
 
+    // ── The tray icon (#2510) ─────────────────────────────────────────────
+
+    private bool _trayWatches, _asksStopHere;
+
+    /// <summary>The icon in the tray shows the state, so the server is asked now and then without this page.</summary>
+    internal bool TrayWatches
+    {
+        get => _trayWatches;
+        set { if (_trayWatches == value) return; _trayWatches = value; if (value) Watch(); else Unwatch(); }
+    }
+
+    /// <summary>Puts the icon in the tray or takes it away; set by the shell.</summary>
+    public Action<bool>? TrayRequested { get; set; }
+
+    public bool ShowsTray
+    {
+        get => Services.ServerTray.Wanted;
+        set
+        {
+            if (ShowsTray == value) return;
+            Services.ServerTray.Wanted = value;
+            TrayRequested?.Invoke(value);
+            this.RaisePropertyChanged();
+        }
+    }
+    public string TrayNote => Services.ServerTray.SystemNote;
+
+    /// <summary>The question on the page itself, for a stop that was asked for in the tray.</summary>
+    public bool AsksStopHere { get => _asksStopHere; set => this.RaiseAndSetIfChanged(ref _asksStopHere, value); }
+
+    /// <summary>Stops the server unless a render would be lost; then it asks on the page and returns false.</summary>
+    public async Task<bool> StopOrAskAsync()
+    {
+        await PollOnceAsync();   // the tray's picture of it may be 20 seconds old
+        if (InFlight > 0) { AsksRestart = false; AsksStopHere = true; return false; }
+        await StopAsync();
+        return true;
+    }
+
+    /// <summary>As <see cref="StopOrAskAsync"/>, for a restart.</summary>
+    public async Task<bool> RestartOrAskAsync()
+    {
+        await PollOnceAsync();
+        AsksStopHere = false;
+        await RestartAsync(asked: false);
+        return !AsksRestart;
+    }
+
     // ── Start, restart, stop ──────────────────────────────────────────────
 
     private async Task StartAsync()
@@ -268,7 +317,7 @@ public sealed class ServerAdminViewModel : PolledViewModel
 
     private async Task StopAsync()
     {
-        AsksStop = false;
+        AsksStop = AsksStopHere = false;
         Message = "";
         if (!IsOwn) return;
         await _own!.EndAsync();

@@ -107,10 +107,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli", "build --batch commands from the live view"),
         new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor", "everything you have saved"),
         new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale", "tool windows, overlays and layout"),
-        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client connections certificate vault master password live cluster jobs workers tiles master settings start stop port watermark quiesce kill", "render on another computer, or let others use this one"),
+        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client connections certificate vault master password live cluster jobs workers tiles master settings start stop port watermark tray icon quiesce kill", "render on another computer, or let others use this one"),
         new(ControlCenterSection.Performance, "Performance",   "◔", "System",       "advanced gpu compute precision deep zoom route calibration preview temporal distance field cache diagnostics bypass bla sa rebasing", "graphics card, deep-zoom route, previews"),
         new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "advanced environment switches recipes restart safe mode ff_", "switches read when Fracturing Fog starts"),
-        new(ControlCenterSection.System,      "System",        "⚙", "System",       "advanced app settings ffmpeg denoiser oidn appdata data folder close quit", "settings, FFmpeg, denoiser, data folder"),
+        new(ControlCenterSection.System,      "System",        "⚙", "System",       "advanced app settings ffmpeg denoiser oidn appdata data folder file locations folders save temp temporary work files shader cache pictures videos reports close quit", "settings, FFmpeg, denoiser, where files go"),
     };
 
     /// <summary>The section that replaced a pre-#2062 one (identity otherwise).</summary>
@@ -375,6 +375,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         }
     }
     private bool _remoteHooked;
+
+    /// <summary>#71 — the System section's file locations.</summary>
+    public FileLocationsViewModel FileLocations => _fileLocations ??= new FileLocationsViewModel();
+    private FileLocationsViewModel? _fileLocations;
 
     // #2508 — the Remote section has three parts.
 

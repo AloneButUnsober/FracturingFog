@@ -347,7 +347,7 @@ as cards that use the full width:
 | System | **Remote** | Connections to other computers that render for you, with a test and their certificates; the live cluster; a render request; **Server…** to let others use this one. |
 | System | **Performance** | GPU compute and precision, the measured deep-zoom route, preview and 3D options, and the deep-zoom diagnostics (for testing only; a yellow dot here and *Diagnostics on* in the status bar while one is on). |
 | System | **Environment** | The `FF_*` environment switches. **Changed** lists only the ones not at their default; **Developer** adds the probe, test and diagnostic ones. |
-| System | **System** | App settings, FFmpeg, the denoiser and the data folder. |
+| System | **System** | App settings, FFmpeg, the denoiser, the data folder, and the folder for each kind of file. |
 
 Navigate → Location also has **Turn (°)** and **Level** (#2223): the live view's turn for a flat 2D view, set by a 2-D scene shot's camera track or typed and applied with **Go**; see the [Scene Engine guide](SceneEngine-UserGuide.md#2d-camera-track).
 

@@ -4891,14 +4891,14 @@ ListBoxItem "⚙" | 8,703 213x31
 TextBlock "⚙" | 18,709 26x19
 TextBlock "System" | 44,711 167x16
 TextBlock "System" [2] | 254,50 73x25
-TextBlock "settings, FFmpeg, denoiser, data folder" | 339,54 443x16
+TextBlock "settings, FFmpeg, denoiser, where files .." | 339,54 443x16
 Button#DetachButton "⧉ Detach section" | 794,46 144x33
 AccessText "⧉ Detach section" | 807,53 118x19
 HelpButton "?" | 950,48 26x30
 AccessText "?" | 959,54 8x17
 ScrollViewer#ContentScroll | 230,94 770x698
-TransitioningContentControl#SectionHost "SYSTEM" | 230,94 770x698
-SystemSectionView | 254,112 722x662
+TransitioningContentControl#SectionHost "SYSTEM" | 230,94 770x879
+SystemSectionView | 254,112 722x843
 TextBlock "SYSTEM" [2] | 271,127 688x14
 Button "App Settings…" | 271,147 341x31
 AccessText "App Settings…" | 393,154 97x17
@@ -4911,6 +4911,69 @@ AccessText "AppData Location…" | 723,191 130x17
 TextBlock "Help is F1 or the ? button. Close Progra.." | 271,227 688x14
 Button "⧉" | 956,114 18x15
 AccessText "⧉" | 959,114 12x15
+Border#LocationsCard "FILE LOCATIONS" | 254,268 722x675
+TextBlock "FILE LOCATIONS" | 271,283 688x14
+TextBlock "Choose another folder for a kind of file.." | 271,307 688x27
+ItemsControl | 271,344 688x584
+TextBlock "Pictures" | 271,344 587x15
+TextBlock "Where the save window opens for pictures.." | 271,362 587x14
+TextBlock "where you saved last" | 271,379 587x15
+Button "Choose…" | 870,354 89x31
+AccessText "Choose…" | 883,361 63x17
+TextBlock "Videos" | 271,406 518x15
+TextBlock "Where recordings go, and where the save .." | 271,424 518x27
+TextBlock "(user)\Videos\FracturingFog" | 271,454 518x15
+Button "Choose…" [2] | 801,422 89x31
+AccessText "Choose…" [2] | 814,429 63x17
+Button "Show" | 896,422 63x31
+AccessText "Show" | 909,429 37x17
+TextBlock "Audio recordings" | 271,481 518x15
+TextBlock "Where sound recordings go." | 271,499 518x14
+TextBlock "(user)\Music\FracturingFog" | 271,516 518x15
+Button "Choose…" [3] | 801,491 89x31
+AccessText "Choose…" [3] | 814,498 63x17
+Button "Show" [2] | 896,491 63x31
+AccessText "Show" [2] | 909,498 37x17
+TextBlock "3D models" | 271,543 587x15
+TextBlock "Where the save window opens for meshes." | 271,561 587x14
+TextBlock "where you saved last" [2] | 271,578 587x15
+Button "Choose…" [4] | 870,553 89x31
+AccessText "Choose…" [4] | 883,560 63x17
+TextBlock "Exports and scripts" | 271,605 587x15
+TextBlock "Where the save window opens for exported.." | 271,623 587x14
+TextBlock "where you saved last" [3] | 271,640 587x15
+Button "Choose…" [5] | 870,615 89x31
+AccessText "Choose…" [5] | 883,622 63x17
+TextBlock "Test and benchmark reports" | 271,667 518x15
+TextBlock "Where the tests and benchmarks of the Co.." | 271,685 518x14
+TextBlock "(user)\Documents\Fracturing Fog Reports" | 271,702 518x15
+Button "Choose…" [6] | 801,677 89x31
+AccessText "Choose…" [6] | 814,684 63x17
+Button "Show" [3] | 896,677 63x31
+AccessText "Show" [3] | 909,684 37x17
+TextBlock "Work files" | 271,729 518x15
+TextBlock "Frames of a recording or a video until i.." | 271,747 518x14
+TextBlock "(user)\AppData\Local\Temp" | 271,764 518x15
+Button "Choose…" [7] | 801,739 89x31
+AccessText "Choose…" [7] | 814,746 63x17
+Button "Show" [4] | 896,739 63x31
+AccessText "Show" [4] | 909,746 37x17
+TextBlock "Shader cache" | 271,791 518x15
+TextBlock "Compiled graphics card programs. Without.." | 271,809 518x14
+TextBlock "(data)\ShaderCache" | 271,826 518x15
+Button "Choose…" [8] | 801,801 89x31
+AccessText "Choose…" [8] | 814,808 63x17
+Button "Show" [5] | 896,801 63x31
+AccessText "Show" [5] | 909,808 37x17
+TextBlock "Generated calculators" | 271,853 518x15
+TextBlock "Calculators saved from Equation Studio. .." | 271,871 518x27
+TextBlock "(user)\AppData\Local\FracturingFog\UserC.." | 271,901 518x15
+Button "Choose…" [9] | 801,869 89x31
+AccessText "Choose…" [9] | 814,876 63x17
+Button "Show" [6] | 896,869 63x31
+AccessText "Show" [6] | 909,876 37x17
+Button "⧉" [2] | 956,270 18x15
+AccessText "⧉" [2] | 959,270 12x15
 TextBlock "cc-System" | 12,8 828x15
 ToggleButton | 848,0 38x31
 Button "F1" | 886,0 38x31
@@ -4972,14 +5035,14 @@ ListBoxItem "⚙" | 8,618 35x31
 TextBlock "⚙" | 18,624 26x19
 TextBlock "System" | 44,626 0x16
 TextBlock "System" [2] | 76,50 73x25
-TextBlock "settings, FFmpeg, denoiser, data folder" | 161,54 161x16
+TextBlock "settings, FFmpeg, denoiser, where files .." | 161,54 161x16
 Button#DetachButton "⧉ Detach section" | 334,46 144x33
 AccessText "⧉ Detach section" | 347,53 118x19
 HelpButton "?" | 490,48 26x30
 AccessText "?" | 499,54 8x17
 ScrollViewer#ContentScroll | 52,94 488x698
-TransitioningContentControl#SectionHost "SYSTEM" | 52,94 488x698
-SystemSectionView | 76,112 440x662
+TransitioningContentControl#SectionHost "SYSTEM" | 52,94 488x1255
+SystemSectionView | 76,112 440x1219
 TextBlock "SYSTEM" [2] | 93,127 406x14
 Button "App Settings…" | 93,147 200x31
 AccessText "App Settings…" | 144,154 97x17
@@ -4992,6 +5055,69 @@ AccessText "AppData Location…" | 334,191 130x17
 TextBlock "Help is F1 or the ? button. Close Progra.." | 93,227 406x27
 Button "⧉" | 496,114 18x15
 AccessText "⧉" | 499,114 12x15
+Border#LocationsCard "FILE LOCATIONS" | 76,281 440x1038
+TextBlock "FILE LOCATIONS" | 93,296 406x14
+TextBlock "Choose another folder for a kind of file.." | 93,320 406x27
+ItemsControl | 93,357 406x947
+TextBlock "Pictures" | 93,357 406x15
+TextBlock "Where the save window opens for pictures.." | 93,375 406x14
+TextBlock "where you saved last" | 93,392 406x15
+Button "Choose…" | 93,412 89x31
+AccessText "Choose…" | 106,419 63x17
+TextBlock "Videos" | 93,455 406x15
+TextBlock "Where recordings go, and where the save .." | 93,473 406x27
+TextBlock "(user)\Videos\FracturingFog" | 93,503 406x15
+Button "Choose…" [2] | 93,523 89x31
+AccessText "Choose…" [2] | 106,530 63x17
+Button "Show" | 188,523 63x31
+AccessText "Show" | 201,530 37x17
+TextBlock "Audio recordings" | 93,566 406x15
+TextBlock "Where sound recordings go." | 93,584 406x14
+TextBlock "(user)\Music\FracturingFog" | 93,601 406x15
+Button "Choose…" [3] | 93,621 89x31
+AccessText "Choose…" [3] | 106,628 63x17
+Button "Show" [2] | 188,621 63x31
+AccessText "Show" [2] | 201,628 37x17
+TextBlock "3D models" | 93,664 406x15
+TextBlock "Where the save window opens for meshes." | 93,682 406x14
+TextBlock "where you saved last" [2] | 93,699 406x15
+Button "Choose…" [4] | 93,719 89x31
+AccessText "Choose…" [4] | 106,726 63x17
+TextBlock "Exports and scripts" | 93,762 406x15
+TextBlock "Where the save window opens for exported.." | 93,780 406x27
+TextBlock "where you saved last" [3] | 93,810 406x15
+Button "Choose…" [5] | 93,830 89x31
+AccessText "Choose…" [5] | 106,837 63x17
+TextBlock "Test and benchmark reports" | 93,873 406x15
+TextBlock "Where the tests and benchmarks of the Co.." | 93,891 406x14
+TextBlock "(user)\Documents\Fracturing Fog Reports" | 93,908 406x15
+Button "Choose…" [6] | 93,928 89x31
+AccessText "Choose…" [6] | 106,935 63x17
+Button "Show" [3] | 188,928 63x31
+AccessText "Show" [3] | 201,935 37x17
+TextBlock "Work files" | 93,971 406x15
+TextBlock "Frames of a recording or a video until i.." | 93,989 406x27
+TextBlock "(user)\AppData\Local\Temp" | 93,1019 406x15
+Button "Choose…" [7] | 93,1039 89x31
+AccessText "Choose…" [7] | 106,1046 63x17
+Button "Show" [4] | 188,1039 63x31
+AccessText "Show" [4] | 201,1046 37x17
+TextBlock "Shader cache" | 93,1082 406x15
+TextBlock "Compiled graphics card programs. Without.." | 93,1100 406x27
+TextBlock "(data)\ShaderCache" | 93,1130 406x15
+Button "Choose…" [8] | 93,1150 89x31
+AccessText "Choose…" [8] | 106,1157 63x17
+Button "Show" [5] | 188,1150 63x31
+AccessText "Show" [5] | 201,1157 37x17
+TextBlock "Generated calculators" | 93,1193 406x15
+TextBlock "Calculators saved from Equation Studio. .." | 93,1211 406x27
+TextBlock "(user)\AppData\Local\FracturingFog\UserC.." | 93,1241 406x15
+Button "Choose…" [9] | 93,1261 89x31
+AccessText "Choose…" [9] | 106,1268 63x17
+Button "Show" [6] | 188,1261 63x31
+AccessText "Show" [6] | 201,1268 37x17
+Button "⧉" [2] | 496,283 18x15
+AccessText "⧉" [2] | 499,283 12x15
 TextBlock "cc-System-narrow" | 12,8 368x15
 ToggleButton | 388,0 38x31
 Button "F1" | 426,0 38x31
@@ -18123,7 +18249,7 @@ RadioButton "This computer as server" | 442,115 185x25
 TextBlock "This computer as server" | 454,119 161x17
 RadioButton "Cluster" | 627,115 185x25
 TextBlock "Cluster" | 695,119 48x17
-RemoteServerView#ServerPart | 254,155 722x434
+RemoteServerView#ServerPart | 254,155 722x474
 TextBlock "THIS COMPUTER AS SERVER" | 271,170 688x14
 TextBlock "Lets other computers, and this one, send.." | 271,192 688x14
 StateDot#ServerState "Rendering, on port 47823" | 271,222 160x15
@@ -18171,6 +18297,8 @@ TextBlock "Custom" | 488,518 52x17
 RadioButton "Client's" | 552,514 76x25
 TextBlock "Client's" | 566,518 49x17
 TextBlock "As the region or the theme says, with a .." | 397,548 562x14
+CheckBox#TrayBox "Show an icon in the system tray" | 271,570 239x32
+AccessText "Show an icon in the system tray" | 299,578 211x17
 Button "⧉" | 956,157 18x15
 AccessText "⧉" | 959,157 12x15
 TextBlock "remote-server" | 12,8 828x15
@@ -18240,8 +18368,8 @@ AccessText "⧉ Detach section" | 347,53 118x19
 HelpButton "?" | 490,48 26x30
 AccessText "?" | 499,54 8x17
 ScrollViewer#ContentScroll | 52,94 488x698
-TransitioningContentControl#SectionHost "Connections" | 52,94 488x698
-RemoteSectionView | 76,112 440x662
+TransitioningContentControl#SectionHost "Connections" | 52,94 488x705
+RemoteSectionView | 76,112 440x669
 SegChoice#Parts | 76,112 371x31
 RadioButton "Connections" | 79,115 108x25
 TextBlock "Connections" | 91,119 84x17
@@ -18249,7 +18377,7 @@ RadioButton "This computer as server" | 187,115 185x25
 TextBlock "This computer as server" | 199,119 161x17
 RadioButton "Cluster" | 372,115 72x25
 TextBlock "Cluster" | 384,119 48x17
-RemoteServerView#ServerPart | 76,155 440x586
+RemoteServerView#ServerPart | 76,155 440x626
 TextBlock "THIS COMPUTER AS SERVER" | 93,170 406x14
 TextBlock "Lets other computers, and this one, send.." | 93,192 406x27
 StateDot#ServerState "Rendering, on port 47823" | 93,235 160x15
@@ -18297,6 +18425,8 @@ TextBlock "Custom" | 184,670 52x17
 RadioButton "Client's" | 248,666 76x25
 TextBlock "Client's" | 262,670 49x17
 TextBlock "As the region or the theme says, with a .." | 93,700 406x14
+CheckBox#TrayBox "Show an icon in the system tray" | 93,722 239x32
+AccessText "Show an icon in the system tray" | 121,730 211x17
 Button "⧉" | 496,157 18x15
 AccessText "⧉" | 499,157 12x15
 TextBlock "remote-server-narrow" | 12,8 368x15

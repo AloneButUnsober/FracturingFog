@@ -89,6 +89,96 @@ public class RemoteServerClusterTests
         Assert.Equal((DotKind.Idle, "Off", false), (vm.StateKind, vm.StateText, vm.AsksStop));
     });
 
+    // ── Its icon in the tray (#2510) ──────────────────────────────────────
+
+    private sealed class FakeTray : IDisposable
+    {
+        public NativeMenu? Menu; public string Tip = ""; public Action? Open; public bool Shown;
+        public NativeMenuItem Item(string start) => Menu!.Items.OfType<NativeMenuItem>().Single(i => i.Header!.StartsWith(start, StringComparison.Ordinal));
+        public void Click(string start) { ((global::Avalonia.Controls.INativeMenuItemExporterEventsImplBridge)Item(start)).RaiseClicked(); Ui.Pump(); }
+        public void Dispose() => Shown = false;
+    }
+
+    private static void Tray(Action<FakeServer, ServerAdminViewModel, FakeTray> test) => Server((s, vm) =>
+    {
+        var tray = new FakeTray();
+        var before = ServerTray.Show;
+        ServerTray.Show = (menu, open) => { (tray.Menu, tray.Open, tray.Shown) = (menu, open, true); return (t => tray.Tip = t, tray); };
+        try { test(s, vm, tray); }
+        finally { ServerTray.Show = before; ServerTray.Wanted = false; }
+    });
+
+    [Fact]
+    public void The_trays_menu_shows_the_state_and_starts_and_stops() => Tray((s, vm, tray) =>
+    {
+        int opened = 0;
+        using (var t = new ServerTray(vm, () => opened++))
+        {
+            Ui.Pump();
+            Assert.Equal("Fracturing Fog. Server: off", tray.Tip);
+            Assert.Equal((true, false, false), (tray.Item("Start").IsEnabled, tray.Item("Restart").IsEnabled, tray.Item("Stop").IsEnabled));
+            tray.Click("Start");
+            Assert.Single(s.Started);
+            Assert.StartsWith("Server: running on port", tray.Item("Server:").Header);
+            Assert.Equal((false, true, true), (tray.Item("Start").IsEnabled, tray.Item("Restart").IsEnabled, tray.Item("Stop").IsEnabled));
+
+            // A render at work that the tray has not heard of yet: the question is on the page.
+            s.Status.InFlight = 1;
+            tray.Click("Stop");
+            Assert.Equal((1, true, true), (opened, vm.AsksStopHere, vm.IsOnline));
+            tray.Click("Restart");
+            Assert.Equal((2, true, false, 1), (opened, vm.AsksRestart, vm.AsksStopHere, s.Started.Count));
+
+            s.Status.InFlight = 0;
+            tray.Click("Restart");
+            Assert.Equal((2, 2), (opened, s.Started.Count));
+            tray.Click("Stop");
+            Assert.Equal((2, false), (opened, vm.IsOnline));
+            tray.Click("Open");
+            Assert.Equal(3, opened);
+        }
+        Assert.False(tray.Shown);
+        Assert.False(vm.IsRunning);   // nobody asks any more
+    });
+
+    [Fact]
+    public void The_tray_alone_asks_less_often() => Tray((_, vm, _) =>
+    {
+        using var t = new ServerTray(vm, () => { });
+        Ui.Pump();
+        Assert.Equal("refreshes every 20 s", vm.RefreshText);
+        vm.Watch(); Ui.Pump();
+        Assert.Equal("refreshes every 5 s", vm.RefreshText);
+        vm.Unwatch(); Ui.Pump();
+        Assert.Equal("refreshes every 20 s", vm.RefreshText);
+    });
+
+    [Fact]
+    public void The_choice_shows_the_icon_and_is_kept() => Tray((_, _, tray) =>
+    {
+        var (shell, _) = LibraryApplyThemeTests.Make();
+        shell.RestoreTray();
+        Assert.False(tray.Shown);   // off unless asked for
+        var w = new Window { Width = 700, Height = 900, Content = new FracturingFog.UI.Avalonia.Views.ControlCenterSections.RemoteServerView { DataContext = shell.EnsureServerAdmin() } };
+        w.Show(); Ui.Pump();
+        try
+        {
+            var box = w.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "TrayBox");
+            box.IsChecked = true; Ui.Pump();
+            Assert.True(tray.Shown && ServerTray.Wanted);
+            tray.Open!();
+            Assert.True(shell.IsControlCenterVisible);
+            Assert.Equal(RemotePart.Server, shell.EnsureControlCenter().RemotePart);
+            box.IsChecked = false; Ui.Pump();
+            Assert.False(tray.Shown || ServerTray.Wanted);
+            ServerTray.Wanted = true;
+            shell.RestoreTray();   // the next start
+            Assert.True(tray.Shown);
+            shell.EnsureServerAdmin().ShowsTray = false;
+        }
+        finally { w.Close(); }
+    });
+
     [Fact]
     public void A_server_started_elsewhere_is_shown_but_not_stopped() => Server((s, vm) =>
     {
