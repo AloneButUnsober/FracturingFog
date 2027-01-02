@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093, contexts: key or key#section)
-contexts: [form.cluster]
+contexts: [remote.cluster#8-the-cluster-page]
 ---
 
 # Distributed Rendering User Guide
@@ -26,8 +26,8 @@ CLI flag differs.
 5. [Sharing Keys Between Hosts](#5-sharing-keys-between-hosts)
 6. [Production PKI — Per-Role Certificates](#6-production-pki--per-role-certificates)
 7. [Launching Workers](#7-launching-workers)
-8. [Admin UI Tour](#8-admin-ui-tour)
-9. [Master Config Dialog](#9-master-config-dialog)
+8. [The cluster page](#8-the-cluster-page)
+9. [Master settings](#9-master-settings)
 10. [Submitting Jobs as a Client](#10-submitting-jobs-as-a-client)
 11. [Rate Limits + Admin Audit Log](#11-rate-limits--admin-audit-log)
 12. [Crash Recovery](#12-crash-recovery)
@@ -57,7 +57,7 @@ deliberately small:
 - An **admin UI** opens a tab inside the regular Avalonia shell. From it
   you watch workers heartbeat, drill into a job's tile map, quiesce a
   worker for maintenance, or live-edit cluster knobs.
-- A **client** is unchanged — the FFClient dialog uses the same
+- A **client** is unchanged — Control Center → **Remote** uses the same
   `FracturingFog.exe` binary and the same mTLS handshake as the
   single-server path, but the master replies with a `JobId` and the
   client polls until the artifact is ready.
@@ -161,9 +161,9 @@ You will:
    bundle on first run).
 2. Copy `ca.pfx` + `worker.pfx` to `tower-2`. Start a worker that dials
    `tower-1:47823`.
-3. Copy `ca.pfx` + `cluster-client.pfx` to `laptop`. Open FFClient,
-   point it at `tower-1:47823`, submit a render.
-4. On `tower-1`, open the Cluster Dashboard (Server admin → **Cluster** group) and
+3. Copy `ca.pfx` + `cluster-client.pfx` to `laptop`. Open Control
+   Center → **Remote**, add a connection to `tower-1:47823`, submit a render.
+4. On `tower-1`, open Control Center → **Remote** → **Cluster** and
    watch the tiles drain.
 
 The rest of this guide is detail on each of those steps.
@@ -350,9 +350,9 @@ out deliberately.
 1. Copy `ca.pfx` + `admin.pfx` to the operator over a trusted channel.
 2. Have them place both files in their own
    `%APPDATA%\FracturingFog\cluster-certs\`.
-3. From the Avalonia shell on their host, Control Center → Advanced → Remote Rendering → **Server…** →
-   **Cluster Dashboard…**. The dialog points at `127.0.0.1:47823` by default;
-   change the **Host** field to the master's address.
+3. From the Avalonia shell on their host, Control Center → Remote → **Cluster**.
+   It asks the master on this computer first; put the master's address into the
+   **Master** field.
 
 The admin operator's actions are recorded — see §11.
 
@@ -512,7 +512,7 @@ Required:
 Common options:
 
 - `--master-port N` (default `47823`).
-- `--worker-name NAME` — shows up in the Cluster Dashboard. Defaults to
+- `--worker-name NAME` — shows up in the table of workers. Defaults to
   the machine's hostname.
 - `--max-concurrent-tiles N` — how many tiles the worker chews on at
   once. Default 1; raise for CPU-rich hosts to let SIMD parallelism
@@ -575,121 +575,103 @@ patched binary (risk #7 in the dev plan).
 
 ---
 
-## 8. Admin UI Tour
+<a id="8-admin-ui-tour"></a>
+## 8. The cluster page
 
-The cluster windows open from the Server admin dialog (Control Center → Advanced → Remote Rendering →
-**Server…**), whose **Cluster** group has **Cluster Dashboard…** and **Master
-Config…**; both read `%APPDATA%\FracturingFog\cluster-certs\admin.pfx`:
+Control Center → **Remote** → **Cluster** shows one master, its workers and its jobs. Until
+#2508 these were the windows Cluster Dashboard, Job List, Job Detail, Worker Detail and Master
+Config. It needs `admin.pfx` and `ca.pfx` in `%APPDATA%\FracturingFog\cluster-certs\`; a master
+makes them on its first start (§4). Without them the page says so and asks nobody.
 
-- **Cluster Dashboard…** — workers grid + recent-jobs grid + connection
-  status.
-- **Job List…** — full job list with cancel buttons; opens from the
-  dashboard via **All Jobs…**.
-- **Worker Detail…** — opens from the dashboard via the *Open* button
-  on a worker row.
-- **Job Detail…** — opens from the dashboard via *Open* on a job row.
+![Control Center → Remote → Cluster: the master's state, the workers with one open, and the jobs with the tile map of one.](../Images/dialogs/remote-cluster.png)
 
-### 8.1 Cluster Dashboard
+Every state is a dot with words. Blue is well, orange is at work, grey is at rest, **yellow**
+needs you. No colour stands alone, and there is no red or green: the project's author is
+red/green colour-blind.
 
-The dashboard's top half shows the live worker grid:
+<a id="81-cluster-dashboard"></a>
+### 8.1 Master
 
-| Column      | Meaning |
+The dot says whether the master answers and how many workers are live. The tiles below it show the
+live workers, the tiles in flight, the jobs that are not finished, the time between heartbeats and the
+master's clock.
+
+**Master** holds its address and port. The page asks every 5 seconds while it is on screen, and every 2 seconds
+while the job you opened runs. **Pause** stops that; **Refresh** asks at once. When the master does not
+answer, the last answer stays readable and the dot turns yellow.
+
+<a id="82-worker-detail"></a>
+### 8.2 Workers
+
+| Column | Meaning |
 |-------------|---------|
-| Worker      | Name + (hover) WorkerId |
-| State       | `live` / `quiesced` / `lost` |
-| OS          | `win` / `linux` / `macos` |
-| Cores       | Logical processor count |
-| RAM         | Total available memory |
-| In flight   | Tiles currently dispatched to this worker |
-| CPU         | Heartbeat-reported CPU % |
-| ms/kpx      | EMA of tile completion time per kilopixel |
-| HB age (s)  | Seconds since last heartbeat |
-| Detail      | Opens the per-worker dialog |
+| Worker | Its name; the ID is in the tip |
+| State | *ready*, *busy, 3 tiles*, *quiesced*, or *heartbeat late* when a worker without tiles was silent for three heartbeats |
+| CPU | The load of its computer since the last heartbeat (Windows and Linux) |
+| Tiles | Tiles it has now, counted by the master |
+| ms/kpx | Running average of the time for 1,000 pixels |
+| Heartbeat | Time since the last one. A worker sends none while it renders a tile |
+| System, Threads, Memory | Of its computer |
 
-The bottom half is the recent-jobs grid: JobId, mode, state, tile
-progress, percent complete, creation time, and per-row Open / Detail
-buttons.
+A click on a column's title sorts by it, a second one turns the order round, a third one goes back
+to the master's order. Columns that do not fit are left out; the details have everything.
 
-Status indicators use **yellow** (`#FFCC00`) — not red — for problem
-states. (The project author is red/green colour-blind; yellow is the
-unambiguous alert hue across the rest of the UI.)
+A click on a worker opens its **details** beside the table, or below it in a narrow window: what it
+told the master about its computer, the fractal types it renders, its build, and its last figures. There:
 
-### 8.2 Worker Detail
+- **Quiesce** gives it no new tiles; it finishes those it has. **Resume** gives it tiles
+  again. This is the **safe** way to take a computer out for maintenance.
+- **…** → **Remove from the cluster…** takes it off the master's list, after a question. Its tiles go
+  to other workers. The program on the worker's computer goes on, and registers again by itself
+  a little later, as a new worker. Use it for a worker that misbehaves.
 
-Opens a per-worker dialog with:
+<a id="84-job-list"></a>
+### 8.3 Jobs
 
-- The capability snapshot from registration (cores, RAM, GPU list,
-  supported fractal types).
-- The live telemetry stream (heartbeat, CPU %, ms-per-kilopixel EMA).
-- Three buttons:
-  - **Quiesce** — stop sending new tiles to this worker. Existing
-    in-flight tiles finish.
-  - **Resume** — re-enable dispatch.
-  - **Kill** — force-close the worker's socket. The worker process
-    keeps running; it reconnects on its own loop, but any in-flight
-    tiles roll back to the dispatcher.
+The jobs in the master's store, newest first. The box above the table picks all jobs, those not finished, or
+those in one state; the number beside it is the most the master sends (up to 500). A finished
+job is deleted after the time in the master settings (§9).
 
-Quiesce + resume is the **safe** way to take a worker out for
-maintenance. Kill is for misbehaving workers — use it sparingly.
+<a id="83-job-detail"></a>
+A click on a job opens its details: times, frames of a video, the size of the result, why it
+failed, and its **tile map**. Each tile has the colour of the worker that rendered it, paler while it is
+at work and dark while it waits. Rest the pointer on a tile for its number and worker.
 
-### 8.3 Job Detail
-
-Per-job view:
-
-- **Tile map** — visual grid showing each tile's status (pending /
-  in-flight / done / failed) coloured by the worker that produced it.
-- **Events log** — live tail of the `events.ndjson` for this job, so
-  you can watch tile arrivals + worker swaps in real time.
-- **Per-worker contribution bar** — bar chart of how many tiles each
-  worker delivered.
-- **Cancel** — admin-level cancel of any job, any submitter.
-
-### 8.4 Job List
-
-A flat scrollable list of every job in the master's on-disk store
-(subject to the retention sweep — see §9). Cancel and Refresh buttons
-along the top.
+A job is cancelled by the client that sent it (§10). The log of each job, `events.ndjson`, is in its
+folder on the master (§13).
 
 ---
 
-## 9. Master Config Dialog
+<a id="9-master-config-dialog"></a>
+## 9. Master settings
 
-Open from the Server admin dialog (Control Center → Advanced → Remote Rendering → **Server…**) → **Master Config…**.
+**Master settings…** beside the master's state opens the limits that can be changed while the master runs:
 
-This dialog is the live-tuning surface for the three cluster knobs that
-need to change without a master restart:
-
-| Field                          | Default | Meaning |
+| Setting | Default | Meaning |
 |--------------------------------|--------:|---------|
-| Max concurrent jobs            | 0       | Cap on concurrent non-terminal jobs. 0 = unlimited. Submits beyond this return `queue-full`. |
-| Artifact retention (minutes)   | 60      | Terminal jobs (`ready` / `failed` / `cancelled`) older than this are evicted from the on-disk store. 0 = never evict. |
-| Tile target (pixels)           | 0       | Default per-tile side length when the client gives no hint and no worker EMA is available. 0 = use the built-in 512. Positive values are clamped to `[64, 8192]` by the server. |
+| Jobs at once | 0 | Most jobs that are not finished. 0 = no limit. A job beyond it is refused with `queue-full`. |
+| Keep results for | 60 min | Jobs that are done, failed or cancelled are deleted from the master's disk after this time. 0 = always kept. |
+| Tile size | 0 | Side of a tile in pixels when neither the client nor the speed of the workers says otherwise. 0 = the usual 512. The master keeps it between 64 and 8192. |
+| Client requests | 600 | Requests a minute from one client address, and how many in one burst (30). 0 = no limit. See §11. |
+| Worker tile requests | 600 | How often a minute one worker may ask for a tile, and how many in one burst (30). 0 = no limit. See §11. |
 
-Click **Load** to fetch the current values from the running master.
-Click **Apply** to push edits — the master clamps and reports the post-
-apply values, and rewrites `server-config.json` so the new values
-survive a restart.
-
-A new **? Help** button on the dialog opens this guide jumped directly
-to this section.
+The values are read from the master each time the settings open. Below them stands a list of what **Apply** would
+change, each with its old and new value. **Apply** sends only those; the master uses them at once, writes
+them to its `server-config.json`, and the message says where it stayed within bounds of its own.
+**Reload from the master** drops your changes.
 
 > [!TIP]
-> "Max concurrent jobs" is the operator's first line of defence against
+> "Jobs at once" is the operator's first line of defence against
 > a flood of poster requests OOM-ing the master's merge buffer. A 32K
 > poster's merge buffer is roughly 4 GB — set this conservatively for
 > RAM-constrained masters.
-
-The four rate-limit knobs from §11 are not in this dialog (they are
-applied at startup from `server-config.json`); edit them with a text
-editor and restart the master to apply.
 
 ---
 
 ## 10. Submitting Jobs as a Client
 
-A client points the FFClient dialog at the master's
-`host:port` and uses the **cluster-client.pfx** cert. From the user's
-perspective the dialog behaves identically to the single-server path
+A client adds the master's `host:port` as a connection in Control Center → **Remote** and uses the **cluster-client.pfx** cert. From the user's
+perspective it behaves identically to the single-server path
 ([Client / Server Guide](ClientServer-UserGuide.md) §3).
 
 The protocol difference is hidden inside `FFClientConnection`:
@@ -711,7 +693,7 @@ a normal render session never gets throttled.
 ```
 FracturingFog.exe --batch --remote ^
     --connection fog-cluster ^
-    --render seahorse_8k ^
+    --region "Seahorse Valley" --width 7680 --height 4320 ^
     --out C:\renders\seahorse.png
 ```
 
@@ -729,10 +711,10 @@ the rest, and each tile is drawn the moment it lands (over the quick
 preview the view always shows first).
 
 **Setup.** Start a master and at least one worker as in §3 and §7. Open
-the Remote Render form (the FFClient dialog), pick the saved connection
+Control Center → **Remote**, choose the saved connection
 for the master (unlock the master password first if its cert password is
-sealed), and tick **Use this connection's cluster for the live view** in
-the **Live Cluster** block. **Frames slower than (ms)** (default 300)
+sealed), and tick **Use the chosen connection's cluster for the live view** in
+the **Live Cluster** block. **Frames slower than** (default 300 ms)
 sets the threshold. The block's status line, and the status bar, report
 each cluster frame: its time against this machine's own, the workers in
 use, and each worker's tiles and milliseconds a tile. Live cluster mode
@@ -877,8 +859,7 @@ master startup. To change them:
    single-server `rateLimitPerMinute` / `rateLimitBurst`.
 3. Restart the master.
 
-A future patch will surface them in the Master Config dialog so they
-can be edited live.
+Or change them while the master runs, in the master settings (§9).
 
 ---
 
@@ -904,7 +885,7 @@ recovery: considered=4 resumedImage=3 failedUnsupported=1 failed=0
 ```
 
 If the count is non-zero you'll also see the resumed jobs in the
-Cluster Dashboard's recent-jobs grid with their original `JobId`.
+table of jobs (§8.3) with their original ID.
 
 ### A worker lost mid-render
 
@@ -979,21 +960,21 @@ delivery, retry, and the final merge.
 
 ### 13.3 Diagnostics walkthrough — "my 4-worker cluster is rendering at 1-worker speed"
 
-1. Open the Cluster Dashboard. Count *live* workers — if three are
-   `lost`, you have a connectivity problem (firewall, master rebound to
+1. Open Control Center → Remote → **Cluster**. Count the *live workers* — if three are
+   missing or late, you have a connectivity problem (firewall, master rebound to
    loopback after restart, etc.). Fix that first.
 2. If all four are live, check the **CPU** column. A worker at 0–5 %
    while a job is in flight is starved — either its `tile.next` is
    getting `rate-limited`, or its `engine SHA mismatch` rejected it
    without an obvious banner.
-3. Open Job Detail on the running job. The tile map should be a roughly
+3. Click the running job. Its tile map should be a roughly
    even spread of colours across the four workers; if one colour
    dominates, the planner ran before the others registered. Cancel and
    resubmit.
 4. The **events.ndjson** has timestamps. Compute the median
    `tile-delivered` interval — if it's >1 s the tiles are too big and
    you have low effective parallelism. Lower `clusterTileTargetPixels`
-   in the Master Config dialog to 256 or 384 and resubmit.
+   (**Tile size** in the master settings, §9) to 256 or 384 and resubmit.
 
 ### 13.4 Self-tests built into the binary
 
@@ -1048,7 +1029,7 @@ FracturingFog.exe --worker --master-host HOST [options]
 | `--master-port N`             | `47823`                                  | Master port. |
 | `--cluster-certs-dir P`       | `%APPDATA%\FracturingFog\cluster-certs`  | Override cert bundle dir. |
 | `--work-dir P`                | `%APPDATA%\FracturingFog\worker-work`    | Per-tile scratch dir. |
-| `--worker-name NAME`          | `MachineName`                            | Display name in dashboard. |
+| `--worker-name NAME`          | `MachineName`                            | Display name in the table of workers. |
 | `--max-concurrent-tiles N`    | `1`                                      | Tiles in flight per worker. |
 | `--preferred-tile-pixels N`   | `512`                                    | Preferred tile side length. |
 
@@ -1094,14 +1075,10 @@ The single-server fields (`maxMinutes`, `allowOverride`, `queueDepth`,
 `maxConcurrentConnections`, etc.) also apply when the master is running
 — it is, after all, an `FFServer` underneath.
 
-`clusterMaxJobs`, `clusterArtifactRetentionMinutes`, and
-`clusterTileTargetPixels` are live-tunable via the Master Config
-dialog (§9); changes survive a master restart because the dialog's
-**Apply** path calls back into `cfg.Save()`.
-
-The four rate-limit knobs (`clientCallPerMinute` + `clientCallBurst` +
-`workerTileNextPerMinute` + `workerTileNextBurst`) are read at master
-startup only; edit and restart to apply.
+`clusterMaxJobs`, `clusterArtifactRetentionMinutes`,
+`clusterTileTargetPixels` and the four cluster rate limits can be changed
+while the master runs, in the master settings (§9); **Apply** also writes
+them to this file, so they survive a restart.
 
 ---
 
@@ -1121,7 +1098,7 @@ startup only; edit and restart to apply.
 ## 17. See Also
 
 - [Client / Server Guide](ClientServer-UserGuide.md) — single-server
-  mode, FFClient dialog, render presets, batch mode.
+  mode, connections, render presets, batch mode.
 - [Server Admin Guide](ServerAdmin-Guide.md) — TLS hardening,
   per-IP rate limiting, payload validators, stale-work sweep, status-
   bar indicator. The cluster master inherits every knob there.

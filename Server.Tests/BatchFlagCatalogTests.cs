@@ -312,7 +312,10 @@ public sealed class BatchFlagCatalogTests
         Assert.True(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.AovExr), BatchMode.Image));
         Assert.False(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.AovExr), BatchMode.Video));
         Assert.True(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.Out), BatchMode.Image, remote: true));
-        Assert.False(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.Relief), BatchMode.Image, remote: true));
+        Assert.True(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.Relief), BatchMode.Image, remote: true));    // #2506
+        Assert.False(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.Relief), BatchMode.Video, remote: true));   // stills only
+        Assert.False(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.Brightness), BatchMode.Image, remote: true));
+        Assert.False(BatchFlagCatalog.AppliesWithRenderPreset(Spec(BatchFlags.Relief)));
         Assert.False(BatchFlagCatalog.AppliesIn(Spec(BatchFlags.ReliefFroxelTemporal), BatchMode.Image));
     }
 

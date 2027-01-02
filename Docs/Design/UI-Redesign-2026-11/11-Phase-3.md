@@ -85,10 +85,14 @@ Boards 47–50 are on the design canvas. Back to the [pack README](README.md).
 ## Open questions
 
 1. Does the environment catalog already know which switches need a restart?
+   *It does: `EnvVarEntry.RequiresRestart`. All but `FF_HELP_SITE` need one (#2504).*
 2. Should the client keep a minimal "send current view" button, or is the Command panel
    always the route?
+   *Decided in #2506: the Command panel is the route; Remote gets a button that opens it with the live view.*
 3. Does the server protocol report jobs in flight, worker count and build, so the
    Connections tab can show them?
+   *Jobs running, done and failed, time running and longest job: yes. Build: no. Workers: only with an admin
+   certificate, so they stay in the Cluster tab (#2505).*
 4. Should a pinned cluster status (state, in-flight count, active job progress) show in
    the status bar?
 

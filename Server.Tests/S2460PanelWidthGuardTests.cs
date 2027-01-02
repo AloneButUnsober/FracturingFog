@@ -19,6 +19,7 @@ public class S2460PanelWidthGuardTests
         ["Controls/AsciiView.cs"] = "drawing: characters per row and the font size follow from the size",
         ["Controls/DockedRenderFrame.cs"] = "docked render: follows the window's width, the user's Float / Dock choice, and moves the mirror",
         ["Controls/InspectorView.cs"] = "below 720 other controls are built (section list instead of the rail, small dial); two columns need the rows' widths",
+        ["Controls/ListTable.cs"] = "columns that do not fit a table are left out; a column is no control that a query could style",
         ["Controls/MathPlaneStudioVisuals.cs"] = "drawing: handles placed on the plane",
         ["Controls/PictureView.cs"] = "drawing: the picture is calculated for the screen pixels it covers",
         ["Controls/RenderMirrorView.cs"] = "docked render: picture fitted by its aspect",

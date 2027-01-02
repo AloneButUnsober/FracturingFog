@@ -67,7 +67,7 @@ public sealed class EngineLiveTileRenderer
     {
         _engine = engine;
         _codec = codec;
-        _workRoot = workRoot ?? Path.Combine(Path.GetTempPath(), "ff-live-cluster");
+        _workRoot = workRoot ?? global::FracturingFog.Abstractions.FileLocations.Work("ff-live-cluster");
     }
 
     public async Task<byte[]> RenderAsync(TileJobDto tile, CancellationToken ct)

@@ -17,6 +17,8 @@ using FracturingFog.Rendering;
 using FracturingFog.UI.Avalonia.Controls;
 using FracturingFog.UI.Avalonia.Services;
 using FracturingFog.UI.Avalonia.ViewModels;
+using FracturingFog.Client;
+using FracturingFog.Server.Protocol;
 using FracturingFog.UI.Avalonia.Views;
 using FracturingFog.UI.Avalonia.Views.ControlCenterSections;
 using FracturingFog.ViewState;
@@ -126,14 +128,33 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Panel("help", () => new HelpCentreView(), () => new HelpCentreViewModel(help));
         Both("watermark", () => new WatermarkEditorView(), () => new WatermarkEditorViewModel(null));
         Panel("outputprofile", () => new OutputProfileEditorView(), () => new OutputProfileEditorViewModel());
-        Panel("ffclient", () => new FFClientView(), () => new FFClientViewModel());
-        Panel("serveradmin", () => new ServerAdminView(), () => new ServerAdminViewModel());
-        Panel("cluster", () => new ClusterDashboardView(), () => new ClusterDashboardViewModel());
-        Panel("jobs", () => new JobListView(), () => new JobListViewModel());
-        Panel("master", () => new MasterConfigView(), () => new MasterConfigViewModel());
+        // The parts of Remote that ask a server and a cluster's master (#2508); here both are made up.
+        ControlCenterViewModel Remote(RemotePart part)
+        {
+            cc.Server.Listening = _ => Task.FromResult(true);
+            cc.Server.Report = _ => Task.FromResult<ConnectionCheckResult?>(new(new ServerStatusDto
+            {
+                UptimeSeconds = 93_000, InFlight = 2, QueueDepth = 4, Completed = 1204, Failed = 3, MaxMinutes = 240,
+                LastErrorCode = "timeout", LastErrorMessage = "the render took longer than 240 minutes",
+            }, 3, ""));
+            cc.Cluster.Connect = new UI.Tests.FakeCluster().Connect;
+            cc.RemotePart = part;
+            cc.SelectedSection = ControlCenterSection.Remote;
+            return cc;
+        }
+        Both("remote-server", () => new ControlCenterView(), () => Remote(RemotePart.Server));
+        Both("remote-cluster", () => new ControlCenterView(), () => Remote(RemotePart.Cluster), 1240, 1000);
+        Both("remote-cluster-details", () => new ControlCenterView(), () =>
+        {
+            var c = Remote(RemotePart.Cluster).Cluster;
+            c.PollOnceAsync().GetAwaiter().GetResult();   // the made-up master answers at once
+            (c.SelectedWorker, c.SelectedJob) = (c.Workers[0], c.Jobs[0]);
+            return cc;
+        }, 1240, 1500);
         Panel("toolbar", () => new ToolbarView(), () => shell, 1500, 120);
         Panel("toolbar-narrow", () => new ToolbarView(), () => shell, 700, 120);
         Panel("statusbar", () => new StatusBarView(), () => shell, 1200, 60);
+        Panel("statuspill", () => new StatusPill(), () => shell, 1200, 60);
         Panel("bigbuttons", () => new BigButtonsView(), () => new BigButtonsViewModel(shell));
         var assets = FracturingFog.Assets.AssetSourceRegistry.All();
         Panel("library", () => new LibraryView(), () => new LibraryViewModel(new AssetManagerViewModel(assets), assets));
@@ -147,8 +168,6 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("videozoom", () => new VideoZoomView(), () => new VideoZoomViewModel(home, home, [new VideoZoomRegion("Somewhere", home with { Zoom = 1000 }, 500, null)], 5e27));
         Both("regioneditor", () => new RegionEditorView(), () => new RegionEditorViewModel(themes, new RegionEditModel { OriginalName = "A region", Name = "A region" }));
         Panel("appsettings", () => new AppSettingsView(), () => new AppSettingsViewModel(null));
-        Panel("jobdetail", () => new JobDetailView(), () => new JobDetailViewModel("job-1"));
-        Panel("workerdetail", () => new WorkerDetailView(), () => new WorkerDetailViewModel("worker-1"));
         Panel("scene-render", () => new SceneRenderVideoView(), () => new SceneEditorViewModel(themes));
         Picker("typepicker", PickerKind.Type, () => shell.Main.TypePicker, 980);
         Picker("typepicker-narrow", PickerKind.Type, () => shell.Main.TypePicker, 400);

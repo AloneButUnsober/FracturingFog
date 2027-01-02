@@ -61,7 +61,7 @@ public sealed class ServerConfig
     /// spinning the long-poll. Other worker methods (heartbeat, deliver,
     /// register, error) bypass this gate. 0 disables. Default 600 = 10/sec
     /// — well above the steady-state tile.next cadence (1 call per
-    /// TileNextHold ≈ 30 s) but tight enough to catch a stuck loop.</summary>
+    /// TileNextHold ≈ 10 s) but tight enough to catch a stuck loop.</summary>
     [JsonPropertyName("workerTileNextPerMinute")] public int WorkerTileNextPerMinute { get; set; } = 600;
 
     /// <summary>D-6c — burst allowance for the worker tile.next limiter.

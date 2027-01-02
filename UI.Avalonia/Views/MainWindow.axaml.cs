@@ -56,13 +56,6 @@ public sealed partial class MainWindow : Window
     private PanelHostWindow? _helpWin;
     private HelpDockTether? _helpDock;                 // #2092: Help Centre docked
     private HelpCentreViewModel? _helpHooked;
-    private PanelHostWindow? _ffClientWin;
-    private PanelHostWindow? _serverAdminWin;
-    private PanelHostWindow? _clusterDashboardWin;
-    private PanelHostWindow? _jobListWin;
-    private PanelHostWindow? _jobDetailWin;
-    private PanelHostWindow? _workerDetailWin;
-    private PanelHostWindow? _masterConfigWin;
     private MiniMapWindow? _miniMapWin;
     private MiniDepthWindow? _miniDepthWin;
     private MiniWindowTether? _miniMapTether;
@@ -370,7 +363,10 @@ public sealed partial class MainWindow : Window
         menu.Items.Add(new Separator());
 
         AddItem(menu, "Help…",              () => shell.ShowHelpCommand.Execute().Subscribe());
-        AddItem(menu, "Close Program",      () => shell.FloatingMenu.CloseProgramCommand.Execute().Subscribe());
+        // The gesture is shown only; WindowService.CloseProgramKey takes the key, in every window.
+        var closeItem = new MenuItem { Header = "Close Program", InputGesture = new KeyGesture(Key.Q, KeyModifiers.Control) };
+        closeItem.Click += (_, _) => shell.FloatingMenu.CloseProgramCommand.Execute().Subscribe();
+        menu.Items.Add(closeItem);
 
         // Refresh slideshow item state every time the menu opens. Avalonia's
         // MenuItem doesn't have a built-in checked indicator, so we encode
@@ -1101,34 +1097,6 @@ public sealed partial class MainWindow : Window
             case nameof(ShellViewModel.IsHelpVisible):
             case nameof(ShellViewModel.Help):
                 SyncHelp();
-                break;
-            case nameof(ShellViewModel.IsFFClientVisible):
-            case nameof(ShellViewModel.FFClient):
-                SyncFFClient();
-                break;
-            case nameof(ShellViewModel.IsServerAdminVisible):
-            case nameof(ShellViewModel.ServerAdmin):
-                SyncServerAdmin();
-                break;
-            case nameof(ShellViewModel.IsClusterDashboardVisible):
-            case nameof(ShellViewModel.ClusterDashboard):
-                SyncClusterDashboard();
-                break;
-            case nameof(ShellViewModel.IsJobListVisible):
-            case nameof(ShellViewModel.JobList):
-                SyncJobList();
-                break;
-            case nameof(ShellViewModel.IsJobDetailVisible):
-            case nameof(ShellViewModel.JobDetail):
-                SyncJobDetail();
-                break;
-            case nameof(ShellViewModel.IsWorkerDetailVisible):
-            case nameof(ShellViewModel.WorkerDetail):
-                SyncWorkerDetail();
-                break;
-            case nameof(ShellViewModel.IsMasterConfigVisible):
-            case nameof(ShellViewModel.MasterConfig):
-                SyncMasterConfig();
                 break;
             case nameof(ShellViewModel.IsMiniMapVisible):
                 SyncMiniMap();
@@ -2462,283 +2430,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void SyncFFClient()
-    {
-        if (_shell == null) return;
-        if (_shell.IsFFClientVisible && _shell.FFClient != null)
-        {
-            if (_ffClientWin == null)
-            {
-                _ffClientWin = new PanelHostWindow(
-                    new FFClientView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Remote Client",
-                        Width: 720, Height: 780, MinWidth: 600, MinHeight: 600,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = _shell.FFClient,
-                };
-                _ffClientWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsFFClientVisible = false;
-                };
-            }
-            else if (_ffClientWin.DataContext != _shell.FFClient)
-            {
-                _ffClientWin.DataContext = _shell.FFClient;
-            }
-            if (!_ffClientWin.IsVisible) _stage.Show(_ffClientWin);
-        }
-        else
-        {
-            _ffClientWin?.Hide();
-        }
-    }
-
-    private void SyncServerAdmin()
-    {
-        if (_shell == null) return;
-        if (_shell.IsServerAdminVisible && _shell.ServerAdmin != null)
-        {
-            if (_serverAdminWin == null)
-            {
-                var vm = _shell.ServerAdmin;
-                _serverAdminWin = new PanelHostWindow(
-                    new ServerAdminView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Server Admin",
-                        Width: 560, Height: 680, MinWidth: 480, MinHeight: 480,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = vm,
-                };
-                _serverAdminWin.Opened += (_, _) => { _ = vm.PollOnceAsync(); vm.StartPolling(); };
-                _serverAdminWin.Closed += (_, _) => vm.StopPolling();
-                _serverAdminWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsServerAdminVisible = false;
-                };
-            }
-            else if (_serverAdminWin.DataContext != _shell.ServerAdmin)
-            {
-                _serverAdminWin.DataContext = _shell.ServerAdmin;
-            }
-            if (!_serverAdminWin.IsVisible) _stage.Show(_serverAdminWin);
-        }
-        else
-        {
-            _serverAdminWin?.Hide();
-        }
-    }
-
-    private void SyncClusterDashboard()
-    {
-        if (_shell == null) return;
-        if (_shell.IsClusterDashboardVisible && _shell.ClusterDashboard != null)
-        {
-            if (_clusterDashboardWin == null)
-            {
-                var vm = _shell.ClusterDashboard;
-                _clusterDashboardWin = new PanelHostWindow(
-                    new ClusterDashboardView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Cluster Dashboard",
-                        Width: 980, Height: 640, MinWidth: 720, MinHeight: 420,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = vm,
-                };
-                _clusterDashboardWin.Opened += (_, _) => { _ = vm.PollOnceAsync(); vm.StartPolling(); };
-                _clusterDashboardWin.Closed += (_, _) => vm.StopPolling();
-                _clusterDashboardWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsClusterDashboardVisible = false;
-                };
-            }
-            else if (_clusterDashboardWin.DataContext != _shell.ClusterDashboard)
-            {
-                _clusterDashboardWin.DataContext = _shell.ClusterDashboard;
-            }
-            if (!_clusterDashboardWin.IsVisible) _stage.Show(_clusterDashboardWin);
-        }
-        else
-        {
-            _clusterDashboardWin?.Hide();
-        }
-    }
-
-    private void SyncJobList()
-    {
-        if (_shell == null) return;
-        if (_shell.IsJobListVisible && _shell.JobList != null)
-        {
-            if (_jobListWin == null)
-            {
-                var vm = _shell.JobList;
-                _jobListWin = new PanelHostWindow(
-                    new JobListView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Cluster Jobs",
-                        Width: 1040, Height: 640, MinWidth: 760, MinHeight: 420,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = vm,
-                };
-                _jobListWin.Opened += (_, _) => { _ = vm.PollOnceAsync(); vm.StartPolling(); };
-                _jobListWin.Closed += (_, _) => vm.StopPolling();
-                _jobListWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsJobListVisible = false;
-                };
-            }
-            else if (_jobListWin.DataContext != _shell.JobList)
-            {
-                _jobListWin.DataContext = _shell.JobList;
-            }
-            if (!_jobListWin.IsVisible) _stage.Show(_jobListWin);
-        }
-        else
-        {
-            _jobListWin?.Hide();
-        }
-    }
-
-    private void SyncJobDetail()
-    {
-        if (_shell == null) return;
-        if (_shell.IsJobDetailVisible && _shell.JobDetail != null)
-        {
-            if (_jobDetailWin == null)
-            {
-                var vm = _shell.JobDetail;
-                _jobDetailWin = new PanelHostWindow(
-                    new JobDetailView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Job Detail",
-                        Width: 780, Height: 780, MinWidth: 520, MinHeight: 540,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = vm,
-                };
-                _jobDetailWin.Opened += (_, _) => { _ = vm.PollOnceAsync(); vm.StartPolling(); };
-                _jobDetailWin.Closed += (_, _) => vm.StopPolling();
-                _jobDetailWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsJobDetailVisible = false;
-                };
-            }
-            else if (_jobDetailWin.DataContext != _shell.JobDetail)
-            {
-                _jobDetailWin.DataContext = _shell.JobDetail;
-            }
-            if (!_jobDetailWin.IsVisible) _stage.Show(_jobDetailWin);
-            // Bring to front when re-opened with a different jobId so the
-            // user knows the swap landed rather than seeing the same chrome
-            // unchanged behind another window.
-            else _jobDetailWin.Activate();
-        }
-        else
-        {
-            _jobDetailWin?.Hide();
-        }
-    }
-
-    private void SyncWorkerDetail()
-    {
-        if (_shell == null) return;
-        if (_shell.IsWorkerDetailVisible && _shell.WorkerDetail != null)
-        {
-            if (_workerDetailWin == null)
-            {
-                var vm = _shell.WorkerDetail;
-                _workerDetailWin = new PanelHostWindow(
-                    new WorkerDetailView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Worker Detail",
-                        Width: 640, Height: 640, MinWidth: 480, MinHeight: 540,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = vm,
-                };
-                _workerDetailWin.Opened += (_, _) => { _ = vm.PollOnceAsync(); vm.StartPolling(); };
-                _workerDetailWin.Closed += (_, _) => vm.StopPolling();
-                _workerDetailWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsWorkerDetailVisible = false;
-                };
-            }
-            else if (_workerDetailWin.DataContext != _shell.WorkerDetail)
-            {
-                _workerDetailWin.DataContext = _shell.WorkerDetail;
-            }
-            if (!_workerDetailWin.IsVisible) _stage.Show(_workerDetailWin);
-            else _workerDetailWin.Activate();
-        }
-        else
-        {
-            _workerDetailWin?.Hide();
-        }
-    }
-
-    private void SyncMasterConfig()
-    {
-        if (_shell == null) return;
-        if (_shell.IsMasterConfigVisible && _shell.MasterConfig != null)
-        {
-            if (_masterConfigWin == null)
-            {
-                // Hybrid-shell: view is a UserControl wrapped in a generic
-                // modeless host that carries the former Window chrome. Close =>
-                // hide is owned here (the VM's CloseRequested already flips
-                // IsMasterConfigVisible via ShellViewModel, routing to Hide).
-                _masterConfigWin = new PanelHostWindow(
-                    new MasterConfigView(),
-                    new PanelHostOptions(
-                        "FracturingFog — Master Config",
-                        Width: 540, Height: 600, MinWidth: 460, MinHeight: 420,
-                        SizeToContentHeight: false, CanResize: true, ShowInTaskbar: true,
-                        Background: new SolidColorBrush(Color.FromRgb(0x17, 0x17, 0x17))))
-                {
-                    DataContext = _shell.MasterConfig,
-                };
-                _masterConfigWin.Closing += (_, ev) =>
-                {
-                    if (_shuttingDown) return;
-                    ev.Cancel = true;
-                    if (_shell != null) _shell.IsMasterConfigVisible = false;
-                };
-            }
-            else if (_masterConfigWin.DataContext != _shell.MasterConfig)
-            {
-                _masterConfigWin.DataContext = _shell.MasterConfig;
-            }
-            if (!_masterConfigWin.IsVisible) _stage.Show(_masterConfigWin);
-            else _masterConfigWin.Activate();
-        }
-        else
-        {
-            _masterConfigWin?.Hide();
-        }
-    }
-
     // FF toolbar + status-bar scale (#822). Never touches the render surface.
     private void ApplyChromeScale(double scale)
     {
@@ -2790,13 +2481,6 @@ public sealed partial class MainWindow : Window
         _mathStudio3DWin?.Close();
         _regionEditorWin?.Close();
         _helpWin?.Close();
-        _ffClientWin?.Close();
-        _serverAdminWin?.Close();
-        _clusterDashboardWin?.Close();
-        _jobListWin?.Close();
-        _jobDetailWin?.Close();
-        _workerDetailWin?.Close();
-        _masterConfigWin?.Close();
         _miniMapWin?.Close();
         _miniDepthWin?.Close();
         _postFxHudWin?.Close();

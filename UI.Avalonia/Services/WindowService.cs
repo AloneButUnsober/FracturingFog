@@ -391,8 +391,17 @@ namespace FracturingFog.UI.Avalonia.Services
         /// <summary>#1245 — F8 (false: pause / resume) and Shift+F8 (true: stop) in any window; set by the shell.</summary>
         public static Action<bool>? AnimationKey { get; set; }
 
+        /// <summary>#2504 — Ctrl+Q in any window: Close Program; set by the shell.</summary>
+        public static Action? CloseProgramKey { get; set; }
+
         private static void OnUiScaleKey(object? sender, KeyEventArgs e)
         {
+            if (e.Key == Key.Q && e.KeyModifiers == KeyModifiers.Control && CloseProgramKey != null)
+            {
+                CloseProgramKey();
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.F8 && e.KeyModifiers is (KeyModifiers.None or KeyModifiers.Shift) && AnimationKey != null)
             {
                 AnimationKey(e.KeyModifiers == KeyModifiers.Shift);

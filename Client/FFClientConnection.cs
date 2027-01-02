@@ -4,7 +4,7 @@
 // Client/FFClientConnection.cs
 // mTLS TCP + JSON-RPC consumer of the server protocol. One instance == one
 // open connection. Methods are thread-unsafe; serialize calls from one
-// caller. Used by both the Avalonia FFClient dialog and the headless
+// caller. Used by both the Remote section (test, live cluster) and the headless
 // --batch --remote path.
 
 using System;

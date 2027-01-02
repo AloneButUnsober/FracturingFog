@@ -738,6 +738,7 @@ All user-modifiable data lives under your AppData folder so updates to the progr
 | `%APPDATA%\FracturingFog\client-connections.json` | Sealed mTLS connections (AES-GCM) |
 | `%APPDATA%\FracturingFog\client-render-presets.json` | Client render presets |
 | `%APPDATA%\FracturingFog\server-config.json` | Local server config |
+| `%APPDATA%\FracturingFog\file-locations.json` | Folders chosen in Control Center → System → File locations (pictures, videos, work files, caches, …) |
 | `%APPDATA%\FracturingFog\server-certs\*.pfx` | Self-signed mTLS bundle |
 | `%APPDATA%\FracturingFog\server-logs\*.log` | Server session logs |
 | `%APPDATA%\FracturingFog\server-work\` | Server scratch dir (auto-purged) |

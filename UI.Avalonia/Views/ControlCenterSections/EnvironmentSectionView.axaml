@@ -4,122 +4,216 @@
         x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.EnvironmentSectionView"
         xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
         ctl:Help.Topic="cc.environment"
+        Container.Name="environment" Container.Sizing="Width"
         x:DataType="vm:ControlCenterViewModel"
         Foreground="#DCDCDC">
-    <!-- ═══ Environment ═══ (#1669, epic #1667) FF_* switches from EnvVarCatalog.
-         Values are saved to environment.json and applied at the next launch; a value
-         set outside FF wins. Warnings are yellow (#FFCC00), never red: the user is
-         red/green colour-blind. -->
+    <!-- ═══ Environment ═══ (#1669, epic #1667; rows and one bar #2504, board 48) FF_* switches from
+         EnvVarCatalog. Values are saved to environment.json and applied at the next launch; a value set
+         outside FF wins. Warnings are yellow (#FFCC00), never red: the user is red/green colour-blind. -->
     <UserControl.Styles>
         <Style Selector="TextBlock.name">
             <Setter Property="FontFamily" Value="Consolas,Menlo,monospace" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="TextBlock.meta">
             <Setter Property="Foreground" Value="#8A8A8A" />
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="TextBlock.warn">
             <Setter Property="Foreground" Value="#FFCC00" />
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontSize" Value="11" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+        <Style Selector="Border.envRow">
+            <Setter Property="BorderBrush" Value="#2E2E2E" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+        <!-- Not at its default, or edited: the bar at the left. -->
+        <Style Selector="Border.envMark"><Setter Property="Background" Value="Transparent" /></Style>
+        <Style Selector="Border.envRow.changed Border.envMark"><Setter Property="Background" Value="#FFCC00" /></Style>
+        <Style Selector="Border.envRow.changed"><Setter Property="Background" Value="#24231A" /></Style>
+        <Style Selector="Border.envBar">
+            <Setter Property="Background" Value="#2A2610" />
+            <Setter Property="BorderBrush" Value="#FFCC00" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+        <!-- Narrow (a workspace column): the editor stands under the words. -->
+        <Style Selector="Grid.envCols">
+            <Setter Property="ctl:Adaptive.Columns" Value="*,Auto" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+            <Setter Property="ColumnSpacing" Value="10" />
+            <Setter Property="RowSpacing" Value="6" />
+        </Style>
+        <Style Selector="StackPanel.envWords"><Setter Property="Grid.ColumnSpan" Value="2" /></Style>
+        <Style Selector="Panel.envEdit"><Setter Property="Grid.Row" Value="1" /></Style>
+        <Style Selector="TextBlock.envWhen">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="Grid.envTop">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+            <Setter Property="RowSpacing" Value="6" />
+        </Style>
+        <Style Selector="WrapPanel.envChips"><Setter Property="Grid.Row" Value="1" /></Style>
+        <ContainerQuery Name="environment" Query="min-width:600">
+            <Style Selector="Grid.envCols">
+                <Setter Property="ctl:Adaptive.Columns" Value="*,226,62" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector="StackPanel.envWords"><Setter Property="Grid.ColumnSpan" Value="1" /></Style>
+            <Style Selector="Panel.envEdit">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+            <Style Selector="TextBlock.envWhen">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="2" />
+            </Style>
+            <Style Selector="Grid.envTop">
+                <Setter Property="ctl:Adaptive.Columns" Value="*,Auto" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector="WrapPanel.envChips">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
     <StackPanel Spacing="0" DataContext="{Binding Environment}" x:DataType="vm:EnvironmentPanelViewModel">
-        <Border Classes="group" ctl:Help.Topic="cc.environment#environment-switches" ctl:Help.Label="Environment switches">
-            <StackPanel Spacing="6" Width="560" HorizontalAlignment="Left">
-                <TextBlock Classes="section" Text="Environment switches" />
-                <TextBlock Text="FF_* switches change render routes, GPU paths and diagnostics. Saved values apply the next time Fracturing Fog starts; a value set outside FF (shell, shortcut) wins. Checkboxes: blank = default, ticked = on, cleared = off."
-                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBox Grid.Column="0" Text="{Binding Search}" PlaceholderText="Search name, description or group" FontSize="11" />
-                    <CheckBox Grid.Column="1" Margin="10,0,0,0" Content="Show developer switches"
-                              ToolTip.Tip="Also list the probe, test and diagnostic FF_* switches"
-                              IsChecked="{Binding ShowAdvanced}" FontSize="11" />
+        <!-- #2018 — named recipes: a whole set of switches at once. -->
+        <Border Classes="group" ctl:Help.Topic="cc.environment#recipes" ctl:Help.Label="Recipes">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Recipes" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <ComboBox ItemsSource="{Binding RecipeNames}" SelectedItem="{Binding SelectedRecipe}" HorizontalAlignment="Stretch" FontSize="12"
+                              AutomationProperties.Name="Recipe" />
+                    <Button Grid.Column="1" Classes="ffbtn" Content="Apply" Command="{Binding ApplyRecipeCommand}"
+                            ToolTip.Tip="Fill the switches below with this recipe (not saved yet); every switch it does not name goes back to default" />
+                    <Button Grid.Column="2" x:Name="RecipeMore" Classes="ffbtn" Content="…" AutomationProperties.Name="More for recipes"
+                            ToolTip.Tip="Apply and restart, save the switches as a recipe, rename, delete">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Classes="ffr" Spacing="6" Width="250">
+                                    <Button Classes="action neutral" Content="Apply and restart" Command="{Binding ApplyRecipeAndRestartCommand}" IsVisible="{Binding CanRestart}"
+                                            HorizontalAlignment="Stretch" ToolTip.Tip="Fill the switches with this recipe, save them and restart at the same view" />
+                                    <TextBox Text="{Binding RecipeName}" PlaceholderText="Recipe name" FontSize="12" />
+                                    <Button Classes="action neutral" Content="Save the switches as a recipe" Command="{Binding SaveRecipeCommand}"
+                                            HorizontalAlignment="Stretch" ToolTip.Tip="Save the switches below as a recipe with this name" />
+                                    <Button Classes="action neutral" Content="Rename the chosen recipe" Command="{Binding RenameRecipeCommand}" IsEnabled="{Binding CanEditRecipe}"
+                                            HorizontalAlignment="Stretch" ToolTip.Tip="Give the chosen saved recipe this name" />
+                                    <Button Classes="action neutral" Content="Delete the chosen recipe" Command="{Binding DeleteRecipeCommand}" IsEnabled="{Binding CanEditRecipe}"
+                                            HorizontalAlignment="Stretch" ToolTip.Tip="Delete this saved recipe (built-in recipes can't be deleted)" />
+                                    <TextBlock Classes="meta" Text="{Binding Status}" IsVisible="{Binding HasStatus}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Save" Command="{Binding SaveCommand}" />
-                    <Button Content="Revert" Command="{Binding RevertCommand}" />
-                    <Button Content="Reset all to default" Command="{Binding ResetAllCommand}" />
-                    <Button Content="Restart" Command="{Binding RestartCommand}" IsVisible="{Binding CanRestart}"
-                            ctl:Help.Topic="cc.environment#restart"
-                            ToolTip.Tip="Save the switches and relaunch Fracturing Fog at the same view (#1670)" />
-                    <TextBlock Text="unsaved changes" Classes="warn" VerticalAlignment="Center"
-                               IsVisible="{Binding HasUnsavedChanges}" />
-                </StackPanel>
-                <TextBlock Text="{Binding Status}" Foreground="#B4B4B4" FontSize="11" TextWrapping="Wrap" />
-                <Border BorderBrush="#FFCC00" BorderThickness="1" Padding="6" IsVisible="{Binding HasSafeModeText}"
-                        ctl:Help.Topic="cc.environment#safe-mode">
+                <TextBlock Classes="meta" Text="{Binding RecipeDescription}" />
+                <TextBlock Classes="meta" Text="{Binding RecipePreview}" />
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group" ctl:Help.Topic="cc.environment#environment-switches" ctl:Help.Label="Environment switches">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="Environment switches" />
+                <TextBlock Classes="meta" Text="Render routes, GPU paths and diagnostics. A value set outside Fracturing Fog (shell, shortcut) wins over a saved one." />
+                <Border Classes="envBar" IsVisible="{Binding HasSafeModeText}" ctl:Help.Topic="cc.environment#safe-mode">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{Binding SafeModeText}" Classes="warn" FontSize="11" />
-                        <Button Content="Turn them back on" Command="{Binding ReenableRiskyCommand}" IsVisible="{Binding IsSafeMode}"
+                        <TextBlock Text="{Binding SafeModeText}" Classes="warn" />
+                        <Button Classes="ffbtn" Content="Turn them back on" Command="{Binding ReenableRiskyCommand}" IsVisible="{Binding IsSafeMode}"
                                 HorizontalAlignment="Left"
                                 ToolTip.Tip="Apply the skipped switches again (restarts Fracturing Fog when it can)" />
                     </StackPanel>
                 </Border>
-                <Border BorderBrush="#FFCC00" BorderThickness="1" Padding="6" IsVisible="{Binding RestartNeeded}">
-                    <TextBlock Text="{Binding RestartText}" Classes="warn" FontSize="11" />
-                </Border>
-            </StackPanel>
-        </Border>
-
-        <!-- #2018 — named recipes: a whole set of switches at once. -->
-        <Border Classes="group" ctl:Help.Topic="cc.environment#recipes" ctl:Help.Label="Recipes">
-            <StackPanel Spacing="6" Width="560" HorizontalAlignment="Left">
-                <TextBlock Classes="section" Text="Recipes" />
-                <TextBlock Text="A recipe sets a group of switches for a route comparison or a benchmark; every switch it doesn't name goes back to default. --env-recipe NAME applies one to a batch run or a launch."
-                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
-                <ComboBox ItemsSource="{Binding RecipeNames}" SelectedItem="{Binding SelectedRecipe}" MinWidth="300" FontSize="11" />
-                <TextBlock Text="{Binding RecipeDescription}" FontSize="11" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding RecipePreview}" Classes="meta" TextWrapping="Wrap" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Apply recipe" Command="{Binding ApplyRecipeCommand}"
-                            ToolTip.Tip="Fill the switches with this recipe (not saved yet)" />
-                    <Button Content="Apply and restart" Command="{Binding ApplyRecipeAndRestartCommand}" IsVisible="{Binding CanRestart}"
-                            ToolTip.Tip="Fill the switches with this recipe, save them and restart at the same view" />
-                    <Button Content="Delete" Command="{Binding DeleteRecipeCommand}" IsEnabled="{Binding CanEditRecipe}"
-                            ToolTip.Tip="Delete this saved recipe (built-in recipes can't be deleted)" />
-                </StackPanel>
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                    <TextBox Grid.Column="0" Text="{Binding RecipeName}" PlaceholderText="Recipe name" FontSize="11" />
-                    <Button Grid.Column="1" Margin="8,0,0,0" Content="Save as recipe" Command="{Binding SaveRecipeCommand}"
-                            ToolTip.Tip="Save the switches above as a recipe with this name" />
-                    <Button Grid.Column="2" Margin="8,0,0,0" Content="Rename" Command="{Binding RenameRecipeCommand}" IsEnabled="{Binding CanEditRecipe}"
-                            ToolTip.Tip="Give the selected saved recipe this name" />
+                <Grid Classes="envTop" ColumnSpacing="8">
+                    <TextBox Text="{Binding Search}" PlaceholderText="Search name, description or group" FontSize="12" />
+                    <WrapPanel Classes="envChips">
+                        <ToggleButton Classes="chip" Content="{Binding ChangedLabel}" IsChecked="{Binding OnlyChanged}" Margin="0,0,6,0"
+                                      ToolTip.Tip="Only the switches that are not at their default, or that you just changed" />
+                        <ToggleButton Classes="chip" Content="Developer" IsChecked="{Binding ShowAdvanced}" Margin="0,0,6,0"
+                                      ToolTip.Tip="Also list the probe, test and diagnostic FF_* switches" />
+                        <Button Classes="ffbtn" Content="Reset all" Command="{Binding ResetAllCommand}"
+                                ToolTip.Tip="Put every switch back to its default (not saved yet)" />
+                    </WrapPanel>
                 </Grid>
+
+                <!-- The one bar. It stays at the top of the page while the list scrolls (code-behind). -->
+                <Panel x:Name="BarPlace" ZIndex="1">
+                    <Border x:Name="PendingBar" Classes="envBar" IsVisible="{Binding HasBar}" ctl:Help.Topic="cc.environment#restart">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="warn" Text="{Binding PendingText}" IsVisible="{Binding HasUnsavedChanges}" />
+                            <TextBlock Classes="warn" Text="{Binding RestartText}" IsVisible="{Binding OnlyRestartLeft}" />
+                            <WrapPanel>
+                                <Button Classes="ffbtn primary" Content="Save and restart" Command="{Binding RestartCommand}" Margin="0,0,8,0"
+                                        ToolTip.Tip="Save the switches and start Fracturing Fog again at the same view">
+                                    <Button.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanRestart" />
+                                            <Binding Path="HasUnsavedChanges" />
+                                        </MultiBinding>
+                                    </Button.IsVisible>
+                                </Button>
+                                <Button Classes="ffbtn primary" Content="Restart" Command="{Binding RestartCommand}"
+                                        ToolTip.Tip="Start Fracturing Fog again at the same view">
+                                    <Button.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanRestart" />
+                                            <Binding Path="OnlyRestartLeft" />
+                                        </MultiBinding>
+                                    </Button.IsVisible>
+                                </Button>
+                                <Button Classes="ffbtn" Content="Save" Command="{Binding SaveCommand}" IsVisible="{Binding HasUnsavedChanges}" Margin="0,0,8,0" />
+                                <Button Classes="ffbtn" Content="Discard" Command="{Binding RevertCommand}" IsVisible="{Binding HasUnsavedChanges}"
+                                        ToolTip.Tip="Go back to the saved switches" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Panel>
+                <TextBlock Classes="meta" Foreground="#B4B4B4" Text="{Binding Status}" IsVisible="{Binding HasStatus}" />
+
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:EnvVarRowViewModel">
+                            <Border Classes="envRow" Classes.changed="{Binding IsChanged}">
+                                <Panel>
+                                    <Border Classes="envMark" Width="3" HorizontalAlignment="Left" Margin="-10,-8,0,-8" />
+                                    <Grid Classes="envCols">
+                                        <StackPanel Classes="envWords" Spacing="2">
+                                            <WrapPanel>
+                                                <TextBlock Classes="name" Text="{Binding Name}" Margin="0,0,8,0" />
+                                                <TextBlock Classes="warn" FontWeight="Bold" Text="{Binding RiskBadge}" />
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock Classes="meta" Text="{Binding Meta}" />
+                                            <TextBlock Classes="meta" Text="{Binding CurrentText}" />
+                                            <TextBlock Classes="warn" Text="{Binding Warning}" IsVisible="{Binding HasWarning}" />
+                                            <TextBlock Classes="warn" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                                        </StackPanel>
+                                        <Panel Classes="envEdit" VerticalAlignment="Top">
+                                            <ctl:SegChoice ItemsText="default|off|on" FontSize="12" SelectedIndex="{Binding ToggleIndex, Mode=TwoWay}" IsVisible="{Binding IsToggle}"
+                                                           AutomationProperties.Name="{Binding Name}" />
+                                            <ComboBox ItemsSource="{Binding ChoiceOptions}" SelectedItem="{Binding SelectedChoice}" IsVisible="{Binding IsChoice}"
+                                                      HorizontalAlignment="Stretch" FontSize="12" AutomationProperties.Name="{Binding Name}" />
+                                            <TextBox Text="{Binding TextValue}" PlaceholderText="{Binding Watermark}" IsVisible="{Binding IsTextual}"
+                                                     FontSize="12" AutomationProperties.Name="{Binding Name}" />
+                                        </Panel>
+                                        <TextBlock Classes="meta envWhen" Text="{Binding RestartMark}" ToolTip.Tip="{Binding RestartTip}"
+                                                   VerticalAlignment="Top" Margin="0,6,0,0" />
+                                    </Grid>
+                                </Panel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Border>
-
-        <ItemsControl ItemsSource="{Binding Rows}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:EnvVarRowViewModel">
-                    <Border Classes="group">
-                        <Grid ColumnDefinitions="*,180" Width="560" HorizontalAlignment="Left">
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Classes="name" Text="{Binding Name}" />
-                                    <TextBlock Classes="warn" FontWeight="Bold" Text="{Binding RiskBadge}" />
-                                </StackPanel>
-                                <TextBlock Text="{Binding Description}" FontSize="11" TextWrapping="Wrap" />
-                                <TextBlock Classes="meta" Text="{Binding Meta}" />
-                                <TextBlock Classes="meta" Text="{Binding CurrentText}" />
-                                <TextBlock Classes="warn" Text="{Binding Warning}" IsVisible="{Binding HasWarning}" />
-                                <TextBlock Classes="warn" Text="{Binding Error}" IsVisible="{Binding HasError}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="8,0,0,0">
-                                <CheckBox IsThreeState="True" IsChecked="{Binding ToggleState}" IsVisible="{Binding IsToggle}"
-                                          Content="set" FontSize="11" />
-                                <ComboBox ItemsSource="{Binding ChoiceOptions}" SelectedItem="{Binding SelectedChoice}"
-                                          IsVisible="{Binding IsChoice}" FontSize="11" MinWidth="160" />
-                                <TextBox Text="{Binding TextValue}" PlaceholderText="{Binding Watermark}"
-                                         IsVisible="{Binding IsTextual}" FontSize="11" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
     </StackPanel>
 </UserControl>

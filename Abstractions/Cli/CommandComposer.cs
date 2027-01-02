@@ -253,10 +253,18 @@ namespace FracturingFog.Cli
             }
         }
 
+        /// <summary>#2506 — a saved render preset (<c>--render</c>) is the whole remote request.</summary>
+        public bool UsesRenderPreset => _remote && !string.IsNullOrWhiteSpace(ValueOf(BatchFlags.Render));
+
+        /// <summary>#2506 — set here and used by a render on this computer, but a server cannot do them.</summary>
+        public IEnumerable<BatchFlagSpec> ParkedByServer
+            => _remote && !UsesRenderPreset ? Parked.Where(s => BatchFlagCatalog.AppliesIn(s, _mode)) : Enumerable.Empty<BatchFlagSpec>();
+
         /// <summary>True when <paramref name="spec"/> takes effect in the current
         /// mode and for the current fractal.</summary>
         public bool AppliesNow(BatchFlagSpec spec)
         {
+            if (UsesRenderPreset) return BatchFlagCatalog.AppliesWithRenderPreset(spec);   // #2506
             if (!BatchFlagCatalog.AppliesIn(spec, _mode, _remote)) return false;
             return spec.Fractals.Length == 0 || Fractal is not FractalType ft || spec.Fractals.Contains(ft);
         }
@@ -325,7 +333,7 @@ namespace FracturingFog.Cli
         {
             var args = new List<string>();
             if (_remote) args.Add(BatchFlags.Remote);
-            switch (_mode)
+            if (!UsesRenderPreset) switch (_mode)
             {
                 case BatchMode.Video:
                     args.Add(BatchFlags.Mode); args.Add("video"); break;

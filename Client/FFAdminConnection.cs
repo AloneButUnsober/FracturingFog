@@ -16,7 +16,20 @@ using FracturingFog.Server.Cluster.Protocol;
 
 namespace FracturingFog.Client;
 
-public sealed class FFAdminConnection : IAsyncDisposable
+/// <summary>What an admin certificate may ask a cluster's master (#2508). See <see cref="FFAdminConnection"/>.</summary>
+public interface IClusterAdmin : IAsyncDisposable
+{
+    Task<ClusterStatusDto> GetClusterStatusAsync(int? recentJobLimit, CancellationToken ct);
+    Task<WorkerQuiesceAckDto> SetWorkerQuiescedAsync(string workerId, bool quiesced, CancellationToken ct);
+    Task<WorkerKillAckDto> KillWorkerAsync(string workerId, CancellationToken ct);
+    Task<JobListDto> ListJobsAsync(int? limit, bool? includeTerminal, string? stateFilter, CancellationToken ct);
+    Task<JobTileMapDto> GetJobTileMapAsync(string jobId, CancellationToken ct);
+    Task<ClusterConfigDto> GetClusterConfigAsync(CancellationToken ct);
+    Task<ClusterConfigDto> SetClusterConfigAsync(int? maxJobs, int? artifactRetentionMinutes, int? tileTargetPixels, CancellationToken ct,
+        int? clientCallPerMinute = null, int? clientCallBurst = null, int? workerTileNextPerMinute = null, int? workerTileNextBurst = null);
+}
+
+public sealed class FFAdminConnection : IClusterAdmin
 {
     private readonly FFClientConnection _inner;
 
@@ -73,7 +86,7 @@ public sealed class FFAdminConnection : IAsyncDisposable
             ct);
 
     /// <summary>cluster.jobTileMap — per-tile rect + state + workerId for the
-    /// JobDetailView tile-map. Polled at ~2 s on the open job; distinct from
+    /// tile map of the chosen job. Polled at ~2 s while it runs; distinct from
     /// job.status (counters-only, polled at 1 Hz) because the payload scales
     /// with TileCount.</summary>
     public Task<JobTileMapDto> GetJobTileMapAsync(string jobId, CancellationToken ct)
@@ -84,7 +97,7 @@ public sealed class FFAdminConnection : IAsyncDisposable
 
     /// <summary>cluster.config.get — read the live-tunable cluster knobs
     /// (D-5e: max jobs, retention, tile target. D-6c1: client + worker
-    /// rate-limit per-minute + burst). Backs the MasterConfigView load
+    /// rate-limit per-minute + burst). Backs the master settings
     /// and any admin tooling that wants to inspect the running master.</summary>
     public Task<ClusterConfigDto> GetClusterConfigAsync(CancellationToken ct)
         => _inner.CallAsync<ClusterConfigDto>(

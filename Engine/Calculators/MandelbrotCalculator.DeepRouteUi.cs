@@ -99,7 +99,7 @@ namespace FracturingFog
         /// how to turn it on.</summary>
         private static string DeepZoomOffDetail(FracturingFog.Rendering.IGpuKernel? kernel)
         {
-            const string how = "Control Center \u2192 Advanced \u2192 GPU deep zoom turns it on (FF_GPU_PERTURB=1 at launch)";
+            const string how = "Control Center \u2192 Performance \u2192 GPU deep zoom turns it on (FF_GPU_PERTURB=1 at launch)";
             if (GpuPerturbUserOverride == false) return "deep zoom renders on the CPU: GPU deep zoom is off in the Control Center";
             if (GpuPerturbEnvSwitch == false) return "deep zoom renders on the CPU: FF_GPU_PERTURB=0; " + how;
             if (CalibratedGpu(kernel)?.GpuDeep == false)

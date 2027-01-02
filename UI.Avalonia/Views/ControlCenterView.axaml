@@ -57,7 +57,7 @@
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="LetterSpacing" Value="1.2" />
             <Setter Property="Foreground" Value="#8A8A8A" />
-            <Setter Property="Margin" Value="10,12,0,4" />
+            <Setter Property="Margin" Value="10,10,0,3" />
         </Style>
 
         <!-- Narrow window (a workspace panel): the rail shows icons only (#2460). -->
@@ -105,8 +105,18 @@
                             <DataTemplate x:DataType="vm:ControlCenterNavItem">
                                 <StackPanel ToolTip.Tip="{Binding Label}">
                                     <TextBlock Classes="navGroup" Text="{Binding GroupCaps}" IsVisible="{Binding HasGroupHeader}" />
-                                    <Grid ColumnDefinitions="Auto,*,Auto" Height="34" Margin="10,0">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" Height="31" Margin="10,0">
                                         <TextBlock Classes="navGlyph" Text="{Binding Glyph}" />
+                                        <!-- #2504: a diagnostic bypass is on. On the glyph, so the icon-only rail has it too. -->
+                                        <Ellipse x:Name="DiagnosticsDot" Width="7" Height="7" Fill="#FFCC00" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,6,0"
+                                                 ToolTip.Tip="{Binding $parent[UserControl].((vm:ControlCenterViewModel)DataContext).Menu.DiagnosticsText}">
+                                            <Ellipse.IsVisible>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="ShowsDiagnosticsDot" />
+                                                    <Binding Path="$parent[UserControl].((vm:ControlCenterViewModel)DataContext).Menu.DiagnosticsOn" />
+                                                </MultiBinding>
+                                            </Ellipse.IsVisible>
+                                        </Ellipse>
                                         <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" FontSize="11" Foreground="#8A8A8A" FontWeight="Normal"
                                                    VerticalAlignment="Center" MaxWidth="90" TextTrimming="CharacterEllipsis"

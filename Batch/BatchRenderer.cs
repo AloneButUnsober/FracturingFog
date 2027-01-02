@@ -2709,8 +2709,7 @@ namespace FracturingFog.Batch
             int totalFrames = (int)Math.Round(opts.SlideshowSeconds * fps);
             if (totalFrames < fps) totalFrames = fps; // 1s minimum
 
-            string tempRoot = Path.Combine(
-                Path.GetTempPath(),
+            string tempRoot = global::FracturingFog.Abstractions.FileLocations.Work(
                 "FracturingFog",
                 "batch-slideshow",
                 DateTime.Now.ToString("yyyyMMdd-HHmmss"));
@@ -3460,7 +3459,7 @@ namespace FracturingFog.Batch
             return regions;
         }
 
-        private static (double cx, double cy, double zoom, int iter,
+        internal static (double cx, double cy, double zoom, int iter,
                         FractalType frType, QualityPreset quality, string? regionName)
             ResolveRegion(BatchOptions opts)
         {
@@ -3620,7 +3619,7 @@ namespace FracturingFog.Batch
             return outPath;
         }
 
-        private static string BuildBaseName(
+        internal static string BuildBaseName(
             string? regionName, FractalType frType,
             double cx, double cy, double zoom, string theme, double zoomLog10 = double.NaN)
         {

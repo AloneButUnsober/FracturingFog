@@ -37,7 +37,8 @@ The cached shaders sit alongside the app's other saved data:
 %APPDATA%\FracturingFog\ShaderCache\
 ```
 
-(If you have pointed Fracturing Fog at a custom data folder, the `ShaderCache`
+(You can choose another folder in Control Center → System → File locations.
+If you have pointed Fracturing Fog at a custom data folder, the `ShaderCache`
 folder lives under that folder instead.)
 
 The files are just compiled graphics code — safe to delete at any time. They are

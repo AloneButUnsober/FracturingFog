@@ -2,13 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // Batch/RemoteBatchRunner.cs
-// Headless --batch --remote --connection NAME --render NAME --out PATH path.
-// Reuses the saved connection + render preset that the Avalonia FFClient
-// dialog edits, prompts for the vault master password on stdin (echo
-// suppressed via Console.ReadKey), drives one FFClientConnection round
-// trip, and writes the returned bytes to --out.
+// Headless --batch --remote --connection NAME --out PATH path. The request comes
+// from the ordinary flags (#2506, RemoteRequestBuilder), or from the saved render
+// preset --render names. Unlocks the saved connection with the vault master
+// password from the console or, for the Command panel's Run, from standard input,
+// drives one FFClientConnection round trip and writes the returned bytes to --out.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -21,14 +22,48 @@ namespace FracturingFog.Batch;
 
 public static class RemoteBatchRunner
 {
-    public static int Run(BatchOptions opts)
+    public static int Run(BatchOptions opts) => Run(opts, ClientConnectionStore.LoadOrCreate());
+
+    /// <summary>With the connections given: a test brings its own and leaves the saved ones alone.</summary>
+    internal static int Run(BatchOptions opts, ClientConnectionStore connStore)
     {
-        var connStore = ClientConnectionStore.LoadOrCreate();
-        var preset = RenderOptionsStore.LoadOrCreate().FindByName(opts.RemotePreset!);
-        if (preset == null)
+        RenderRequestDto req;
+        IReadOnlyList<string> notes = Array.Empty<string>();
+        if (opts.RemotePreset != null)
         {
-            Console.Error.WriteLine($"batch remote: render preset '{opts.RemotePreset}' not found");
-            return 5;
+            var preset = RenderOptionsStore.LoadOrCreate().FindByName(opts.RemotePreset);
+            if (preset == null)
+            {
+                Console.Error.WriteLine($"batch remote: render preset '{opts.RemotePreset}' not found");
+                return 5;
+            }
+            req = preset.Request;
+            if (opts.RemoteMaxMinutes != null) req.RequestedMaxMinutes = opts.RemoteMaxMinutes;
+            if (opts.RemoteUnread.Count > 0)
+                notes = new[] { $"the render preset is the request, so these were not read: {string.Join(", ", opts.RemoteUnread)}" };
+        }
+        else
+        {
+            try
+            {
+                req = RemoteRequestBuilder.Build(opts, out notes);
+                opts.OutputPath = RemoteRequestBuilder.OutputPath(opts, req);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.Error.WriteLine($"batch remote: {ex.Message}");
+                return 2;
+            }
+        }
+        // Sanity: never let a saved preset target a blocked fractal type; the
+        // server would refuse anyway but we surface the failure earlier and
+        // with a clearer message.
+        if (string.Equals(req.FractalType, "UserEquation", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(req.FractalType, "Sandbox", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(req.FractalType, "UserBulb", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine($"batch remote: fractal type '{req.FractalType}' is not permitted for remote rendering");
+            return 7;
         }
 
         var entry = connStore.Entries.FirstOrDefault(
@@ -51,23 +86,17 @@ public static class RemoteBatchRunner
             }
         }
 
-        RenderRequestDto req = preset.Request;
-        // Sanity: never let a saved preset target a blocked fractal type; the
-        // server would refuse anyway but we surface the failure earlier and
-        // with a clearer message.
-        if (string.Equals(req.FractalType, "UserEquation", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(req.FractalType, "Sandbox", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(req.FractalType, "UserBulb", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.Error.WriteLine($"batch remote: fractal type '{req.FractalType}' is not permitted for remote rendering");
-            return 7;
-        }
-
         Console.WriteLine($"batch remote → {entry.Host}:{entry.Port}");
-        Console.WriteLine($"  preset : {opts.RemotePreset}");
+        if (opts.RemotePreset != null) Console.WriteLine($"  preset : {opts.RemotePreset}");
+        else
+        {
+            Console.WriteLine($"  fractal: {req.FractalType}  region: {opts.RegionName ?? "(manual)"}");
+            Console.WriteLine($"  theme  : {req.ThemeName}    quality: {req.QualityName}");
+        }
         Console.WriteLine($"  mode   : {req.Mode}");
         Console.WriteLine($"  size   : {req.Width}x{req.Height}");
         Console.WriteLine($"  out    : {opts.OutputPath}");
+        foreach (string note in notes) Console.WriteLine($"  note   : {note}");
 
         try
         {
@@ -123,19 +152,15 @@ public static class RemoteBatchRunner
 
     private static string PromptPasswordOnStdin(string prompt)
     {
-        Console.Write(prompt);
-
-        // Console.ReadKey(intercept:true) throws InvalidOperationException
-        // when stdin is redirected (CI pipelines, "echo pw | FracturingFog"),
-        // which would crash the batch with no actionable message. Detect
-        // redirection up front and fall back to ReadLine. The password
-        // will then echo, which is the standard Unix convention for
-        // non-interactive password feeds — the caller chose to redirect.
+        // Redirected input (the Command panel's Run, a CI pipeline, "echo pw | FracturingFog"):
+        // one line, and nothing is shown. ReadKey would throw here.
         if (Console.IsInputRedirected)
         {
-            Console.WriteLine("[stdin is redirected — password will echo]");
-            return Console.ReadLine() ?? "";
+            Console.WriteLine("Reading the master password from standard input.");
+            using var input = Console.OpenStandardInput();
+            return ReadPasswordLine(input, Console.InputEncoding);
         }
+        Console.Write(prompt);
 
         var sb = new System.Text.StringBuilder();
         while (true)
@@ -158,5 +183,17 @@ public static class RemoteBatchRunner
             if (!char.IsControl(k.KeyChar)) sb.Append(k.KeyChar);
         }
         return sb.ToString();
+    }
+
+    /// <summary>The first line of <paramref name="input"/>: UTF-8 (the app's Run writes it so), else, where
+    /// the bytes are not UTF-8, the console's own encoding (a pipe from cmd).</summary>
+    internal static string ReadPasswordLine(Stream input, System.Text.Encoding fallback)
+    {
+        var bytes = new List<byte>();
+        for (int b = input.ReadByte(); b >= 0 && b != '\n'; b = input.ReadByte()) bytes.Add((byte)b);
+        if (bytes.Count > 0 && bytes[^1] == '\r') bytes.RemoveAt(bytes.Count - 1);
+        var raw = bytes.ToArray();
+        try { return new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true).GetString(raw).TrimStart('\uFEFF'); }
+        catch (System.Text.DecoderFallbackException) { return fallback.GetString(raw); }
     }
 }

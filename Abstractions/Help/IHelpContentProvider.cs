@@ -73,7 +73,7 @@ namespace FracturingFog.Help
         /// audio-reactive mode, VCR controls, recording presets.</summary>
         string SlideshowText { get; }
 
-        /// <summary>Server Admin dialog reference — limits, TLS hardening,
+        /// <summary>Server Admin reference — limits, TLS hardening,
         /// rate limit, cert paths, stale sweep, lifecycle controls.</summary>
         string ServerAdminText { get; }
 

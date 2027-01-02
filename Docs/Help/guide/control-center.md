@@ -3,7 +3,7 @@ id: guide/control-center
 title: Control Center sections
 aliases: [Control Center sections]
 category: guide/using
-contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.advanced#advanced, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
+contexts: [cc.home#home, cc.navigate#navigate, cc.look#look, cc.library#library, cc.windows#windows, cc.remote#remote, cc.performance#performance, cc.system#system, cc.system#file-locations, cc.environment#environment, cc.this-fractal#this-fractal, render.docked#the-render-docked-in-an-editor]
 related: [User/Avalonia-UserGuide.md, User/Capture-Guide.md, Help/guide/batch-cli.md]
 types: []
 ---
@@ -278,37 +278,116 @@ Ctrl+0).
 
 ## Advanced
 
-### Remote Rendering
+Advanced is now three sections: [Remote](#remote), [Performance](#performance) and
+[System](#system). Nothing went away. A saved workspace with a window of the old section opens
+the part that replaced it.
 
-**Server…** manages the local render server; **Client…** connects to a remote one. See
+## Remote
+
+### Connections
+
+Other computers that render for you, each with its state and its certificates. **Test connection** asks
+the server for its status without rendering anything. Everything about it is in the
+[Client / Server user guide](../../User/ClientServer-UserGuide.md#3-connections-and-remote-renders).
+
+### Live Cluster
+
+Hands the live view's heavy frames to the chosen connection's render cluster:
+[3.7 Live Cluster block](../../User/ClientServer-UserGuide.md#37-live-cluster-block-2200).
+
+### Render on this server
+
+An image or a video, rendered by the chosen connection's server. **Render the live view** and **Open in
+Command panel** open the Command panel with that connection:
+[3.3 Render on this server](../../User/ClientServer-UserGuide.md#33-render-on-this-server).
+
+### This computer as server
+
+The second of the section's three parts. It starts, restarts and stops the render server of this computer, shows
+what the server reports, and holds its settings:
+[Server Admin guide, section 3](../../User/ServerAdmin-Guide.md#3-this-computer-as-server). See also
 [Server admin](server-admin.md) and [Client and server](client-server.md).
 
-### GPU / Performance
+### Cluster
 
-Switches for GPU compute, the precision of live physics renders and GPU deep zoom; the
-deep-zoom route measured for this computer (**Re-run calibration** measures again,
-**Reset** forgets it); the frame-time target for **dynamic preview resolution**; temporal
-3D lighting; and the distance-field cache used while moving a 3D camera.
+The third part: a cluster's master, the table of its workers, the table of its jobs, and the details of the worker and
+the job you click, with the map of its tiles:
+[Distributed rendering guide, section 8](../../User/Distributed-UserGuide.md#8-the-cluster-page).
+**Master settings…** changes the master's limits: [section 9](../../User/Distributed-UserGuide.md#9-master-settings).
 
-### System
+## Performance
 
-**App Settings…** (see [Other windows](other-windows.md#app-settings)), **FFmpeg…**
-(install or update the video encoder), **Denoiser (Intel OIDN)…**, **AppData
-Location…** (where Fracturing Fog keeps its data), **Help…** and **Close Program**.
+### GPU
 
-### Diagnostics: deep zoom
+Switches for GPU compute, the precision of live physics renders and GPU deep zoom.
+
+### Deep-zoom route
+
+The way to render deep views that was measured fastest on this computer. **Re-run calibration**
+measures again, **Reset** forgets it.
+
+### Preview and 3D
+
+**Dynamic preview resolution** sizes the first picture while you drag or zoom, so that it is there
+within the **Preview budget** (milliseconds for one frame); temporal 3D lighting; and the
+distance-field cache used while moving a 3D camera.
+
+### Diagnostics
 
 Switches that turn off one deep-zoom acceleration at a time (BLA and series
 approximation, series approximation, DD-BLA, rebasing), to compare against the slower
-exact path. For testing; leave them off.
+exact path. They are for testing: leave them off, deep views get many times slower. The card is
+closed until you open it. While one of them is on, **Performance** has a yellow dot in the list of
+sections and the status bar says **Diagnostics on**; the tooltip there names the ones that are on.
+
+## System
+
+**App Settings…** (see [Other windows](other-windows.md#app-settings)), **FFmpeg…**
+(install or update the video encoder), **Denoiser (Intel OIDN)…** and **AppData
+Location…** (where Fracturing Fog keeps its data).
+
+### File locations
+
+Where each kind of file goes. Each row shows the folder in use; **Choose…** takes another one, **Usual place**
+goes back, **Show** opens it. Files that are in the old folder stay there.
+
+| Kind | Used for | Usual place |
+|---|---|---|
+| Pictures | The save window for pictures and text art | where you saved last |
+| Videos | Recordings, and the save window for videos. An Output profile with a folder of its own keeps it | `FracturingFog` in your Videos folder |
+| Audio recordings | Sound recordings | `FracturingFog` in your Music folder |
+| 3D models | The save window for meshes | where you saved last |
+| Exports and scripts | The save window for exported regions, themes, presets, bundles and batch scripts | where you saved last |
+| Test and benchmark reports | The tests and benchmarks of the Command panel | `Fracturing Fog Reports` in your documents |
+| Work files | Frames of a recording or a video until it is finished; they need much room | the system's temporary folder |
+| Shader cache | Compiled graphics card programs | `ShaderCache` in the data folder |
+| Generated calculators | Calculators saved from Equation Studio. Copy the old ones to keep using them after the next start | `FracturingFog\UserCalculators` in your local app data |
+
+A chosen folder that is missing or cannot be written to is not created. The usual place is used instead, and
+the row and the status line say so; when the drive is back, your choice works again. `--batch`, `--server`,
+`--master` and `--worker` use the same choices (`file-locations.json` in the data folder); a video from `--batch --mode video` keeps its frames beside the
+video, as before. The server's own
+folders are in [This computer as server](../../User/ServerAdmin-Guide.md#settings).
+
+Help is **F1** or the **?** button of a window. **Close Program** is in the right-click menu of
+the picture, and **Ctrl+Q** does the same from any window. If an editor (Color Theme, Scene,
+ColorGen, Equation Studio or Sandbox) has unsaved changes, it asks first; **No** keeps Fracturing
+Fog open.
 
 ## Environment
 
 ### Environment switches
 
-The `FF_*` environment settings Fracturing Fog reads, with their current values. Change
-one, then **Save**; **Revert** drops unsaved edits and **Reset all to default** clears them.
-**Show developer switches** also lists the probe, test and diagnostic ones.
+The `FF_*` environment settings Fracturing Fog reads, one in each row, with the value it has now.
+An on / off switch has three positions: **default** leaves it unset, **off** and **on** set it.
+A row that is not at its default, or that you just changed, has a yellow edge. **⟳ restart** at the
+end of a row means that a saved value counts from the next start; **live** means at once.
+
+**Changed** lists only the rows with a yellow edge, **Developer** adds the probe, test and
+diagnostic switches, and **Reset all** puts every switch back to its default.
+
+Nothing is saved until you say so: the bar over the list counts your changes and has **Save and
+restart**, **Save** and **Discard**. It stays in sight while you scroll.
 
 The switches that change what is rendered also go into the **Command** builder: **Seed from
 live view** writes them as an environment prefix before the executable, so a batch run takes
@@ -332,9 +411,10 @@ native window takes over; **on** keeps it and **off** goes without.
 
 ### Restart
 
-Most switches are read once, when Fracturing Fog starts. **Restart** saves your changes and
+Most switches are read once, when Fracturing Fog starts. **Save and restart** saves your changes and
 relaunches Fracturing Fog with them, back at the view you were on: the same fractal, place, zoom,
-equation and look. If the Color Theme Editor or the Scene Editor has unsaved changes, it asks
+equation and look. After a plain **Save** the bar keeps a **Restart** button until the new values
+count. If an editor (Color Theme, Scene, ColorGen, Equation Studio or Sandbox) has unsaved changes, it asks
 first; **No** keeps Fracturing Fog open. Every window closes and Fracturing Fog starts again on
 its own (the splash screen shows while it loads). The new launch reads the saved switches fresh,
 so a switch you turned off is off. A switch set outside Fracturing Fog (in the shell or a
@@ -359,10 +439,10 @@ off**, **LA forced on**, **GPU LA (opt-in kernels)** and **Diagnostics: GPU rout
 in. The two-float recipe needs no double precision on the graphics card and gives the double
 kernel's picture; the plain fp32 one is faster and gets some pixels wrong near minibrots and
 spirals. Pick one to see what it sets
-and what it would change. **Apply recipe** fills the switches with it, and every switch it does
-not name goes back to default, so recipes never pile up. **Save** (or **Apply and restart**) then
-uses it. **Save as recipe** keeps the current switches under a name; **Rename** and **Delete** work
-on your own recipes (the built-in ones are read-only).
+and what it would change. **Apply** fills the switches with it, and every switch it does
+not name goes back to default, so recipes never pile up. **Save** then uses it. The **…** menu has
+**Apply and restart** in one step, **Save the switches as a recipe** under a name, and **Rename** and
+**Delete** for your own recipes (the built-in ones are read-only).
 
 `--env-recipe NAME` applies a recipe to a batch run, or to a launch in place of the saved switches;
 a switch set in the shell still wins. A batch run's log names the recipe and the values that

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2472: the status line and the frame's badges along the bottom of the picture (RenderOverlay.Bottom).
-// Only the badges take the pointer: a drag or the wheel over the text still moves the view.
+// Only the badges and the right-hand end (StatusBarEnd) take the pointer: a drag or the wheel over the text still moves the view.
 // DataContext: ShellViewModel.
 
 using Avalonia;
@@ -30,6 +30,12 @@ public sealed class StatusPill : Panel
         text.Bind(TextBlock.TextProperty, new Binding($"{nameof(ShellViewModel.Main)}.{nameof(ShellViewModel.Main.StatusText)}"));
         var strip = new FrameBadgeStrip();
         strip.Bind(DataContextProperty, new Binding(nameof(ShellViewModel.StatusBadges)));
-        Children.Add(new StatusLinePanel { Margin = new Thickness(10, 5), MinHeight = 21, Children = { text, strip } });
+        var end = new StatusBarEnd();
+        DockPanel.SetDock(end, Dock.Right);
+        Children.Add(new DockPanel
+        {
+            Margin = new Thickness(10, 5),
+            Children = { end, new StatusLinePanel { MinHeight = 21, Children = { text, strip } } },
+        });
     }
 }

@@ -105,6 +105,11 @@ namespace FracturingFog.Models
         // #2111 — one detached Control Center card. Several can be open, so each
         // is told apart by SatelliteWindowState.CardKey instead of by its role.
         DetachedCard = 40,
+
+        // #2504 — what was Advanced. DetachedAdvancedPanel stays, for saved workspaces, and opens Performance.
+        DetachedRemotePanel = 41,
+        DetachedPerformancePanel = 42,
+        DetachedSystemPanel = 43,
     }
 
     /// <summary>Render-window mode. Mirrors the Standard/Mini/Toy/Span shapes the

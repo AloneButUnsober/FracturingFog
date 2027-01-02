@@ -137,6 +137,7 @@ public sealed partial class LightingFxDialog : UserControl
         {
             Title = "Export Lighting & FX preset",
             SuggestedFileName = name + ".json",
+            SuggestedStartLocation = await Services.FileLocationStart.ForAsync(top, name + ".json"),   // #71
             DefaultExtension = "json",
             FileTypeChoices = new List<FilePickerFileType>
             {

@@ -195,15 +195,15 @@ FracturingFog.exe --batch --region "Seahorse Valley" --width 7200 --height 10800
 
 ### Remote poster
 
-Use the Client dialog instead of the local Poster button:
+Use Control Center → **Remote** instead of the local Poster button:
 
-1. Pick a saved server connection.
-2. Mode = `image`.
-3. Width × Height = your poster dimensions.
-4. Pick fractal / region / theme / quality.
-5. Output: a local file path on YOUR machine.
+1. Choose a connection and click **Render the live view** under **Render on this server**.
+2. In the Command panel set `--width` and `--height` to your poster dimensions, and `--dpi`.
+3. Set `--out` to a file on YOUR machine.
+4. Click **Run**.
 
-For huge posters, set Return mode = `saved-path`. The server keeps the file on its disk and replies with the path; read it later over file share. Inline (default) streams bytes in 1 MB chunks over TLS — fine for a few-MB poster, slow for multi-GB.
+The server sends the finished file back in 1 MB pieces over TLS. See the
+[Client / Server user guide](ClientServer-UserGuide.md#33-render-on-this-server).
 
 ---
 
@@ -1157,11 +1157,13 @@ view adds temporal samples only while the camera is still.
 ```
 FracturingFog.exe --batch --remote ^
     --connection MyDeskstation ^
-    --render Poster8K ^
+    --region "Seahorse Valley" --theme Fire ^
+    --width 7680 --height 4320 --dpi 300 ^
     --out C:\out\poster.png
 ```
 
-Prompts on stdin for the master password (no echo). Exit 0 on success.
+Asks for the master password without showing it, when the connection has a certificate password in the vault.
+Exit 0 on success.
 
 Exit codes:
 

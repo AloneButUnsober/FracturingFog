@@ -107,7 +107,7 @@ Brightness, Contrast and Adaptive, the per-slider Lock and the Adaptive Sweep:
   Watermark   Region + theme + program label, CPU-composited into
               the BGRA buffer so it survives screenshots.
   Status bar  CX / CY / Zoom / Iter / active precision (SP/DD/QD)
-              / render time / last operation + a green / grey ●
+              / render time / last operation + a blue / grey ●
               Server indicator for the local render server.
 ```
 
@@ -120,7 +120,7 @@ Brightness, Contrast and Adaptive, the per-slider Lock and the Adaptive Sweep:
   Poster      Multi-tile composite render at print resolution.
               Tiles stitched into one large image; suitable for
               wallpaper or printing. Also reachable from the
-              Client dialog for remote-host posters.
+              Control Center > Remote for remote-host posters.
   Video       Smooth animated zoom from the current view to the
               active region. Lossless H.264 / FFV1 / H.264HQ via
               ffmpeg, or browser-friendly Media Foundation MP4.

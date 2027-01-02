@@ -17,6 +17,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -42,10 +43,20 @@ public static class ControlCenterCards
         title = "";
         int cut = key?.IndexOf('/') ?? -1;
         if (cut <= 0 || !Enum.TryParse(key![..cut], out section) || !Enum.IsDefined(section)) return false;
-        section = ControlCenterViewModel.Canonical(section);
         title = key[(cut + 1)..];
+        if (s_moved.TryGetValue(key, out var now)) (section, title) = now;
+        section = ControlCenterViewModel.Canonical(section);
         return title.Length > 0;
     }
+
+    // Cards that moved to another section or were renamed; saved workspaces still name the old place.
+    private static readonly Dictionary<string, (ControlCenterSection, string)> s_moved = new()
+    {
+        ["Advanced/Remote Rendering"] = (ControlCenterSection.Remote, "Connections"),   // #2504, #2505
+        ["Advanced/GPU / Performance"] = (ControlCenterSection.Performance, "GPU"),
+        ["Advanced/System"] = (ControlCenterSection.System, "System"),
+        ["Advanced/Diagnostics: deep zoom"] = (ControlCenterSection.Performance, "Diagnostics"),
+    };
 
     /// <summary>The cards of a section view that can be detached, with their titles.</summary>
     public static IReadOnlyList<(string Title, Border Card)> CardsIn(Control view)
@@ -95,10 +106,16 @@ public static class ControlCenterCards
         if (card == null) return null;
         card.IsVisible = true;
         for (Control c = card; !ReferenceEquals(c, view) && c.Parent is Control parent; c = parent)
+        {
+            Show(c, true);   // a part of the section that is not on show (#2508)
             if (parent is Panel p)
                 foreach (var other in p.Children)
-                    if (!ReferenceEquals(other, c)) other.IsVisible = false;
+                    if (!ReferenceEquals(other, c)) Show(other, false);
+        }
         return view;
+
+        // Above a binding, which would set it back as soon as the view gets its data.
+        static void Show(Control c, bool on) => c.SetValue(Visual.IsVisibleProperty, on, BindingPriority.Animation);
     }
 
     /// <summary>Open the card in its own window, or bring the open one forward. False when the key names no card.</summary>

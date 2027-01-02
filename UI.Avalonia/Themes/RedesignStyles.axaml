@@ -255,6 +255,9 @@
         </Setter>
         <Setter Property="Cursor" Value="Hand" />
     </Style>
+    <Style Selector=".ffr RadioButton.seg:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
     <Style Selector=".ffr RadioButton.seg:checked /template/ Border#SegBorder">
         <Setter Property="Background" Value="#C8C864" />
     </Style>
@@ -386,5 +389,48 @@
     <Style Selector=".ffr TextBlock.tileHint">
         <Setter Property="Foreground" Value="#9B9B9B" />
         <Setter Property="FontSize" Value="11" />
+    </Style>
+
+    <!-- ── Read-only tables (#2508, ctl:ListTable) ── titles as the card headers, thin lines, the chosen
+         row as in the lists of the Control Center. -->
+    <Style Selector=".ffr TableView.list">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MaxHeight" Value="340" />
+    </Style>
+    <Style Selector=".ffr TableView.list TableViewColumnHeader"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector=".ffr TableView.list TableViewColumnHeader Rectangle"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=".ffr TextBlock.listTitle">
+        <Setter Property="Foreground" Value="#9B9B9B" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector=".ffr Button.listTitle">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Foreground" Value="#9B9B9B" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=".ffr Button.listTitle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector=".ffr Button.listTitle.on"><Setter Property="Foreground" Value="#C9C95E" /></Style>
+    <Style Selector=".ffr TableView.list TableViewRow">
+        <Setter Property="BorderBrush" Value="#2A2A2A" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector=".ffr TableView.list TableViewRow:pointerover /template/ Border#Border"><Setter Property="Background" Value="#222222" /></Style>
+    <Style Selector=".ffr TableView.list TableViewRow:selected /template/ Border#Border"><Setter Property="Background" Value="#33321F" /></Style>
+    <Style Selector=".ffr TextBlock.listEmpty">
+        <Setter Property="Foreground" Value="#8A8A8A" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="6,40,6,12" />
     </Style>
 </Styles>

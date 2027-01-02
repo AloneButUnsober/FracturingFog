@@ -37,16 +37,8 @@ namespace FracturingFog.Audio
 
         public void Stop() => _driver()?.StopRecording();
 
-        /// <summary>The user's Music folder (falling back to Documents, then temp) \ FracturingFog.</summary>
-        public static string DefaultFolder()
-        {
-            foreach (var f in new[] { Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyDocuments })
-            {
-                string p = Environment.GetFolderPath(f);
-                if (!string.IsNullOrEmpty(p)) return Path.Combine(p, "FracturingFog");
-            }
-            return Path.Combine(Path.GetTempPath(), "FracturingFog");
-        }
+        /// <summary>The folder chosen for audio recordings (#71), or FracturingFog in the user's Music folder.</summary>
+        public static string DefaultFolder() => global::FracturingFog.Abstractions.FileLocations.Current.Folder(global::FracturingFog.Abstractions.FileKind.Audio);
 
         /// <summary>A file name nothing has yet: <c>Audio-20261226-153012.wav</c>, then <c>…-2.wav</c>.</summary>
         internal static string NewPath(string folder, DateTime at)

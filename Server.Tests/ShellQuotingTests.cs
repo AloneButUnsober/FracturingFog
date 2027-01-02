@@ -238,6 +238,19 @@ public sealed class ShellQuotingTests
         Assert.Contains(lines, l => l.Length > 0 && char.IsDigit(l[0]));
     }
 
+    // #2506 — a child that asks for a password gets it, or an end of input; it never waits for nobody.
+    [Fact]
+    public async Task Runner_GivesTheInput_ThenItsEnd()
+    {
+        (string exe, string[] args) = OperatingSystem.IsWindows() ? ("findstr", new[] { ".*" }) : ("cat", Array.Empty<string>());
+        foreach (string? input in new[] { "one line", null })
+        {
+            var lines = new List<string>();
+            Assert.NotNull(await BatchProcessRunner.RunAsync(exe, args, null, (t, _) => lines.Add(t), TestContext.Current.CancellationToken, input));
+            Assert.Equal(input ?? "", string.Concat(lines).Trim());
+        }
+    }
+
     [Fact]
     public async Task Runner_CancelKillsTheProcess()
     {

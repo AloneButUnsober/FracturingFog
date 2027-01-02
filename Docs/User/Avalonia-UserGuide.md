@@ -92,7 +92,7 @@ Double-click `FracturingFog.exe`. The Avalonia shell opens at 1280×800 centered
 
 On first run, `%APPDATA%\FracturingFog\` is created and populated with seed JSON files (built-in regions, default themes, an empty audio settings file). Nothing is written outside that directory.
 
-If `--server` has already been launched once on this machine, the status bar shows a green `● Server` indicator on the right edge.
+The right edge of the status bar says whether a render server runs on this computer: `● Server: running` with its port (blue), or `● Server: off` (grey).
 
 ---
 
@@ -117,7 +117,7 @@ If `--server` has already been launched once on this machine, the status bar sho
 - **Toolbar (top)** — Render / Terminal / Split mode switch, the fractal **Type picker**, quality preset, region / theme lists, record / warp / pulse toggles, modeless-dialog launchers. See [The toolbar](#the-toolbar) below.
 - **Render surface (center)** — the picture. On Windows with Direct3D 11 the user interface draws it itself, so panels and menus can lie over it; otherwise it is a native window (`NativeControlHost`) of its own. See [Who shows the picture](#who-shows-the-picture-2439). An invisible `Border` ("InputSponge") above it captures pointer / key events for the Avalonia input adapter.
 - **Slideshow VCR row** — only visible while a slideshow is running; never covered by the picture, also when it is a native window.
-- **Status bar (bottom)** — live fractal type, Zoom / Iter / CX / CY, the **badges** (#2272) and a colored `● Server` pill. The badges say how the last frame was drawn and how far to trust it: Route (GPU or CPU), Precision (`SP` = plain double; at depth the perturbation tier `DD-PT` to 1e25, `QD-PT` to 1e50, `OD-PT` beyond — other families show their own path labels), Frame (time and size), and per type the undecided launches, the energy drift, the pixels at the iteration cap, or what the type measured. Click one for the reason. Yellow with ⚠ is a warning. In a narrow window they fold behind the **…** button, whose list also chooses which badges the bar shows. The [Toolbar help page](../Help/guide/toolbar.md#badges-2272) describes each one.
+- **Status bar (bottom)** — live fractal type, Zoom / Iter / CX / CY, the **badges** (#2272) and, at the right edge, `● Server`: whether the render server of this computer runs. Click it to open Control Center → Remote → *This computer as server*. An offline render (an export, a poster) also shows there, with **Cancel**. The status line on the picture has the same parts. The badges say how the last frame was drawn and how far to trust it: Route (GPU or CPU), Precision (`SP` = plain double; at depth the perturbation tier `DD-PT` to 1e25, `QD-PT` to 1e50, `OD-PT` beyond — other families show their own path labels), Frame (time and size), and per type the undecided launches, the energy drift, the pixels at the iteration cap, or what the type measured. Click one for the reason. Yellow with ⚠ is a warning. In a narrow window they fold behind the **…** button, whose list also chooses which badges the bar shows. The [Toolbar help page](../Help/guide/toolbar.md#badges-2272) describes each one.
 
 Both the toolbar and status bar can be hidden via the Floating Menu (`Status` checkbox). Span mode hides them automatically.
 
@@ -163,7 +163,7 @@ the next letter. `1`–`4` switch the kind once an arrow key was pressed, so tha
 
 The number fields of most forms follow one rule: **Lighting & FX**, **Relief 3D**, the **User System** sections (Params form and
 Physics Lab), and since #2485 the Color Theme, User Bulb, Animation and Scene editors, both Math Plane panels, Poster, Audio,
-Slideshow and Video zoom settings, the Look, Discover and Advanced sections of the Control Center, and the Params forms of the 3D
+Slideshow and Video zoom settings, the Look, Discover and Performance sections of the Control Center, and the Params forms of the 3D
 fractals and the billiards. The remaining forms get it later.
 
 - **Typing.** `0.5`, `1e-8`, `2e5` and `200 000` are all read. A point is always the decimal point. A comma is one too where your
@@ -344,8 +344,10 @@ as cards that use the full width:
 | Output | **Automate** | The Command builder (the `--batch` command line for the current view). |
 | Organise | **Library** | Cards (with counts) that open the Region, Theme, ColorGen, Scene, Animation and Asset editors, and Workspaces. |
 | Organise | **Windows** | Tool windows as toggles that light up while open (Mini Map, Mini Depth, Post-FX HUD, Status Panel, Toolbar Panel, Ray Paths), the render window (Reset, Span, Mini / Toy Mode, Size, Keep on top), overlays (Status, Grid + labels, Math overlay) and UI & text scale. |
-| System | **Advanced** | Remote rendering, GPU / performance, system, and the deep-zoom diagnostics (accelerator bypasses). |
-| System | **Environment** | The `FF_*` environment switches. Probe, test and diagnostic switches are listed only with **Show developer switches** ticked. |
+| System | **Remote** | Connections to other computers that render for you, with a test and their certificates; the live cluster; a render request; **Server…** to let others use this one. |
+| System | **Performance** | GPU compute and precision, the measured deep-zoom route, preview and 3D options, and the deep-zoom diagnostics (for testing only; a yellow dot here and *Diagnostics on* in the status bar while one is on). |
+| System | **Environment** | The `FF_*` environment switches. **Changed** lists only the ones not at their default; **Developer** adds the probe, test and diagnostic ones. |
+| System | **System** | App settings, FFmpeg, the denoiser, the data folder, and the folder for each kind of file. |
 
 Navigate → Location also has **Turn (°)** and **Level** (#2223): the live view's turn for a flat 2D view, set by a 2-D scene shot's camera track or typed and applied with **Go**; see the [Scene Engine guide](SceneEngine-UserGuide.md#2d-camera-track).
 
@@ -379,7 +381,8 @@ Control Center ▸ **Automate** (Command) builds a `--batch` command line. Every
 by the real batch parser.
 
 - **Header.** Pick the **Mode** (Image, Video, Slideshow, Scene, Regrade EXR, Relight EXR), and
-  optionally **Remote render**. **Seed from live view** copies the current look, and **Reset**
+  optionally **Remote render** (Image and Video only): a saved connection's server renders it
+  ([what differs](ClientServer-UserGuide.md#35-what-differs-from-a-render-here)). **Seed from live view** copies the current look, and **Reset**
   starts over. Docked in the Control Center the panel is one column; **⧉ Full size** (or detaching
   the section) opens it in its own window, where the groups, the flags and the command sit side by
   side.
@@ -599,7 +602,7 @@ Slideshow
   [ Slideshow Settings… ]
 
 Remote
-  [ Server… ]   [ Client… ]
+  Connections   Live Cluster   Render on this server   [ Server… ]
 ```
 
 The Span / Video / Adaptive Sweep button labels flip while active (`Back`, `Stop`, `Stop Sweep`).
@@ -796,7 +799,8 @@ the system renders and the Lab opens on it), and **Duplicate** on an example mak
   kind's main action: *Go to region*, *Apply to view* (themes), *Recall workspace*, or opening
   the item where it is used (Lighting & FX, the Watermark, Animation and Scene editors,
   slideshow settings, the equation editors). **Open in editor**, **Duplicate** (adds "Name (copy)"), **Export…** and **Delete…**
-  sit under it. Double-click an item for the main action.
+  sit under it. Double-click an item for the main action. *Apply to view* on a theme is the same as
+  picking it in the Color Theme gallery: its Lighting & FX come with it unless the lighting is locked.
 - **Several at once.** Shift-click selects a range and Ctrl-click adds or removes one; the bar
   at the bottom exports, favourites or deletes the selection.
 - **Delete** asks once (click again to confirm), then removes the items at once and shows
@@ -1151,9 +1155,9 @@ Batch parity: `--width` / `--height`, `--dpi N`, `--rotate`, `--fit crop|more|ba
 on-screen size the view was framed on), and `--watermark-name NAME`. A turned live view (Navigate → Turn, #2223)
 renders turned on the poster too, in the preview and the saved file; its batch flag is `--view-turn DEG`.
 
-### Remote poster (via Client dialog)
+### Remote poster (Control Center → Remote)
 
-Pick a saved server connection → Mode = `image` → set Width / Height to your poster dimensions → render. Bytes stream back over TLS. For huge posters, use Return mode = `saved-path` (server keeps the file; you read it later over file share).
+Choose a connection and click **Render the live view** under **Render on this server**. In the Command panel set `--width`, `--height` and `--dpi` for your poster and `--out`, then **Run**. The file comes back over TLS. See the [Client / Server user guide](ClientServer-UserGuide.md#33-render-on-this-server).
 
 See [Capture-Guide.md](Capture-Guide.md) for resolution / DPI calculations and ffmpeg flag references.
 
@@ -1334,20 +1338,20 @@ Floating Menu → **Server…**:
 
 See [ServerAdmin-Guide.md](ServerAdmin-Guide.md).
 
-### Client dialog (laptop)
+### Connections (laptop)
 
-Floating Menu → **Client…**. Master password unlocks the sealed connection vault (AES-GCM, PBKDF2-SHA256 200k iter). Then:
-- Pick / save / delete a named server connection (cert + CA + optional password).
-- Pick / save / delete a render preset (mode = image / video, fractal, region, theme, quality, size, video sub-options).
-- Output path + return mode (inline-bytes / saved-path).
-- Hit **Render Image** / **Render Video** — the button label flips with Mode.
+Control Center → **Remote**. The master password unlocks the sealed connection vault (AES-GCM, PBKDF2-SHA256 200k iter). Then:
+- Add, test, save, duplicate or delete a named server connection (certificate + CA + optional password), and see until when its certificates are valid.
+- **Render on this server**: **Render the live view** or **Open in Command panel** open the Command panel with
+  **Remote render** on. Set the options and the output file there and press **Run**
+  ([how](ClientServer-UserGuide.md#33-render-on-this-server)).
 
 ### Remote batch CLI
 
 ```
 FracturingFog.exe --batch --remote ^
     --connection NAME ^
-    --render NAME ^
+    --region "Seahorse Valley" --width 3840 --height 2160 ^
     --out C:\out\poster.png
 ```
 
@@ -1429,7 +1433,7 @@ whichever you use, the other reflects the change.
   (#2197). Exports, posters and `--batch` keep that rule: the GPU only with *Use GPU
   render* on, and never with `--gpu off`. Their own precision is
   double, and most graphics cards run double many times slower than single, so
-  **Physics live precision** (Control Center → Advanced → GPU / Performance) lets
+  **Physics live precision** (Control Center → Performance) lets
   *live* frames trace in single precision (fp32): while you drag, zoom, change a
   parameter or play an animation. Once the view is still, one more frame renders in
   the family's own precision, the same image an export or `--batch` gives. **Auto**
@@ -1523,7 +1527,7 @@ whichever you use, the other reflects the change.
     audio-settings.json           audio-reactive slideshow config
     slideshow-settings.json       slideshow timing config
     client-connections.json       sealed mTLS connections
-    client-render-presets.json    client render presets
+    client-render-presets.json    render presets of the older request form
     server-config.json            local server config
     server-certs\*.pfx            self-signed mTLS bundle
     server-logs\*.log             server session logs
@@ -1546,9 +1550,9 @@ All JSON is human-readable indented output via `System.Text.Json`. Region + them
 
 **Video records but the file is missing audio / artifacts.** The Lossless H.264 / FFV1 / H.264HQ presets require ffmpeg.exe on disk. The built-in `none` preset uses Media Foundation MP4 and needs no external dependency.
 
-**Server status pill stays grey.** No local `--server` is running. Open the Server Admin dialog and click **Start**, or launch `FracturingFog.exe --server` from a separate command line.
+**Server status pill stays grey.** No local `--server` is running. Open Control Center → Remote → **This computer as server** and click **Start**, or launch `FracturingFog.exe --server` from a separate command line.
 
-**Client dialog reports `forbidden-fractal`.** The preset names a User Equation / Sandbox / User Bulb type. These are blocked over the wire. Pick a built-in fractal type instead.
+**A remote render reports `forbidden-fractal`.** It asks for a User Equation / Sandbox / User Bulb type. These are blocked over the wire. Pick a built-in fractal type instead.
 
 **Sweep button is greyed out.** Adaptive must be enabled (not locked at 0 by a theme). Tick the Adaptive checkbox in Post-FX.
 

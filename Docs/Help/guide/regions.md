@@ -29,7 +29,7 @@ What a region captures and why: [1. Why Regions](../../User/Regions-Guide.md#1-w
 
 ## Applying a region
 
-Toolbar and Control Center lists, the Slideshow and the Client dialog:
+Toolbar and Control Center lists, the Slideshow and a remote render:
 [4. Apply Workflow](../../User/Regions-Guide.md#4-apply-workflow).
 
 ## Export / Import

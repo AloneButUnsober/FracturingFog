@@ -243,8 +243,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         FloatingMenu.ResetClick        += (_, _) => Main.ResetViewCommand.Execute().Subscribe();
         FloatingMenu.HelpClick         += (_, _) => ShowHelp();
         FloatingMenu.EditThemeClick    += (_, _) => ShowColorThemeEditor();
-        FloatingMenu.ServerClick       += (_, _) => ShowServerAdmin();
-        FloatingMenu.ClientClick       += (_, _) => ShowFFClient();
+        FloatingMenu.ServerClick       += (_, _) => ShowRemotePart(RemotePart.Server);
+        FloatingMenu.ClientClick       += (_, _) => ShowRemotePart(RemotePart.Connections);
         FloatingMenu.BrightnessSlide   += (_, v) => Main.Brightness = v;
         FloatingMenu.ContrastSlide     += (_, v) => Main.Contrast = v;
         FloatingMenu.AdaptiveSlide     += (_, v) => Main.Adaptive = v;
@@ -1473,7 +1473,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
                 FloatingMenu.SetRegionSilent(name);
                 break;
             case FracturingFog.Abstractions.Assets.AssetKind.ColorTheme:
-                Main.SetThemeName(name);
+                FloatingMenu.SelectedTheme = name;   // #2503: the same pick as the Theme gallery's (picture, names, lighting)
                 break;
             case FracturingFog.Abstractions.Assets.AssetKind.UserSystem:
                 OpenUserSystemInLab(name);   // #2255 / #2256: the system renders and the Lab opens on it
@@ -1501,48 +1501,6 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     {
         get => _ffClient;
         private set => this.RaiseAndSetIfChanged(ref _ffClient, value);
-    }
-
-    private ServerAdminViewModel? _serverAdmin;
-    public ServerAdminViewModel? ServerAdmin
-    {
-        get => _serverAdmin;
-        private set => this.RaiseAndSetIfChanged(ref _serverAdmin, value);
-    }
-
-    private ClusterDashboardViewModel? _clusterDashboard;
-    public ClusterDashboardViewModel? ClusterDashboard
-    {
-        get => _clusterDashboard;
-        private set => this.RaiseAndSetIfChanged(ref _clusterDashboard, value);
-    }
-
-    private JobListViewModel? _jobList;
-    public JobListViewModel? JobList
-    {
-        get => _jobList;
-        private set => this.RaiseAndSetIfChanged(ref _jobList, value);
-    }
-
-    private JobDetailViewModel? _jobDetail;
-    public JobDetailViewModel? JobDetail
-    {
-        get => _jobDetail;
-        private set => this.RaiseAndSetIfChanged(ref _jobDetail, value);
-    }
-
-    private WorkerDetailViewModel? _workerDetail;
-    public WorkerDetailViewModel? WorkerDetail
-    {
-        get => _workerDetail;
-        private set => this.RaiseAndSetIfChanged(ref _workerDetail, value);
-    }
-
-    private MasterConfigViewModel? _masterConfig;
-    public MasterConfigViewModel? MasterConfig
-    {
-        get => _masterConfig;
-        private set => this.RaiseAndSetIfChanged(ref _masterConfig, value);
     }
 
     // ── Window visibility flags (bound to Window.IsVisible) ──────────────
@@ -1668,55 +1626,6 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     {
         get => _isToolbarVisible;
         set => this.RaiseAndSetIfChanged(ref _isToolbarVisible, value);
-    }
-
-    private bool _isFFClientVisible;
-    public bool IsFFClientVisible
-    {
-        get => _isFFClientVisible;
-        set => this.RaiseAndSetIfChanged(ref _isFFClientVisible, value);
-    }
-
-    private bool _isServerAdminVisible;
-    public bool IsServerAdminVisible
-    {
-        get => _isServerAdminVisible;
-        set => this.RaiseAndSetIfChanged(ref _isServerAdminVisible, value);
-    }
-
-    private bool _isClusterDashboardVisible;
-    public bool IsClusterDashboardVisible
-    {
-        get => _isClusterDashboardVisible;
-        set => this.RaiseAndSetIfChanged(ref _isClusterDashboardVisible, value);
-    }
-
-    private bool _isJobListVisible;
-    public bool IsJobListVisible
-    {
-        get => _isJobListVisible;
-        set => this.RaiseAndSetIfChanged(ref _isJobListVisible, value);
-    }
-
-    private bool _isJobDetailVisible;
-    public bool IsJobDetailVisible
-    {
-        get => _isJobDetailVisible;
-        set => this.RaiseAndSetIfChanged(ref _isJobDetailVisible, value);
-    }
-
-    private bool _isWorkerDetailVisible;
-    public bool IsWorkerDetailVisible
-    {
-        get => _isWorkerDetailVisible;
-        set => this.RaiseAndSetIfChanged(ref _isWorkerDetailVisible, value);
-    }
-
-    private bool _isMasterConfigVisible;
-    public bool IsMasterConfigVisible
-    {
-        get => _isMasterConfigVisible;
-        set => this.RaiseAndSetIfChanged(ref _isMasterConfigVisible, value);
     }
 
     // ── Window title (program name + version + renderer description) ────
@@ -1849,7 +1758,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         set => this.RaiseAndSetIfChanged(ref _localServerIndicator, value);
     }
 
-    private string _localServerBrush = "#666666";
+    private string _localServerBrush = "#9B9B9B";
     public string LocalServerBrush
     {
         get => _localServerBrush;
@@ -1866,20 +1775,21 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         _serverPingTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, async (_, _) =>
         {
             bool up = await FracturingFog.Server.ServerInstanceProbe.IsListeningAsync("127.0.0.1", defaultPort).ConfigureAwait(true);
-            LocalServerIndicator = up ? $"● Server: running ({defaultPort})" : "● Server: off";
-            LocalServerBrush = up ? "#5DD27B" : "#666666";
+            ShowLocalServer(up, defaultPort);
         });
         _serverPingTimer.Start();
         // Fire one immediate probe so the indicator isn't grey for 5 s on launch.
         _ = Task.Run(async () =>
         {
             bool up0 = await FracturingFog.Server.ServerInstanceProbe.IsListeningAsync("127.0.0.1", defaultPort).ConfigureAwait(false);
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                LocalServerIndicator = up0 ? $"● Server: running ({defaultPort})" : "● Server: off";
-                LocalServerBrush = up0 ? "#5DD27B" : "#666666";
-            });
+            await Dispatcher.UIThread.InvokeAsync(() => ShowLocalServer(up0, defaultPort));
         });
+    }
+
+    internal void ShowLocalServer(bool up, int port)
+    {
+        LocalServerIndicator = up ? $"● Server: running ({port})" : "● Server: off";
+        LocalServerBrush = up ? "#5B93FF" : "#9B9B9B";
     }
 
     // ── Render-busy indicator (status bar dot) ───────────────────────────
@@ -2805,7 +2715,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             // the FloatingMenu region combo uses, then mirror the pick into
             // the menu combo so the toolbar reflects it.
             vm.RegionRequested        += (_, name) => { JumpToRegion(name); FloatingMenu.SetRegionSilent(name); };
-            vm.EditorThemeSelected    += (_, name) => Main.SetThemeName(name);
+            // The editor recolours the picture itself (its preview); here only the names follow.
+            vm.EditorThemeSelected    += (_, name) => NameTheme(name);
             // Global 2D interior-alpha background edits (mode / colours / image)
             // mutate the shared FractalParameters in place — just repaint.
             vm.InteriorBackgroundChanged += (_, _) => Main.RenderHost.Trigger();
@@ -3949,131 +3860,52 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void ShowFFClient()
+    /// <summary>Raised once, when the Remote section's view model is made, so the host can wire its file pickers.</summary>
+    public event EventHandler<FFClientViewModel>? FFClientCreated;
+
+    /// <summary>The Remote section's view model; made when the section is first shown.</summary>
+    public FFClientViewModel EnsureFFClient()
     {
         if (FFClient == null)
         {
-            FFClient = new FFClientViewModel(_themeService);
-            // Close => hide via the shell visibility flag (same pattern as the
-            // sibling floating windows). The view is a UserControl now and can
-            // no longer self-close.
-            FFClient.CloseRequested += (_, _) => IsFFClientVisible = false;
-
-            // #269 follow-up — surface server-dispatched renders on the shared
-            // status-bar busy chip (the client view has its own status too).
-            IDisposable? clientBusy = null;
-            FFClient.WhenAnyValue(x => x.IsRendering).Subscribe(rendering =>
-            {
-                if (rendering) clientBusy ??= BeginRenderBusy("Server render…");
-                else { clientBusy?.Dispose(); clientBusy = null; }
-            });
-            FFClient.WhenAnyValue(x => x.RenderStatus).Subscribe(s =>
-            {
-                if (clientBusy != null && !string.IsNullOrWhiteSpace(s))
-                    UpdateRenderBusy("Server render — " + s);
-            });
+            FFClient = new FFClientViewModel();
+            FFClientCreated?.Invoke(this, FFClient);
         }
-        // Mirror MainViewModel's active custom watermark in so the form's
-        // "Send custom watermark" checkbox has something to send.
-        FFClient.ActiveWatermark = Main.ActiveCustomWatermark;
-        IsFFClientVisible = true;
+        return FFClient;
     }
 
-    private void ShowServerAdmin()
+    private ServerAdminViewModel? _serverAdmin;
+    private ClusterViewModel? _cluster;
+
+    /// <summary>#2508 — the render server of this computer; made when Remote first shows it.</summary>
+    public ServerAdminViewModel EnsureServerAdmin() => _serverAdmin ??= new ServerAdminViewModel { TrayRequested = ShowTray };
+
+    private Services.ServerTray? _tray;
+
+    /// <summary>#2510 — puts the server's icon in the tray, if the user wants it.</summary>
+    public void RestoreTray() { if (Services.ServerTray.Wanted) ShowTray(true); }
+
+    private void ShowTray(bool on)
     {
-        if (ServerAdmin == null)
-        {
-            ServerAdmin = new ServerAdminViewModel();
-            // Close => hide via the shell visibility flag (same pattern as the
-            // sibling cluster windows). The view no longer self-closes now that
-            // it is a UserControl hosted by MainWindow.SyncServerAdmin.
-            ServerAdmin.CloseRequested += (_, _) => IsServerAdminVisible = false;
-            // SAVM exposes a "Cluster Dashboard…" button; bounce that through
-            // the shell so MainWindow's SyncClusterDashboard handles the
-            // window lifecycle on the same visibility-flag pattern as the
-            // other floating windows.
-            ServerAdmin.OpenClusterDashboardRequested += (_, _) => ShowClusterDashboard();
-            // D-5e — sibling launcher for the live cluster-knob editor.
-            ServerAdmin.OpenMasterConfigRequested     += (_, _) => ShowMasterConfig();
-        }
-        IsServerAdminVisible = true;
+        _tray?.Dispose();
+        _tray = null;
+        if (!on) return;
+        try { _tray = new Services.ServerTray(EnsureServerAdmin(), () => { ToFrontRequested?.Invoke(); ShowRemotePart(RemotePart.Server); }); }
+        catch (Exception ex) { Console.Error.WriteLine($"[tray] {ex}"); Main.SetStatus("No icon in the tray: " + ex.Message); }
     }
 
-    private void ShowMasterConfig()
-    {
-        if (MasterConfig == null)
-        {
-            MasterConfig = new MasterConfigViewModel();
-            MasterConfig.CloseRequested += (_, _) => IsMasterConfigVisible = false;
-        }
-        IsMasterConfigVisible = true;
-    }
+    /// <summary>Asks the host to bring the program's window to the front.</summary>
+    public Action? ToFrontRequested { get; set; }
 
-    private void ShowClusterDashboard()
-    {
-        if (ClusterDashboard == null)
-        {
-            ClusterDashboard = new ClusterDashboardViewModel();
-            ClusterDashboard.CloseRequested      += (_, _)       => IsClusterDashboardVisible = false;
-            // D-5c — dashboard surfaces two drill-in points: "All Jobs"
-            // opens the full paginated list, and per-row "Detail" opens
-            // the tile-map view scoped to one jobId. Both route through
-            // the shell so MainWindow's SyncJobList / SyncJobDetail
-            // handles the window lifecycle on the same flag pattern.
-            ClusterDashboard.OpenJobListRequested  += (_, _)        => ShowJobList();
-            ClusterDashboard.OpenJobDetailRequested += (_, jobId)   => ShowJobDetail(jobId);
-            // D-5d — per-worker drill-in from the workers grid Open button.
-            ClusterDashboard.OpenWorkerDetailRequested += (_, workerId) => ShowWorkerDetail(workerId);
-        }
-        IsClusterDashboardVisible = true;
-    }
+    /// <summary>#2508 — the render cluster; made when Remote first shows it.</summary>
+    public ClusterViewModel EnsureCluster() => _cluster ??= new ClusterViewModel();
 
-    private void ShowWorkerDetail(string workerId)
+    private void ShowRemotePart(RemotePart part)
     {
-        if (string.IsNullOrEmpty(workerId)) return;
-        if (WorkerDetail == null)
-        {
-            WorkerDetail = new WorkerDetailViewModel(workerId);
-            WorkerDetail.CloseRequested += (_, _) => IsWorkerDetailVisible = false;
-        }
-        else
-        {
-            // Single-instance window like JobDetailView: swap target id; the
-            // setter clears live state + immediate-polls so the operator sees
-            // fresh data without waiting for the 5 s timer.
-            WorkerDetail.WorkerId = workerId;
-        }
-        IsWorkerDetailVisible = true;
-    }
-
-    private void ShowJobList()
-    {
-        if (JobList == null)
-        {
-            JobList = new JobListViewModel();
-            JobList.CloseRequested          += (_, _)     => IsJobListVisible = false;
-            // Same drill-in path from the list view as from the dashboard.
-            JobList.OpenJobDetailRequested  += (_, jobId) => ShowJobDetail(jobId);
-        }
-        IsJobListVisible = true;
-    }
-
-    private void ShowJobDetail(string jobId)
-    {
-        if (string.IsNullOrEmpty(jobId)) return;
-        if (JobDetail == null)
-        {
-            JobDetail = new JobDetailViewModel(jobId);
-            JobDetail.CloseRequested += (_, _) => IsJobDetailVisible = false;
-        }
-        else
-        {
-            // Single-instance window: swap target jobId. The setter clears
-            // tile/worker collections + kicks an immediate poll so the
-            // operator sees fresh data without waiting for the 2 s timer.
-            JobDetail.JobId = jobId;
-        }
-        IsJobDetailVisible = true;
+        var cc = EnsureControlCenter();
+        cc.RemotePart = part;
+        cc.SelectedSection = ControlCenterSection.Remote;
+        IsControlCenterVisible = true;
     }
 
     private void ShowHelp()

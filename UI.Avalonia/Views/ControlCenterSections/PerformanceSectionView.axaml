@@ -1,0 +1,124 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.PerformanceSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="cc.performance"
+        Container.Name="performance" Container.Sizing="Width"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Performance ═══ (#2504, board 48; with Remote and System what was Advanced).
+         The four bypasses are test switches: closed at first, marked in yellow. While one is on, the rail
+         shows a dot and the status bar says so (FloatingMenuViewModel.DiagnosticsOn). -->
+    <UserControl.Styles>
+        <!-- Narrow (a workspace column): the label stands over its control. -->
+        <Style Selector="Grid.perfRow">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+            <Setter Property="RowSpacing" Value="4" />
+        </Style>
+        <Style Selector="Grid.perfRow > :is(Control).perfVal"><Setter Property="Grid.Row" Value="1" /></Style>
+        <ContainerQuery Name="performance" Query="min-width:480">
+            <Style Selector="Grid.perfRow">
+                <Setter Property="ctl:Adaptive.Columns" Value="190,*" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector="ctl|SegChoice.perfVal, Grid.perfVal">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+    <StackPanel Spacing="0">
+        <Border Classes="group" ctl:Help.Topic="cc.performance#gpu" ctl:Help.Label="GPU">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="GPU" />
+                <CheckBox Content="GPU compute"
+                          IsChecked="{Binding Menu.UseGpuCompute, Mode=TwoWay}"
+                          ToolTip.Tip="Ctrl+G — run the shallow Mandelbrot pass on the GPU, using whichever compute backend this session attached (D3D11 on Windows, or Vulkan/SPIR-V under --renderer vulkan). D3D11 runs on the high-performance graphics card; FF_GPU_ADAPTER (System → Environment) picks another, and FracturingFog --gpuinfo lists them. Clears itself if no device can engage. Also lets the physics families (Hénon-Heiles, three-body, spinning binaries, User System, black hole shadows) trace on the GPU in the live view. Deep zoom (past 1e4) has its own switch below: GPU deep zoom." />
+                <Grid Classes="perfRow" ToolTip.Tip="Physics families on the GPU (Hénon-Heiles, three-body, spinning binaries, User System, black hole shadows), with GPU compute on. Most graphics cards run double precision many times slower than single, so while you drag, zoom, change a parameter or play an animation, the frames can trace in single precision (fp32) and the view then renders one more frame in the family's own precision (normally double) once it is still. Auto: fp32 when it measures faster than the CPU. fp32 always: every live frame in fp32 on the GPU. Double: no fp32 frames (as before). The status bar shows [GPU fp32 live] on an fp32 frame. Export, video, posters and --batch always render in the family's own precision (on the GPU only with GPU render on in Lighting &amp; FX).">
+                    <TextBlock Text="Physics live precision" VerticalAlignment="Center" />
+                    <ctl:SegChoice Classes="perfVal" ItemsSource="{Binding Menu.LivePhysicsPrecisionChoices}"
+                                   SelectedIndex="{Binding Menu.LivePhysicsPrecisionIndex, Mode=TwoWay}" />
+                </Grid>
+                <CheckBox Content="GPU deep zoom (perturbation)"
+                          IsChecked="{Binding Menu.UseGpuDeepZoom, Mode=TwoWay}"
+                          IsEnabled="{Binding Menu.GpuDeepZoomAvailable}"
+                          ToolTip.Tip="{Binding Menu.GpuDeepZoomTooltip}"
+                          ToolTip.ShowOnDisabled="True" />
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group" ctl:Help.Topic="cc.performance#deep-zoom-route" ctl:Help.Label="Deep-zoom route">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Deep-zoom route" />
+                <TextBlock Text="{Binding Menu.DeepRouteSummary}" TextWrapping="Wrap" FontSize="11" Opacity="0.85"
+                           ToolTip.Tip="The deep-zoom route this device measured (LA crossover, LA SIMD, GPU deep zoom, GPU LA, fp64 or float-exp). It runs once in the background on the first deep-zoom frame; until then, and for what it couldn't decide, the fixed defaults apply. FF_DEEP_ROUTE_CALIBRATION=0 turns it off." />
+                <UniformGrid Columns="2">
+                    <Button Classes="action neutral" Content="Re-run calibration" Command="{Binding Menu.RerunDeepRouteCalibrationCommand}" HorizontalAlignment="Stretch" Margin="0,0,4,0"
+                            ToolTip.Tip="Measure the deep-zoom routes again on this device (about 5-30 s in the background; the view keeps rendering) and store the result" />
+                    <Button Classes="action neutral" Content="Reset" Command="{Binding Menu.ResetDeepRouteCalibrationCommand}" HorizontalAlignment="Stretch"
+                            ToolTip.Tip="Forget every stored deep-route measurement: the fixed defaults apply until the next calibration" />
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="group" ctl:Help.Topic="cc.performance#preview-and-3d" ctl:Help.Label="Preview and 3D">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="Preview and 3D" />
+                <CheckBox Content="Dynamic preview resolution"
+                          IsChecked="{Binding Menu.DynamicPreviewResolution, Mode=TwoWay}"
+                          ToolTip.Tip="While you drag or zoom, size the first preview from how long recent frames took: as fine as the frame-time target allows, from 1/8 resolution up to full (no preview at all when a full frame already fits). The final frame is always full resolution and unchanged. Off: the fixed 1/4, 1/2, full ladder." />
+                <Grid Classes="perfRow" IsEnabled="{Binding Menu.DynamicPreviewResolution}" ToolTip.Tip="Frame-time target for interactive previews, in milliseconds (33 = about 30 frames a second, 16 = about 60)">
+                    <TextBlock Text="Preview budget" VerticalAlignment="Center" />
+                    <Grid Classes="perfVal" ColumnDefinitions="*,Auto,Auto">
+                        <Slider Value="{Binding Menu.InteractiveTargetMs, Mode=TwoWay}" Minimum="4" Maximum="500" Margin="0,0,8,0" />
+                        <NumericUpDown ctl:Num.Kind="Count" Grid.Column="1"
+                                       Value="{Binding Menu.InteractiveTargetMs, Mode=TwoWay}"
+                                       Minimum="4" Maximum="500" Increment="1" FormatString="0" />
+                        <TextBlock Grid.Column="2" Text="ms" VerticalAlignment="Center" Margin="4,0,0,0" />
+                    </Grid>
+                </Grid>
+                <CheckBox Content="Temporal 3D lighting"
+                          IsChecked="{Binding Menu.TemporalLighting3D, Mode=TwoWay}"
+                          ToolTip.Tip="3D views (CPU raymarch): while you move the camera, each pixel recomputes its ambient occlusion and soft shadows only every 4th frame and otherwise reuses them from where its surface point was in the previous frame, so moving frames render faster but their AO / shadows are approximate. When the view settles, one more frame is rendered in full — exactly as with this off. Batch and export are unaffected." />
+                <CheckBox Content="Distance-field cache for 3D camera moves"
+                          IsChecked="{Binding Menu.DistanceFieldCache3D, Mode=TwoWay}"
+                          ToolTip.Tip="KIFS, User Bulb, Mandelbulb and Mandelbox (CPU raymarch): the fractal's distance field is baked once in the background into a sparse voxel volume, and while you only move the camera the frames march that instead of the formula, so they render much faster. Moving frames are a preview: detail finer than a voxel is smoothed. When the view settles, one more frame is rendered with the true formula — exactly as with this off. Changing the fractal re-bakes. Batch and export are unaffected." />
+            </StackPanel>
+        </Border>
+
+        <!-- Deep-zoom accelerator bypasses (from Explore, #2064). -->
+        <Border Classes="group" ctl:Help.Topic="cc.performance#diagnostics" ctl:Help.Label="Diagnostics">
+            <Expander x:Name="DiagnosticsBox" HorizontalAlignment="Stretch" Margin="-12,-8,-12,-8">
+                <!-- The card is its frame. -->
+                <Expander.Resources>
+                    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#282828" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#303030" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent" />
+                    <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
+                </Expander.Resources>
+                <Expander.Header>
+                    <WrapPanel>
+                        <TextBlock Classes="section" Text="Diagnostics" />
+                        <TextBlock Text="for testing only" Foreground="#FFCC00" FontSize="11" VerticalAlignment="Center" Margin="8,0" />
+                        <TextBlock Text="{Binding Menu.DiagnosticsText}" IsVisible="{Binding Menu.DiagnosticsOn}" Foreground="#FFCC00"
+                                   FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                    </WrapPanel>
+                </Expander.Header>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Turns one deep-zoom shortcut off, to compare with the slower path. Leave them off for normal use: deep views get many times slower."
+                               Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                    <CheckBox Content="Bypass BLA + SA" IsChecked="{Binding Menu.BypassAcceleration}" ToolTip.Tip="Bilinear and series approximation off (Ctrl+Shift+A)" />
+                    <CheckBox Content="Bypass SA" IsChecked="{Binding Menu.BypassSeriesApproximation}" ToolTip.Tip="Series approximation off (Ctrl+Shift+S)" />
+                    <CheckBox Content="Bypass DD-BLA" IsChecked="{Binding Menu.BypassDdBla}" ToolTip.Tip="Double-double bilinear approximation off (Ctrl+Shift+D)" />
+                    <CheckBox Content="Bypass rebasing" IsChecked="{Binding Menu.BypassRebasing}" ToolTip.Tip="Rebasing off: every pixel in full QD / OD precision, as before it (SM-2)" />
+                </StackPanel>
+            </Expander>
+        </Border>
+    </StackPanel>
+</UserControl>

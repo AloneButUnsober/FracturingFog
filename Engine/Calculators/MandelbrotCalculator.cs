@@ -421,7 +421,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
                 return "past the FP32 GPU zoom limit (1e4); deeper zooms render on the CPU";
             // #1665: a device measured faster may take it (its key isn't known before it opens).
             return UseGpuPerturbation || (UseDeepRouteCalibration && GpuPerturbEnvSwitch != false && DeepRouteStore.AnyGpuDeepFor()) ? null
-                : "deep zoom renders on the CPU unless GPU perturbation is enabled (--gpu-deep on in --batch; live: Control Center \u2192 Advanced \u2192 GPU deep zoom; or FF_GPU_PERTURB=1)";
+                : "deep zoom renders on the CPU unless GPU perturbation is enabled (--gpu-deep on in --batch; live: Control Center \u2192 Performance \u2192 GPU deep zoom; or FF_GPU_PERTURB=1)";
         }
         return Fp32GpuResolvesView ? null
             : "pixels this small are below the FP32 GPU kernel's precision at this size; it renders on the CPU";
@@ -4245,7 +4245,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
             s_gpuTooSlowStrikes = 0;
             UseGpuPerturbation = false;
             s_gpuPerturbDisabled = GpuRoute.Cpu("deep zoom too slow", "GPU deep-zoom perturbation was disabled for this session: the GPU is slower than the CPU here (weak fp64). "
-                + "FF_GPU_PERTURB_BUDGET_MS sets the abort budget; Control Center \u2192 Advanced \u2192 GPU deep zoom turns it back on.");   // #1173-M, #1493
+                + "FF_GPU_PERTURB_BUDGET_MS sets the abort budget; Control Center \u2192 Performance \u2192 GPU deep zoom turns it back on.");   // #1173-M, #1493
             Console.Error.WriteLine(
                 "[GPU] deep-zoom perturbation DISABLED for this session — the GPU is slower than the " +
                 "CPU here (weak FP64). Using the CPU deep path. Tune FF_GPU_PERTURB_BUDGET_MS to change " +
@@ -4256,7 +4256,7 @@ public sealed partial class MandelbrotCalculator : FracturingFog.Render.IPrecisi
         {
             UseGpuPerturbation = false;
             s_gpuPerturbDisabled = GpuRoute.Cpu("device lost", "GPU deep-zoom perturbation was disabled for this session: the device was lost during a dispatch (TDR). "
-                + "Control Center \u2192 Advanced \u2192 GPU deep zoom turns it back on.");   // #1173-M, #1493
+                + "Control Center \u2192 Performance \u2192 GPU deep zoom turns it back on.");   // #1173-M, #1493
             Console.Error.WriteLine(
                 "[GPU] deep-zoom perturbation DISABLED for this session — the GPU device was " +
                 "lost/removed during a dispatch (TDR). Falling back to the CPU deep path. " +

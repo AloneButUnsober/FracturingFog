@@ -2,220 +2,145 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // ViewModels/MasterConfigViewModel.cs
-// D-5e. Edits the three live-tunable cluster knobs (ClusterMaxJobs,
-// ClusterArtifactRetentionMinutes, ClusterTileTargetPixels) on a running
-// master via cluster.config.get / cluster.config.set. Reads + writes
-// through FFAdminConnection opened with the local admin.pfx bundle —
-// mirrors ClusterDashboardViewModel's cert resolution.
-//
-// D-6c2 (#125). Extended with the four per-role rate-limiter knobs
-// (ClientCallPerMinute, ClientCallBurst, WorkerTileNextPerMinute,
-// WorkerTileNextBurst) wired up by D-6c1. Shares the existing Load/Apply
-// round-trip — the coordinator already accepts all seven knobs in a
-// single cluster.config.set, so this is purely UI growth on top of an
-// existing protocol surface.
-//
-// No background polling: the values rarely change, and a polling timer
-// would clobber an in-progress edit. Operator hits Load to refresh, Apply
-// to commit. Save-side response (ClusterConfigDto) refreshes the form so
-// any server-side clamp (e.g. tile pixels out of range, or rate-limiter
-// floor of burst≥1) is visible.
+// The limits of a running cluster master (#2508: a flyout of the Cluster part; before that a window),
+// read with cluster.config.get and changed with cluster.config.set. The settings are not asked for again
+// while they are open: that would overwrite an edit. Only what was changed is sent, and the master
+// answers with what it made of it, since it keeps some values within bounds of its own.
 
 using System;
-using System.IO;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Reactive;
 using System.Threading;
 using System.Threading.Tasks;
 
 using FracturingFog.Client;
-using FracturingFog.Server;
 using FracturingFog.Server.Cluster.Protocol;
+
 using ReactiveUI;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
 public sealed class MasterConfigViewModel : ViewModelBase
 {
-    public MasterConfigViewModel()
-    {
-        var cfg = ServerConfig.LoadOrDefault();
-        Host = "127.0.0.1";
-        Port = cfg.Port;
-        // Pre-seed the form from the local config so the dialog has
-        // sensible numbers before the first Load round-trip. Master may
-        // hold different values if cluster.config.set was issued from
-        // another admin instance; Load reconciles.
-        ClusterMaxJobs                  = cfg.ClusterMaxJobs;
-        ClusterArtifactRetentionMinutes = cfg.ClusterArtifactRetentionMinutes;
-        ClusterTileTargetPixels         = cfg.ClusterTileTargetPixels;
-        ClientCallPerMinute             = cfg.ClientCallPerMinute;
-        ClientCallBurst                 = cfg.ClientCallBurst;
-        WorkerTileNextPerMinute         = cfg.WorkerTileNextPerMinute;
-        WorkerTileNextBurst             = cfg.WorkerTileNextBurst;
+    private readonly Func<Task<IClusterAdmin>> _connect;
+    private ClusterConfigDto? _saved;
+    private bool _busy;
 
-        LoadCommand  = ReactiveCommand.CreateFromTask(LoadAsync);
+    public MasterConfigViewModel(Func<Task<IClusterAdmin>> connect)
+    {
+        _connect = connect;
+        LoadCommand = ReactiveCommand.CreateFromTask(LoadAsync);
         ApplyCommand = ReactiveCommand.CreateFromTask(ApplyAsync);
-        CloseCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
     }
 
-    private string _host = "127.0.0.1";
-    public string Host { get => _host; set => this.RaiseAndSetIfChanged(ref _host, value); }
+    private int _maxJobs, _keep, _tile, _clientRate, _clientBurst = 1, _workerRate, _workerBurst = 1;
 
-    private int _port;
-    public int Port { get => _port; set => this.RaiseAndSetIfChanged(ref _port, value); }
+    public int ClusterMaxJobs { get => _maxJobs; set => Edit(ref _maxJobs, value, nameof(ClusterMaxJobs)); }
+    public int ClusterArtifactRetentionMinutes { get => _keep; set => Edit(ref _keep, value, nameof(ClusterArtifactRetentionMinutes)); }
+    public int ClusterTileTargetPixels { get => _tile; set => Edit(ref _tile, value, nameof(ClusterTileTargetPixels)); }
+    public int ClientCallPerMinute { get => _clientRate; set => Edit(ref _clientRate, value, nameof(ClientCallPerMinute)); }
+    public int ClientCallBurst { get => _clientBurst; set => Edit(ref _clientBurst, value, nameof(ClientCallBurst)); }
+    public int WorkerTileNextPerMinute { get => _workerRate; set => Edit(ref _workerRate, value, nameof(WorkerTileNextPerMinute)); }
+    public int WorkerTileNextBurst { get => _workerBurst; set => Edit(ref _workerBurst, value, nameof(WorkerTileNextBurst)); }
 
-    private int _clusterMaxJobs;
-    public int ClusterMaxJobs
+    private void Edit(ref int field, int value, string name)
     {
-        get => _clusterMaxJobs;
-        set => this.RaiseAndSetIfChanged(ref _clusterMaxJobs, value);
+        if (field == value) return;
+        field = value;
+        this.RaisePropertyChanged(name);
+        RaiseChanges();
     }
 
-    private int _clusterArtifactRetentionMinutes;
-    public int ClusterArtifactRetentionMinutes
+    // Name on screen, the value here, the value at the master, and what 0 means.
+    private IEnumerable<(string Name, int Now, int Was, string Zero, string Unit)> Fields()
     {
-        get => _clusterArtifactRetentionMinutes;
-        set => this.RaiseAndSetIfChanged(ref _clusterArtifactRetentionMinutes, value);
+        if (_saved is not { } s) yield break;
+        yield return ("Jobs at once", ClusterMaxJobs, s.ClusterMaxJobs, "no limit", "");
+        yield return ("Keep results for", ClusterArtifactRetentionMinutes, s.ClusterArtifactRetentionMinutes, "always", " min");
+        yield return ("Tile size", ClusterTileTargetPixels, s.ClusterTileTargetPixels, "the usual 512 pixels", " pixels");
+        yield return ("Client requests", ClientCallPerMinute, s.ClientCallPerMinute, "no limit", " a minute");
+        yield return ("Client requests, burst", ClientCallBurst, s.ClientCallBurst, "0", "");
+        yield return ("Worker tile requests", WorkerTileNextPerMinute, s.WorkerTileNextPerMinute, "no limit", " a minute");
+        yield return ("Worker tile requests, burst", WorkerTileNextBurst, s.WorkerTileNextBurst, "0", "");
     }
 
-    private int _clusterTileTargetPixels;
-    public int ClusterTileTargetPixels
+    private static string Say(int v, string zero, string unit) => v == 0 ? zero : v.ToString("#,0", CultureInfo.InvariantCulture) + unit;
+
+    /// <summary>What Apply changes, one line each.</summary>
+    public IReadOnlyList<string> Changes => Fields().Where(f => f.Now != f.Was).Select(f => $"{f.Name}: {Say(f.Was, f.Zero, f.Unit)} → {Say(f.Now, f.Zero, f.Unit)}").ToList();
+    public bool HasChanges => Changes.Count > 0;
+
+    /// <summary>The master's values have been read. Before that there is nothing to edit.</summary>
+    public bool IsLoaded => _saved != null;
+    public bool CanApply => HasChanges && !_busy;
+
+    private string _message = "", _problem = "";
+    public string Message { get => _message; private set { this.RaiseAndSetIfChanged(ref _message, value); this.RaisePropertyChanged(nameof(HasMessage)); } }
+    public bool HasMessage => Message.Length > 0;
+    public string Problem { get => _problem; private set { this.RaiseAndSetIfChanged(ref _problem, value); this.RaisePropertyChanged(nameof(HasProblem)); } }
+    public bool HasProblem => Problem.Length > 0;
+
+    private void RaiseChanges()
     {
-        get => _clusterTileTargetPixels;
-        set => this.RaiseAndSetIfChanged(ref _clusterTileTargetPixels, value);
+        foreach (var n in new[] { nameof(Changes), nameof(HasChanges), nameof(CanApply), nameof(IsLoaded) }) this.RaisePropertyChanged(n);
     }
 
-    // D-6c2 (#125) — per-role rate-limiter knobs. Server clamps perMinute
-    // to >=0 (0 disables) and burst to >=1 (Bucket constructor floor).
-    private int _clientCallPerMinute;
-    public int ClientCallPerMinute
-    {
-        get => _clientCallPerMinute;
-        set => this.RaiseAndSetIfChanged(ref _clientCallPerMinute, value);
-    }
-
-    private int _clientCallBurst;
-    public int ClientCallBurst
-    {
-        get => _clientCallBurst;
-        set => this.RaiseAndSetIfChanged(ref _clientCallBurst, value);
-    }
-
-    private int _workerTileNextPerMinute;
-    public int WorkerTileNextPerMinute
-    {
-        get => _workerTileNextPerMinute;
-        set => this.RaiseAndSetIfChanged(ref _workerTileNextPerMinute, value);
-    }
-
-    private int _workerTileNextBurst;
-    public int WorkerTileNextBurst
-    {
-        get => _workerTileNextBurst;
-        set => this.RaiseAndSetIfChanged(ref _workerTileNextBurst, value);
-    }
-
-    private string _status = "Not loaded";
-    public string Status { get => _status; set => this.RaiseAndSetIfChanged(ref _status, value); }
-
-    private string? _lastError;
-    public string? LastError { get => _lastError; set => this.RaiseAndSetIfChanged(ref _lastError, value); }
-
-    public ReactiveCommand<Unit, Unit> LoadCommand  { get; }
+    public ReactiveCommand<Unit, Unit> LoadCommand { get; }
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
-    public ReactiveCommand<Unit, Unit> CloseCommand { get; }
 
-    public event EventHandler? CloseRequested;
+    /// <summary>The values belong to another master now.</summary>
+    internal void Forget() { _saved = null; Message = ""; Problem = ""; RaiseChanges(); }
 
-    public async Task LoadAsync()
-    {
-        var (adminPfx, caPfx, dirErr) = ResolveCertBundle();
-        if (dirErr != null) { Status = "no cluster cert bundle"; LastError = dirErr; return; }
-
-        try
-        {
-            await using var conn = await FFAdminConnection.ConnectAsync(
-                new FFClientConnection.ConnectOptions
-                {
-                    Host             = Host,
-                    Port             = Port,
-                    ClientCertPath   = adminPfx!,
-                    ServerCaCertPath = caPfx!,
-                },
-                CancellationToken.None).ConfigureAwait(true);
-
-            ClusterConfigDto snap = await conn.GetClusterConfigAsync(CancellationToken.None).ConfigureAwait(true);
-            ApplySnapshot(snap);
-            Status   = $"loaded from {Host}:{Port}";
-            LastError = null;
-        }
-        catch (Exception ex)
-        {
-            Status   = $"load failed: {ex.GetType().Name}";
-            LastError = ex.Message;
-        }
-    }
+    /// <summary>Reads the master's values; edits are dropped.</summary>
+    public Task LoadAsync() => AskAsync("Reading the master's settings…", async (c, ct) => { Take(await c.GetClusterConfigAsync(ct).ConfigureAwait(true)); return ""; });
 
     public async Task ApplyAsync()
     {
-        var (adminPfx, caPfx, dirErr) = ResolveCertBundle();
-        if (dirErr != null) { Status = "no cluster cert bundle"; LastError = dirErr; return; }
+        if (!CanApply || _saved is not { } s) return;
+        static int? If(int now, int was) => now == was ? null : now;
+        await AskAsync("Sending…", async (c, ct) =>
+        {
+            var asked = Fields().ToDictionary(f => f.Name, f => f.Now);
+            Take(await c.SetClusterConfigAsync(
+                If(ClusterMaxJobs, s.ClusterMaxJobs), If(ClusterArtifactRetentionMinutes, s.ClusterArtifactRetentionMinutes),
+                If(ClusterTileTargetPixels, s.ClusterTileTargetPixels), ct,
+                clientCallPerMinute: If(ClientCallPerMinute, s.ClientCallPerMinute), clientCallBurst: If(ClientCallBurst, s.ClientCallBurst),
+                workerTileNextPerMinute: If(WorkerTileNextPerMinute, s.WorkerTileNextPerMinute), workerTileNextBurst: If(WorkerTileNextBurst, s.WorkerTileNextBurst)).ConfigureAwait(true));
+            var bent = Fields().Where(f => f.Now != asked[f.Name]).Select(f => $"{f.Name} is {Say(f.Now, f.Zero, f.Unit)}").ToList();
+            return "The master uses the new settings and keeps them." + (bent.Count > 0 ? $" It stayed within its own bounds: {string.Join(", ", bent)}." : "");
+        }).ConfigureAwait(true);
+    }
 
+    private async Task AskAsync(string meanwhile, Func<IClusterAdmin, CancellationToken, Task<string>> ask)
+    {
+        if (_busy) return;
+        _busy = true;
+        this.RaisePropertyChanged(nameof(CanApply));
+        Problem = ""; Message = meanwhile;
         try
         {
-            await using var conn = await FFAdminConnection.ConnectAsync(
-                new FFClientConnection.ConnectOptions
-                {
-                    Host             = Host,
-                    Port             = Port,
-                    ClientCertPath   = adminPfx!,
-                    ServerCaCertPath = caPfx!,
-                },
-                CancellationToken.None).ConfigureAwait(true);
-
-            ClusterConfigDto snap = await conn.SetClusterConfigAsync(
-                ClusterMaxJobs,
-                ClusterArtifactRetentionMinutes,
-                ClusterTileTargetPixels,
-                CancellationToken.None,
-                clientCallPerMinute:     ClientCallPerMinute,
-                clientCallBurst:         ClientCallBurst,
-                workerTileNextPerMinute: WorkerTileNextPerMinute,
-                workerTileNextBurst:     WorkerTileNextBurst).ConfigureAwait(true);
-            // Master may clamp tile pixels into [MinTilePixels, MaxTilePixels]
-            // and rate-limiter burst/perMinute into [floor, ...]; surface the
-            // post-apply values so what the operator sees matches what the
-            // master is actually running with.
-            ApplySnapshot(snap);
-            Status   = $"applied to {Host}:{Port}";
-            LastError = null;
+            await using var c = await _connect().ConfigureAwait(true);
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            Message = await ask(c, limit.Token).ConfigureAwait(true);
         }
+        catch (NoAdminCertificateException ex) { Message = ""; Problem = ex.Message; }
+        catch (OperationCanceledException) { Message = ""; Problem = "The master did not answer within 10 seconds."; }
         catch (Exception ex)
         {
-            Status   = $"apply failed: {ex.GetType().Name}";
-            LastError = ex.Message;
+            Message = "";
+            Problem = "The master could not be asked: " + (ex is FFServerException s ? $"{s.Error.Message} ({s.Error.Code})" : ex.Message);
         }
+        finally { _busy = false; RaiseChanges(); }
     }
 
-    private void ApplySnapshot(ClusterConfigDto snap)
+    private void Take(ClusterConfigDto d)
     {
-        ClusterMaxJobs                  = snap.ClusterMaxJobs;
-        ClusterArtifactRetentionMinutes = snap.ClusterArtifactRetentionMinutes;
-        ClusterTileTargetPixels         = snap.ClusterTileTargetPixels;
-        ClientCallPerMinute             = snap.ClientCallPerMinute;
-        ClientCallBurst                 = snap.ClientCallBurst;
-        WorkerTileNextPerMinute         = snap.WorkerTileNextPerMinute;
-        WorkerTileNextBurst             = snap.WorkerTileNextBurst;
-    }
-
-    private (string? AdminPfx, string? CaPfx, string? Error) ResolveCertBundle()
-    {
-        string certDir  = Path.Combine(ServerConfig.AppDataDir(), "cluster-certs");
-        string adminPfx = Path.Combine(certDir, "admin.pfx");
-        string caPfx    = Path.Combine(certDir, "ca.pfx");
-        if (!File.Exists(adminPfx) || !File.Exists(caPfx))
-            return (null, null,
-                $"missing admin.pfx or ca.pfx under {certDir} — run the master once to generate the dev bundle.");
-        return (adminPfx, caPfx, null);
+        _saved = d;
+        ClusterMaxJobs = d.ClusterMaxJobs; ClusterArtifactRetentionMinutes = d.ClusterArtifactRetentionMinutes; ClusterTileTargetPixels = d.ClusterTileTargetPixels;
+        ClientCallPerMinute = d.ClientCallPerMinute; ClientCallBurst = d.ClientCallBurst;
+        WorkerTileNextPerMinute = d.WorkerTileNextPerMinute; WorkerTileNextBurst = d.WorkerTileNextBurst;
+        RaiseChanges();
     }
 }

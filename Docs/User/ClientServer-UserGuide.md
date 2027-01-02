@@ -1,6 +1,6 @@
 ---
 # Help.Topic keys that open this guide (#2093; moved here from Help/guide/client-server.md in #2226)
-contexts: [form.client#3-client-dialog-walkthrough]
+contexts: [remote.connection#3-connections-and-remote-renders]
 ---
 
 # FracturingFog Client/Server User Guide
@@ -20,16 +20,10 @@ AES-GCM derived from a master password the user enters once per session.
 
 > Companion pages: [User Index](_Index.md) · [Server Admin Guide](ServerAdmin-Guide.md) · [Capture Guide](Capture-Guide.md)
 
-FFClient is a tall dialog — the connection list, certificate fields, preset chooser, render controls, and video options don't fit in one screen capture, so the guide shows it in three stitched panels.
+The client side lives in the Control Center's **Remote** section (#2505; before that it was a window of its own).
 
-![FFClient — top: master password, vault status, connection list, certificate path / password.](../Images/dialogs/ffclient-top.png)
-*FFClient — top panel. Master password, vault status, saved connection list, certificate path + password.*
-
-![FFClient — middle: render preset chooser through to the iteration field.](../Images/dialogs/ffclient-middle.png)
-*FFClient — middle panel. Render preset, dimensions, output path, iteration field.*
-
-![FFClient — bottom: video options through to the **Close** button.](../Images/dialogs/ffclient-bottom.png)
-*FFClient — bottom panel. Video options, heartbeat indicator, **Render** / **Cancel** / **Close**.*
+![Control Center, Remote: the list of connections, the chosen one beside it with its certificates and what its server reports.](../Images/dialogs/remote-connections.png)
+*Control Center → Remote. Connections on the left with their state, the chosen one beside them. In a narrow window the list stands above.*
 
 ---
 
@@ -39,7 +33,7 @@ Think of Client / Server mode as **rendering at a friend's house while you watch
 
 - **The Server** is a copy of Fracturing Fog running on a beefy machine (a desktop with a fast GPU,
   a workstation, a render box). It has no UI — it just sits and waits for someone to ask it to render.
-- **The Client** is the dialog inside the regular UI on your laptop. You pick a server, you pick a
+- **The Client** is the Remote section of the Control Center on your laptop. You pick a server, you pick a
   region/theme/quality, and you hit **Render**. The picture is calculated on the server, sent back
   over the network, and saved to *your* disk.
 
@@ -58,36 +52,40 @@ Imagine your desktop is on `192.168.1.50` and you are on a laptop on the same LA
 2. Run `FracturingFog.exe --server --bind 0.0.0.0`.
 3. The server starts, prints its listening address, and writes a fresh certificate bundle to
    `%APPDATA%\FracturingFog\server-certs\`.
-4. Copy `client.pfx` from that folder somewhere you can move it — USB stick, OneDrive, Resilio,
+4. Copy `client.pfx` and `ca.pfx` from that folder somewhere you can move it — USB stick, OneDrive, Resilio,
    anything.
 
 **On the laptop:**
 
-5. Move `client.pfx` somewhere private. **Do not put it in source control.**
-6. Open Fracturing Fog (regular UI). Control Center → Advanced → Remote Rendering → **Client…**
-7. The dialog asks for a *master password* the first time. Pick one; you will type it once per
-   session to unlock saved connections.
-8. Click **Add Connection**. Pick:
-   - Host: `192.168.1.50`
-   - Port: the number the server printed
-   - Client cert path: where you saved `client.pfx`
-   - Cert password: the one the server printed (or `cert` for the first-run default)
-9. Save. The connection appears in the *Connections* dropdown.
+5. Move both files somewhere private. **Do not put it in source control.**
+6. Open Fracturing Fog (regular UI). Control Center → **Remote**.
+7. Click **+ Add** and fill in:
+   - Name: `desktop`
+   - Address and port: `192.168.1.50` and the number the server printed
+   - Client certificate: **Choose…** `client.pfx`
+   - Its password: leave it empty. The files the server makes have none.
+   - Server CA: **Choose…** `ca.pfx`
+8. Click **Test connection**. A blue dot and *Connected* mean both sides accept each other.
+9. Click **Save**. The connection stays in the list.
+
+If your certificate file does have a password, the first save asks you to choose a *master
+password*. You type it once per session to unlock the saved certificate passwords.
 
 **Render a poster remotely:**
 
-10. Pick the connection. Mode = `image`. Width × Height = `7680 × 4320`. Fractal = `Mandelbrot`.
-    Region = `Seahorse Valley`. Theme = `Fire`.
-11. Output path = `C:\Posters\seahorse-8k.png` *on your laptop*.
-12. Click **Render**.
+10. Pick the connection and click **Open in Command panel** below it. The Command panel opens with **Remote
+    render** ticked and your connection filled in.
+11. Set `--region` = `Seahorse Valley`, `--theme` = `Fire`, `--width` = `7680`, `--height` = `4320`.
+12. Set `--out` = `C:\Posters\seahorse-8k.png` *on your laptop*.
+13. Click **Run**.
 
-Progress streams from the server. When it finishes, the PNG lands on your laptop's disk. Open it.
+When the server is done, the PNG lands on your laptop's disk. Open it.
 
 > [!IMPORTANT]
-> The first time you connect, the server's self-signed certificate is pinned. If the server's cert
-> ever changes — for example because someone re-ran first-time setup — the client refuses to
-> connect until you accept the new fingerprint. This is the entire point of mutual TLS; do not
-> blindly trust new fingerprints.
+> The client accepts only a server whose certificate is signed by the **Server CA** file of the
+> connection. If someone makes new certificates on the server, the test and every render fail until
+> you copy the new files over. Take them from the server yourself; this check is the entire point of
+> mutual TLS.
 
 ---
 
@@ -141,9 +139,9 @@ the **Server…** admin dialog in the UI edits the same file.
 ### 1.3 Server status from the UI
 
 When `FracturingFog.exe` starts in UI mode and detects the server already
-running on the configured port, the status bar shows a green `● Server`
-indicator (grey = down, red = error — hover for the last error string).
-Control Center → Advanced → Remote Rendering → **Server…** opens the admin dialog:
+running on the configured port, the status bar shows a blue `● Server: running`
+(grey `● Server: off` when none does). Click it to open the server's page.
+Control Center → Remote → **Server…** opens the admin dialog:
 
 * uptime / in-flight count / completed count / last error
 * edit max-minutes, allow-override, queue depth (Apply rewrites config)
@@ -169,11 +167,10 @@ right edge:
 
 | Color | Meaning |
 |---|---|
-| Green | Local server is up + listening on the configured port |
-| Grey | Local server is down |
-| Red | Local server reported an error or management socket unreachable |
+| Blue | A server listens on the configured port of this computer |
+| Grey | None does |
 
-Click the pill to open the Server Admin dialog.
+Click the pill to open Control Center → Remote → [This computer as server](ServerAdmin-Guide.md#3-this-computer-as-server).
 
 ---
 
@@ -182,10 +179,10 @@ Click the pill to open the Server Admin dialog.
 ### 2.1 Same machine (loopback)
 
 1. Run `FracturingFog.exe --server` once to generate the bundle.
-2. Open the Client dialog. Browse **Client cert** to
+2. Control Center → **Remote** → **+ Add**. Choose as **Client certificate**
    `%APPDATA%\FracturingFog\server-certs\client.pfx`.
-3. Browse **Server CA** to the same folder's `ca.pfx`.
-4. **Cert password** is blank — the auto-generated dev certs have no password.
+3. Choose as **Server CA** the same folder's `ca.pfx`.
+4. **Its password** stays empty — the auto-generated dev certs have no password.
 
 ### 2.2 Different machine
 
@@ -195,8 +192,8 @@ Click the pill to open the Server Admin dialog.
    (Bitlocker USB, SSH, etc. — do **not** email them).
 3. On the **client machine**, place both files somewhere the user can read
    them — `%APPDATA%\FracturingFog\server-certs\` is fine but any path works.
-4. In the Client dialog, browse **Client cert** to the copy of `client.pfx`,
-   **Server CA** to the copy of `ca.pfx`, leave **Cert password** blank.
+4. In Control Center → **Remote**, choose the copy of `client.pfx` as **Client
+   certificate** and the copy of `ca.pfx` as **Server CA**; leave **Its password** empty.
 
 ### 2.3 Production / shared deployment
 
@@ -207,123 +204,136 @@ CA chain ends in the same `ca.pfx`. Each user gets their own client cert; all
 trust the same server.
 
 If you store the client `.pfx` with a password (recommended on shared
-machines), enter that password in **Cert password** before saving the
+machines), type that password into **Its password** before saving the
 connection — it will be sealed under your master password.
 
 ---
 
-## 3. Client dialog walkthrough
+## 3. Connections and remote renders
 
-Open: Control Center → Advanced → Remote Rendering → **Client…**.
+Open: Control Center → **Remote**, or **Connections…** in the command search. **Detach section** gives it
+its own window; a saved workspace remembers it.
 
 ### 3.1 Master password
 
-The first time you save a connection that has a sealed cert password, the
-master password you entered becomes the vault key. Every subsequent session
-must enter the **same** master password to use saved connections.
+A certificate file can have a password. When you save one, it is sealed (encrypted) in the *vault* on
+this computer, under a master password you choose. The first such save asks for it, twice.
 
-* Empty vault: any password is accepted. The one used at first save sticks.
-* Vault with sealed entries: `Unlock` verifies via decrypt. Wrong password →
-  `Wrong password` message. There is no recovery — if forgotten, delete
-  `%APPDATA%\FracturingFog\client-connections.json` and start over.
+* **Unlock first.** While the vault holds a sealed password, Remote starts with *Unlock your
+  connections*. Type the master password and press Enter. It is needed once per session.
+* **Go on without it** shows the connections anyway. Those with a saved certificate password cannot be
+  used until you unlock.
+* **Lock now**, under the list, forgets the master password and every password typed here. The live
+  cluster stops if its connection needs one.
+* A saved certificate password is never shown again and never put back into a field. The field says
+  *saved in the vault*; type there only to change it.
+* There is no recovery. If the master password is forgotten, delete
+  `%APPDATA%\FracturingFog\client-connections.json` and start over; your certificate files stay.
 
 The master password is held in process memory only; closing the UI clears it.
 
 ### 3.2 Saving a server connection
 
-1. Enter **Name** (e.g. `local` or `render-box-2`).
-2. **Host** + **Port** of the server.
-3. **Client cert (.pfx)** — browse to the file.
-4. **Cert password** — only if the .pfx itself is password-protected.
-5. **Server CA (.pfx)** — the trust root the server presents.
-6. **Remark** — free-form note (e.g. `RTX 4090 box in basement`).
-7. Click **Save**. The vault is rewritten.
+1. **+ Add**, or choose one in the list. A changed connection says *not saved* until you click **Save**;
+   **Discard** goes back to the saved one.
+2. **Name** (e.g. `local` or `render-box-2`). Each name can be used once. Changing it renames the
+   connection.
+3. **Address and port** of the server.
+4. **Remark** — free-form note (e.g. `RTX 4090 box in basement`).
+5. **Client certificate** — **Choose…** the `.pfx` file. The line says until when it is valid.
+6. **Its password** — only if the `.pfx` itself is password-protected.
+7. **Server CA** — the `.pfx` whose signature the server's certificate must carry.
 
-### 3.3 Render presets
+**Test connection** connects the way a render does and asks the server for its status. Nothing is
+rendered. It uses what is on screen, so you can test before you save. When it fails, the line under the
+name says why: nothing listens there, no answer, the server's certificate was not accepted, or the
+server refused yours.
 
-A preset captures every field of a render request (mode, region, theme,
-quality, size, video parameters, return mode, optional output path) under a
-name. To save: fill the preset form → **Save**. To reuse: pick from the combo
-→ fields populate.
+The dot and the words beside it tell the state:
 
-* **Mode** = `image` or `video`. The banner under the preset combo turns
-  orange (`▶ VIDEO MODE`) when video is selected so you can see at a glance
-  what will be produced.
-* **Region** + **Theme** are editable comboboxes — pick from the local
-  library or type a name the server will resolve. Leave Region blank and
-  fill the **Manual coords** rows to specify centerX/Y, zoom, iter directly.
-* **Quality** drives the iteration cap and AA strategy on the server.
-* **Size** is bounded server-side: 16×16 to 32768×32768, with a default
-  64-megapixel ceiling (32K × 32K = 1 G px, configurable).
-* **Lossless** picks the encoder: `none` (h264 mp4), `h264`, `ffv1` (mkv),
-  `h264hq` (visually lossless h264).
+| Dot | Words | Meaning |
+|---|---|---|
+| Blue | Connected · 4 ms | The last test worked; the time is one question and answer. |
+| Orange | Testing… | A test is running. |
+| Grey | Not tested | Not tested since Fracturing Fog started, or since you changed the address or a certificate. |
+| Yellow | Test failed, or a certificate that expires in 30 days or less, has expired or cannot be opened | Look at it before the next render. |
 
-Disallowed fractal types (UserEquation / Sandbox / UserBulb) are not listed
-in the Fractal combo and are rejected server-side as `forbidden-fractal`
-even if a saved region tags one of them.
+After a good test, **The server reports** shows what the server itself says: jobs running, done and
+failed, how long it has been running, and the longest job it allows. It is the state at the time shown;
+test again to refresh it.
+
+**Certificate details** shows who each certificate was made for, who signed it, its dates and its
+thumbprint. The **…** menu duplicates a connection, forgets its certificate password, or deletes it
+(after asking; your certificate files stay).
+
+<a id="33-render-presets"></a>
+### 3.3 Render on this server
+
+A render on a server is a command, like every other render without a window. You compose it in the
+[Command panel](Avalonia-UserGuide.md#command-panel), which checks it, runs it and shows the line to copy into
+a script. The card **Render on this server** in Remote opens the panel for the chosen connection:
+
+* **Render the live view** puts the picture on screen into the command: its place, colours, quality, Relief 3D
+  and lighting. Set the size and the output file, then **Run**.
+* **Open in Command panel** keeps the command the panel already has and points it at this connection.
+* **Saved render preset** appears when the older request form saved presets on this computer. **Open** turns the
+  chosen one into ordinary options, and the panel says which of its settings have no option. The preset stays saved.
+
+![The Command panel with Remote render on.](../Images/dialogs/remote-command.png)
+*The Command panel with **Remote render** on: the connection, the size and the output file are options like the others.*
+
+In the panel, **Remote render** makes the command a remote one; **Image** and **Video** are the modes a server
+renders. The saved connection is used, so save your changes to it first.
+
+If the connection's certificate password is in the vault, unlock the vault in Remote before you press **Run**.
+The panel says so when it is locked. The master password goes to the run directly and is never part of the
+command, the log or a saved script; a command you run yourself asks for it.
 
 ### 3.4 Output
 
-* **Output path** is the file the response writes to. Leave blank to pop a
-  Save dialog on response.
-* **Return mode**:
-  * `inline` — server sends bytes back over TLS. The client writes them to
-    your chosen path. Use for renders you want to keep on the client.
-  * `saved-path` — server keeps the artifact in its work directory and
-    returns the absolute path. Use when client + server share a filesystem
-    or you'll fetch later.
+`--out` is a file or a folder on **your** computer. The server sends the finished file back over the encrypted
+connection and keeps no copy for you. It writes `.png` for an image and `.mp4` for a video (`.mkv` with
+`--lossless ffv1`); another extension is refused before anything is sent.
 
-### 3.5 Rendering
+`--max-minutes N` sets the longest time the render may take on the server. The server's own limit still holds.
 
-Click **Render Image** or **Render Video** — the button label tracks the
-Mode combo. The button is disabled until the response arrives.
+<a id="35-rendering"></a>
+### 3.5 What differs from a render here
 
-Status line shows `Connecting…` → `Rendering…` → `Done (NNN ms, WxH)`.
-Errors are surfaced in red below.
+Your saved regions, themes and lighting are sent with the request, so the server does not need to have them. The
+view, the fractal's options, Relief 3D, Lighting & FX, quality, size, print density and the quarter turn (`--rotate`) all work. These do not:
 
-### 3.6 Rendering a video from the dialog
+* **User Equation, Sandbox and User Bulb.** A server never runs equations sent to it.
+* **What this computer does around the render:** brightness, contrast, gamma and warp, a turned view
+  (`--view-turn`), math overlays, QR codes, EXR data files, `--no-watermark` and more. The panel keeps such options, leaves them out of the command and lists
+  them as *A server cannot do these*. In a command you type, they are an error that names them.
+* **Relief 3D and what builds on it, in a video.** A server draws video frames flat.
+* **A theme that is code, not data** (some built-in ones) is sent by its name. The run says so.
 
-The same dialog produces both stills and videos. The Mode combo decides
-which path runs:
+A server's still has no temporal smoothing pass and does not raise a too-low iteration count, so set `--iter`
+if the picture comes out too dark. Whose watermark is drawn is the server's choice; `--watermark-name` offers
+yours. `FracturingFog --batch --help` lists the options that do not go with `--remote`.
 
-1. Unlock the master password.
-2. Pick a saved connection.
-3. In the Render Preset group, set **Mode** = `video`. The banner above
-   the form turns orange (`▶ VIDEO MODE — output will be an MP4/MKV`)
-   and the bottom button relabels to **Render Video**.
-4. Pick the **target** of the zoom — either set a Region (recommended,
-   gets centerX/Y + end zoom from the saved region) or fill the Manual
-   coords rows (centerX, centerY, end-zoom, iter).
-5. Fill the **Video options** sub-form near the bottom:
-   - **seconds** — duration (0.5–600).
-   - **fps** — frame rate (1–240; typical 30 or 60).
-   - **start zoom** — how zoomed-out the first frame is. With a Region
-     selected, the animation runs from this zoom to the region's stored
-     zoom (e.g. `0.5` → full set; the clip zooms in to the region).
-   - **reverse** — tick to animate out instead of in.
-   - **lossless**:
-     - `none` — browser-friendly MP4 via built-in Mp4Writer (default).
-     - `h264` — lossless MP4 via ffmpeg.
-     - `ffv1` — lossless MKV via ffmpeg.
-     - `h264hq` — visually lossless high-bitrate H.264 via ffmpeg.
-6. Set **Output path** to a local file ending `.mp4` (or `.mkv` for
-   `ffv1`), or leave blank to be prompted on completion.
-7. Click **Render Video**.
+### 3.6 Rendering a video
+
+1. Unlock the vault if the connection has a saved certificate password.
+2. Choose the connection and click **Render the live view**, or **Open in Command panel** and pick a `--region`.
+3. Choose **Video** in the panel. The clip zooms from `--start-zoom` to the zoom of the view.
+4. Set the length and the rest:
+   - `--seconds` (0.5 to 600) and `--fps` (1 to 240, usually 30 or 60).
+   - `--start-zoom`: how far out the first frame is (e.g. `0.5` shows the full set).
+   - `--reverse`: zoom out instead of in.
+   - `--lossless`: `h264` or `ffv1` (lossless), `h264hq` (visually lossless). Without it you get a normal MP4.
+5. Set `--out` to a file ending `.mp4` (`.mkv` for `ffv1`), then **Run**.
 
 Notes:
-* The `h264` / `ffv1` / `h264hq` presets require `ffmpeg.exe` on the
-  **server's** PATH. The `none` preset uses the in-process Mp4Writer.
-* Inline return streams the file back in 1 MB chunks over the TLS
-  socket. Long videos can be hundreds of MB — for multi-GB outputs
-  pick **Return mode = saved-path** and fetch the file later (e.g.
-  over a share). A 60-second 4K lossless render is multi-GB; the
-  `none` preset is usually the right starting point.
-* The end zoom comes from the region. To bypass the region pick, blank
-  the Region field and use the Manual coords `zoom` field.
+* The `--lossless` choices need `ffmpeg.exe` on the **server's** PATH.
+* The file comes back in 1 MB pieces. A 60-second lossless 4K clip is several GB; start without `--lossless`.
+* A server renders a plain zoom. Camera paths, sweeps, loops and sound are for a render on this computer.
 
 ### 3.7 Live Cluster block (#2200)
 
-The **Live Cluster** block, under the server connection, hands the live
+The **Live Cluster** block, under the connections, hands the live
 view's heavy frames to the selected connection's render cluster while you
 explore: this machine renders its share of each frame's tiles and the
 cluster's workers render the rest, drawn as they arrive.
@@ -331,8 +341,8 @@ cluster's workers render the rest, drawn as they arrive.
 1. Select the saved connection for a cluster **master** (a single server
    with no workers has nobody to share with). Unlock the master password
    first when the connection's cert password is sealed.
-2. Tick **Use this connection's cluster for the live view**.
-3. Optionally change **Frames slower than (ms)** (default 300): only a
+2. Tick **Use the chosen connection's cluster for the live view**.
+3. Optionally change **Frames slower than** (default 300 ms): only a
    frame this machine took longer than that to render goes to the
    cluster.
 
@@ -353,48 +363,48 @@ the measured fallback and the limits are in the
 
 ## 4. Batch / remote batch
 
-Headless single render against a saved connection + saved preset. The
-preset's stored Mode (`image` or `video`) decides which protocol method
-runs — there is no separate `--mode` flag in the remote path.
+Add `--remote` and a saved connection to a batch command, and a server renders it. What works and what does not
+is in [3.5](#35-what-differs-from-a-render-here).
 
 Image:
 ```
 FracturingFog.exe --batch --remote ^
     --connection render-box-2 ^
-    --render seahorse_4k ^
+    --region "Seahorse Valley" --theme Fire ^
+    --width 3840 --height 2160 ^
     --out C:\renders\seahorse.png
 ```
 
-Video (preset saved with `Mode = video`):
+Video:
 ```
 FracturingFog.exe --batch --remote ^
     --connection render-box-2 ^
-    --render seahorse_video_30s ^
+    --mode video --region "Seahorse Valley" --theme Fire ^
+    --seconds 30 --fps 30 ^
     --out C:\renders\seahorse.mp4
 ```
 
-* `--remote` switches batch from local to remote path.
-* `--connection NAME` resolves a saved entry from `client-connections.json`.
-* `--render NAME` resolves a saved entry from `client-render-presets.json`.
-* `--out PATH` is where returned bytes land. Match the extension to the
-  preset's mode — `.png` for image presets, `.mp4` / `.mkv` for video.
-  If you point `.png` at a video preset the file holds video bytes
-  regardless.
+* `--remote` sends the job to a server instead of rendering here.
+* `--connection NAME` is a connection saved in Control Center → Remote.
+* `--out PATH` is where the file lands on this computer.
+* `--max-minutes N` is the longest time to allow on the server.
+* `--render NAME` uses a render preset of the older request form (`client-render-presets.json`). The preset is
+  then the whole request, its image or video mode included; the run says which other options it did not read.
+  Scripts that use it keep working.
 
-On startup the CLI prints:
+On startup the CLI prints what it asks for, and notes such as a theme the server has to know:
 ```
 batch remote → 127.0.0.1:47823
-  preset : seahorse_video_30s
-  mode   : video
+  mode   : image
+  fractal: Mandelbrot  region: Seahorse Valley
+  theme  : Fire    quality: Standard
   size   : 3840x2160
-  out    : C:\renders\seahorse.mp4
+  out    : C:\renders\seahorse.png
 ```
-so you can confirm the preset's Mode before the render begins.
 
-The batch path prompts for the master password on stdin (no echo). After
-unlocking it runs the same `FFClientConnection` the UI uses and writes the
-returned bytes to `--out`. Exit code 0 on success, non-zero on any failure
-(connection refused, cert mismatch, server error, timeout).
+When the connection's certificate password is in the vault, the batch asks for the master password without
+showing it. In a script, pipe it in as one line of standard input; never put it on the command line. Exit code 0
+on success, non-zero on any failure (connection refused, cert mismatch, server error, timeout).
 
 Local batch (`--batch` without `--remote`) is unchanged.
 
@@ -404,14 +414,14 @@ Local batch (`--batch` without `--remote`) is unchanged.
 
 | Error | Cause | Fix |
 |---|---|---|
-| `forbidden-fractal` | Preset asked for UserEquation / Sandbox / UserBulb, or a saved region tags one. | Pick a different fractal or region. |
-| `unknown-region` | Region name not in server's library. | Save the region on the server side first, or use manual coords. |
-| `unknown-theme` | Theme name not in server's library. | Pick from the dropdown (lists local themes) or save the theme server-side. |
+| `forbidden-fractal` | The render asked for UserEquation / Sandbox / UserBulb, or a saved region tags one. | Pick a different fractal or region. |
+| `unknown-region` | A render preset names a region that is not in the server's library. | Open the preset in the Command panel and run it from there: your region is sent along. |
+| `unknown-theme` | Theme name not in server's library, and it is code or not on this computer, so its colours could not be sent. | Pick another theme, or save the theme server-side. |
 | `bad-request` | Invalid dimensions, video seconds out of range, etc. | Check the request limits (16-32768 px, 0.5-600 s, 1-240 fps). |
-| `timeout` | Render exceeded `--max-minutes`. | Shrink size / lower iterations / raise server `--max-minutes`. |
+| `timeout` | Render exceeded `--max-minutes`. | Shrink size / lower iterations / raise `--max-minutes`, here and on the server. |
 | `busy` | Server queue full. | Retry; or raise `--queue-depth` server-side. |
-| `ArgumentException ... 'path'` | Client connection has no cert path. | Open the connection, browse to the client .pfx, Save. |
-| `Wrong password` (Unlock) | Master pw differs from what sealed entries were encrypted with. | The master pw is set the first time you Save with a non-empty cert password. If forgotten, delete `client-connections.json`. |
+| *This connection has no client certificate* | No client certificate chosen. | Control Center → Remote: choose the client `.pfx`, Save. |
+| *That is not the master password* (Unlock) | Master pw differs from what sealed entries were encrypted with. | The master pw is set the first time you Save with a non-empty cert password. If forgotten, delete `client-connections.json`. |
 | Hangs on Connect | Wrong host/port, firewall blocking TLS, server not bound to a routable interface (loopback-only by default). | Confirm `--bind 0.0.0.0` server-side and the port is reachable. |
 
 ---
@@ -451,7 +461,7 @@ Local batch (`--batch` without `--remote`) is unchanged.
 | `%APPDATA%\FracturingFog\server-logs\*.log` | One file per accepted session |
 | `%APPDATA%\FracturingFog\server-work\` | Temp render output before streaming |
 | `%APPDATA%\FracturingFog\client-connections.json` | Saved server connections (AES-GCM sealed) |
-| `%APPDATA%\FracturingFog\client-render-presets.json` | Saved render presets (plain JSON) |
+| `%APPDATA%\FracturingFog\client-render-presets.json` | Render presets of the older request form (plain JSON); still read |
 
 ---
 

@@ -151,6 +151,62 @@ public sealed class S1670EnvRestartTests : IDisposable
         Assert.Contains("Not saved", vm.Status);
     }
 
+    // #2504 — one bar for all changes, the Changed filter, and what needs a restart.
+    [Fact]
+    public void Panel_Counts_Changes_And_Which_Of_Them_Need_A_Restart()
+    {
+        LibraryTestHost.EnsureRx();
+        string settings = Path.Combine(_dir, EnvironmentSettings.FileName);
+        var vm = new EnvironmentPanelViewModel(settings, launchSaved: [],
+            current: n => n == "FF_LA" ? new("1", EnvVarSource.Shell) : new(null, EnvVarSource.Default),
+            restart: () => Task.FromResult(false), launchPlan: null, clearSafeMode: () => { });
+        EnvVarRowViewModel Row(string n) => vm.AllRows.First(r => r.Name == n);
+        Assert.False(vm.HasBar);
+        Assert.Equal("Changed (1)", vm.ChangedLabel);   // the one set outside FF
+
+        Row("FF_GPU_LA").ToggleIndex = 2;
+        Row("FF_HELP_SITE").TextValue = "docs";         // read while FF runs
+        Assert.True(Row("FF_GPU_LA").ToggleState);
+        Assert.Contains("2 changes not saved · 1 needs a restart", vm.PendingText);
+        vm.OnlyChanged = true;
+        Assert.Equal(["FF_GPU_LA", "FF_HELP_SITE", "FF_LA"], vm.Rows.Select(r => r.Name).Order(StringComparer.Ordinal));
+        Row("FF_GPU_LA").ToggleIndex = 0;
+        Assert.Null(Row("FF_GPU_LA").PendingValue);     // unset again
+        Assert.Contains(Row("FF_GPU_LA"), vm.Rows);     // a row does not vanish under the pointer
+        Assert.Contains("1 change not saved · no restart needed", vm.PendingText);
+
+        vm.Save();
+        Assert.False(vm.HasBar);                        // nothing to save, nothing waits for a restart
+        Assert.Equal("live", Row("FF_HELP_SITE").RestartMark);
+        Row("FF_GPU_LA").ToggleIndex = 1;
+        vm.Save();
+        Assert.True(vm.OnlyRestartLeft);
+        Row("FF_GPU_LA").ToggleIndex = 2;
+        Assert.False(vm.OnlyRestartLeft);
+        vm.Revert();
+        Assert.Equal(1, Row("FF_GPU_LA").ToggleIndex);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    // #2504 — "live" is only true when a save reaches this process.
+    [Fact]
+    public void A_Saved_Live_Switch_Reaches_This_Process_Unless_Set_Outside()
+    {
+        var set = new List<(string, string?)>();
+        var none = new Dictionary<string, EnvVarState>();
+        EnvSetting[] saved = [new("FF_HELP_SITE", "docs"), new("FF_GPU_LA", "1")];
+        var now = EnvironmentSettings.ApplyLive(saved, none, (n, v) => set.Add((n, v)));
+        Assert.Equal([("FF_HELP_SITE", "docs")], set);   // the other waits for the next start
+        Assert.Equal(["FF_HELP_SITE"], EnvRestart.NamesAppliedFromSaved(now));   // so a restart does not inherit it
+        set.Clear();
+        now = EnvironmentSettings.ApplyLive([], now, (n, v) => set.Add((n, v)));
+        Assert.Equal([("FF_HELP_SITE", null)], set);
+        Assert.Equal(EnvVarSource.Default, now["FF_HELP_SITE"].Source);
+        set.Clear();
+        EnvironmentSettings.ApplyLive(saved, new Dictionary<string, EnvVarState> { ["FF_HELP_SITE"] = new("x", EnvVarSource.Shell) }, (n, v) => set.Add((n, v)));
+        Assert.Empty(set);
+    }
+
     [Fact]
     public void Panel_Without_A_Shell_Offers_No_Restart()
     {

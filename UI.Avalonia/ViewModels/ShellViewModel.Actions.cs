@@ -55,7 +55,8 @@ public sealed partial class ShellViewModel
 
         const ControlCenterSection home = ControlCenterSection.Home, nav = ControlCenterSection.Navigate, find = ControlCenterSection.Discover,
             type = ControlCenterSection.ThisFractal, look = ControlCenterSection.Look, capture = ControlCenterSection.Capture, make = ControlCenterSection.Make,
-            library = ControlCenterSection.Library, windows = ControlCenterSection.Windows, advanced = ControlCenterSection.Advanced;
+            library = ControlCenterSection.Library, windows = ControlCenterSection.Windows,
+            remote = ControlCenterSection.Remote, performance = ControlCenterSection.Performance, system = ControlCenterSection.System;
 
         yield return A("change-type", home, "Change", "Fractal type…", Center(cc => cc.BrowseTypesCommand)) with { InQuickSwitch = false };
         yield return A("change-region", home, "Change", "Region…", Center(cc => cc.BrowseRegionsCommand)) with { InQuickSwitch = false };
@@ -141,14 +142,21 @@ public sealed partial class ShellViewModel
         yield return A("ui-smaller", windows, "Text size", "Smaller", new QuickCommand(UiScaleService.Decrease), "UI scale: smaller", "Command · Ctrl + -");
         yield return A("ui-100", windows, "Text size", "100 %", new QuickCommand(UiScaleService.Reset), "UI scale: 100 %", "Command · Ctrl + 0");
 
-        yield return A("gpu-compute", advanced, null, "GPU compute", Flip(() => m.UseGpuCompute, v => m.UseGpuCompute = v), on: () => m.UseGpuCompute);
-        yield return A("server", advanced, "Remote rendering", "Server…", Cmd(m.ServerCommand));
-        yield return A("client", advanced, "Remote rendering", "Client…", Cmd(m.ClientCommand));
-        yield return A("app-settings", advanced, null, "App Settings…", Cmd(m.AppSettingsCommand));
-        yield return A("ffmpeg", advanced, "Set up", "FFmpeg…", Cmd(m.FfmpegSetupCommand));
-        yield return A("denoiser", advanced, "Set up", "Denoiser…", Cmd(m.OidnSetupCommand));
-        yield return A("data-folder", advanced, "Set up", "AppData location…", Cmd(m.AppDataLocationCommand));
-        yield return A("help", advanced, null, "Help", Cmd(ShowHelpCommand), "Help", "Command · F1");
+        yield return A("gpu-compute", performance, null, "GPU compute", Flip(() => m.UseGpuCompute, v => m.UseGpuCompute = v), on: () => m.UseGpuCompute);
+        yield return A("server", remote, null, "Server…", Cmd(m.ServerCommand), "This computer as server", "Command · let others render here");
+        yield return A("cluster", remote, null, "Cluster…", new QuickCommand(() => ShowRemotePart(RemotePart.Cluster)), "Render cluster", "Command · workers and jobs");
+        yield return A("client", remote, null, "Connections…", Cmd(m.ClientCommand), "Remote connections", "Command · render on another computer");
+        yield return A("app-settings", system, null, "App Settings…", Cmd(m.AppSettingsCommand));
+        yield return A("ffmpeg", system, "Set up", "FFmpeg…", Cmd(m.FfmpegSetupCommand));
+        yield return A("denoiser", system, "Set up", "Denoiser…", Cmd(m.OidnSetupCommand));
+        yield return A("data-folder", system, "Set up", "AppData location…", Cmd(m.AppDataLocationCommand));
+        yield return A("file-locations", system, "Set up", "File locations…", new QuickCommand(() =>
+        {
+            EnsureControlCenter().SelectedSection = ControlCenterSection.System;
+            IsControlCenterVisible = true;
+        }), "File locations", "Command · folders for pictures, videos, work files");
+        yield return A("help", system, null, "Help", Cmd(ShowHelpCommand), "Help", "Command · F1");
+        yield return A("close-program", system, null, "Close Program", Cmd(m.CloseProgramCommand), "Close Fracturing Fog", "Command · Ctrl+Q");
     }
 
     // What Quick Switch shows before anything is typed.

@@ -30,13 +30,8 @@ public sealed class EnvVarRowViewModel : ViewModelBase
     {
         Entry = entry;
         _changed = changed;
-        CurrentText = current.Source switch
-        {
-            EnvVarSource.Default => $"now: default ({entry.Default})",
-            EnvVarSource.Shell => $"now: {current.Value} (set outside FF; wins over the saved value)",
-            _ => $"now: {current.Value} (saved)",
-        };
-        IsShellSet = current.Source == EnvVarSource.Shell;
+        SetCurrent(current);
+        Saved = saved;
         ChoiceOptions = entry.Kind == EnvVarKind.Choice ? [DefaultChoice, .. entry.Choices!] : [];
         Load(saved);
     }
@@ -44,13 +39,64 @@ public sealed class EnvVarRowViewModel : ViewModelBase
     public EnvVarEntry Entry { get; }
     public string Name => Entry.Name;
     public string Description => Entry.Description;
-    public string Meta => $"{Entry.Group} · default {Entry.Default}{(Entry.Issue != null ? " · " + Entry.Issue : "")}"
+    public string Group => GroupName(Entry.Group);
+    public string Meta => $"{Group} · default {Entry.Default}{(Entry.Issue != null ? " · " + Entry.Issue : "")}"
                           + (Entry.Developer ? " · developer" : "");
     public string? Warning => Entry.Warning;
     public bool HasWarning => Entry.Risk != EnvVarRisk.None && Entry.Warning != null;
     public string RiskBadge => Entry.Risk == EnvVarRisk.Danger ? "DANGER" : Entry.Risk == EnvVarRisk.Caution ? "caution" : "";
-    public string CurrentText { get; }
-    public bool IsShellSet { get; }
+    public string CurrentText { get; private set; } = "";
+    public bool IsShellSet { get; private set; }
+
+    /// <summary>The value in the settings file (null = not set there).</summary>
+    public string? Saved { get; private set; }
+
+    /// <summary>The editor differs from the settings file.</summary>
+    public bool IsEdited => PendingValue != Saved;
+
+    /// <summary>#2504 — not at its default, here or outside FF, or edited: what the Changed filter lists.</summary>
+    public bool IsChanged => IsEdited || PendingValue != null || IsShellSet;
+
+    /// <summary>#2504 — when a saved value starts to count.</summary>
+    public string RestartMark => Entry.RequiresRestart ? "⟳ restart" : "live";
+    public string RestartTip => Entry.RequiresRestart
+        ? "Read once, when Fracturing Fog starts: a saved value counts from the next start"
+        : "Counts as soon as it is saved";
+    public bool RequiresRestart => Entry.RequiresRestart;
+
+    /// <summary>A switch group in words.</summary>
+    public static string GroupName(EnvVarGroup g) => g switch
+    {
+        EnvVarGroup.GpuCompute => "GPU compute",
+        EnvVarGroup.GpuDeepZoom => "GPU deep zoom",
+        EnvVarGroup.DeepZoomCpu => "Deep zoom (CPU)",
+        EnvVarGroup.LinearApproximation => "Linear approximation",
+        _ => g.ToString(),
+    };
+
+    internal void SetCurrent(EnvVarState current)
+    {
+        CurrentText = current.Source switch
+        {
+            EnvVarSource.Default => $"now: default ({Entry.Default})",
+            EnvVarSource.Shell => $"now: {current.Value} (set outside FF; wins over the saved value)",
+            _ => $"now: {current.Value} (saved)",
+        };
+        IsShellSet = current.Source == EnvVarSource.Shell;
+        this.RaisePropertyChanged(nameof(CurrentText));
+    }
+
+    internal void SetSaved(string? saved)
+    {
+        Saved = saved;
+        RaiseChanged();
+    }
+
+    private void RaiseChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsEdited));
+        this.RaisePropertyChanged(nameof(IsChanged));
+    }
 
     public bool IsToggle => Entry.Kind == EnvVarKind.Toggle;
     public bool IsChoice => Entry.Kind == EnvVarKind.Choice;
@@ -62,13 +108,26 @@ public sealed class EnvVarRowViewModel : ViewModelBase
     public bool? ToggleState
     {
         get => _toggle;
-        set { this.RaiseAndSetIfChanged(ref _toggle, value); OnEdited(); }
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _toggle, value);
+            this.RaisePropertyChanged(nameof(ToggleIndex));
+            OnEdited();
+        }
+    }
+
+    /// <summary><see cref="ToggleState"/> as a position in default / off / on.</summary>
+    public int ToggleIndex
+    {
+        get => _toggle switch { null => 0, false => 1, true => 2 };
+        set { if (value is >= 0 and <= 2 && value != ToggleIndex) ToggleState = value == 0 ? null : value == 2; }
     }
 
     public string SelectedChoice
     {
         get => _choice;
-        set { this.RaiseAndSetIfChanged(ref _choice, value ?? DefaultChoice); OnEdited(); }
+        // null comes from a combo box that goes away, not from the user.
+        set { if (value == null || value == _choice) return; this.RaiseAndSetIfChanged(ref _choice, value); OnEdited(); }
     }
 
     public string TextValue
@@ -108,14 +167,17 @@ public sealed class EnvVarRowViewModel : ViewModelBase
         _choice = Entry.Kind == EnvVarKind.Choice && saved != null && Entry.Choices!.Contains(saved) ? saved : DefaultChoice;
         _text = Entry.Kind is EnvVarKind.Number or EnvVarKind.Text ? saved ?? "" : "";
         this.RaisePropertyChanged(nameof(ToggleState));
+        this.RaisePropertyChanged(nameof(ToggleIndex));
         this.RaisePropertyChanged(nameof(SelectedChoice));
         this.RaisePropertyChanged(nameof(TextValue));
         this.RaisePropertyChanged(nameof(Error));
         this.RaisePropertyChanged(nameof(HasError));
+        RaiseChanged();
     }
 
     private void OnEdited()
     {
+        RaiseChanged();
         this.RaisePropertyChanged(nameof(Error));
         this.RaisePropertyChanged(nameof(HasError));
         _changed();
@@ -130,6 +192,8 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
     private Dictionary<string, string> _fileSaved;
     private string _search = "";
     private bool _showAdvanced;
+    private bool _onlyChanged;
+    private readonly Func<string, EnvVarState> _current;
     private string _status = "";
     private readonly Func<Task<bool>>? _restart;
     private readonly Action _clearSafeMode;
@@ -155,6 +219,7 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         _launchSaved = launchSaved != null ? ToMap(launchSaved)
             : EnvironmentSettings.AppliedAtStartup ? ToMap(EnvironmentSettings.StartupSaved) : new(_fileSaved);
         current ??= EnvironmentSettings.Current;
+        _current = current;
         AllRows = EnvVarCatalog.All
             .OrderBy(e => e.Group).ThenBy(e => e.Name, StringComparer.Ordinal)
             .Select(e => new EnvVarRowViewModel(e, current(e.Name), _fileSaved.GetValueOrDefault(e.Name), OnRowChanged))
@@ -239,7 +304,8 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         if (Selected is not { } r) { Status = "Pick a recipe first."; return false; }
         var map = r.Switches.ToDictionary(s => s.Name, s => s.Value, StringComparer.Ordinal);
         foreach (var row in AllRows) row.Load(map.GetValueOrDefault(row.Name));
-        Status = $"Recipe '{r.Name}' is in the editors. Save (or Restart) to use it.";
+        Status = $"Recipe '{r.Name}' is in the editors. Save it to use it.";
+        Refilter();
         RaiseState();
         return true;
     }
@@ -343,17 +409,45 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         set { this.RaiseAndSetIfChanged(ref _showAdvanced, value); Refilter(); }
     }
 
+    /// <summary>#2504 — list only the switches that are not at their default, or edited.</summary>
+    public bool OnlyChanged
+    {
+        get => _onlyChanged;
+        set { this.RaiseAndSetIfChanged(ref _onlyChanged, value); Refilter(); }
+    }
+
+    public string ChangedLabel => $"Changed ({AllRows.Count(r => r.IsChanged)})";
+
+    /// <summary>The words of the bar over the list while there are unsaved edits.</summary>
+    public string PendingText
+    {
+        get
+        {
+            int n = AllRows.Count(r => r.IsEdited), restart = AllRows.Count(r => r.IsEdited && r.RequiresRestart);
+            return $"⚠ {n} change{(n == 1 ? "" : "s")} not saved · "
+                + (restart == 0 ? "no restart needed" : $"{restart} need{(restart == 1 ? "s" : "")} a restart to take effect");
+        }
+    }
+
+    /// <summary>Nothing to save, but the saved switches wait for a restart.</summary>
+    public bool OnlyRestartLeft => RestartNeeded && !HasUnsavedChanges;
+    public bool HasBar => HasUnsavedChanges || RestartNeeded;
+    public bool HasStatus => _status.Length > 0;
+
     public string Status
     {
         get => _status;
-        private set => this.RaiseAndSetIfChanged(ref _status, value);
+        private set { this.RaiseAndSetIfChanged(ref _status, value); this.RaisePropertyChanged(nameof(HasStatus)); }
     }
 
     /// <summary>The editors differ from the saved file.</summary>
     public bool HasUnsavedChanges => !SameAs(_fileSaved);
 
     /// <summary>The saved file differs from what this process started with.</summary>
-    public bool RestartNeeded => !MapsEqual(_fileSaved, _launchSaved);
+    public bool RestartNeeded => !MapsEqual(NeedRestart(_fileSaved), NeedRestart(_launchSaved));
+
+    private static Dictionary<string, string> NeedRestart(Dictionary<string, string> map) =>
+        map.Where(kv => EnvVarCatalog.Find(kv.Key)?.RequiresRestart != false).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
 
     public string RestartText => _restart != null
         ? "Saved switches take effect the next time Fracturing Fog starts. Restart applies them now and reopens at the same view."
@@ -362,7 +456,7 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
     public IReadOnlyList<EnvSetting> Pending() =>
         AllRows.Where(r => r.PendingValue != null).Select(r => new EnvSetting(r.Name, r.PendingValue!)).ToList();
 
-    internal void Save()
+    public void Save()
     {
         var bad = AllRows.Where(r => r.HasError).Select(r => $"{r.Name}: {r.Error}").ToList();
         if (bad.Count > 0) { Status = "Not saved — " + string.Join("; ", bad); return; }
@@ -371,6 +465,12 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
             var pending = Pending();
             EnvironmentSettings.Save(_path, pending);
             _fileSaved = ToMap(pending);
+            if (_path == EnvironmentSettings.DefaultPath) EnvironmentSettings.ApplyLive(pending);
+            foreach (var r in AllRows)
+            {
+                r.SetSaved(_fileSaved.GetValueOrDefault(r.Name));
+                if (!r.RequiresRestart) r.SetCurrent(_current(r.Name));
+            }
             Status = pending.Count == 0 ? "Saved: no switches set." : $"Saved {pending.Count} switch(es).";
         }
         catch (Exception ex)
@@ -380,10 +480,11 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         RaiseState();
     }
 
-    internal void Revert()
+    public void Revert()
     {
         foreach (var r in AllRows) r.Load(_fileSaved.GetValueOrDefault(r.Name));
         Status = "Reverted to the saved switches.";
+        Refilter();
         RaiseState();
     }
 
@@ -391,6 +492,7 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
     {
         foreach (var r in AllRows) r.Load(null);
         Status = "All switches back to default (not saved yet).";
+        Refilter();
         RaiseState();
     }
 
@@ -401,6 +503,10 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(RecipePreview));
         this.RaisePropertyChanged(nameof(HasUnsavedChanges));
         this.RaisePropertyChanged(nameof(RestartNeeded));
+        this.RaisePropertyChanged(nameof(OnlyRestartLeft));
+        this.RaisePropertyChanged(nameof(HasBar));
+        this.RaisePropertyChanged(nameof(PendingText));
+        this.RaisePropertyChanged(nameof(ChangedLabel));
     }
 
     private void Refilter()
@@ -409,11 +515,12 @@ public sealed class EnvironmentPanelViewModel : ViewModelBase
         Rows.Clear();
         foreach (var r in AllRows)
         {
-            if (r.Entry.Developer && !_showAdvanced && r.PendingValue == null) continue;
+            if (r.Entry.Developer && !_showAdvanced && !r.IsChanged) continue;
+            if (_onlyChanged && !r.IsChanged) continue;
             if (q.Length > 0
                 && r.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0
                 && r.Description.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0
-                && r.Entry.Group.ToString().IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                && r.Group.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
             Rows.Add(r);
         }
     }

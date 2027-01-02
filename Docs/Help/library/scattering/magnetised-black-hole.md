@@ -130,7 +130,7 @@ Exports, posters and --batch use it only with GPU render on
 cpu / auto (auto measures the first GPU frame and keeps the
 faster).
 Live frames (dragging, animation) can trace in fp32 and settle in
-double: Control Center > Advanced > Physics live precision. The
+double: Control Center > Performance > Physics live precision. The
 status bar shows [GPU: card] for a double frame, [GPU fp32: card]
 or [GPU fp32 live: card] for a single one, and [CPU: reason]
 otherwise.

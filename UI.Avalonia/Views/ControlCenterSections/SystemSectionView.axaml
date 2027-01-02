@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.SystemSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="cc.system"
+        Container.Name="system" Container.Sizing="Width"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <UserControl.Styles>
+        <!-- A kind of file: its buttons below the words, or beside them where there is room. -->
+        <Style Selector="Grid.place">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+            <Setter Property="ColumnSpacing" Value="12" />
+            <Setter Property="RowSpacing" Value="5" />
+        </Style>
+        <Style Selector="Grid.place > WrapPanel.placeButtons"><Setter Property="Grid.Row" Value="1" /></Style>
+        <ContainerQuery Name="system" Query="min-width:600">
+            <Style Selector="Grid.place">
+                <Setter Property="ctl:Adaptive.Columns" Value="*,Auto" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector="WrapPanel.placeButtons">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <!-- ═══ System ═══ (#2504) what the app itself needs set up. -->
+    <StackPanel Spacing="0">
+        <Border Classes="group" ctl:Help.Topic="cc.system#system" ctl:Help.Label="System">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="System" />
+                <UniformGrid Columns="2">
+                    <Button Classes="action neutral" Content="App Settings…" Command="{Binding Menu.AppSettingsCommand}" HorizontalAlignment="Stretch" Margin="0,0,3,6" ToolTip.Tip="Application settings" />
+                    <Button Classes="action neutral" Content="FFmpeg…" Command="{Binding Menu.FfmpegSetupCommand}" HorizontalAlignment="Stretch" Margin="3,0,0,6" ToolTip.Tip="Install, update, or skip the FFmpeg video encoder" />
+                    <Button Classes="action neutral" Content="Denoiser (Intel OIDN)…" Command="{Binding Menu.OidnSetupCommand}" HorizontalAlignment="Stretch" Margin="0,0,3,6" ToolTip.Tip="Install Intel Open Image Denoise, the learned denoiser behind Lighting &amp; FX → Denoise (Intel OIDN)" />
+                    <Button Classes="action neutral" Content="AppData Location…" Command="{Binding Menu.AppDataLocationCommand}" HorizontalAlignment="Stretch" Margin="3,0,0,6" ToolTip.Tip="Choose where FracturingFog stores its data" />
+                </UniformGrid>
+                <TextBlock Text="Help is F1 or the ? button. Close Program is Ctrl+Q, or the right-click menu of the picture."
+                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <!-- #71: where each kind of file goes. -->
+        <Border x:Name="LocationsCard" Classes="group" ctl:Help.Topic="cc.system#file-locations" ctl:Help.Label="File locations">
+            <StackPanel Spacing="10">
+                <TextBlock Classes="section" Text="File locations" />
+                <TextBlock Text="Choose another folder for a kind of file. Files that are there already stay where they are. The server's folders are in Remote › This computer as server."
+                           Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding FileLocations.Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FileLocationRow">
+                            <Grid Classes="place" Margin="0,0,0,12">
+                              <StackPanel Spacing="3">
+                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding About}" Foreground="#9A9A9A" FontSize="11" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding FolderText}" FontSize="12" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Problem}" IsVisible="{Binding HasProblem}" Foreground="#FFCC00" FontSize="12" TextWrapping="Wrap" />
+                              </StackPanel>
+                              <WrapPanel Classes="placeButtons" ItemSpacing="6" LineSpacing="4" VerticalAlignment="Center">
+                                    <Button Classes="ffbtn" Content="Choose…" Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Choose the folder for: {0}'}" />
+                                    <Button Classes="ffbtn" Content="Usual place" Command="{Binding UsualCommand}" IsVisible="{Binding IsChosen}" AutomationProperties.Name="{Binding Name, StringFormat='Back to the usual place for: {0}'}" />
+                                    <Button Classes="ffbtn" Content="Show" Command="{Binding ShowCommand}" IsVisible="{Binding HasFolder}" IsEnabled="{Binding CanShow}" ToolTip.Tip="Opens the folder" AutomationProperties.Name="{Binding Name, StringFormat='Show the folder of: {0}'}" />
+                              </WrapPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -16,6 +16,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
@@ -43,9 +44,16 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
 
     /// <summary>How long tile.next holds the long-poll before returning
     /// wait-again. Lower values = more polling churn; higher values = a
-    /// laggier reaction to admin worker.kill / shutdown. 30 s matches
+    /// laggier reaction to admin worker.kill / shutdown. 10 s matches
     /// the value advertised in WorkerRegisterAckDto.</summary>
-    public TimeSpan TileNextHold { get; init; } = TimeSpan.FromSeconds(30);
+    // Shorter than the three heartbeats after which a worker counts as lost: a worker that waits here sends
+    // none, so at 30 seconds every idle worker was lost half of the time (#2509).
+    public TimeSpan TileNextHold { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>A worker that answers, or that has tiles: it sends no heartbeat while it renders one. Its tiles
+    /// are taken back when its connection closes (#1160).</summary>
+    private bool IsLive(WorkerEntry w)
+        => Registry.NowUtc() - w.LastHeartbeatUtc <= TimeSpan.FromSeconds(Registry.HeartbeatIntervalSeconds * 3) || Dispatcher?.InFlightOf(w.WorkerId) > 0;
 
     /// <summary>Chunk size used by job.fetch streaming. Mirrors the
     /// single-server render chunk size so client-side reassembly logic
@@ -226,12 +234,12 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
             "cluster.quiesceWorker"  => HandleClusterQuiesceWorkerAsync(@params),
             "cluster.killWorker"     => HandleClusterKillWorkerAsync(@params),
             "cluster.listJobs"       => HandleClusterListJobsAsync(@params),
-            // D-5c — per-job tile map for JobDetailView (rect + state +
+            // D-5c — per-job tile map for the admin page (rect + state +
             // workerId per tile). Distinct from job.status (counters-only,
             // client-facing, polled at 1 Hz) because the payload scales
             // with TileCount; admin UI polls this at 2 s on the open job.
             "cluster.jobTileMap"     => HandleClusterJobTileMapAsync(@params),
-            // D-5e — live-tunable cluster knobs surfaced by MasterConfigView.
+            // D-5e — live-tunable cluster knobs of the master settings.
             "cluster.config.get"     => HandleClusterConfigGetAsync(@params),
             "cluster.config.set"     => HandleClusterConfigSetAsync(@params),
             _                  => Task.FromResult(ClusterDispatchOutcome.NotHandled),
@@ -1579,7 +1587,7 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
         {
             ServerUnixSeconds        = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             HeartbeatIntervalSeconds = Registry.HeartbeatIntervalSeconds,
-            LiveWorkerCount          = Registry.LiveCount(),
+            LiveWorkerCount          = Registry.Snapshot().Count(IsLive),
         };
 
         foreach (var w in Registry.Snapshot())
@@ -1903,7 +1911,7 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
             Gpus                     = new List<string>(w.Gpus),
             MaxConcurrentTiles       = w.MaxConcurrentTiles,
             PreferredTilePixels      = w.PreferredTilePixels,
-            TilesInFlight            = w.TilesInFlight,
+            TilesInFlight            = Dispatcher?.InFlightOf(w.WorkerId) ?? w.TilesInFlight,
             CpuPercent               = w.CpuPercent,
             FreeRamBytes             = w.FreeRamBytes,
             LastNote                 = w.LastNote,
@@ -1912,7 +1920,7 @@ public sealed partial class ClusterCoordinator : IClusterCoordinator
             Quiesced                 = w.Quiesced,
             EmaMsPerKilopixel        = w.EmaMsPerKilopixel,
             TileSamples              = w.TileSamples,
-            // D-5d — capability metadata for WorkerDetailView.
+            // D-5d — capability metadata for the worker's details.
             SupportedFractalTypes    = new List<string>(w.SupportedFractalTypes),
             EngineBuildSha           = w.EngineBuildSha,
             ProtocolVersion          = w.ProtocolVersion,

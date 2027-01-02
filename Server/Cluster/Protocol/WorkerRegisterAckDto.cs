@@ -34,5 +34,5 @@ public sealed class WorkerRegisterAckDto
     /// <summary>Maximum seconds the master will hold a tile.next long-poll
     /// before returning wait-again. Worker uses this as its read timeout.</summary>
     [JsonPropertyName("tileNextHoldSeconds")]
-    public int TileNextHoldSeconds { get; set; } = 30;
+    public int TileNextHoldSeconds { get; set; } = 10;
 }

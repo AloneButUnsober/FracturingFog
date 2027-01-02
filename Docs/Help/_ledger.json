@@ -156,10 +156,10 @@
    "blocks": [
     {
      "n": 79,
-     "h": "ee201682c31d6b2c"
+     "h": "7e03de0f756362fe"
     }
    ],
-   "note": ""
+   "note": "#2512: the server badge is clicked itself; its colours are blue and grey, as in the program"
   },
   {
    "constant": "FeaturesText",
@@ -168,11 +168,11 @@
    "target": "Help/guide/navigation-and-features.md#capture",
    "blocks": [
     {
-     "n": 88,
-     "h": "5a6302e8a9374094"
+     "n": 90,
+     "h": "b1d2b9b1e7fdb53d"
     }
    ],
-   "note": ""
+   "note": "#2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "FeaturesText",
@@ -250,15 +250,15 @@
    "target": "User/Avalonia-UserGuide.md#17-persistence",
    "blocks": [
     {
-     "n": 66,
-     "h": "0cb53707fef140c7"
+     "n": 70,
+     "h": "0eae97255d56025b"
     },
     {
      "n": 25,
      "h": "ec5b3aeb0cf15ecd"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "FeaturesText",
@@ -345,11 +345,11 @@
    "target": "User/Avalonia-UserGuide.md#the-floating-menu-layout-retired",
    "blocks": [
     {
-     "n": 85,
-     "h": "cbcc3db3bfbf299a"
+     "n": 89,
+     "h": "82b7aa901e69c518"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "FeaturesText",
@@ -358,11 +358,11 @@
    "target": "User/Avalonia-UserGuide.md#the-control-center-2062",
    "blocks": [
     {
-     "n": 437,
-     "h": "083b215c121368ab"
+     "n": 518,
+     "h": "086164f15a0519e6"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2510 / #71: the section also names the folder of each kind of file, or the icon in the system tray. No other text changed."
   },
   {
    "constant": "FeaturesText",
@@ -423,11 +423,11 @@
    "target": "User/Avalonia-UserGuide.md#gpu-compute",
    "blocks": [
     {
-     "n": 1001,
-     "h": "d4e4b4f972d221b0"
+     "n": 997,
+     "h": "18d2932361faec14"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "FeaturesText",
@@ -548,11 +548,11 @@
    "target": "Help/guide/toolbar.md#status-bar-bottom",
    "blocks": [
     {
-     "n": 43,
-     "h": "7ade402b25f34437"
+     "n": 78,
+     "h": "4600afe410250a24"
     }
    ],
-   "note": ""
+   "note": "#2512: the server badge is clicked itself; its colours are blue and grey, as in the program"
   },
   {
    "constant": "ToolbarText",
@@ -1080,15 +1080,15 @@
    "target": "User/Capture-Guide.md#remote-poster",
    "blocks": [
     {
-     "n": 46,
-     "h": "38e9544723fdbefd"
+     "n": 23,
+     "h": "2c878b13544b7dcf"
     },
     {
-     "n": 36,
-     "h": "513d2193d1d6e4d1"
+     "n": 39,
+     "h": "c8f4c557eb32770f"
     }
    ],
-   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "PosterText",
@@ -1149,11 +1149,11 @@
    "target": "User/Capture-Guide.md#remote-poster",
    "blocks": [
     {
-     "n": 36,
-     "h": "513d2193d1d6e4d1"
+     "n": 39,
+     "h": "c8f4c557eb32770f"
     }
    ],
-   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191."
+   "note": "#2226: merged into the Capture guide; the tiled Poster dialog this described was replaced by the Poster form (#2085), so its rows point at the form's sections (guide wording). Tiled rendering is #191. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "PosterText",
@@ -2047,11 +2047,11 @@
    "target": "User/ClientServer-UserGuide.md#7-file-locations",
    "blocks": [
     {
-     "n": 58,
-     "h": "3cfa49b32dcb967d"
+     "n": 64,
+     "h": "91d552424d0351ff"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2086,11 +2086,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2112,49 +2112,49 @@
    "target": "User/ClientServer-UserGuide.md#4-batch--remote-batch",
    "blocks": [
     {
-     "n": 62,
-     "h": "99bfa4ba68c03b26"
+     "n": 84,
+     "h": "462fe33206fa6e7f"
     },
     {
-     "n": 45,
-     "h": "69b753f5a390184c"
+     "n": 46,
+     "h": "f235b01d2e54cdff"
     },
     {
-     "n": 33,
-     "h": "ca387c962efe0ab6"
+     "n": 24,
+     "h": "c8b184c825e38192"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
    "section": "4a. Rendering a video from the Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#33-render-presets",
+   "target": "User/ClientServer-UserGuide.md#33-render-on-this-server",
    "blocks": [
     {
-     "n": 111,
-     "h": "0a153d9e4322772f"
+     "n": 248,
+     "h": "70b368722be2c61d"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
    "section": "4a. Rendering a video from the Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog",
+   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video",
    "blocks": [
     {
-     "n": 198,
-     "h": "f7d9e216e40c4e28"
+     "n": 116,
+     "h": "b1ddcc3651c7fa49"
     },
     {
-     "n": 99,
-     "h": "4612e658aa6877e7"
+     "n": 48,
+     "h": "f0c696e8fe9fb744"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2163,37 +2163,37 @@
    "target": "User/ClientServer-UserGuide.md#34-output",
    "blocks": [
     {
-     "n": 73,
-     "h": "15d50631833f1323"
+     "n": 69,
+     "h": "b0de4dc1b29f4b3b"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
    "section": "4. Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#33-render-presets",
+   "target": "User/ClientServer-UserGuide.md#33-render-on-this-server",
    "blocks": [
     {
-     "n": 111,
-     "h": "0a153d9e4322772f"
+     "n": 248,
+     "h": "70b368722be2c61d"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
    "section": "4. Client dialog",
    "level": 2,
-   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video-from-the-dialog",
+   "target": "User/ClientServer-UserGuide.md#36-rendering-a-video",
    "blocks": [
     {
-     "n": 198,
-     "h": "f7d9e216e40c4e28"
+     "n": 116,
+     "h": "b1ddcc3651c7fa49"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2202,11 +2202,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2215,11 +2215,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2228,15 +2228,15 @@
    "target": "User/ClientServer-UserGuide.md#31-master-password",
    "blocks": [
     {
-     "n": 35,
-     "h": "3617c7170f4a9ac0"
+     "n": 82,
+     "h": "1cb9d23e79ef807b"
     },
     {
-     "n": 39,
-     "h": "a4d1881daf13a6ae"
+     "n": 45,
+     "h": "ace8dfd59ed3137e"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2271,11 +2271,11 @@
    "target": "User/ClientServer-UserGuide.md#22-different-machine",
    "blocks": [
     {
-     "n": 85,
-     "h": "3e40199ebb36b52a"
+     "n": 87,
+     "h": "ba7081a30e553fa5"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2284,11 +2284,11 @@
    "target": "User/ClientServer-UserGuide.md#22-different-machine",
    "blocks": [
     {
-     "n": 85,
-     "h": "3e40199ebb36b52a"
+     "n": 87,
+     "h": "ba7081a30e553fa5"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ClientServerText",
@@ -2301,11 +2301,11 @@
      "h": "57b802f79846b17a"
     },
     {
-     "n": 51,
-     "h": "075fc823b703631f"
+     "n": 49,
+     "h": "64e842c58dc7c884"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed. #2512: the server badge is clicked itself; its colours are blue and grey, as in the program"
   },
   {
    "constant": "ClientServerText",
@@ -2327,11 +2327,11 @@
    "target": "User/ClientServer-UserGuide.md#5-error-messages",
    "blocks": [
     {
-     "n": 221,
-     "h": "371f7780d9ec6e64"
+     "n": 255,
+     "h": "df05c471dd636402"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected. #2506: remote renders are composed in the Command panel; the request form is gone"
   },
   {
    "constant": "ClientServerText",
@@ -2366,11 +2366,11 @@
    "target": "User/ServerAdmin-Guide.md#1-overview",
    "blocks": [
     {
-     "n": 40,
-     "h": "1b74399569f45da8"
+     "n": 46,
+     "h": "5f50c8bbe87a516e"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2379,11 +2379,11 @@
    "target": "User/ServerAdmin-Guide.md#5-self-signed-cert-bundle",
    "blocks": [
     {
-     "n": 49,
-     "h": "541f2713e9b108a1"
+     "n": 51,
+     "h": "0ced4f45aab67775"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2505: the client window is now the connections of Control Center > Remote; the wording of this part follows the new screen, and every fact in it is kept or corrected."
   },
   {
    "constant": "ServerAdminText",
@@ -2402,18 +2402,14 @@
    "constant": "ServerAdminText",
    "section": "Self-signed cert bundle",
    "level": 2,
-   "target": "User/ServerAdmin-Guide.md#sections",
+   "target": "User/ServerAdmin-Guide.md#3-this-computer-as-server",
    "blocks": [
     {
-     "n": 43,
-     "h": "4fff8533200d654c"
-    },
-    {
-     "n": 29,
-     "h": "0ff2728d2b8663ad"
+     "n": 37,
+     "h": "97e59e244193aa83"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2423,10 +2419,10 @@
    "blocks": [
     {
      "n": 20,
-     "h": "dc1c1eecadc8e3e1"
+     "h": "d48094ade5a37a1c"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2435,48 +2431,36 @@
    "target": "User/ServerAdmin-Guide.md#14-status-bar-indicator",
    "blocks": [
     {
-     "n": 43,
-     "h": "afb44079a700060c"
+     "n": 26,
+     "h": "bb112c97fa3936eb"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
    "section": "Sections",
    "level": 2,
-   "target": "User/ServerAdmin-Guide.md#sections",
+   "target": "User/ServerAdmin-Guide.md#3-this-computer-as-server",
    "blocks": [
     {
+     "n": 385,
+     "h": "ac69e08a344f1a9f"
+    },
+    {
      "n": 37,
-     "h": "520890b6c29e7805"
+     "h": "97e59e244193aa83"
     },
     {
-     "n": 43,
-     "h": "4fff8533200d654c"
+     "n": 126,
+     "h": "107abf6696382f54"
     },
     {
-     "n": 31,
-     "h": "62635e45974d346b"
-    },
-    {
-     "n": 19,
-     "h": "c759c24951b5c8a9"
-    },
-    {
-     "n": 24,
-     "h": "987ea9983fda66dc"
-    },
-    {
-     "n": 29,
-     "h": "0ff2728d2b8663ad"
-    },
-    {
-     "n": 19,
-     "h": "8cdcfd1618106b6d"
+     "n": 37,
+     "h": "97e59e244193aa83"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them. #2510 / #71: the section also names the folder of each kind of file, or the icon in the system tray. No other text changed."
   },
   {
    "constant": "ServerAdminText",
@@ -2495,14 +2479,14 @@
    "constant": "ServerAdminText",
    "section": "Server Admin Dialog",
    "level": 2,
-   "target": "User/ServerAdmin-Guide.md#3-server-admin-dialog",
+   "target": "User/ServerAdmin-Guide.md#3-this-computer-as-server",
    "blocks": [
     {
-     "n": 37,
-     "h": "544f1793322ec474"
+     "n": 160,
+     "h": "4c124855353dc75b"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "ServerAdminText",
@@ -2511,15 +2495,15 @@
    "target": "User/ServerAdmin-Guide.md#1-overview",
    "blocks": [
     {
-     "n": 40,
-     "h": "1b74399569f45da8"
+     "n": 46,
+     "h": "5f50c8bbe87a516e"
     },
     {
      "n": 27,
      "h": "79d4c902e46a9b9b"
     }
    ],
-   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here."
+   "note": "#2226: merged into the Server Admin guide (guide wording); the help page now points here. #2508: the six server and cluster windows are now two parts of the Remote section; the text says what replaced them."
   },
   {
    "constant": "CalcGenText",
@@ -6018,7 +6002,7 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     },
     {
      "n": 62,
@@ -6029,7 +6013,7 @@
      "h": "659a6f7567acb2e7"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathBlackHoleShadowText",
@@ -6170,10 +6154,10 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathHenonHeilesText",
@@ -6349,10 +6333,10 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathThreeBodyText",
@@ -6615,10 +6599,10 @@
     },
     {
      "n": 81,
-     "h": "9fe0b7ceaf1a417f"
+     "h": "c9deb0fbb5fcb253"
     }
    ],
-   "note": ""
+   "note": "#2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathSpinningBinaryText",
@@ -6976,14 +6960,14 @@
     },
     {
      "n": 327,
-     "h": "00222d91abfa8d10"
+     "h": "b4486e38f5aa1d71"
     },
     {
      "n": 121,
      "h": "ec2893407b3db0f0"
     }
    ],
-   "note": "#2165: paragraphs 1, 2, 5, 6 and 7 reworded to add attractor rules, section every (now used, no longer 'read but not used yet'), discrete maps, the three new presets, the CPU-only note for the GPU route and the new sources; nothing historical or informational removed. #2257: paragraph 1 reworded: undecided launches now use the no-fate colour (#2A2A2A unless set), the old in-set colour rule kept as history in the sentence, and Shade by time named; nothing removed. #2168: unchanged here; a paragraph was added before the language summary pointing to the new System language reference (Help/reference/system-language.md), which gives each statement with a sample checked by DocsSystemSamplesTests. The summary stays on this page. #2163: paragraph 6 reworded: GPU precision Double now traces in fp64 on the GPU (FDLIBM-ported software doubles) instead of always on the CPU, which the sentence keeps as history; the CPU reasons lose 'no double GPU route yet' and gain 'CPU faster' and 'none with double support'; live frames settle in double on the GPU or the CPU. Nothing else removed. #2249: the GPU paragraph no longer says maps, attractor rules and section every run on the CPU for now; that they did before #2249 is kept in it. #2348: it adds that Auto stops a GPU slower than the CPU. Nothing else removed."
+   "note": "#2165: paragraphs 1, 2, 5, 6 and 7 reworded to add attractor rules, section every (now used, no longer 'read but not used yet'), discrete maps, the three new presets, the CPU-only note for the GPU route and the new sources; nothing historical or informational removed. #2257: paragraph 1 reworded: undecided launches now use the no-fate colour (#2A2A2A unless set), the old in-set colour rule kept as history in the sentence, and Shade by time named; nothing removed. #2168: unchanged here; a paragraph was added before the language summary pointing to the new System language reference (Help/reference/system-language.md), which gives each statement with a sample checked by DocsSystemSamplesTests. The summary stays on this page. #2163: paragraph 6 reworded: GPU precision Double now traces in fp64 on the GPU (FDLIBM-ported software doubles) instead of always on the CPU, which the sentence keeps as history; the CPU reasons lose 'no double GPU route yet' and gain 'CPU faster' and 'none with double support'; live frames settle in double on the GPU or the CPU. Nothing else removed. #2249: the GPU paragraph no longer says maps, attractor rules and section every run on the CPU for now; that they did before #2249 is kept in it. #2348: it adds that Auto stops a GPU slower than the CPU. Nothing else removed. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
   },
   {
    "constant": "MathMicrolensingText",

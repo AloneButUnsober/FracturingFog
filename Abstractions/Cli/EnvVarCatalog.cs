@@ -59,7 +59,7 @@ namespace FracturingFog.Cli
     /// ("on", "off", "auto", a number).</param>
     /// <param name="DefaultOn">Toggles only: the switch's behaviour when unset.</param>
     /// <param name="Developer">Probe / test / diagnostic switch: hidden behind the
-    /// panel's Advanced toggle.</param>
+    /// panel's Developer filter.</param>
     /// <param name="AffectsRender">Changes the render route or output, so a batch
     /// command must carry it (#1672).</param>
     public sealed record EnvVarEntry(

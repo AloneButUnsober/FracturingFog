@@ -3,12 +3,12 @@
 
 // Server/Cluster/Protocol/JobTileMapDto.cs
 // Admin → Master. cluster.jobTileMap returns per-tile rect + state +
-// assigned/delivering workerId so the admin JobDetailView can paint a
+// assigned/delivering workerId so the admin page can paint a
 // grid coloured by worker.
 //
 // Distinct from job.status (which is high-rate, client-facing, counters-
 // only) because the tile-list payload scales with TileCount and would
-// bloat every status poll. JobDetailView polls this at 2 s — high enough
+// bloat every status poll. The admin page polls this at 2 s — high enough
 // to track progress visibly, low enough that mTLS handshake CPU stays
 // modest on a job with hundreds of tiles.
 

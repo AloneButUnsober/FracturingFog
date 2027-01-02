@@ -76,8 +76,8 @@ public sealed class ToolRunViewModel : ViewModelBase
     public bool ShowsKeepFiles => ToolRuns.IsTestSuite(_selected.Kind);
     public string FilterHint => _selected.Kind == ToolRunKind.FullBenchmark ? ToolRuns.DefaultBenchFilter : "part of a test's name (all when empty)";
 
-    private string _folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Fracturing Fog Reports");
-    public string Folder { get => _folder; set { this.RaiseAndSetIfChanged(ref _folder, value ?? ""); Refresh(); } }
+    private string? _folder;   // null: the one of Control Center > System > File locations (#71)
+    public string Folder { get => _folder ?? global::FracturingFog.Abstractions.FileLocations.Current.Folder(global::FracturingFog.Abstractions.FileKind.Reports); set { this.RaiseAndSetIfChanged(ref _folder, value ?? ""); Refresh(); } }
 
     private string _filter = "";
     public string Filter { get => _filter; set { this.RaiseAndSetIfChanged(ref _filter, value ?? ""); Refresh(); } }
@@ -119,7 +119,7 @@ public sealed class ToolRunViewModel : ViewModelBase
     /// <summary>Rebuild the command; also called when the panel's shell changes.</summary>
     public void Refresh()
     {
-        Plan = ToolRuns.Build(_selected.Kind, ProgramPath() ?? "FracturingFog.exe", SourcePath(), _folder, _filter, _equation, _keepFiles && ShowsKeepFiles);
+        Plan = ToolRuns.Build(_selected.Kind, ProgramPath() ?? "FracturingFog.exe", SourcePath(), Folder, _filter, _equation, _keepFiles && ShowsKeepFiles);
         CommandText = Plan.Error.Length > 0 ? "" : Plan.CommandLine(_shell());
         Note = Plan.Error.Length > 0 ? Plan.Error
             : s_debugBuild && !ToolRuns.NeedsSource(_selected.Kind) ? "This is a debug build, so its times are several times too slow. Use a release build to measure." : "";
@@ -138,7 +138,7 @@ public sealed class ToolRunViewModel : ViewModelBase
     private async Task RunAsync()
     {
         var plan = Plan;
-        string folder = _folder.Trim();
+        string folder = Folder.Trim();
         var context = SynchronizationContext.Current;
         void OnUi(Action a) { if (context != null) context.Post(_ => a(), null); else a(); }
 

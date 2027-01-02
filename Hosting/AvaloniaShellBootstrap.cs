@@ -112,12 +112,15 @@ namespace FracturingFog.Hosting
 
         private static bool s_restartRequested;
 
-        /// <summary>Unsaved work the restart would lose (editors with their own dirty state).</summary>
+        /// <summary>Unsaved work a restart or Close Program would lose (editors with their own dirty state).</summary>
         private static List<string> UnsavedWork()
         {
             var list = new List<string>();
             if (s_shell?.ColorThemeEditor?.IsDirty == true) list.Add("Color Theme Editor");
             if (s_shell?.SceneEditor?.IsDirty == true) list.Add("Scene Editor");
+            if (s_colorGenWin?.DataContext is ColorGenEditorViewModel { IsDirty: true }) list.Add("ColorGen Editor");
+            if (s_userEqWin?.DataContext is UserEquationViewModel { IsDirty: true }) list.Add("Equation Studio");
+            if (s_sandboxWin?.DataContext is SandboxViewModel { IsDirty: true }) list.Add("Sandbox");
             return list;
         }
 
@@ -264,7 +267,7 @@ namespace FracturingFog.Hosting
 
         /// <summary>#2200 — renders a live cluster tile on this machine exactly as a worker does.
         /// Set by the Windows exe before the shell starts (it owns the worker's render engine);
-        /// null: no live cluster mode (the remote render form says so).</summary>
+        /// null: no live cluster mode (the Remote section says so).</summary>
         public static FracturingFog.Client.LiveCluster.LiveLocalTileRenderer? LiveClusterLocalTiles { get; set; }
 
         /// <summary>#2200 — why a request cannot be split into exact sub-rect tiles (null: it can):
@@ -519,6 +522,7 @@ namespace FracturingFog.Hosting
             {
                 try
                 {
+                    FracturingFog.CalculatorGen.CalculatorGenHotLoad.PersistDir = FileLocations.Current.Folder(FileKind.Calculators);   // #71
                     var persisted = FracturingFog.CalculatorGen.CalculatorGenHotLoad.LoadAllPersisted();
                     foreach (var entry in persisted)
                     {
@@ -818,7 +822,7 @@ namespace FracturingFog.Hosting
             // WireShellHostEvents can reach it for the SaveRegion / Delete
             // / ReloadThemes flows.
             s_themeService = new HostColorThemeService(s_renderHost);
-            // #2200 — live cluster mode: the remote render form turns it on and picks the master.
+            // #2200 — live cluster mode: the Remote section turns it on and picks the master.
             if (LiveClusterLocalTiles is { } liveTiles && LiveClusterSubRectRefusal is { } liveRefusal)
             {
                 var themesForLive = s_themeService;
@@ -1291,6 +1295,25 @@ namespace FracturingFog.Hosting
 
                 // #1670 — a restart from the Environment panel handed the view over.
                 RestoreHandoffView(viewState);
+                // #71 — a chosen folder that cannot be used is said in the status line.
+                FileLocations.Notice = text => Dispatcher.UIThread.Post(() => SetStatus(text));
+                _ = Task.Run(() => { foreach (string text in FileLocations.Current.Problems()) FileLocations.Notice(text); });   // a far drive may answer slowly
+                FileLocations.Changed += kind =>
+                {
+                    if (kind == FileKind.Calculators)
+                        FracturingFog.CalculatorGen.CalculatorGenHotLoad.PersistDir = FileLocations.Current.Folder(kind);
+                };
+                // #2510 — the server's icon in the tray.
+                if (s_shell != null)
+                {
+                    s_shell.ToFrontRequested = () =>
+                    {
+                        if (AvaloniaDialogs.ActiveMainWindow is not { } main) return;
+                        if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
+                        main.Activate();
+                    };
+                    s_shell.RestoreTray();
+                }
                 // #1671 — say why saved switches were skipped (Shift held, safe mode).
                 if (FracturingFog.Cli.EnvSafeMode.Current?.Notice is { } envNotice && s_shell != null)
                     s_shell.Main.SetStatus(envNotice);
@@ -1839,11 +1862,27 @@ namespace FracturingFog.Hosting
 
             // Close program — preferred path is the classic desktop lifetime
             // Shutdown(0); falls back to closing the main window for IDE-launch
-            // scenarios where no lifetime exists yet.
+            // scenarios where no lifetime exists yet. #2504: Ctrl+Q asks for it from any
+            // window, so unsaved work is asked about, as for a restart.
+            bool closeAsked = false;
             shell.CloseProgramRequested += (_, _) =>
             {
-                Dispatcher.UIThread.Post(() =>
+                Dispatcher.UIThread.Post(async () =>
                 {
+                    if (closeAsked) return;
+                    var unsaved = UnsavedWork();
+                    if (unsaved.Count > 0)
+                    {
+                        closeAsked = true;
+                        try
+                        {
+                            if (!await AvaloniaDialogs.ConfirmAsync("Close Fracturing Fog",
+                                    "Unsaved changes in: " + string.Join(", ", unsaved)
+                                    + ".\n\nClose now and lose them? (No keeps Fracturing Fog open.)"))
+                                return;
+                        }
+                        finally { closeAsked = false; }
+                    }
                     if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desk)
                         desk.Shutdown(0);
                     else
@@ -3111,6 +3150,12 @@ namespace FracturingFog.Hosting
             // Control Center workspace (#433 slice 3): wire its name-prompt +
             // file-picker + delete-confirm delegates to the host dialogs when the
             // VM is first created (UI.Avalonia can't reach AvaloniaDialogs).
+            // #2505 — the Remote section's pickers.
+            shell.FFClientCreated += (_, remote) =>
+            {
+                remote.CertificatePathRequested = title =>
+                    AvaloniaDialogs.PickOpenFileAsync(title, "Certificate (*.pfx;*.p12)|*.pfx;*.p12|All files (*.*)|*.*");
+            };
             shell.ControlCenterCreated += (_, cc) =>
             {
                 cc.WorkspaceNamePromptRequested = def =>
@@ -3387,6 +3432,8 @@ namespace FracturingFog.Hosting
             {
                 if (stop) shell.StopAnimations(); else shell.ToggleAnimationsPaused();
             };
+            FracturingFog.UI.Avalonia.Services.WindowService.CloseProgramKey =   // #2504
+                () => shell.FloatingMenu.CloseProgramCommand.Execute().Subscribe();
             FracturingFog.UI.Avalonia.Views.LibraryView.BundlesDropped = paths => shell.RaiseAssetFilesDropped(paths);
 
             shell.AssetFilesDropped += (_, paths) =>

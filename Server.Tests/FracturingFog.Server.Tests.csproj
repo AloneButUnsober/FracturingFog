@@ -60,6 +60,8 @@
        engine (ServerHost/, compiled into the WinExe and FracturingFog.App), linked so the
        cluster tests exercise the shipped code. -->
   <ItemGroup>
+    <!-- #2506: the batch folder, as FracturingFog.App links it, for the remote request builder. -->
+    <Compile Include="..\Batch\*.cs" LinkBase="Linked\Batch" />
     <Compile Include="..\ServerHost\SharedOrbitAp.cs" Link="Linked\SharedOrbitAp.cs" />
     <Compile Include="..\ServerHost\HostFractalRenderEngine.cs" Link="Linked\HostFractalRenderEngine.cs" />
     <!-- #2200: the worker's PNG to BGRA codec, so live cluster tiles are decoded as the workers decode them. -->

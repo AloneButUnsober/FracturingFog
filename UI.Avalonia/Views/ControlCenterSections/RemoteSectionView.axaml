@@ -1,0 +1,316 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:sec="using:FracturingFog.UI.Avalonia.Views.ControlCenterSections"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.RemoteSectionView"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        ctl:Help.Topic="cc.remote"
+        Container.Name="remote" Container.Sizing="Width"
+        x:DataType="vm:ControlCenterViewModel"
+        Foreground="#DCDCDC">
+    <!-- ═══ Remote ═══ Three parts (#2508): Connections, This computer as server (RemoteServerView) and
+         Cluster (RemoteClusterView).
+         Connections (#2505, board 49; was the client window): vault first, then a list with
+         each connection's state and the chosen one beside it. States are a dot and words: blue, orange,
+         grey, yellow. A saved certificate password never comes back into a field. -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.meta">
+            <Setter Property="Foreground" Value="#8A8A8A" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.warn">
+            <Setter Property="Foreground" Value="#FFCC00" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="Foreground" Value="#9A9A9A" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style Selector="TextBox"><Setter Property="FontSize" Value="12" /></Style>
+        <Style Selector="Border.tile">
+            <Setter Property="Background" Value="#202020" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="MinWidth" Value="92" />
+        </Style>
+        <Style Selector="Border.tile TextBlock.big">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ListBox.links">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.links ListBoxItem">
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#2E2E2E" />
+        </Style>
+        <Style Selector="ListBox.links ListBoxItem:selected">
+            <Setter Property="BorderBrush" Value="#C9C95E" />
+        </Style>
+        <Style Selector="ListBox.links ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#24231A" />
+        </Style>
+        <!-- Narrow: the list stands above the chosen connection, labels above their fields. -->
+        <Style Selector="Grid.hub">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+            <Setter Property="ColumnSpacing" Value="16" />
+            <Setter Property="RowSpacing" Value="10" />
+        </Style>
+        <Style Selector="Grid.hub > :is(Control).chosen"><Setter Property="Grid.Row" Value="1" /></Style>
+        <Style Selector="Grid.field">
+            <Setter Property="ctl:Adaptive.Columns" Value="*" />
+            <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
+            <Setter Property="RowSpacing" Value="3" />
+            <Setter Property="ColumnSpacing" Value="8" />
+        </Style>
+        <Style Selector="Grid.field > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#B4B4B4" />
+        </Style>
+        <Style Selector="Grid.field > :is(Control).fieldVal"><Setter Property="Grid.Row" Value="1" /></Style>
+        <ContainerQuery Name="remote" Query="min-width:560">
+            <Style Selector="Grid.field">
+                <Setter Property="ctl:Adaptive.Columns" Value="118,*" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector=":is(Control).fieldVal">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="remote" Query="min-width:680">
+            <Style Selector="Grid.hub">
+                <Setter Property="ctl:Adaptive.Columns" Value="220,*" />
+                <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
+            </Style>
+            <Style Selector=":is(Control).chosen">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="0">
+        <ctl:SegChoice x:Name="Parts" ItemsText="Connections|This computer as server|Cluster" SelectedIndex="{Binding RemotePartIndex}" MaxWidth="600" HorizontalAlignment="Left" Margin="0,0,0,12"
+                       AutomationProperties.Name="Part of Remote" />
+        <StackPanel x:Name="ConnectionsPart" Spacing="0" IsVisible="{Binding ShowsConnections}">
+        <StackPanel Spacing="0" DataContext="{Binding Remote}" x:DataType="vm:FFClientViewModel">
+            <Border Classes="group" ctl:Help.Topic="remote.connection" ctl:Help.Label="Connections">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="section" Text="Connections" />
+
+                    <!-- Vault first. -->
+                    <StackPanel x:Name="UnlockPage" Spacing="8" IsVisible="{Binding ShowsUnlock}" MaxWidth="460" HorizontalAlignment="Left">
+                        <TextBlock Text="Unlock your connections" FontSize="15" FontWeight="SemiBold" />
+                        <TextBlock Classes="meta" Text="The passwords of your certificates are sealed on this computer. Type the master password once for this session." />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBox x:Name="MasterBox" PasswordChar="•" Text="{Binding MasterPassword}" PlaceholderText="Master password" AutomationProperties.Name="Master password">
+                                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding UnlockCommand}" /></TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Classes="ffbtn primary" Content="Unlock" Command="{Binding UnlockCommand}" />
+                        </Grid>
+                        <TextBlock Classes="warn" Text="{Binding UnlockStatus}" IsVisible="{Binding HasUnlockStatus}" />
+                        <Button Classes="ffbtn" Content="Go on without it" Command="{Binding SkipUnlockCommand}" HorizontalAlignment="Left"
+                                ToolTip.Tip="Show the connections. Those with a saved certificate password cannot be used until you unlock." />
+                    </StackPanel>
+
+                    <Grid x:Name="Hub" Classes="hub" IsVisible="{Binding ShowsConnections}">
+                        <StackPanel Spacing="6">
+                            <Button Classes="ffbtn" Content="+ Add" Command="{Binding AddConnectionCommand}" HorizontalAlignment="Left"
+                                    ToolTip.Tip="Add a server connection" />
+                            <ListBox x:Name="Links" Classes="links" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" MaxHeight="360"
+                                     AutomationProperties.Name="Connections">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConnectionItemViewModel">
+                                        <StackPanel Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Classes="meta" Foreground="#FFCC00" Text="not saved" IsVisible="{Binding IsEdited}" />
+                                            </Grid>
+                                            <TextBlock Classes="meta" FontFamily="Consolas,Menlo,monospace" Text="{Binding Address}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                            <ctl:StateDot Kind="{Binding StateKind}" Text="{Binding StateText}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <WrapPanel>
+                                <TextBlock Classes="meta" Text="{Binding VaultText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Button x:Name="VaultButton" Classes="ffbtn" FontSize="11" Content="{Binding VaultActionText}" Command="{Binding VaultCommand}" IsVisible="{Binding HasVaultAction}"
+                                        ToolTip.Tip="Lock now forgets the master password and any password typed here" />
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <Panel Classes="chosen">
+                            <TextBlock Classes="meta" IsVisible="{Binding !HasSelected}"
+                                       Text="No connection yet. Add one: the server's address, the client certificate it gave you, and its CA file. The server makes both files on its first start." />
+                            <StackPanel x:Name="Chosen" Spacing="6" IsVisible="{Binding HasSelected}">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Selected.Title, FallbackValue=''}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <ctl:StateDot Kind="{Binding Selected.StateKind, FallbackValue=Idle}" Text="{Binding Selected.StateText, FallbackValue=''}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" x:Name="TestButton" Classes="ffbtn" Content="Test connection" Command="{Binding TestConnectionCommand}" VerticalAlignment="Top"
+                                            ToolTip.Tip="Connect the way a render does and ask the server for its status. Nothing is rendered." />
+                                    <Button Grid.Column="2" x:Name="MoreButton" Classes="ffbtn" Content="…" VerticalAlignment="Top" AutomationProperties.Name="More for this connection"
+                                            ToolTip.Tip="Duplicate, forget the certificate password, delete">
+                                        <Button.Flyout>
+                                            <Flyout Placement="BottomEdgeAlignedRight">
+                                                <StackPanel Classes="ffr" Spacing="6" Width="240">
+                                                    <Button Classes="action neutral" Content="Duplicate" Command="{Binding DuplicateConnectionCommand}" HorizontalAlignment="Stretch" />
+                                                    <Button Classes="action neutral" Content="Forget the certificate password" Command="{Binding ForgetPasswordCommand}" HorizontalAlignment="Stretch"
+                                                            IsEnabled="{Binding Selected.HasSavedPassword, FallbackValue=False}" ToolTip.Tip="Take the sealed password out of the vault (with Save)" />
+                                                    <ToggleButton Classes="action neutral" Content="Delete…" IsChecked="{Binding AsksDelete}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                                                    <StackPanel Spacing="6" IsVisible="{Binding AsksDelete}">
+                                                        <TextBlock Classes="warn" Text="{Binding Selected.Title, StringFormat='Delete {0}? This cannot be undone. Your certificate files stay.', FallbackValue=''}" />
+                                                        <Button Classes="action neutral" Content="Delete it" Command="{Binding DeleteConnectionCommand}" HorizontalAlignment="Stretch" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="warn" Text="{Binding Selected.Failure, FallbackValue=''}" IsVisible="{Binding Selected.HasFailure, FallbackValue=False}" />
+
+                                <Grid Classes="field">
+                                    <TextBlock Text="Name" VerticalAlignment="Center" />
+                                    <TextBox Classes="fieldVal" Text="{Binding Selected.Name, FallbackValue=''}" AutomationProperties.Name="Name" />
+                                </Grid>
+                                <Grid Classes="field">
+                                    <TextBlock Text="Address and port" VerticalAlignment="Center" />
+                                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                        <TextBox Text="{Binding Selected.Host, FallbackValue=''}" PlaceholderText="192.168.1.50 or a computer's name" AutomationProperties.Name="Address" />
+                                        <NumericUpDown Grid.Column="1" ctl:Num.Kind="Port" Value="{Binding Selected.Port, FallbackValue=47823}" Minimum="1" Maximum="65535" AutomationProperties.Name="Port" />
+                                    </Grid>
+                                </Grid>
+                                <Grid Classes="field">
+                                    <TextBlock Text="Remark" VerticalAlignment="Center" />
+                                    <TextBox Classes="fieldVal" Text="{Binding Selected.Remark, FallbackValue=''}" AutomationProperties.Name="Remark" />
+                                </Grid>
+
+                                <TextBlock Classes="sub" Text="CERTIFICATES (MUTUAL TLS)" />
+                                <Grid Classes="field" DataContext="{Binding Selected.ClientCert}" x:DataType="vm:CertificateLineViewModel">
+                                    <TextBlock Text="Client certificate" />
+                                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding FileName}" FontFamily="Consolas,Menlo,monospace" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <ctl:StateDot Kind="{Binding Kind}" Text="{Binding Words}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="ffbtn" Content="Choose…" VerticalAlignment="Top" AutomationProperties.Name="Choose the client certificate"
+                                                Command="{Binding $parent[StackPanel].((vm:FFClientViewModel)DataContext).BrowseClientCertCommand}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid Classes="field">
+                                    <TextBlock Text="Its password" VerticalAlignment="Center" />
+                                    <TextBox x:Name="CertPassword" Classes="fieldVal" PasswordChar="•" Text="{Binding Selected.NewPassword, FallbackValue=''}"
+                                             PlaceholderText="{Binding Selected.PasswordHint, FallbackValue=''}" AutomationProperties.Name="Certificate password" />
+                                </Grid>
+                                <Border x:Name="ChooseMaster" Background="#202020" CornerRadius="6" Padding="10,8" IsVisible="{Binding ChoosesMaster}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Choose a master password" FontWeight="SemiBold" FontSize="12" />
+                                        <TextBlock Classes="meta" Text="It seals certificate passwords on this computer. You type it once per session. It cannot be recovered: if you forget it, the certificate passwords have to be typed in again." />
+                                        <TextBox PasswordChar="•" Text="{Binding MasterPassword}" PlaceholderText="Master password" AutomationProperties.Name="New master password" />
+                                        <TextBox PasswordChar="•" Text="{Binding MasterPasswordAgain}" PlaceholderText="The same again" AutomationProperties.Name="New master password again" />
+                                    </StackPanel>
+                                </Border>
+                                <Grid Classes="field" DataContext="{Binding Selected.ServerCa}" x:DataType="vm:CertificateLineViewModel">
+                                    <TextBlock Text="Server CA" />
+                                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding FileName}" FontFamily="Consolas,Menlo,monospace" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <ctl:StateDot Kind="{Binding Kind}" Text="{Binding Words}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="ffbtn" Content="Choose…" VerticalAlignment="Top" AutomationProperties.Name="Choose the server CA"
+                                                Command="{Binding $parent[StackPanel].((vm:FFClientViewModel)DataContext).BrowseServerCaCommand}" />
+                                    </Grid>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsButton" Classes="chip" Content="Certificate details" HorizontalAlignment="Left" />
+                                <StackPanel Spacing="6" IsVisible="{Binding #DetailsButton.IsChecked}">
+                                    <SelectableTextBlock Text="{Binding Selected.ClientCert.Details, FallbackValue=''}" FontSize="11" TextWrapping="Wrap" Foreground="#B4B4B4" />
+                                    <SelectableTextBlock Text="{Binding Selected.ServerCa.Details, FallbackValue=''}" FontSize="11" TextWrapping="Wrap" Foreground="#B4B4B4" />
+                                </StackPanel>
+
+                                <TextBlock Classes="warn" Text="{Binding Selected.Problem, FallbackValue=''}" IsVisible="{Binding Selected.HasProblem, FallbackValue=False}" />
+                                <WrapPanel x:Name="EditBar" IsVisible="{Binding Selected.IsEdited, FallbackValue=False}">
+                                    <Button Classes="ffbtn primary" Content="Save" Command="{Binding SaveConnectionCommand}" Margin="0,0,8,0" />
+                                    <Button Classes="ffbtn" Content="Discard" Command="{Binding DiscardConnectionCommand}" ToolTip.Tip="Go back to the saved connection" />
+                                </WrapPanel>
+
+                                <StackPanel x:Name="Reports" Spacing="6" IsVisible="{Binding Selected.HasStatus, FallbackValue=False}">
+                                    <WrapPanel>
+                                        <TextBlock Classes="sub" Text="THE SERVER REPORTS" Margin="0,6,8,0" />
+                                        <TextBlock Classes="meta" Text="{Binding Selected.AskedAt, FallbackValue=''}" Margin="0,6,0,0" />
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Selected.JobsRunning, FallbackValue=''}" /><TextBlock Classes="meta" Text="jobs running" /></StackPanel></Border>
+                                        <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Selected.JobsDone, FallbackValue=''}" /><TextBlock Classes="meta" Text="done" /></StackPanel></Border>
+                                        <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Selected.JobsFailed, FallbackValue=''}" /><TextBlock Classes="meta" Text="failed" /></StackPanel></Border>
+                                        <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Selected.RunningFor, FallbackValue=''}" /><TextBlock Classes="meta" Text="running for" /></StackPanel></Border>
+                                        <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Selected.LongestJob, FallbackValue=''}" /><TextBlock Classes="meta" Text="longest job allowed" /></StackPanel></Border>
+                                    </WrapPanel>
+                                    <TextBlock Classes="meta" Text="{Binding Selected.ServerError, FallbackValue=''}" IsVisible="{Binding Selected.HasServerError, FallbackValue=False}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Panel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- #2200 — live cluster mode: the live view's heavy frames on the chosen connection's cluster. -->
+            <Border Classes="group" ctl:Help.Topic="remote.connection#37-live-cluster-block-2200" ctl:Help.Label="Live Cluster">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="section" Text="Live Cluster" />
+                    <TextBlock Classes="meta"
+                               Text="Hands the live view's heavy frames to the chosen connection's render cluster: this computer renders its share of the tiles and the workers render the rest, drawn as they arrive. Only families that split into exact tiles (the physics families), only frames this computer rendered on its CPU slower than the time below, and never while the cluster is measured slower. Off again when Fracturing Fog closes." />
+                    <CheckBox Content="Use the chosen connection's cluster for the live view"
+                              IsChecked="{Binding LiveClusterEnabled}" IsEnabled="{Binding LiveClusterAvailable}" />
+                    <WrapPanel>
+                        <TextBlock Text="Frames slower than" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <NumericUpDown ctl:Num.Kind="Count" ctl:Num.Unit=" ms" Value="{Binding LiveClusterThresholdMs}" Minimum="50" Maximum="60000" Increment="50"
+                                       AutomationProperties.Name="Frames slower than, in milliseconds" />
+                    </WrapPanel>
+                    <TextBlock Classes="meta" Foreground="#B4B4B4" Text="{Binding LiveClusterStatus}" IsVisible="{Binding LiveClusterStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+
+        <!-- #2506 — a render on the server is a command like any other: composed, checked and run in the Command panel. -->
+        <Border Classes="group" ctl:Help.Topic="remote.connection#33-render-on-this-server" ctl:Help.Label="Render on this server">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="Render on this server" />
+                <TextBlock Classes="meta" Text="Compose an image or a video in the Command panel and send it to the chosen connection. The finished file comes back to this computer." />
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                    <Button x:Name="RenderLiveButton" Classes="ffbtn primary" Content="Render the live view" Command="{Binding RenderLiveRemotelyCommand}" IsEnabled="{Binding Remote.HasSelected}"
+                            ToolTip.Tip="Opens the Command panel with the picture on screen and this connection. Set the size and the output file there, then Run." />
+                    <Button x:Name="OpenCommandButton" Classes="ffbtn" Content="Open in Command panel" Command="{Binding OpenRemoteCommandCommand}" IsEnabled="{Binding Remote.HasSelected}"
+                            ToolTip.Tip="Opens the Command panel with the command it already has, set to this connection" />
+                </WrapPanel>
+                <TextBlock Classes="warn" Text="A render uses the saved connection. Save your changes above first." IsVisible="{Binding Remote.Selected.IsEdited, FallbackValue=False}" />
+                <Grid x:Name="OldPresets" Classes="field" IsVisible="{Binding Remote.HasPresets}">
+                    <TextBlock Text="Saved render preset" VerticalAlignment="Center" />
+                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <ComboBox ItemsSource="{Binding Remote.PresetNames}" SelectedItem="{Binding Remote.SelectedPreset}" HorizontalAlignment="Stretch" AutomationProperties.Name="Saved render preset" />
+                        <Button Grid.Column="1" Classes="ffbtn" Content="Open" Command="{Binding OpenRenderPresetCommand}" AutomationProperties.Name="Open the render preset"
+                                ToolTip.Tip="Opens a preset from the former request form in the Command panel, as ordinary options" />
+                    </Grid>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        </StackPanel>
+
+        <sec:RemoteServerView x:Name="ServerPart" DataContext="{Binding Server}" IsVisible="{Binding $parent[StackPanel].((vm:ControlCenterViewModel)DataContext).ShowsServer}" />
+        <sec:RemoteClusterView x:Name="ClusterPart" DataContext="{Binding Cluster}" IsVisible="{Binding $parent[StackPanel].((vm:ControlCenterViewModel)DataContext).ShowsCluster}" />
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
+        xmlns:ctl="using:FracturingFog.UI.Avalonia.Controls"
+        x:Class="FracturingFog.UI.Avalonia.Views.ControlCenterSections.RemoteServerView"
+        ctl:Help.Topic="remote.server"
+        x:DataType="vm:ServerAdminViewModel">
+    <!-- Remote › This computer as server (#2508, board 50; was the Server Admin window). Its styles are
+         those of RemoteSectionView. -->
+    <Border Classes="group" ctl:Help.Topic="remote.server" ctl:Help.Label="This computer as server" ctl:Live.Source="{Binding}">
+        <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="This computer as server" />
+            <TextBlock Classes="meta" Text="Lets other computers, and this one, send renders here. The server is a program of its own: it goes on when Fracturing Fog is closed." />
+            <WrapPanel ItemSpacing="8" LineSpacing="6">
+                <ctl:StateDot x:Name="ServerState" Kind="{Binding StateKind}" Text="{Binding StateText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button x:Name="StartButton" Classes="ffbtn primary" Content="Start" Command="{Binding StartCommand}" IsVisible="{Binding CanStart}"
+                        ToolTip.Tip="Starts the server with the settings below, in a window of its own that shows its log" />
+                <Button x:Name="RestartButton" Classes="ffbtn" Content="Restart" Command="{Binding RestartCommand}" IsVisible="{Binding CanRestart}"
+                        ToolTip.Tip="Stops the server and starts it again. It asks first when a render is running." />
+                <Button x:Name="ServerMore" Classes="ffbtn" Content="…" AutomationProperties.Name="More for the server" ToolTip.Tip="Ask now, stop the server">
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                            <StackPanel Classes="ffr" Spacing="6" Width="260">
+                                <Button Classes="action neutral" Content="Ask the server now" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" />
+                                <ToggleButton Classes="action neutral" Content="Stop the server…" IsChecked="{Binding AsksStop}" IsEnabled="{Binding CanRestart}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                                <StackPanel Spacing="6" IsVisible="{Binding AsksStop}">
+                                    <TextBlock Classes="warn" Text="{Binding LossText, StringFormat='Stop the server at once? {0}'}" />
+                                    <Button Classes="action neutral" Content="Stop it" Command="{Binding KillCommand}" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <ToggleButton Classes="chip" Content="Pause" IsChecked="{Binding IsPaused}" ToolTip.Tip="Do not ask the server again and again" AutomationProperties.Name="Pause the refreshing of the server's state" />
+                <TextBlock Classes="meta" Text="{Binding RefreshText}" VerticalAlignment="Center" />
+            </WrapPanel>
+            <TextBlock Classes="meta" Text="This server was not started from this window. Stop or restart it where it was started." IsVisible="{Binding IsForeign}" />
+            <WrapPanel x:Name="RestartQuestion" IsVisible="{Binding AsksRestart}" ItemSpacing="8" LineSpacing="6">
+                <TextBlock Classes="warn" Text="{Binding LossText}" VerticalAlignment="Center" />
+                <Button Classes="ffbtn" Content="Restart anyway" Command="{Binding RestartAnywayCommand}" />
+                <ToggleButton Classes="ffbtn" Content="Let it finish" IsChecked="{Binding !AsksRestart}" />
+            </WrapPanel>
+
+            <WrapPanel x:Name="StopQuestion" IsVisible="{Binding AsksStopHere}" ItemSpacing="8" LineSpacing="6">
+                <TextBlock Classes="warn" Text="{Binding LossText, StringFormat='Stop the server at once? {0}'}" VerticalAlignment="Center" />
+                <Button Classes="ffbtn" Content="Stop anyway" Command="{Binding KillCommand}" />
+                <ToggleButton Classes="ffbtn" Content="Let it finish" IsChecked="{Binding !AsksStopHere}" />
+            </WrapPanel>
+
+            <WrapPanel x:Name="ServerTiles" IsVisible="{Binding HasReport}">
+                <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding RunningFor}" /><TextBlock Classes="meta" Text="running for" /></StackPanel></Border>
+                <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding InFlightText}" /><TextBlock Classes="meta" Text="{Binding QueueText}" /></StackPanel></Border>
+                <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Completed}" /><TextBlock Classes="meta" Text="done" /></StackPanel></Border>
+                <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding Failed}" /><TextBlock Classes="meta" Text="failed" /></StackPanel></Border>
+                <Border Classes="tile"><StackPanel><TextBlock Classes="big" Text="{Binding LongestJob}" /><TextBlock Classes="meta" Text="longest job allowed" /></StackPanel></Border>
+            </WrapPanel>
+            <Grid x:Name="ServerProblem" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasProblem}">
+                <TextBlock Classes="warn" Text="{Binding Problem}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="ffbtn" Content="Copy" Click="OnCopyProblem" VerticalAlignment="Top" AutomationProperties.Name="Copy the error" />
+            </Grid>
+
+            <TextBlock Classes="sub" Text="SETTINGS" />
+            <Grid Classes="field">
+                <TextBlock Text="Port" VerticalAlignment="Center" />
+                <NumericUpDown Classes="fieldVal" ctl:Num.Kind="Port" Value="{Binding Port}" Minimum="1" Maximum="65535" AutomationProperties.Name="Port" />
+            </Grid>
+            <Grid Classes="field">
+                <TextBlock Text="Longest job" VerticalAlignment="Center" />
+                <WrapPanel Classes="fieldVal" ItemSpacing="10" LineSpacing="4">
+                    <NumericUpDown ctl:Num.Kind="Count" ctl:Num.Unit=" min" Value="{Binding MaxMinutes}" Minimum="1" Maximum="10000" AutomationProperties.Name="Longest job, in minutes" />
+                    <CheckBox Content="Let clients ask for longer" IsChecked="{Binding AllowOverride}" />
+                </WrapPanel>
+            </Grid>
+            <Grid Classes="field">
+                <TextBlock Text="Folders" VerticalAlignment="Center" />
+                <WrapPanel Classes="fieldVal" ItemSpacing="10" LineSpacing="4">
+                    <TextBlock Classes="meta" Text="{Binding FoldersText}" VerticalAlignment="Center" />
+                    <ToggleButton x:Name="FoldersButton" Classes="chip" Content="Change…" AutomationProperties.Name="Change the server's folders" />
+                </WrapPanel>
+            </Grid>
+            <StackPanel x:Name="Folders" Spacing="8" IsVisible="{Binding #FoldersButton.IsChecked}">
+                <Grid Classes="field">
+                    <TextBlock Text="Certificates" VerticalAlignment="Center" />
+                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <TextBox Text="{Binding CertsDir}" PlaceholderText="the usual place" AutomationProperties.Name="Folder for certificates" ToolTip.Tip="Holds server.pfx and ca.pfx. The server makes them here when they are missing." />
+                        <Button Grid.Column="1" Classes="ffbtn" Content="Choose…" Command="{Binding BrowseCertsDirCommand}" AutomationProperties.Name="Choose the folder for certificates" />
+                    </Grid>
+                </Grid>
+                <Grid Classes="field">
+                    <TextBlock Text="Logs" VerticalAlignment="Center" />
+                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <TextBox Text="{Binding LogDir}" PlaceholderText="the usual place" AutomationProperties.Name="Folder for logs" ToolTip.Tip="One log file for each session" />
+                        <Button Grid.Column="1" Classes="ffbtn" Content="Choose…" Command="{Binding BrowseLogDirCommand}" AutomationProperties.Name="Choose the folder for logs" />
+                    </Grid>
+                </Grid>
+                <Grid Classes="field">
+                    <TextBlock Text="Work files" VerticalAlignment="Center" />
+                    <Grid Classes="fieldVal" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <TextBox Text="{Binding WorkDir}" PlaceholderText="the usual place" AutomationProperties.Name="Folder for work files" ToolTip.Tip="Pictures and unfinished videos of the running jobs" />
+                        <Button Grid.Column="1" Classes="ffbtn" Content="Choose…" Command="{Binding BrowseWorkDirCommand}" AutomationProperties.Name="Choose the folder for work files" />
+                    </Grid>
+                </Grid>
+            </StackPanel>
+            <Grid Classes="field">
+                <TextBlock Text="Watermark" VerticalAlignment="Center" />
+                <StackPanel Classes="fieldVal" Spacing="6">
+                    <ctl:SegChoice ItemsText="Default|Custom|Client's" SelectedIndex="{Binding WatermarkChoice}" HorizontalAlignment="Left" AutomationProperties.Name="Watermark" />
+                    <ComboBox ItemsSource="{Binding WatermarkNames}" SelectedItem="{Binding ServerCustomWatermarkName}" IsVisible="{Binding IsWatermarkModeCustom}"
+                              PlaceholderText="Choose a watermark" HorizontalAlignment="Stretch" MaxWidth="320" AutomationProperties.Name="The server's own watermark" />
+                    <TextBlock Classes="meta" Text="{Binding WatermarkHint}" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="2">
+                <CheckBox x:Name="TrayBox" Content="Show an icon in the system tray" IsChecked="{Binding ShowsTray}"
+                          ToolTip.Tip="Its menu shows the server's state and starts, restarts and stops it. The icon goes when Fracturing Fog is closed; the server goes on." />
+                <TextBlock Classes="meta" Text="{Binding TrayNote}" IsVisible="{Binding ShowsTray}" />
+            </StackPanel>
+            <WrapPanel x:Name="ServerEditBar" IsVisible="{Binding IsEdited}" ItemSpacing="8" LineSpacing="6">
+                <Button Classes="ffbtn primary" Content="Apply" Command="{Binding ApplyCommand}"
+                        ToolTip.Tip="Saves the settings. A server started here and not at work is started again with them." />
+                <Button Classes="ffbtn" Content="Discard" Command="{Binding DiscardCommand}" ToolTip.Tip="Go back to the saved settings" />
+                <TextBlock Classes="warn" Text="Not saved yet: the server uses the settings before." VerticalAlignment="Center" />
+            </WrapPanel>
+            <TextBlock Classes="meta" Foreground="#B4B4B4" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+        </StackPanel>
+    </Border>
+</UserControl>

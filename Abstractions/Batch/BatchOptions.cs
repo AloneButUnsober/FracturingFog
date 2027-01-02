@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using FracturingFog.Imaging;
 using FracturingFog.Models;
 using FracturingFog.Rendering.Lighting;
@@ -712,26 +713,36 @@ namespace FracturingFog.Batch
 
         // ── Phase 3 remote rendering ──────────────────────────────────────
         /// <summary>True when --remote was passed; flips dispatch into the
-        /// FFClientConnection path. Both --connection and --render become
-        /// required, and the local rendering pipeline is bypassed.</summary>
+        /// FFClientConnection path. --connection is required and the local
+        /// rendering pipeline is bypassed; the request comes from the ordinary flags
+        /// (#2506), or from the preset --render names.</summary>
         public bool Remote { get; set; }
 
         /// <summary>Required with --remote. Names a saved entry in
         /// %APPDATA%\FracturingFog\client-connections.json.</summary>
         public string? RemoteConnection { get; set; }
 
-        /// <summary>Required with --remote. Names a saved preset in
-        /// %APPDATA%\FracturingFog\client-render-presets.json.</summary>
+        /// <summary>--render: a saved preset in
+        /// %APPDATA%\FracturingFog\client-render-presets.json is the whole request.</summary>
         public string? RemotePreset { get; set; }
+
+        /// <summary>#2506 — --max-minutes: the longest time to ask the server for.</summary>
+        public int? RemoteMaxMinutes { get; set; }
+
+        /// <summary>#2506 — the render flags given beside --render, which the preset replaces.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<string> RemoteUnread { get; private set; } = Array.Empty<string>();
 
         public static bool TryParse(string[] args, int startIndex, out BatchOptions opts, out string? error)
         {
             opts = new BatchOptions();
             error = null;
+            var given = new List<BatchFlagSpec>();   // #2506
 
             for (int i = startIndex; i < args.Length; i++)
             {
                 string a = args[i];
+                if (BatchFlagCatalog.Find(a) is { } known) given.Add(known);
                 switch (a.ToLowerInvariant())
                 {
                     case BatchFlags.Mode:
@@ -2319,6 +2330,11 @@ namespace FracturingFog.Batch
                         opts.RemotePreset = preset;
                         break;
 
+                    case BatchFlags.MaxMinutes:
+                        if (!NextInt(args, ref i, a, out int maxMinutes, out error)) return false;
+                        opts.RemoteMaxMinutes = maxMinutes;
+                        break;
+
                     case BatchFlags.Help:
                     case "-?":
                         error = "__help__";
@@ -2337,13 +2353,29 @@ namespace FracturingFog.Batch
             {
                 if (string.IsNullOrWhiteSpace(opts.RemoteConnection))
                     { error = "--remote requires --connection NAME"; return false; }
-                if (string.IsNullOrWhiteSpace(opts.RemotePreset))
-                    { error = "--remote requires --render NAME"; return false; }
                 if (string.IsNullOrWhiteSpace(opts.OutputPath))
                     { error = "--remote requires --out PATH for the returned bytes"; return false; }
-                // All other render-shape validation is owned by the saved preset
-                // + the server's RequestLimits; nothing more to check here.
-                return true;
+                if (opts.RemoteMaxMinutes is < 1)
+                    { error = $"{BatchFlags.MaxMinutes} must be at least 1."; return false; }
+                if (opts.RemotePreset != null)
+                {
+                    if (string.IsNullOrWhiteSpace(opts.RemotePreset))
+                        { error = $"{BatchFlags.Render} needs the name of a saved render preset."; return false; }
+                    // The saved preset is the request: the other render flags are not read (the
+                    // run names them), and the server's RequestLimits check the rest.
+                    opts.RemoteUnread = given.Where(s => !BatchFlagCatalog.AppliesWithRenderPreset(s)).Select(s => s.Name).Distinct().ToArray();
+                    return true;
+                }
+                // #2506 — the ordinary flags are the request, and one a server cannot do stops the command.
+                if (opts.Mode is not (BatchMode.Image or BatchMode.Video))
+                    { error = $"{BatchFlags.Remote} renders {BatchFlags.Mode} image or video; a {opts.Mode.ToString().ToLowerInvariant()} runs on this computer only."; return false; }
+                var mode = opts.Mode;
+                var refused = given.Select(s => BatchFlagCatalog.RemoteRefusal(s, mode)).OfType<string>().Distinct().ToList();
+                if (refused.Count > 0)
+                    { error = $"a server cannot do {string.Join(", ", refused)}: leave {(refused.Count == 1 ? "it" : "them")} out, or render on this computer."; return false; }
+                if (opts.FractalType is FractalType.UserEquation or FractalType.Sandbox or FractalType.UserBulb)
+                    { error = $"a server does not render {opts.FractalType}: it runs no equations from outside."; return false; }
+                // The rest is checked as for a render on this computer.
             }
 
             // Regrade (EXR read-back, #396) is a standalone utility mode: read an

@@ -197,21 +197,21 @@
                 <TextBlock Text="Command" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <!-- #2093: help on the Command panel, in the drawer -->
                 <ctl:HelpButton VerticalAlignment="Center" />
-                <Border Classes="segbar" IsEnabled="{Binding !IsRemote}"
-                        ToolTip.Tip="Batch mode. Options that do not apply to the chosen mode are hidden (and kept, not lost).">
+                <Border Classes="segbar"
+                        ToolTip.Tip="Batch mode. Options that do not apply to the chosen mode are hidden (and kept, not lost). A server renders images and videos.">
                     <ItemsControl ItemsSource="{Binding ModeItems}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:CommandSegmentItem">
-                                <RadioButton Classes="seg" GroupName="cbMode" Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                                <RadioButton Classes="seg" GroupName="cbMode" Content="{Binding Label}" IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsOffered}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Border>
                 <CheckBox Content="Remote render" IsChecked="{Binding IsRemote}" VerticalAlignment="Center"
-                          ToolTip.Tip="--remote: send the job to a saved FFClient connection using a saved render preset. The preset decides image vs video; set the connection + preset under Remote rendering." />
+                          ToolTip.Tip="--remote: render on the server of a saved connection (Control Center, Remote). The finished file comes back to the output path." />
                 <Button Classes="action neutral" Content="Seed from live view" Command="{Binding SeedFromLiveCommand}"
                         ToolTip.Tip="Replace the look (fractal, coordinates, theme, quality, post-FX, relief, lights, fog, …) with the current view. Mode, output and sequence options are kept." />
                 <Button Classes="action neutral" Content="Reset" Command="{Binding ResetCommand}"

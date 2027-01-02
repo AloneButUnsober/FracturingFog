@@ -22,13 +22,9 @@ public class S2436NumberFieldGuardTests
         ["Controls/LabeledNumericField.axaml"] = 1,
         ["Views/BasinMeasuresView.cs"] = 3,
         ["Views/CameraPathEditorWindow.axaml"] = 6,
-        ["Views/ClusterDashboardView.axaml"] = 2,
         ["Views/ControlCenterSections/MakeSectionView.axaml"] = 17,
         ["Views/ControlCenterSections/WindowsSectionView.axaml"] = 2,
-        ["Views/FFClientView.axaml"] = 13,
         ["Views/FloatingMenuView.axaml"] = 1,
-        ["Views/JobListView.axaml"] = 1,
-        ["Views/MasterConfigView.axaml"] = 8,
         ["Views/ParamForms/AdaptiveAa2DPanel.axaml"] = 3,
         ["Views/ParamForms/ChaosMapsForm.axaml"] = 3,
         ["Views/ParamForms/EscapeTime2DForm.axaml"] = 30,
@@ -39,7 +35,6 @@ public class S2436NumberFieldGuardTests
         ["Views/ParamForms/PhysicsWavesForm.axaml"] = 28,
         ["Views/ParamForms/SpecialForm.axaml"] = 38,
         ["Views/SceneRenderVideoView.axaml"] = 4,
-        ["Views/ServerAdminView.axaml"] = 2,
         ["Views/ZoomPathEditorWindow.axaml"] = 3,
     };
 

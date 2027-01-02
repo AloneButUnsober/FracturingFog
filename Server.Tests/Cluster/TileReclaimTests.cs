@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
@@ -127,12 +128,12 @@ public sealed class TileReclaimTests : IDisposable
 
     private static JsonElement P(object o) => JsonSerializer.SerializeToElement(o, JsonRpcFraming.JsonOpts);
 
-    private (ClusterCoordinator coord, JobStore jobs) Coordinator()
+    private (ClusterCoordinator coord, JobStore jobs) Coordinator(WorkerRegistry? registry = null)
     {
         Directory.CreateDirectory(_root);
         _log = new ClusterLogger(Path.Combine(_root, "logs"));
         var jobs = new JobStore(Path.Combine(_root, "jobs"));
-        var coord = new ClusterCoordinator(new WorkerRegistry { HeartbeatIntervalSeconds = 5 }, _log)
+        var coord = new ClusterCoordinator(registry ?? new WorkerRegistry { HeartbeatIntervalSeconds = 5 }, _log)
         {
             Jobs = jobs,
             Dispatcher = new TileDispatcher { MaxAttempts = 3 },
@@ -221,5 +222,45 @@ public sealed class TileReclaimTests : IDisposable
         c.OnWorkerSessionClosed("THUMB-B");
         await Deliver(c, a, "THUMB-A", tA!);
         Assert.Equal("ready", jobs.ReadStatus(job)!.JobState);
+    }
+
+    // #2509 — the workers of the admin page: the master counts their tiles, whatever a heartbeat says.
+    [Fact]
+    public async Task The_Status_Shows_The_Tiles_A_Worker_Has()
+    {
+        var (c, _) = Coordinator();
+        string a = await Register(c, "a", "a"), b = await Register(c, "b", "b");
+        await Submit(c);
+        var t = await Next(c, a, "a");
+        Assert.NotNull(t);
+        await c.HandleAsync("worker.heartbeat", P(new HeartbeatDto { WorkerId = a, TilesInFlight = 0 }), CertRole.Worker, "a", CancellationToken.None);
+        async Task<Dictionary<string, int>> Tiles()
+        {
+            var o = await c.HandleAsync("cluster.status", P(new { }), CertRole.Admin, "admin", CancellationToken.None);
+            return Assert.IsType<ClusterStatusDto>(o.Result).Workers.ToDictionary(w => w.WorkerName, w => w.TilesInFlight);
+        }
+        Assert.Equal((1, 0), ((await Tiles())["a"], (await Tiles())["b"]));
+        await Deliver(c, a, "a", t);
+        Assert.Equal(0, (await Tiles())["a"]);
+    }
+
+    // #2509 — a worker is silent while it waits for a tile and while it renders one.
+    [Fact]
+    public async Task A_Silent_Worker_Is_Live_While_It_Waits_Or_Has_A_Tile()
+    {
+        DateTime now = DateTime.UtcNow;
+        var registry = new WorkerRegistry { NowUtc = () => now };
+        var (c, _) = Coordinator(registry);
+        Assert.True(new ClusterCoordinator(registry, _log!).TileNextHold < TimeSpan.FromSeconds(3 * registry.HeartbeatIntervalSeconds));
+
+        string a = await Register(c, "a", "a");
+        await Register(c, "b", "b");
+        await Submit(c);
+        var t = await Next(c, a, "a");
+        now += TimeSpan.FromSeconds(16);
+        async Task<int> Live() => Assert.IsType<ClusterStatusDto>((await c.HandleAsync("cluster.status", P(new { }), CertRole.Admin, "admin", CancellationToken.None)).Result).LiveWorkerCount;
+        Assert.Equal(1, await Live());
+        await Deliver(c, a, "a", t!);
+        Assert.Equal(0, await Live());
     }
 }

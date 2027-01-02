@@ -15,6 +15,9 @@ using FracturingFog.UI.Avalonia.Services;
 
 namespace FracturingFog.UI.Avalonia.ViewModels;
 
+/// <summary>The parts of the Remote section (#2508).</summary>
+public enum RemotePart { Connections, Server, Cluster }
+
 /// <summary>Control Center sections. #2062 reorganised them around tasks; the
 /// pre-#2062 values stay (after the new ones' first use) so saved workspaces and
 /// detached-panel roles still resolve — <see cref="ControlCenterViewModel.Canonical"/>
@@ -32,6 +35,7 @@ public enum ControlCenterSection
     Command,
     /// <summary>Replaced by <see cref="Library"/> (#2062).</summary>
     Assets,
+    /// <summary>Replaced by <see cref="Remote"/>, <see cref="Performance"/> and <see cref="System"/> (#2504).</summary>
     Advanced,
     /// <summary>Math Plane object editor (#1549); shown inside <see cref="ThisFractal"/> since #2062.</summary>
     MathPlane,
@@ -48,6 +52,10 @@ public enum ControlCenterSection
     Windows,
     Make,
     Library,
+    // ── #2504, was Advanced ──
+    Remote,
+    Performance,
+    System,
 }
 
 /// <summary>A nav-rail entry (#2062): its group, and the group header to draw
@@ -62,6 +70,9 @@ public sealed record ControlCenterNavItem(
 {
     /// <summary>The "This fractal" entry, which shows the current type name at the right of the rail (board 9).</summary>
     public bool ShowsTypeBadge => Section == ControlCenterSection.ThisFractal;
+
+    /// <summary>The entry that gets the yellow dot while a diagnostic bypass is on (#2504).</summary>
+    public bool ShowsDiagnosticsDot => Section == ControlCenterSection.Performance;
 
     /// <summary>Group header shown above this entry, or null.</summary>
     public string? GroupHeader { get; init; }
@@ -82,8 +93,8 @@ public sealed record ControlCenterNavItem(
 /// </summary>
 public sealed partial class ControlCenterViewModel : ViewModelBase
 {
-    // #2062 — task-based sections, grouped. No Beginner / Power mode: Advanced
-    // and Environment are always listed.
+    // #2062 — task-based sections, grouped. No Beginner / Power mode: every
+    // section is always listed.
     private static readonly ControlCenterNavItem[] AllNav =
     {
         new(ControlCenterSection.Home,        "Home",          "⌂", "Start",        "now showing workspace quick actions recent places", "what you are looking at, and the things you do most"),
@@ -96,8 +107,10 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         new(ControlCenterSection.Command,     "Automate",      "⌨", "Output",       "command builder batch cli", "build --batch commands from the live view"),
         new(ControlCenterSection.Library,     "Library",       "▤", "Organise",     "regions themes colorgen scenes animations assets workspaces editor", "everything you have saved"),
         new(ControlCenterSection.Windows,     "Windows",       "▦", "Organise",     "mini map depth hud status toolbar panel ray paths big buttons render mini toy span on top overlays grid math overlay ui scale", "tool windows, overlays and layout"),
-        new(ControlCenterSection.Advanced,    "Advanced",      "⚙", "System",       "remote server gpu performance system diagnostics bypass bla sa rebasing close", "remote rendering, GPU and performance, system tools"),
-        new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "environment switches ff_", "environment switches"),
+        new(ControlCenterSection.Remote,      "Remote",        "⇄", "System",       "advanced remote rendering server client connections certificate vault master password live cluster jobs workers tiles master settings start stop port watermark tray icon quiesce kill", "render on another computer, or let others use this one"),
+        new(ControlCenterSection.Performance, "Performance",   "◔", "System",       "advanced gpu compute precision deep zoom route calibration preview temporal distance field cache diagnostics bypass bla sa rebasing", "graphics card, deep-zoom route, previews"),
+        new(ControlCenterSection.Environment, "Environment",   "≡", "System",       "advanced environment switches recipes restart safe mode ff_", "switches read when Fracturing Fog starts"),
+        new(ControlCenterSection.System,      "System",        "⚙", "System",       "advanced app settings ffmpeg denoiser oidn appdata data folder file locations folders save temp temporary work files shader cache pictures videos reports close quit", "settings, FFmpeg, denoiser, where files go"),
     };
 
     /// <summary>The section that replaced a pre-#2062 one (identity otherwise).</summary>
@@ -109,6 +122,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         ControlCenterSection.Assets      => ControlCenterSection.Library,
         ControlCenterSection.MathPlane   => ControlCenterSection.ThisFractal,
         ControlCenterSection.MathPlane3D => ControlCenterSection.ThisFractal,
+        ControlCenterSection.Advanced    => ControlCenterSection.Performance,   // #2504
         _ => s,
     };
 
@@ -126,6 +140,7 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
         DetachSectionCommand = ReactiveCommand.Create(
             () => DetachRequested?.Invoke(this, _selectedSection));
         CommandBuilder = new CommandBuilderViewModel(BuildLiveSeed, shell.RequestCopyToClipboard);
+        InitRemoteCommands();
         shell.MathPlane.ScriptVideoRequested += SeedScriptVideo;   // #1699
         shell.MathPlane3D.ScriptVideoRequested += SeedScriptVideo;   // #2217
         // #1669; #1670 — Restart relaunches through the shell (bootstrap sets RestartAppAsync).
@@ -348,6 +363,77 @@ public sealed partial class ControlCenterViewModel : ViewModelBase
 
     /// <summary>Board 9 page header subtitle (design source ControlCenter.dc.html).</summary>
     public string PageSubtitle => AllNav.FirstOrDefault(n => n.Section == _selectedSection)?.Subtitle ?? "";
+
+    /// <summary>#2505 — the Remote section's view model (connections, live cluster, saved render presets).</summary>
+    public FFClientViewModel Remote
+    {
+        get
+        {
+            var remote = Shell.EnsureFFClient();
+            if (!_remoteHooked) { _remoteHooked = true; remote.ConnectionsChanged += CommandBuilder.ConnectionsChanged; }
+            return remote;
+        }
+    }
+    private bool _remoteHooked;
+
+    /// <summary>#71 — the System section's file locations.</summary>
+    public FileLocationsViewModel FileLocations => _fileLocations ??= new FileLocationsViewModel();
+    private FileLocationsViewModel? _fileLocations;
+
+    // #2508 — the Remote section has three parts.
+
+    /// <summary>The render server of this computer.</summary>
+    public ServerAdminViewModel Server => Shell.EnsureServerAdmin();
+    /// <summary>The render cluster.</summary>
+    public ClusterViewModel Cluster => Shell.EnsureCluster();
+
+    private RemotePart _remotePart;
+    /// <summary>The part of the Remote section on show.</summary>
+    public RemotePart RemotePart
+    {
+        get => _remotePart;
+        set
+        {
+            if (_remotePart == value) return;
+            this.RaiseAndSetIfChanged(ref _remotePart, value);
+            foreach (var n in new[] { nameof(RemotePartIndex), nameof(ShowsConnections), nameof(ShowsServer), nameof(ShowsCluster) }) this.RaisePropertyChanged(n);
+        }
+    }
+    public int RemotePartIndex { get => (int)RemotePart; set { if (value is >= 0 and <= 2) RemotePart = (RemotePart)value; } }
+    public bool ShowsConnections => RemotePart == RemotePart.Connections;
+    public bool ShowsServer => RemotePart == RemotePart.Server;
+    public bool ShowsCluster => RemotePart == RemotePart.Cluster;
+
+    // #2506 — a render on the chosen connection's server is a command like any other.
+
+    /// <summary>The Command panel's own command, sent to the chosen connection.</summary>
+    public ReactiveCommand<Unit, Unit> OpenRemoteCommandCommand { get; private set; } = null!;
+    /// <summary>The picture on screen, sent to the chosen connection.</summary>
+    public ReactiveCommand<Unit, Unit> RenderLiveRemotelyCommand { get; private set; } = null!;
+    /// <summary>The chosen render preset of the former request form, as ordinary options.</summary>
+    public ReactiveCommand<Unit, Unit> OpenRenderPresetCommand { get; private set; } = null!;
+
+    private void InitRemoteCommands()
+    {
+        CommandBuilder.RemotePasswordFor = name => Remote.PasswordFor(name);
+        CommandBuilder.ConnectionsRequested += () => { RemotePart = RemotePart.Connections; SelectedSection = ControlCenterSection.Remote; };
+        OpenRemoteCommandCommand = ReactiveCommand.Create(() =>
+        {
+            CommandBuilder.RenderRemotely(Remote.SavedName);
+            SelectedSection = ControlCenterSection.Command;
+        });
+        RenderLiveRemotelyCommand = ReactiveCommand.Create(() =>
+        {
+            CommandBuilder.RenderLiveViewRemotely(Remote.SavedName);
+            SelectedSection = ControlCenterSection.Command;
+        });
+        OpenRenderPresetCommand = ReactiveCommand.Create(() =>
+        {
+            if (Remote.PresetArgs(out var lost) is not { } args) return;
+            CommandBuilder.LoadRenderPreset(Remote.SelectedPreset!, args, lost, Remote.SavedName);
+            SelectedSection = ControlCenterSection.Command;
+        });
+    }
 
     /// <summary>#1669 — the Environment section's view model.</summary>
     public EnvironmentPanelViewModel Environment { get; }

@@ -225,8 +225,8 @@ namespace FracturingFog.Export
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             }
 
-            string pngFolder = Path.Combine(
-                Path.GetTempPath(), "FracturingFog", "scene-render",
+            string pngFolder = global::FracturingFog.Abstractions.FileLocations.Work(
+                "FracturingFog", "scene-render",
                 DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
             Directory.CreateDirectory(pngFolder);
 

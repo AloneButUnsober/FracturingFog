@@ -407,7 +407,7 @@ section and the server windows do not yet; the guard test lists them. What to kn
 | 4 | **U19** #2494 | Examples picker (was Cookbook) on the movable picker host + Equation Morph panel (A / B pickers, frame strip, t scrub, Output profile line) | high | Board 65. Supersedes #532 and #871; no morph batch flag → DetectGaps gap + #2495 |
 | 5 | **U20** | Region Editor | medium | Board 66: thumbnail, stored vs current, theme chips, 3-way Lighting. Folds #256 (animation auto-start opt-out). **Built 2026-12-29 (#2496).** Mapping: a saved override always wins, so the "authoritative" box only matters without one; the choices are *Leave*, *Saved* and *Stock* |
 | 6 | **U21** | Watermark Editor | medium | Board 67: library list, image preview, swatch flyouts, placement diagram. #1546 done before. **Built 2026-12-29 (#2497)**: the preview is drawn by the code of the real one; another name renames; `ColorField` (swatch + hex) is there for U22 |
-| 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) followed on its own, built 2026-12-30. **Built 2026-12-29 (#2498)**: the code box knows the ColorGen language; the category is saved now; another name renames; `CodeEditorShell.RenderTop` is the strip above the render |
+| 7 | **U22** | ColorGen Editor on the shell (DslCodeEditor replaces the TextBox; gradient strip) | medium | Board 68. #523 (warp for algorithmic themes) followed on its own, done 2026-12-30 (PR #2502). **Built 2026-12-29 (#2498)**: the code box knows the ColorGen language; the category is saved now; another name renames; `CodeEditorShell.RenderTop` is the strip above the render |
 | 8 | **U23** | ASCII FX panel: typeable values, on-counts, Only on, presets shared with the terminal panel | medium | Board 69. **Built 2026-12-29 (#2499)** in FF's own tool window: `AsciiFxCatalog` (effects, groups, ranges) and `AsciiFxPresetStore` are in Abstractions for the terminal panel. Colour has 9 effects, not 10: *Snap to ANSI-16* is a setting of Quantize. Not docked beside the Terminal view: the window moves and snaps |
 
 **U16 result (2026-12-29, #2491).** `Controls/CodeEditorShell` has the layout of the Physics Lab: code with banner, drawer and
@@ -462,10 +462,13 @@ at t, because a whole morph has no batch flag (#2495).
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U24** | Performance · System · Environment (was Advanced) | high | Board 48. Rail, nothing removed; Close Program → Ctrl+Q |
-| 2 | **U25** | Remote rendering hub: Connections (was FF Client) | high | Board 49. "Server reports" tiles only where the protocol provides them. Live Cluster block kept (#2200) |
-| 3 | **U26** | TableView foundation (F-U) + Server and Cluster screens (was six windows): workers, jobs, tile map, config with diff | high | Board 50. TableView is read-only; config edits stay rows |
-| 4 | **U27** | Server mode `TrayIcon` (optional) and #71 custom file locations in System | medium | #71 currently sits in T-INF |
+| 1 | **U24** #2504 | Remote · Performance · Environment · System (was Advanced) | high | Board 48. Rail, nothing removed; Close Program → Ctrl+Q. Built 2026-12-30 |
+| 2 | **U25a** #2505 | Remote hub: Connections (was FF Client) | high | Board 49. Vault first, states, test, certificates. "Server reports" tiles only where the protocol provides them (no build, no worker count). Live Cluster block kept (#2200). Built 2026-12-30 |
+| 2b | **U25b** #2506 | Remote renders from the Command panel; the old request form goes | high | Board 49. `--remote` without `--render` takes the ordinary options, sent as one inline region; what a server cannot do is refused by name. Run hands the master password over on standard input. Old render presets open as options. Built 2026-12-30 |
+| 3 | **U26** #2508 | TableView foundation (F-U) + Server and Cluster screens (was six windows): workers, jobs, tile map, config with diff | high | Board 50. TableView is read-only; config edits stay rows. Two parts of the Remote section beside the connections; tables are `ctl:ListTable`. Built 2026-12-30, with bug #2509 |
+| 4 | **U27** #2510 | Server mode `TrayIcon` (optional) and #71 custom file locations in System | medium | Includes #71. Built 2027-01-01; the icon is off by default |
+| 5 | **#2503** | Bug: the Library's *Apply to view* changes a theme's name but not the picture | low | Found 2026-12-30; built 2026-12-30 |
+| 6 | **#2512** | Bug: no server badge on the picture's status line; a click on it in the docked bar does nothing | medium | Found and built 2027-01-02, after the smoke test |
 
 Closes #2096 (its design part is done; this is its build).
 

@@ -25,6 +25,7 @@ public class S2436NumTextTests
     [InlineData("200000", NumKind.Big, "0", "200 000")]
     [InlineData("9999", NumKind.Count, "0", "9999")]
     [InlineData("10000", NumKind.Count, "0", "10 000")]
+    [InlineData("47823", NumKind.Port, null, "47823")]
     [InlineData("-200000", NumKind.Short, null, "-200 000")]
     [InlineData("0.001", NumKind.Unit, null, "0.001")]
     [InlineData("0.000999", NumKind.Unit, "0.00", "9.99e-4")]

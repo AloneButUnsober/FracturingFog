@@ -55,7 +55,7 @@ namespace FracturingFog.Export
             if (LiveRecordingEncoder.RequiresFfmpeg(job.Output.Format) && !(ffmpegAllowed && FfmpegEncoder.IsAvailable()))
                 return new(false, 0, $"{OutputProfile.FormatLabel(job.Output.Format)} needs ffmpeg. Pick MP4 (H.264), GIF or PNG sequence in the Output profile, or install ffmpeg (FFmpeg Setup).");
 
-            string temp = Path.Combine(Path.GetTempPath(), "FracturingFog", "Morph_" + Guid.NewGuid().ToString("N"));
+            string temp = global::FracturingFog.Abstractions.FileLocations.Work("FracturingFog", "Morph_" + Guid.NewGuid().ToString("N"));
             bool keep = false;
             try
             {

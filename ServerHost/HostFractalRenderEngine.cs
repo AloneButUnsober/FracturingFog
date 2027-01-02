@@ -624,7 +624,7 @@ public sealed class HostFractalRenderEngine : IFractalRenderEngine
     /// <summary>The request's region: by name from the library, else the inline JSON payload
     /// (user-authored code fields stripped); null when it names none. Throws
     /// <see cref="ServerProtocolException"/> for a bad payload or an unknown name.</summary>
-    private static FractalRegion? LoadRegion(RenderRequestDto req)
+    internal static FractalRegion? LoadRegion(RenderRequestDto req)
     {
         FractalRegion? region = !string.IsNullOrWhiteSpace(req.RegionName)
             ? FractalRegionLibrary.Instance.FindByName(req.RegionName!)
