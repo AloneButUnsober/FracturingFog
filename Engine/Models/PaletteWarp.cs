@@ -86,6 +86,26 @@ public static class PaletteWarp
         if (Phase != 0f && TurnsHue(map, type, p)) TurnHue(frame, frame, n, Phase, map!);
     }
 
+    /// <summary>#2514 — what Warp does to the theme's colour strip: <paramref name="phases"/> strips of
+    /// <paramref name="samples"/> colours, one after the other, for the phases 0, 1/phases, … of a turn. Null when the
+    /// theme cannot be sampled.</summary>
+    public static uint[]? Strips(IColorMap map, int samples, int phases)
+    {
+        if (Assets.ColorMapStrip.SampleArgb(map, samples) is not { } still) return null;
+        bool hue = KindOf(map) == PaletteWarpKind.Hue;
+        var all = new uint[samples * phases];
+        var one = new uint[samples];
+        for (int k = 0; k < phases; k++)
+        {
+            if (k == 0) one = still;
+            else if (hue) TurnHue(still, one = new uint[samples], samples, k / (double)phases, map);
+            else if (Assets.ColorMapStrip.SampleArgb(map, samples, k / (float)phases) is { } turned) one = turned;
+            else return null;
+            one.CopyTo(all, k * samples);
+        }
+        return all;
+    }
+
     /// <summary>Copy <paramref name="src"/> to <paramref name="dst"/> with every hue turned by
     /// <paramref name="turns"/>. The theme's in-set and out-of-bounds colours stay, as they do when a
     /// gradient turns; so does alpha.</summary>

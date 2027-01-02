@@ -185,7 +185,7 @@ editor asks before it drops them. A built-in region is never changed: saving mak
 | Capture current view | Replaces the stored view with the one on the render when you save. *Revert* undoes it. |
 | Animation | The animation that opening the region loads. |
 | Starts by itself | On (the default): the animation and the palette rotation start when you open the region. Off: they wait, and `F8` starts them. Scenes, slideshows and videos always play them. |
-| Cycle | Acid Fog only: palette rotation of this region. It wins over the toolbar's Cycle button. |
+| Cycle | Acid Fog only: palette rotation of this region. It wins over the toolbar's Cycle button. While it is on, the colour strips in the list of themes move as the palette will. |
 | Themes | *Any* keeps the theme that is set. *Only chosen* sets the first theme of the list when you open the region. |
 | Lighting | *Leave* keeps the lighting that is set. *Saved* sets the lighting stored in the region (offered when it has one). *Stock* sets the stock lighting, so the region looks the same on every computer. Saving with *Leave* or *Stock* removes a stored lighting. |
 | Watermark | Keep or remove the watermark saved in the region. **Edit…** opens the Watermark Editor. |

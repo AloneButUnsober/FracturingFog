@@ -22003,10 +22003,12 @@ Border#PickerCorner | 703,529 16x16
 
 == themepicker
 ThemePickerView | 1,27 1038x658
-TextBox#SearchBox "Search themes — name, category, kind" | 15,41 799x37
-TextBlock "268 families · 315 themes" | 669,53 133x14
-ToggleButton "Compatible with Mandelbrot" | 824,41 201x37
-TextBlock "Compatible with Mandelbrot" | 837,52 175x16
+TextBox#SearchBox "Search themes — name, category, kind" | 15,41 695x37
+TextBlock "268 families · 315 themes" | 565,53 133x14
+ToggleButton "Compatible with Mandelbrot" | 720,41 201x34
+TextBlock "Compatible with Mandelbrot" | 733,50 175x16
+ToggleButton#ShowWarpButton "Show Warp" | 929,41 96x34
+TextBlock "Show Warp" | 942,50 70x16
 TextBlock "Kind" | 15,92 28x16
 ItemsControl | 53,88 644x25
 ToggleButton "All kinds" | 53,88 74x25
@@ -22181,6 +22183,8 @@ ThemePickerView | 1,27 398x658
 TextBox#SearchBox "Search themes — name, category, kind" | 15,41 370x37
 ToggleButton "Compatible with Mandelbrot" | 15,86 201x34
 TextBlock "Compatible with Mandelbrot" | 28,95 175x16
+ToggleButton#ShowWarpButton "Show Warp" | 224,86 96x34
+TextBlock "Show Warp" | 237,95 70x16
 TextBlock "Kind" | 15,150 28x16
 ItemsControl | 53,130 332x56
 ToggleButton "All kinds" | 53,130 74x25
@@ -22622,102 +22626,105 @@ Button#SavePresetButton "Save preset…" | 188,80 116x31
 AccessText "Save preset…" | 201,87 90x17
 ToggleButton "Only on (0)" | 10,120 89x23
 AccessText "Only on (0)" | 23,124 63x15
-Button "All off" | 107,116 65x31
-AccessText "All off" | 120,123 39x17
-ScrollViewer | 0,156 400x556
-ItemsControl | 0,156 400x630
-ToggleButton "▾" | 0,156 400x30
-TextBlock "▾" | 10,163 16x17
-TextBlock "Glyph" | 26,163 321x17
-TextBlock "0 on · 4" | 347,163 43x17
-ItemsControl [2] | 0,186 400x140
-ToggleSwitch#Switch | 10,187 46x32
-TextBlock | 62,195 0x17
-TextBlock [2] | 62,195 0x17
-TextBlock "Breathe" | 56,195 52x17
-ToggleSwitch#Switch [2] | 10,221 46x32
-TextBlock [3] | 62,229 0x17
-TextBlock [4] | 62,229 0x17
-TextBlock "Ramp scroll" | 56,229 77x17
-UnclampedSlider | 224,212 76x50
-NumericUpDown | 306,223 84x28
-ToggleSwitch#Switch [3] | 10,255 46x32
-TextBlock [5] | 62,263 0x17
-TextBlock [6] | 62,263 0x17
-TextBlock "Grain" | 56,263 36x17
-UnclampedSlider [2] | 224,246 76x50
-NumericUpDown [2] | 306,257 84x28
-ToggleSwitch#Switch [4] | 10,291 46x32
-TextBlock [7] | 62,299 0x17
-TextBlock [8] | 62,299 0x17
-TextBlock "Charset swap" | 56,299 92x17
-ComboBox | 240,291 150x32
-TextBlock "Blocks" | 252,298 106x17
-ToggleButton "▾" [2] | 0,326 400x30
-TextBlock "▾" [2] | 10,333 16x17
-TextBlock "Colour" | 26,333 321x17
-TextBlock "0 on · 9" | 347,333 43x17
-ItemsControl [3] | 0,356 400x340
-ToggleSwitch#Switch [5] | 10,357 46x32
-TextBlock [9] | 62,365 0x17
-TextBlock [10] | 62,365 0x17
-TextBlock "Hue cycle" | 56,365 66x17
-UnclampedSlider [3] | 224,348 76x50
-NumericUpDown [3] | 306,359 84x28
-ToggleSwitch#Switch [6] | 10,391 46x32
-TextBlock [11] | 62,399 0x17
-TextBlock [12] | 62,399 0x17
-TextBlock "Saturate" | 56,399 57x17
-UnclampedSlider [4] | 224,382 76x50
-NumericUpDown [4] | 306,393 84x28
-ToggleSwitch#Switch [7] | 10,425 46x32
-TextBlock [13] | 62,433 0x17
-TextBlock [14] | 62,433 0x17
-TextBlock "Monochrome tint" | 56,433 113x17
-ToggleSwitch#Switch [8] | 10,459 46x32
-TextBlock [15] | 62,467 0x17
-TextBlock [16] | 62,467 0x17
-TextBlock "Invert" | 56,467 39x17
-ToggleSwitch#Switch [9] | 10,493 46x32
-TextBlock [17] | 62,501 0x17
-TextBlock [18] | 62,501 0x17
-TextBlock "Solarize" | 56,501 53x17
-ToggleSwitch#Switch [10] | 10,527 46x32
-TextBlock [19] | 62,535 0x17
-TextBlock [20] | 62,535 0x17
-TextBlock "Quantize" | 56,535 59x17
-UnclampedSlider [5] | 224,518 76x50
-NumericUpDown [5] | 306,529 84x28
-ToggleSwitch#Switch [11] | 34,561 46x32
-TextBlock [21] | 86,569 0x17
-TextBlock [22] | 86,569 0x17
-TextBlock "→ Snap to ANSI-16" | 80,569 127x17
-ToggleSwitch#Switch [12] | 10,595 46x32
-TextBlock [23] | 62,603 0x17
-TextBlock [24] | 62,603 0x17
-TextBlock "Dither" | 56,603 41x17
-ToggleSwitch#Switch [13] | 10,629 46x32
-TextBlock [25] | 62,637 0x17
-TextBlock [26] | 62,637 0x17
-TextBlock "Duotone wash" | 56,637 96x17
-ToggleSwitch#Switch [14] | 10,663 46x32
-TextBlock [27] | 62,671 0x17
-TextBlock [28] | 62,671 0x17
-TextBlock "Plasma / fire" | 56,671 82x17
-UnclampedSlider [6] | 224,654 76x50
-NumericUpDown [6] | 306,665 84x28
-ToggleButton "▸" | 0,696 400x30
-TextBlock "▸" | 10,703 16x17
-TextBlock "Spatial" | 26,703 322x17
-TextBlock "0 on · 7" | 348,703 42x17
-ToggleButton "▸" [2] | 0,726 400x30
-TextBlock "▸" [2] | 10,733 16x17
-TextBlock "Structural" | 26,733 321x17
-TextBlock "0 on · 5" | 347,733 43x17
-ToggleButton "▸" [3] | 0,756 400x30
-TextBlock "▸" [3] | 10,763 16x17
-TextBlock "Transitions" | 26,763 321x17
-TextBlock "0 on · 3" | 347,763 43x17
+ToggleButton#PreviewButton "Preview" | 107,120 71x23
+AccessText "Preview" | 120,124 45x15
+Button "All off" | 186,116 65x31
+AccessText "All off" | 199,123 39x17
+AsciiFxPreview#Preview | 10,159 0x0
+ScrollViewer | 0,164 400x548
+ItemsControl | 0,164 400x630
+ToggleButton "▾" | 0,164 400x30
+TextBlock "▾" | 10,171 16x17
+TextBlock "Glyph" | 26,171 321x17
+TextBlock "0 on · 4" | 347,171 43x17
+ItemsControl [2] | 0,194 400x140
+ToggleSwitch#Switch | 10,195 46x32
+TextBlock | 62,203 0x17
+TextBlock [2] | 62,203 0x17
+TextBlock "Breathe" | 56,203 52x17
+ToggleSwitch#Switch [2] | 10,229 46x32
+TextBlock [3] | 62,237 0x17
+TextBlock [4] | 62,237 0x17
+TextBlock "Ramp scroll" | 56,237 77x17
+UnclampedSlider | 224,220 76x50
+NumericUpDown | 306,231 84x28
+ToggleSwitch#Switch [3] | 10,263 46x32
+TextBlock [5] | 62,271 0x17
+TextBlock [6] | 62,271 0x17
+TextBlock "Grain" | 56,271 36x17
+UnclampedSlider [2] | 224,254 76x50
+NumericUpDown [2] | 306,265 84x28
+ToggleSwitch#Switch [4] | 10,299 46x32
+TextBlock [7] | 62,307 0x17
+TextBlock [8] | 62,307 0x17
+TextBlock "Charset swap" | 56,307 92x17
+ComboBox | 240,299 150x32
+TextBlock "Blocks" | 252,306 106x17
+ToggleButton "▾" [2] | 0,334 400x30
+TextBlock "▾" [2] | 10,341 16x17
+TextBlock "Colour" | 26,341 321x17
+TextBlock "0 on · 9" | 347,341 43x17
+ItemsControl [3] | 0,364 400x340
+ToggleSwitch#Switch [5] | 10,365 46x32
+TextBlock [9] | 62,373 0x17
+TextBlock [10] | 62,373 0x17
+TextBlock "Hue cycle" | 56,373 66x17
+UnclampedSlider [3] | 224,356 76x50
+NumericUpDown [3] | 306,367 84x28
+ToggleSwitch#Switch [6] | 10,399 46x32
+TextBlock [11] | 62,407 0x17
+TextBlock [12] | 62,407 0x17
+TextBlock "Saturate" | 56,407 57x17
+UnclampedSlider [4] | 224,390 76x50
+NumericUpDown [4] | 306,401 84x28
+ToggleSwitch#Switch [7] | 10,433 46x32
+TextBlock [13] | 62,441 0x17
+TextBlock [14] | 62,441 0x17
+TextBlock "Monochrome tint" | 56,441 113x17
+ToggleSwitch#Switch [8] | 10,467 46x32
+TextBlock [15] | 62,475 0x17
+TextBlock [16] | 62,475 0x17
+TextBlock "Invert" | 56,475 39x17
+ToggleSwitch#Switch [9] | 10,501 46x32
+TextBlock [17] | 62,509 0x17
+TextBlock [18] | 62,509 0x17
+TextBlock "Solarize" | 56,509 53x17
+ToggleSwitch#Switch [10] | 10,535 46x32
+TextBlock [19] | 62,543 0x17
+TextBlock [20] | 62,543 0x17
+TextBlock "Quantize" | 56,543 59x17
+UnclampedSlider [5] | 224,526 76x50
+NumericUpDown [5] | 306,537 84x28
+ToggleSwitch#Switch [11] | 34,569 46x32
+TextBlock [21] | 86,577 0x17
+TextBlock [22] | 86,577 0x17
+TextBlock "→ Snap to ANSI-16" | 80,577 127x17
+ToggleSwitch#Switch [12] | 10,603 46x32
+TextBlock [23] | 62,611 0x17
+TextBlock [24] | 62,611 0x17
+TextBlock "Dither" | 56,611 41x17
+ToggleSwitch#Switch [13] | 10,637 46x32
+TextBlock [25] | 62,645 0x17
+TextBlock [26] | 62,645 0x17
+TextBlock "Duotone wash" | 56,645 96x17
+ToggleSwitch#Switch [14] | 10,671 46x32
+TextBlock [27] | 62,679 0x17
+TextBlock [28] | 62,679 0x17
+TextBlock "Plasma / fire" | 56,679 82x17
+UnclampedSlider [6] | 224,662 76x50
+NumericUpDown [6] | 306,673 84x28
+ToggleButton "▸" | 0,704 400x30
+TextBlock "▸" | 10,711 16x17
+TextBlock "Spatial" | 26,711 322x17
+TextBlock "0 on · 7" | 348,711 42x17
+ToggleButton "▸" [2] | 0,734 400x30
+TextBlock "▸" [2] | 10,741 16x17
+TextBlock "Structural" | 26,741 321x17
+TextBlock "0 on · 5" | 347,741 43x17
+ToggleButton "▸" [3] | 0,764 400x30
+TextBlock "▸" [3] | 10,771 16x17
+TextBlock "Transitions" | 26,771 321x17
+TextBlock "0 on · 3" | 347,771 43x17
 TextBlock "ASCII FX · 0 of 28 on" | 12,8 228x15
 ToggleButton | 248,0 38x31
 Button "F1" | 286,0 38x31
@@ -22734,130 +22741,133 @@ Button#SavePresetButton "Save preset…" | 188,80 116x31
 AccessText "Save preset…" | 201,87 90x17
 ToggleButton "Only on (0)" | 312,84 89x23
 AccessText "Only on (0)" | 325,88 63x15
-Button "All off" | 409,80 65x31
-AccessText "All off" | 422,87 39x17
-ScrollViewer | 0,121 760x591
-ItemsControl | 0,121 760x630
-ToggleButton "▾" | 0,121 760x30
-TextBlock "▾" | 10,128 16x17
-TextBlock "Glyph" | 26,128 681x17
-TextBlock "0 on · 4" | 707,128 43x17
-ItemsControl [2] | 0,151 760x140
-ToggleSwitch#Switch | 10,152 46x32
-TextBlock | 62,160 0x17
-TextBlock [2] | 62,160 0x17
-TextBlock "Breathe" | 56,160 52x17
-TextBlock "density pulse" | 116,161 564x14
-TextBlock [3] | 688,161 62x14
-ToggleSwitch#Switch [2] | 10,186 46x32
-TextBlock [4] | 62,194 0x17
-TextBlock [5] | 62,194 0x17
-TextBlock "Ramp scroll" | 56,194 77x17
-TextBlock "shimmer" | 141,195 293x14
-UnclampedSlider | 440,177 150x50
-NumericUpDown | 596,188 84x28
-TextBlock "0.5 … 12" | 688,195 62x14
-ToggleSwitch#Switch [3] | 10,220 46x32
-TextBlock [6] | 62,228 0x17
-TextBlock [7] | 62,228 0x17
-TextBlock "Grain" | 56,228 36x17
-TextBlock "glyph jitter" | 100,229 334x14
-UnclampedSlider [2] | 440,211 150x50
-NumericUpDown [2] | 596,222 84x28
-TextBlock "0 … 1" | 688,229 62x14
-ToggleSwitch#Switch [4] | 10,256 46x32
-TextBlock [8] | 62,264 0x17
-TextBlock [9] | 62,264 0x17
-TextBlock "Charset swap" | 56,264 92x17
-TextBlock [10] | 156,265 438x14
-TextBlock [11] | 674,265 62x14
-ComboBox | 600,256 150x32
-TextBlock "Blocks" | 612,263 106x17
-ToggleButton "▾" [2] | 0,291 760x30
-TextBlock "▾" [2] | 10,298 16x17
-TextBlock "Colour" | 26,298 681x17
-TextBlock "0 on · 9" | 707,298 43x17
-ItemsControl [3] | 0,321 760x340
-ToggleSwitch#Switch [5] | 10,322 46x32
-TextBlock [12] | 62,330 0x17
-TextBlock [13] | 62,330 0x17
-TextBlock "Hue cycle" | 56,330 66x17
-TextBlock "degrees per second" | 130,331 304x14
-UnclampedSlider [3] | 440,313 150x50
-NumericUpDown [3] | 596,324 84x28
-TextBlock "5 … 180" | 688,331 62x14
-ToggleSwitch#Switch [6] | 10,356 46x32
-TextBlock [14] | 62,364 0x17
-TextBlock [15] | 62,364 0x17
-TextBlock "Saturate" | 56,364 57x17
-TextBlock [16] | 121,365 313x14
-UnclampedSlider [4] | 440,347 150x50
-NumericUpDown [4] | 596,358 84x28
-TextBlock "0 … 2.5" | 688,365 62x14
-ToggleSwitch#Switch [7] | 10,390 46x32
-TextBlock [17] | 62,398 0x17
-TextBlock [18] | 62,398 0x17
-TextBlock "Monochrome tint" | 56,398 113x17
-TextBlock [19] | 177,399 503x14
-TextBlock [20] | 688,399 62x14
-ToggleSwitch#Switch [8] | 10,424 46x32
-TextBlock [21] | 62,432 0x17
-TextBlock [22] | 62,432 0x17
-TextBlock "Invert" | 56,432 39x17
-TextBlock [23] | 103,433 577x14
-TextBlock [24] | 688,433 62x14
-ToggleSwitch#Switch [9] | 10,458 46x32
-TextBlock [25] | 62,466 0x17
-TextBlock [26] | 62,466 0x17
-TextBlock "Solarize" | 56,466 53x17
-TextBlock [27] | 117,467 563x14
-TextBlock [28] | 688,467 62x14
-ToggleSwitch#Switch [10] | 10,492 46x32
-TextBlock [29] | 62,500 0x17
-TextBlock [30] | 62,500 0x17
-TextBlock "Quantize" | 56,500 59x17
-TextBlock "posterize, levels" | 123,501 311x14
-UnclampedSlider [5] | 440,483 150x50
-NumericUpDown [5] | 596,494 84x28
-TextBlock "2 … 12" | 688,501 62x14
-ToggleSwitch#Switch [11] | 34,526 46x32
-TextBlock [31] | 86,534 0x17
-TextBlock [32] | 86,534 0x17
-TextBlock "→ Snap to ANSI-16" | 80,534 127x17
-TextBlock [33] | 215,535 465x14
-TextBlock [34] | 688,535 62x14
-ToggleSwitch#Switch [12] | 10,560 46x32
-TextBlock [35] | 62,568 0x17
-TextBlock [36] | 62,568 0x17
-TextBlock "Dither" | 56,568 41x17
-TextBlock [37] | 105,569 575x14
-TextBlock [38] | 688,569 62x14
-ToggleSwitch#Switch [13] | 10,594 46x32
-TextBlock [39] | 62,602 0x17
-TextBlock [40] | 62,602 0x17
-TextBlock "Duotone wash" | 56,602 96x17
-TextBlock [41] | 160,603 520x14
-TextBlock [42] | 688,603 62x14
-ToggleSwitch#Switch [14] | 10,628 46x32
-TextBlock [43] | 62,636 0x17
-TextBlock [44] | 62,636 0x17
-TextBlock "Plasma / fire" | 56,636 82x17
-TextBlock [45] | 146,637 288x14
-UnclampedSlider [6] | 440,619 150x50
-NumericUpDown [6] | 596,630 84x28
-TextBlock "0 … 1" [2] | 688,637 62x14
-ToggleButton "▸" | 0,661 760x30
-TextBlock "▸" | 10,668 16x17
-TextBlock "Spatial" | 26,668 682x17
-TextBlock "0 on · 7" | 708,668 42x17
-ToggleButton "▸" [2] | 0,691 760x30
-TextBlock "▸" [2] | 10,698 16x17
-TextBlock "Structural" | 26,698 681x17
-TextBlock "0 on · 5" | 707,698 43x17
-ToggleButton "▸" [3] | 0,721 760x30
-TextBlock "▸" [3] | 10,728 16x17
-TextBlock "Transitions" | 26,728 681x17
-TextBlock "0 on · 3" | 707,728 43x17
+ToggleButton#PreviewButton "Preview" | 409,84 71x23
+AccessText "Preview" | 422,88 45x15
+Button "All off" | 488,80 65x31
+AccessText "All off" | 501,87 39x17
+AsciiFxPreview#Preview | 10,124 0x0
+ScrollViewer | 0,129 760x583
+ItemsControl | 0,129 760x630
+ToggleButton "▾" | 0,129 760x30
+TextBlock "▾" | 10,136 16x17
+TextBlock "Glyph" | 26,136 681x17
+TextBlock "0 on · 4" | 707,136 43x17
+ItemsControl [2] | 0,159 760x140
+ToggleSwitch#Switch | 10,160 46x32
+TextBlock | 62,168 0x17
+TextBlock [2] | 62,168 0x17
+TextBlock "Breathe" | 56,168 52x17
+TextBlock "density pulse" | 116,169 564x14
+TextBlock [3] | 688,169 62x14
+ToggleSwitch#Switch [2] | 10,194 46x32
+TextBlock [4] | 62,202 0x17
+TextBlock [5] | 62,202 0x17
+TextBlock "Ramp scroll" | 56,202 77x17
+TextBlock "shimmer" | 141,203 293x14
+UnclampedSlider | 440,185 150x50
+NumericUpDown | 596,196 84x28
+TextBlock "0.5 … 12" | 688,203 62x14
+ToggleSwitch#Switch [3] | 10,228 46x32
+TextBlock [6] | 62,236 0x17
+TextBlock [7] | 62,236 0x17
+TextBlock "Grain" | 56,236 36x17
+TextBlock "glyph jitter" | 100,237 334x14
+UnclampedSlider [2] | 440,219 150x50
+NumericUpDown [2] | 596,230 84x28
+TextBlock "0 … 1" | 688,237 62x14
+ToggleSwitch#Switch [4] | 10,264 46x32
+TextBlock [8] | 62,272 0x17
+TextBlock [9] | 62,272 0x17
+TextBlock "Charset swap" | 56,272 92x17
+TextBlock [10] | 156,273 438x14
+TextBlock [11] | 674,273 62x14
+ComboBox | 600,264 150x32
+TextBlock "Blocks" | 612,271 106x17
+ToggleButton "▾" [2] | 0,299 760x30
+TextBlock "▾" [2] | 10,306 16x17
+TextBlock "Colour" | 26,306 681x17
+TextBlock "0 on · 9" | 707,306 43x17
+ItemsControl [3] | 0,329 760x340
+ToggleSwitch#Switch [5] | 10,330 46x32
+TextBlock [12] | 62,338 0x17
+TextBlock [13] | 62,338 0x17
+TextBlock "Hue cycle" | 56,338 66x17
+TextBlock "degrees per second" | 130,339 304x14
+UnclampedSlider [3] | 440,321 150x50
+NumericUpDown [3] | 596,332 84x28
+TextBlock "5 … 180" | 688,339 62x14
+ToggleSwitch#Switch [6] | 10,364 46x32
+TextBlock [14] | 62,372 0x17
+TextBlock [15] | 62,372 0x17
+TextBlock "Saturate" | 56,372 57x17
+TextBlock [16] | 121,373 313x14
+UnclampedSlider [4] | 440,355 150x50
+NumericUpDown [4] | 596,366 84x28
+TextBlock "0 … 2.5" | 688,373 62x14
+ToggleSwitch#Switch [7] | 10,398 46x32
+TextBlock [17] | 62,406 0x17
+TextBlock [18] | 62,406 0x17
+TextBlock "Monochrome tint" | 56,406 113x17
+TextBlock [19] | 177,407 503x14
+TextBlock [20] | 688,407 62x14
+ToggleSwitch#Switch [8] | 10,432 46x32
+TextBlock [21] | 62,440 0x17
+TextBlock [22] | 62,440 0x17
+TextBlock "Invert" | 56,440 39x17
+TextBlock [23] | 103,441 577x14
+TextBlock [24] | 688,441 62x14
+ToggleSwitch#Switch [9] | 10,466 46x32
+TextBlock [25] | 62,474 0x17
+TextBlock [26] | 62,474 0x17
+TextBlock "Solarize" | 56,474 53x17
+TextBlock [27] | 117,475 563x14
+TextBlock [28] | 688,475 62x14
+ToggleSwitch#Switch [10] | 10,500 46x32
+TextBlock [29] | 62,508 0x17
+TextBlock [30] | 62,508 0x17
+TextBlock "Quantize" | 56,508 59x17
+TextBlock "posterize, levels" | 123,509 311x14
+UnclampedSlider [5] | 440,491 150x50
+NumericUpDown [5] | 596,502 84x28
+TextBlock "2 … 12" | 688,509 62x14
+ToggleSwitch#Switch [11] | 34,534 46x32
+TextBlock [31] | 86,542 0x17
+TextBlock [32] | 86,542 0x17
+TextBlock "→ Snap to ANSI-16" | 80,542 127x17
+TextBlock [33] | 215,543 465x14
+TextBlock [34] | 688,543 62x14
+ToggleSwitch#Switch [12] | 10,568 46x32
+TextBlock [35] | 62,576 0x17
+TextBlock [36] | 62,576 0x17
+TextBlock "Dither" | 56,576 41x17
+TextBlock [37] | 105,577 575x14
+TextBlock [38] | 688,577 62x14
+ToggleSwitch#Switch [13] | 10,602 46x32
+TextBlock [39] | 62,610 0x17
+TextBlock [40] | 62,610 0x17
+TextBlock "Duotone wash" | 56,610 96x17
+TextBlock [41] | 160,611 520x14
+TextBlock [42] | 688,611 62x14
+ToggleSwitch#Switch [14] | 10,636 46x32
+TextBlock [43] | 62,644 0x17
+TextBlock [44] | 62,644 0x17
+TextBlock "Plasma / fire" | 56,644 82x17
+TextBlock [45] | 146,645 288x14
+UnclampedSlider [6] | 440,627 150x50
+NumericUpDown [6] | 596,638 84x28
+TextBlock "0 … 1" [2] | 688,645 62x14
+ToggleButton "▸" | 0,669 760x30
+TextBlock "▸" | 10,676 16x17
+TextBlock "Spatial" | 26,676 682x17
+TextBlock "0 on · 7" | 708,676 42x17
+ToggleButton "▸" [2] | 0,699 760x30
+TextBlock "▸" [2] | 10,706 16x17
+TextBlock "Structural" | 26,706 681x17
+TextBlock "0 on · 5" | 707,706 43x17
+ToggleButton "▸" [3] | 0,729 760x30
+TextBlock "▸" [3] | 10,736 16x17
+TextBlock "Transitions" | 26,736 681x17
+TextBlock "0 on · 3" | 707,736 43x17
 TextBlock "ASCII FX · 0 of 28 on" | 12,8 588x15
 ToggleButton | 608,0 38x31
 Button "F1" | 646,0 38x31

@@ -186,6 +186,13 @@ namespace FracturingFog.Hosting
         }
 
         /// <inheritdoc/>
+        public uint[]? SampleWarp(string theme, int samples, int phases)
+        {
+            try { return ColorPalette.GetPaletteByName(theme) is { } map ? PaletteWarp.Strips(map, samples, phases) : null; }
+            catch { return null; }
+        }
+
+        /// <inheritdoc/>
         public uint[]? SampleThemeStrip(ColorThemeDef def, int samples)
         {
             try

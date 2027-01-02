@@ -112,6 +112,10 @@ namespace FracturingFog.Models
         /// ordinal-alphabetical. Default: none (hosts without a library).</summary>
         IReadOnlyList<ThemeInfo> EnumerateThemeInfos(FractalType? compatFor) => System.Array.Empty<ThemeInfo>();
 
+        /// <summary>#2514 — what Warp does to a theme's swatch: <paramref name="phases"/> strips of
+        /// <paramref name="samples"/> colours (0xAARRGGBB), one after the other, over one turn. Null when it cannot be told.</summary>
+        uint[]? SampleWarp(string theme, int samples, int phases) => null;
+
         /// <summary>#2068 — <paramref name="samples"/> ARGB colours along the
         /// theme's palette (0 → 1), built from <paramref name="def"/> the same
         /// way the renderer builds it (space, curve, transfer, gamma). Drives

@@ -280,11 +280,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 772,
-     "h": "85ea7e9d88178fe8"
+     "n": 813,
+     "h": "b68236a5e30d29ae"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel"
   },
   {
    "constant": "FeaturesText",
@@ -319,11 +319,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 772,
-     "h": "85ea7e9d88178fe8"
+     "n": 813,
+     "h": "b68236a5e30d29ae"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel"
   },
   {
    "constant": "FeaturesText",
@@ -371,11 +371,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 772,
-     "h": "85ea7e9d88178fe8"
+     "n": 813,
+     "h": "b68236a5e30d29ae"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel"
   },
   {
    "constant": "FeaturesText",

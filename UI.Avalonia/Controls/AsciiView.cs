@@ -36,7 +36,7 @@ public sealed class AsciiView : Control
         new("Consolas,Cascadia Mono,DejaVu Sans Mono,Menlo,monospace");
 
     private readonly Typeface _typeface = new(MonoFamily);
-    private readonly double _fontSize = 14.0;
+    private readonly double _fontSize;
     private double _advance;    // monospace glyph advance (px)
     private double _lineHeight; // line box height (px)
 
@@ -56,8 +56,11 @@ public sealed class AsciiView : Control
     /// freshly-sized frame in response.</summary>
     public event EventHandler? LiveColumnsChanged;
 
-    public AsciiView()
+    public AsciiView() : this(14.0) { }
+
+    public AsciiView(double fontSize)
     {
+        _fontSize = fontSize;
         EnsureMetrics();
         ClipToBounds = true;
         IsHitTestVisible = false;
@@ -66,6 +69,9 @@ public sealed class AsciiView : Control
     /// <summary>Cell height ÷ width of the display font — passed to the host so
     /// the downsampled grid keeps the frame's shape.</summary>
     public double CellAspect => _advance > 0 ? _lineHeight / _advance : 2.0;
+
+    /// <summary>The height of a row.</summary>
+    public double CellHeight => _lineHeight;
 
     /// <summary>Replace the displayed grid and repaint. UI thread only.</summary>
     public void Update(AsciiFrame frame)

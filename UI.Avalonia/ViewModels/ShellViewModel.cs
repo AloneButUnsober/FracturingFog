@@ -665,6 +665,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         ShowFractalParamsCommand  = ReactiveCommand.Create(
             () => FractalParamsRequested?.Invoke(this, EventArgs.Empty));
         FxPanel.PropertyChanged += OnFxPanelChanged;
+        FxPanel.PreviewHost = () => Main.RenderHost;
         ShowAsciiFxPanelCommand   = ReactiveCommand.Create(
             () => AsciiFxPanelRequested?.Invoke(this, EventArgs.Empty));
         ShowLightingFxCommand     = ReactiveCommand.Create(
@@ -2272,6 +2273,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             if (this.RaiseAndSetIfChangedReturnsChanged(ref _isTerminalMode, value))
             {
                 this.RaisePropertyChanged(nameof(IsAsciiVisible));
+                FxPanel.ShownOnPicture = IsAsciiVisible;
                 RaiseViewMode();
                 TerminalModeToggleRequested?.Invoke(this, value);
             }
@@ -2298,6 +2300,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             if (this.RaiseAndSetIfChangedReturnsChanged(ref _isSideBySideMode, value))
             {
                 this.RaisePropertyChanged(nameof(IsAsciiVisible));
+                FxPanel.ShownOnPicture = IsAsciiVisible;
                 RaiseViewMode();
                 SideBySideModeToggleRequested?.Invoke(this, value);
             }
@@ -2347,7 +2350,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         () => string.IsNullOrEmpty(FloatingMenu.SelectedTheme) ? _themeService.GetActiveThemeName() : FloatingMenu.SelectedTheme,
         name => _themeService.ApplyTheme(name),
         name => FloatingMenu.SelectedTheme = name,
-        FracturingFog.Pickers.PickerStateStore.Shared) { Undo = NewBrowseUndo() };
+        FracturingFog.Pickers.PickerStateStore.Shared) { Undo = NewBrowseUndo(), WarpSource = _themeService.SampleWarp };
 
     // ── #2056 toolbar mode switch (Render / Terminal / Split) ─────────────
     // One segmented group over the two existing toggles; picking a mode turns

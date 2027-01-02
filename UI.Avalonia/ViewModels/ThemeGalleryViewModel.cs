@@ -20,6 +20,8 @@ using Avalonia.Threading;
 
 using FracturingFog.Models;
 using FracturingFog.Pickers;
+using FracturingFog.UI.Avalonia.Controls;
+using FracturingFog.UI.Avalonia.Services;
 
 using ReactiveUI;
 
@@ -72,13 +74,28 @@ public sealed class ThemeCardViewModel : ViewModelBase
     private IBrush? _swatch;
     public IBrush? Swatch => _swatch;
 
+    private Func<string, WarpFrames?>? _warp;
+    private WarpFrames? _frames;
+
+    /// <summary>#2514 — how the swatch moves under Warp; null while it stands still. Made when a card is shown.</summary>
+    public WarpFrames? WarpFrames => _warp == null ? null : _frames ??= _warp(_selected.ThemeName);
+
+    internal void ShowWarp(Func<string, WarpFrames?>? frames)
+    {
+        _warp = frames;
+        _frames = null;
+        this.RaisePropertyChanged(nameof(WarpFrames));
+    }
+
     public void Select(ThemeVariantChipViewModel v)
     {
         foreach (var x in Variants) x.IsSelected = ReferenceEquals(x, v);
         _selected = v;
         _swatch = ThemeGalleryViewModel.BuildSwatch(v.Variant.Theme.Swatch);
         this.RaisePropertyChanged(nameof(Selected));
+        _frames = null;
         this.RaisePropertyChanged(nameof(Swatch));
+        this.RaisePropertyChanged(nameof(WarpFrames));
         this.RaisePropertyChanged(nameof(Description));
     }
 
@@ -184,6 +201,38 @@ public sealed class ThemeGalleryViewModel : ViewModelBase, IPickerModel
             if (!_rebuildingRail) Refresh();
         }
     }
+
+    // ── Swatches under Warp (#2514) ───────────────────────────────────────
+
+    /// <summary><c>IColorThemeService.SampleWarp</c>. Null: the gallery has no such button.</summary>
+    public Func<string, int, int, uint[]?>? WarpSource { get; init; }
+
+    private readonly Dictionary<string, WarpFrames?> _warpFrames = new();
+    private bool _showWarp;
+
+    /// <summary>The swatches of the gallery move as Warp moves the themes; the picture is left alone.</summary>
+    public bool ShowWarp
+    {
+        get => _showWarp;
+        set
+        {
+            if (_showWarp == value) return;
+            this.RaiseAndSetIfChanged(ref _showWarp, value);
+            foreach (var c in Cards) c.ShowWarp(WarpOf);
+        }
+    }
+
+    public bool HasShowWarp => WarpSource != null;
+    public bool CanShowWarp => !MotionPreference.Reduced;
+    public string ShowWarpTip => CanShowWarp
+        ? "The swatches move as Warp moves each theme. The picture stays as it is."
+        : "The system is set to show less motion, so the swatches stand still.";
+
+    private Func<string, WarpFrames?>? WarpOf => !_showWarp ? null : name =>
+    {
+        if (!_warpFrames.TryGetValue(name, out var f)) _warpFrames[name] = f = WarpFrames.Of(WarpSource, name);
+        return f;
+    };
 
     private ThemeCardViewModel? _highlighted;
     public ThemeCardViewModel? Highlighted
@@ -327,6 +376,9 @@ public sealed class ThemeGalleryViewModel : ViewModelBase, IPickerModel
         _search = "";
         this.RaisePropertyChanged(nameof(Search));
         _selectedRail = null;
+        _warpFrames.Clear();   // a theme may have been edited
+        this.RaisePropertyChanged(nameof(CanShowWarp));
+        this.RaisePropertyChanged(nameof(ShowWarpTip));
         Reload(refresh: false);
         foreach (var k in KindChips) k.IsSelected = k.Chip.Tag == "";
         Refresh();
@@ -496,7 +548,11 @@ public sealed class ThemeGalleryViewModel : ViewModelBase, IPickerModel
         Cards.Clear();
         foreach (var f in _families)
             if (Matches(f, _selectedRail?.Group))
-                Cards.Add(new ThemeCardViewModel(f, current, fav.Contains(f.Name)));
+            {
+                var card = new ThemeCardViewModel(f, current, fav.Contains(f.Name));
+                if (_showWarp) card.ShowWarp(WarpOf);
+                Cards.Add(card);
+            }
         this.RaisePropertyChanged(nameof(ResultCount));
         this.RaisePropertyChanged(nameof(CountLabel));
         Highlighted = Cards.FirstOrDefault(c => c.Name == prevHighlight)

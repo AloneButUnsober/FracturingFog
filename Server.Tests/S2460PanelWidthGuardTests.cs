@@ -22,6 +22,7 @@ public class S2460PanelWidthGuardTests
         ["Controls/ListTable.cs"] = "columns that do not fit a table are left out; a column is no control that a query could style",
         ["Controls/MathPlaneStudioVisuals.cs"] = "drawing: handles placed on the plane",
         ["Controls/PictureView.cs"] = "drawing: the picture is calculated for the screen pixels it covers",
+        ["Controls/WarpStrip.cs"] = "drawing: the strip on the render thread is as large as the control",
         ["Controls/RenderMirrorView.cs"] = "docked render: picture fitted by its aspect",
         ["Controls/RenderOverlay.cs"] = "controls on the picture: an editor in another window takes its tools back when the picture has no room",
         ["Controls/SceneTimeline/SceneTimelineCanvas.cs"] = "drawing: time axis",

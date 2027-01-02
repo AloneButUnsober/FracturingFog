@@ -259,8 +259,27 @@ namespace FracturingFog.Models
         /// host's palette-cycle clock; 0 = no rotation (default).</summary>
         public static float LivePaletteRotation
         {
-            get => _livePaletteRotation;
+            get => s_previewing == 0 ? _livePaletteRotation : t_previewTurn ?? _livePaletteRotation;
             set => _livePaletteRotation = value;
+        }
+
+        // #2514 — a preview samples a theme at a phase of its own. Only its thread sees that phase: a frame that is
+        // coloured meanwhile keeps the live one.
+        private static int s_previewing;
+        [ThreadStatic] private static float? t_previewTurn;
+
+        /// <summary>Until disposed, this thread's Map calls are coloured with the phase <paramref name="turns"/>.</summary>
+        public static PreviewedTurn PreviewTurn(float turns)
+        {
+            var before = t_previewTurn;
+            t_previewTurn = turns;
+            System.Threading.Interlocked.Increment(ref s_previewing);
+            return new PreviewedTurn(before);
+        }
+
+        public readonly struct PreviewedTurn(float? before) : IDisposable
+        {
+            public void Dispose() { System.Threading.Interlocked.Decrement(ref s_previewing); t_previewTurn = before; }
         }
 
         /// <summary>#523 — do the colours come from this gradient, so that turning it moves them? False
@@ -633,9 +652,10 @@ namespace FracturingFog.Models
             // #249 / IDEA-1: live palette cycling rotates the whole LUT. When the
             // rotation is 0 (default) this is the exact original clamp; otherwise
             // the index wraps so the rotation is seamless (pairs with #255).
-            if (_livePaletteRotation != 0f)
+            float turn = LivePaletteRotation;
+            if (turn != 0f)
             {
-                t += _livePaletteRotation;
+                t += turn;
                 t -= MathF.Floor(t);
             }
             else

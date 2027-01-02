@@ -263,6 +263,9 @@ namespace FracturingFog.Render
             int columns, double cellAspect, bool color, bool invert, bool fineRamp,
             bool rampFromColor = false, FracturingFog.Imaging.AsciiFxSettings? fx = null);
 
+        /// <summary>#2514 — the effects on a small copy of the last frame. Null when the host has none.</summary>
+        IAsciiFxPreview? NewAsciiFxPreview() => null;
+
         /// <summary>Record the current frame's ASCII FX animation to a shareable
         /// text container (#230). Re-renders the same last frame <paramref name="frames"/>
         /// times, advancing the FX clock by 1/<paramref name="fps"/> each step so

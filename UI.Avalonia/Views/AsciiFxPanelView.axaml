@@ -85,9 +85,13 @@
                     </Button>
                     <ToggleButton Classes="chip" Content="{Binding OnlyOnText}" IsChecked="{Binding OnlyOn, Mode=TwoWay}" Margin="0,0,8,4"
                                   VerticalAlignment="Center" ToolTip.Tip="Leaves out the effects that are off." />
+                    <ToggleButton x:Name="PreviewButton" Classes="chip" Content="Preview" IsChecked="{Binding WantsPreview, Mode=TwoWay}" Margin="0,0,8,4"
+                                  IsEnabled="{Binding !ShownOnPicture}" VerticalAlignment="Center" ToolTip.ShowOnDisabled="True"
+                                  ToolTip.Tip="The effects on a small copy of the picture, while the picture itself is not shown as ASCII. In the Terminal and Split views you see them there." />
                     <Button Classes="action neutral" Content="All off" Command="{Binding ClearCommand}" Margin="0,0,0,4"
                             ToolTip.Tip="Turns every effect off and sets the values back." />
                 </WrapPanel>
+                <ctl:AsciiFxPreview x:Name="Preview" IsVisible="{Binding ShowPreview}" HorizontalAlignment="Left" AutomationProperties.Name="Preview of the effects" />
                 <TextBlock Text="{Binding PresetNote}" Foreground="#FFCC00" FontSize="11" TextWrapping="Wrap"
                            IsVisible="{Binding PresetNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>

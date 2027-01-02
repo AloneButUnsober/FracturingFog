@@ -352,13 +352,15 @@ public sealed class RegionEditorView : UserControl
 
     private Control ThemeRow(RegionThemeRow r)
     {
+        var strip = new WarpStrip();
+        Bind(strip, WarpStrip.FramesProperty, nameof(RegionThemeRow.WarpFrames));
         var check = new CheckBox
         {
             DataContext = r, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 0, Padding = new Thickness(6, 3),
             Content = new Grid
             {
                 ColumnDefinitions = new ColumnDefinitions("76,*"),
-                Children = { new Border { Height = 12, Width = 68, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Background = r.Swatch }, InColumn(new TextBlock { Text = r.Text, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis }, 1) },
+                Children = { new Border { Height = 12, Width = 68, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Background = r.Swatch, ClipToBounds = true, Child = strip }, InColumn(new TextBlock { Text = r.Text, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis }, 1) },
             },
         };
         Bind(check, ToggleButton.IsCheckedProperty, nameof(RegionThemeRow.IsChosen), oneWay: true);
