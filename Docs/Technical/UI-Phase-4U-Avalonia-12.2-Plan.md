@@ -476,7 +476,7 @@ Closes #2096 (its design part is done; this is its build).
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U28** #2513 | Library list mode (TableView) + Julibrot two-column field gallery when wide | medium | Board 71 gaps for boards 16–20 |
+| 1 | **U28** #2513 | Library list mode (TableView) + Julibrot two-column field gallery when wide | medium | Board 71 gaps for boards 16–20. Built 2027-01-02 |
 | 2 | **U29** #2514 | Composition-brush animated previews: palette cycle (Region, Theme gallery), hue cycle and ASCII FX previews | medium | Board 74 |
 | 3 | **U30** | Color Theme Editor and User Bulb leftovers: #2118 rest (favourites, Fit, Delete; thumbnails need offscreen renders), Bulb Julia c / Light / Stats viewport toggles; #525 | high | Moved from 3O / 3P |
 | 4 | **U31** | Accessibility: focus traversal order (pickers, toolbox, Quick Switch); cancel focus on invalid field values; `AutomationProperties.Name` on every F1 target and icon button; **Palette Builder WCAG contrast matrix: replace the green / dark-green / olive / red-brown pass brushes in `PaletteBuilder/Views/InspectorWindow.axaml.cs` with symbol + word + ratio, pass blue, fail yellow** (user, 2026-12-25; board 77); guard tests | medium | AutomationProperties is in one file today |

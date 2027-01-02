@@ -7807,6 +7807,7 @@ StackPanel#SettingsPage "What to measure" | 14,124 872x450
 ContentControl#FormHost "What to measure" | 14,124 872x450
 SpecialForm | 14,124 872x450
 StackPanel#FieldPage "What to measure" | 14,124 872x450
+Grid#FieldGrid "What to measure" | 14,124 872x450
 TextBlock "What to measure" | 14,124 872x17
 TextBlock "41 fields in 6 groups. Each tile is the .." | 14,147 872x14
 ListBox | 14,167 872x76
@@ -7822,7 +7823,7 @@ ListBoxItem "Themes & outlines · 5" | 565,167 167x38
 TextBlock "Themes & outlines · 5" | 577,176 143x17
 ListBoxItem "Path interference · 4" | 14,205 160x38
 TextBlock "Path interference · 4" | 26,214 136x17
-ListBox [2] | 14,249 872x230
+ListBox#FieldTileList | 14,249 872x230
 ListBoxItem "EscapeSeparation" | 14,249 148x115
 TextBlock "EscapeSeparation" | 26,340 124x12
 ListBoxItem "DeltaN" | 162,249 148x115
@@ -7841,8 +7842,9 @@ ListBoxItem "ClosestApproach" | 310,364 148x115
 TextBlock "ClosestApproach" | 322,455 124x12
 ListBoxItem "ClosestApproachIndex" | 458,364 148x115
 TextBlock "ClosestApproachIndex" | 470,455 124x12
+StackPanel#FieldSettings "How to colour it" | 14,491 872x83
 TextBlock "How to colour it" | 14,491 872x17
-ListBox [3] | 14,512 872x38
+ListBox [2] | 14,512 872x38
 ListBoxItem "Field" | 14,512 56x38
 TextBlock "Field" | 26,521 32x17
 ListBoxItem "PerOrbitLayers" | 70,512 123x38
@@ -9502,6 +9504,7 @@ StackPanel#SettingsPage "What to measure" | 14,124 512x603
 ContentControl#FormHost "What to measure" | 14,124 512x603
 SpecialForm | 14,124 512x603
 StackPanel#FieldPage "What to measure" | 14,124 512x603
+Grid#FieldGrid "What to measure" | 14,124 512x603
 TextBlock "What to measure" | 14,124 512x17
 TextBlock "41 fields in 6 groups. Each tile is the .." | 14,147 512x14
 ListBox | 14,167 512x76
@@ -9517,7 +9520,7 @@ ListBoxItem "Themes & outlines · 5" | 158,205 167x38
 TextBlock "Themes & outlines · 5" | 170,214 143x17
 ListBoxItem "Path interference · 4" | 325,205 160x38
 TextBlock "Path interference · 4" | 337,214 136x17
-ListBox [2] | 14,249 512x345
+ListBox#FieldTileList | 14,249 512x345
 ListBoxItem "EscapeSeparation" | 14,249 148x115
 TextBlock "EscapeSeparation" | 26,340 124x12
 ListBoxItem "DeltaN" | 162,249 148x115
@@ -9536,8 +9539,9 @@ ListBoxItem "ClosestApproach" | 162,479 148x115
 TextBlock "ClosestApproach" | 174,570 124x12
 ListBoxItem "ClosestApproachIndex" | 310,479 148x115
 TextBlock "ClosestApproachIndex" | 322,570 124x12
+StackPanel#FieldSettings "How to colour it" | 14,606 512x121
 TextBlock "How to colour it" | 14,606 512x17
-ListBox [3] | 14,627 512x76
+ListBox [2] | 14,627 512x76
 ListBoxItem "Field" | 14,627 56x38
 TextBlock "Field" | 26,636 32x17
 ListBoxItem "PerOrbitLayers" | 70,627 123x38
@@ -9707,6 +9711,103 @@ Button "F1" | 426,0 38x31
 TextBlock "F1" | 439,8 12x14
 Button | 464,0 38x31
 Button [2] | 502,0 38x31
+
+== params-JulibrotPair-wide
+FractalParamsView | 0,32 1100x800
+TextBlock "Julibrot Pair" | 30,47 87x19
+TextBlock "Special" | 125,49 38x14
+Button "↺" | 1020,43 32x27
+AccessText "↺" | 1029,48 14x17
+Button#MoreButton "⋯" | 1052,42 32x29
+AccessText "⋯" | 1061,47 14x19
+StackPanel#FormTabs "Field" | 10,82 310x31
+ToggleButton "Field" | 10,82 52x31
+AccessText "Field" | 20,88 32x17
+ToggleButton "Seeds & map" | 64,82 107x31
+AccessText "Seeds & map" | 74,88 87x17
+ToggleButton "Overlays" | 173,82 78x31
+AccessText "Overlays" | 183,88 58x17
+ToggleButton "Quality" | 253,82 67x31
+AccessText "Quality" | 263,88 47x17
+ScrollViewer#BodyScroll | 0,114 1100x637
+StackPanel#SettingsPage "What to measure" | 14,124 1072x470
+ContentControl#FormHost "What to measure" | 14,124 1072x470
+SpecialForm | 14,124 1072x470
+StackPanel#FieldPage "What to measure" | 14,124 1072x470
+Grid#FieldGrid "What to measure" | 14,124 1072x470
+TextBlock "What to measure" | 14,124 634x17
+TextBlock "41 fields in 6 groups. Each tile is the .." | 14,147 634x14
+ListBox | 14,167 634x76
+ListBoxItem "Escape & timing · 9" | 14,167 151x38
+TextBlock "Escape & timing · 9" | 26,176 127x17
+ListBoxItem "Angles & winding · 9" | 165,167 158x38
+TextBlock "Angles & winding · 9" | 177,176 134x17
+ListBoxItem "Stability · 6" | 323,167 98x38
+TextBlock "Stability · 6" | 335,176 74x17
+ListBoxItem "Traps & stripes · 8" | 421,167 144x38
+TextBlock "Traps & stripes · 8" | 433,176 120x17
+ListBoxItem "Themes & outlines · 5" | 14,205 167x38
+TextBlock "Themes & outlines · 5" | 26,214 143x17
+ListBoxItem "Path interference · 4" | 181,205 160x38
+TextBlock "Path interference · 4" | 193,214 136x17
+ListBox#FieldTileList | 14,249 634x345
+ListBoxItem "EscapeSeparation" | 14,249 148x115
+TextBlock "EscapeSeparation" | 26,340 124x12
+ListBoxItem "DeltaN" | 162,249 148x115
+TextBlock "DeltaN" | 174,340 124x12
+ListBoxItem "EscapeTimeZ" | 310,249 148x115
+TextBlock "EscapeTimeZ" | 322,340 124x12
+ListBoxItem "EscapeTimeC" | 458,249 148x115
+TextBlock "EscapeTimeC" | 470,340 124x12
+ListBoxItem "GreenRatio" | 14,364 148x115
+TextBlock "GreenRatio" | 26,455 124x12
+ListBoxItem "MidpointResidual" | 162,364 148x115
+TextBlock "MidpointResidual" | 174,455 124x12
+ListBoxItem "DivergenceTime" | 310,364 148x115
+TextBlock "DivergenceTime" | 322,455 124x12
+ListBoxItem "ClosestApproach" | 458,364 148x115
+TextBlock "ClosestApproach" | 470,455 124x12
+ListBoxItem "ClosestApproachIndex" | 14,479 148x115
+TextBlock "ClosestApproachIndex" | 26,570 124x12
+StackPanel#FieldSettings "How to colour it" | 666,124 420x470
+TextBlock "How to colour it" | 666,124 420x17
+ListBox [2] | 666,145 420x76
+ListBoxItem "Field" | 666,145 56x38
+TextBlock "Field" | 678,154 32x17
+ListBoxItem "PerOrbitLayers" | 722,145 123x38
+TextBlock "PerOrbitLayers" | 734,154 99x17
+ListBoxItem "BoettcherDomain" | 845,145 140x38
+TextBlock "BoettcherDomain" | 857,154 116x17
+ListBoxItem "Bivariate2D" | 985,145 101x38
+TextBlock "Bivariate2D" | 997,154 77x17
+ListBoxItem "JointEqualised" | 666,183 121x38
+TextBlock "JointEqualised" | 678,192 97x17
+ListBoxItem "PerceptualSplit" | 787,183 125x38
+TextBlock "PerceptualSplit" | 799,192 101x17
+ListBoxItem "PhaseModulated" | 912,183 136x38
+TextBlock "PhaseModulated" | 924,192 112x17
+TextBlock "EscapeSeparation has no settings of its .." | 666,231 420x14
+CategoryLegendView#CategoryLegend | 14,594 1072x0
+BasinMeasuresView | 14,594 1072x0
+LyapunovReadoutView | 14,594 1072x0
+ReliabilityView | 14,594 1072x0
+TextBlock "No changes" | 16,766 63x14
+TextBlock | 89,767 942x13
+Button "Copy" | 1031,760 53x27
+AccessText "Copy" | 1040,765 35x17
+Button "Relief 3D…" | 16,795 89x27
+AccessText "Relief 3D…" | 25,800 71x17
+TextBlock#Toast | 968,801 0x14
+Button "?" | 976,795 26x27
+AccessText "?" | 985,800 8x17
+Button "Close" | 1008,793 76x31
+AccessText "Close" | 1027,800 38x17
+TextBlock "params-JulibrotPair-wide" | 12,8 928x15
+ToggleButton | 948,0 38x31
+Button "F1" | 986,0 38x31
+TextBlock "F1" | 999,8 12x14
+Button | 1024,0 38x31
+Button [2] | 1062,0 38x31
 
 == home-559
 HomeSectionView | 0,32 559x760
@@ -19736,33 +19837,33 @@ TextBlock "18" | 202,539 11x13
 TextBlock "∿" | 18,569 22x19
 TextBlock "Systems" | 40,570 166x17
 TextBlock "9" | 206,572 7x13
-TextBlock "Regions" [2] | 246,102 67x21
-TextBlock "saved views, any fractal type" | 323,106 165x15
-TextBlock "0 items" | 498,106 42x15
-HelpButton "?" | 540,97 26x30
-AccessText "?" | 549,103 8x17
-ToggleButton "Mine" | 572,100 54x23
-AccessText "Mine" | 585,104 28x15
-ToggleButton "★" | 632,100 39x23
-AccessText "★" | 645,104 13x15
-ComboBox | 677,96 130x32
-TextBlock "Name" | 689,103 86x17
-Button#GridBtn "▦" | 816,101 30x23
-AccessText "▦" | 827,105 8x15
-Button#ListBtn "☰" | 846,100 33x24
-AccessText "☰" | 857,104 11x16
-Button "⧉ Panel" | 888,100 69x24
-AccessText "⧉ Panel" | 899,104 47x16
-TextBlock "Shift / Ctrl-click to select several:" | 244,761 189x15
-Button "Export selected…" | 441,753 142x31
-AccessText "Export selected…" | 454,760 116x17
-Button "★ Favourite" | 591,753 107x31
-AccessText "★ Favourite" | 604,760 81x17
-Button "Delete…" | 706,753 81x31
-AccessText "Delete…" | 719,760 55x17
-TextBlock "Double-click = the primary action" | 787,761 190x15
-ListBox#GridList | 230,139 430x605
-TextBlock "Nothing here yet." | 388,433 115x17
+TextBlock "Regions" [2] | 246,96 67x21
+TextBlock "saved views, any fractal type" | 323,100 165x15
+TextBlock "0 items" | 498,100 42x15
+HelpButton "?" | 246,124 26x30
+AccessText "?" | 255,130 8x17
+ToggleButton "Mine" | 278,127 54x23
+AccessText "Mine" | 291,131 28x15
+ToggleButton "★" | 338,127 39x23
+AccessText "★" | 351,131 13x15
+ComboBox | 383,123 130x32
+TextBlock "Name" | 395,130 86x17
+Button#GridBtn "▦" | 522,128 30x23
+AccessText "▦" | 533,132 8x15
+Button#ListBtn "☰" | 552,127 33x24
+AccessText "☰" | 563,131 11x16
+Button "⧉ Panel" | 246,161 69x24
+AccessText "⧉ Panel" | 257,165 47x16
+TextBlock "Shift / Ctrl-click to select several:" | 244,703 189x15
+Button "Export selected…" | 441,695 142x31
+AccessText "Export selected…" | 454,702 116x17
+Button "★ Favourite" | 244,732 107x31
+AccessText "★ Favourite" | 257,739 81x17
+Button "Delete…" | 359,732 81x31
+AccessText "Delete…" | 372,739 55x17
+TextBlock "Double-click = the primary action" | 244,769 190x15
+ListBox#GridList | 230,196 430x490
+TextBlock "Nothing here yet." | 388,432 115x17
 ScrollViewer [2] | 661,86 339x706
 TextBlock "Select something to see it here." | 677,100 307x15
 Button "Import .json into Regions…" | 677,125 307x31
@@ -19773,6 +19874,414 @@ Button "F1" | 886,0 38x31
 TextBlock "F1" | 899,8 12x14
 Button | 924,0 38x31
 Button [2] | 962,0 38x31
+
+== library-list-960
+LibraryView | 0,32 960x700
+TextBox "⌕ Search everything you've saved" | 14,42 243x33
+TextBlock "Drop .zip bundles here to import" | 461,52 168x14
+Button "Import…" | 648,43 82x31
+AccessText "Import…" | 661,50 56x17
+Button "Back up library…" | 738,43 136x31
+AccessText "Back up library…" | 751,50 110x17
+Button "⋯" | 882,42 64x33
+AccessText "⋯" | 907,49 14x19
+TextBlock "Each kind's browser also opens on its ow.." | 14,667 201x55
+ScrollViewer | 0,86 229x571
+StackPanel#Rail "PLACES" | 8,96 213x551
+TextBlock "PLACES" | 16,96 205x13
+TextBlock "✦" | 18,121 22x19
+TextBlock "Regions" | 40,122 173x17
+TextBlock | 213,124 0x13
+TextBlock "▦" | 18,155 22x17
+TextBlock "Workspaces" | 40,155 173x17
+TextBlock [2] | 213,157 0x13
+TextBlock "LOOKS" | 16,192 205x13
+TextBlock "◐" | 18,217 22x17
+TextBlock "Colour themes" | 40,217 154x17
+TextBlock "320" | 194,219 19x13
+TextBlock "☀" | 18,249 22x17
+TextBlock "Lighting & FX presets" | 40,249 173x17
+TextBlock [3] | 213,251 0x13
+TextBlock "✎" | 18,281 22x19
+TextBlock "Watermarks" | 40,282 173x17
+TextBlock [4] | 213,284 0x13
+TextBlock "MOTION" | 16,320 205x13
+TextBlock "↻" | 18,345 22x17
+TextBlock "Animations" | 40,345 173x17
+TextBlock [5] | 213,347 0x13
+TextBlock "▶" | 18,377 22x17
+TextBlock "Scenes" | 40,377 173x17
+TextBlock [6] | 213,379 0x13
+TextBlock "⧉" | 18,409 22x19
+TextBlock "Slideshows" | 40,410 168x17
+TextBlock "1" | 208,412 5x13
+TextBlock "CODE" | 16,448 205x13
+TextBlock "ƒ" | 18,473 22x17
+TextBlock "User equations" | 40,473 173x17
+TextBlock [7] | 213,475 0x13
+TextBlock "{}" | 18,505 22x17
+TextBlock "Sandbox equations" | 40,505 173x17
+TextBlock [8] | 213,507 0x13
+TextBlock "◆" | 18,537 22x17
+TextBlock "User bulbs" | 40,537 162x17
+TextBlock "18" | 202,539 11x13
+TextBlock "∿" | 18,569 22x19
+TextBlock "Systems" | 40,570 166x17
+TextBlock "9" | 206,572 7x13
+TextBlock "Systems" [2] | 246,96 72x21
+TextBlock "physics systems: built-in examples and y.." | 328,100 257x15
+TextBlock "9 items" | 246,117 42x15
+HelpButton "?" | 246,141 26x30
+AccessText "?" | 255,147 8x17
+ToggleButton "Mine" | 278,144 54x23
+AccessText "Mine" | 291,148 28x15
+ToggleButton "★" | 338,144 39x23
+AccessText "★" | 351,148 13x15
+ComboBox | 383,140 130x32
+TextBlock "Group" | 395,147 86x17
+Button#GridBtn "▦" | 522,145 30x23
+AccessText "▦" | 533,149 8x15
+Button#ListBtn "☰" | 552,144 33x24
+AccessText "☰" | 563,148 11x16
+Button "⧉ Panel" | 246,178 69x24
+AccessText "⧉ Panel" | 257,182 47x16
+TextBlock "Shift / Ctrl-click to select several:" | 244,643 189x15
+Button "Export selected…" | 441,635 142x31
+AccessText "Export selected…" | 454,642 116x17
+Button "★ Favourite" | 244,672 107x31
+AccessText "★ Favourite" | 257,679 81x17
+Button "Delete…" | 359,672 81x31
+AccessText "Delete…" | 372,679 55x17
+TextBlock "Double-click = the primary action" | 244,709 190x15
+ListTable#ListList "Name" | 242,223 366x393
+TableView | 242,223 366x393
+TableViewColumnHeader | 248,232 72x14
+TextBlock [9] | 254,232 0x14
+TableViewColumnHeader "Name" | 320,232 236x14
+Button "Name" | 326,232 31x14
+AccessText "Name" | 326,232 31x14
+TableViewColumnHeader "★" | 556,232 46x14
+TextBlock "★" | 562,232 12x14
+TableViewRow "∿" | 242,258 366x54
+TableViewCell "∿" | 248,268 72x32
+TextBlock "∿" [2] | 278,276 9x16
+TableViewCell "Damped pendulum wells" | 320,268 236x32
+TextBlock "Damped pendulum wells" | 326,276 143x15
+TableViewCell "☆" | 556,268 46x32
+Button "☆" | 562,276 21x15
+AccessText "☆" | 566,276 13x15
+TableViewRow "∿" [2] | 242,312 366x54
+TableViewCell "∿" [2] | 248,322 72x32
+TextBlock "∿" [3] | 278,330 9x16
+TableViewCell "Driven pendulum" | 320,322 236x32
+TextBlock "Driven pendulum" | 326,330 99x15
+TableViewCell "☆" [2] | 556,322 46x32
+Button "☆" [2] | 562,330 21x15
+AccessText "☆" [2] | 566,330 13x15
+TableViewRow "∿" [3] | 242,366 366x54
+TableViewCell "∿" [3] | 248,376 72x32
+TextBlock "∿" [4] | 278,384 9x16
+TableViewCell "Driven Duffing sections" | 320,376 236x32
+TextBlock "Driven Duffing sections" | 326,384 137x15
+TableViewCell "☆" [3] | 556,376 46x32
+Button "☆" [3] | 562,384 21x15
+AccessText "☆" [3] | 566,384 13x15
+TableViewRow "∿" [4] | 242,420 366x54
+TableViewCell "∿" [4] | 248,430 72x32
+TextBlock "∿" [5] | 278,438 9x16
+TableViewCell "Duffing over damping (volume)" | 320,430 236x32
+TextBlock "Duffing over damping (volume)" | 326,438 180x15
+TableViewCell "☆" [4] | 556,430 46x32
+Button "☆" [4] | 562,438 21x15
+AccessText "☆" [4] | 566,438 13x15
+TableViewRow "∿" [5] | 242,474 366x54
+TableViewCell "∿" [5] | 248,484 72x32
+TextBlock "∿" [6] | 278,492 9x16
+TableViewCell "Duffing tangle (path length)" | 320,484 236x32
+TextBlock "Duffing tangle (path length)" | 326,492 162x15
+TableViewCell "☆" [5] | 556,484 46x32
+Button "☆" [5] | 562,492 21x15
+AccessText "☆" [5] | 566,492 13x15
+TableViewRow "∿" [6] | 242,528 366x54
+TableViewCell "∿" [6] | 248,538 72x32
+TextBlock "∿" [7] | 278,546 9x16
+TableViewCell "Duffing wells" | 320,538 236x32
+TextBlock "Duffing wells" | 326,546 76x15
+TableViewCell "☆" [6] | 556,538 46x32
+Button "☆" [6] | 562,546 21x15
+AccessText "☆" [6] | 566,546 13x15
+TableViewRow "∿" [7] | 242,582 366x54
+TableViewCell "∿" [7] | 248,592 72x32
+TextBlock "∿" [8] | 278,600 9x16
+TableViewCell "Henon map" | 320,592 236x32
+TextBlock "Henon map" | 326,600 67x15
+TableViewCell "☆" [7] | 556,592 46x32
+Button "☆" [7] | 562,600 21x15
+AccessText "☆" [7] | 566,600 13x15
+ScrollViewer [2] | 621,86 339x646
+TextBlock "Select something to see it here." | 637,100 307x15
+Button "Import .json into Systems…" | 637,125 307x31
+AccessText "Import .json into Systems…" | 700,132 180x17
+TextBlock "library-list-960" | 12,8 788x15
+ToggleButton | 808,0 38x31
+Button "F1" | 846,0 38x31
+TextBlock "F1" | 859,8 12x14
+Button | 884,0 38x31
+Button [2] | 922,0 38x31
+
+== library-list-1400
+LibraryView | 0,32 1400x700
+TextBox "⌕ Search everything you've saved" | 14,42 243x33
+TextBlock "Drop .zip bundles here to import" | 901,52 168x14
+Button "Import…" | 1088,43 82x31
+AccessText "Import…" | 1101,50 56x17
+Button "Back up library…" | 1178,43 136x31
+AccessText "Back up library…" | 1191,50 110x17
+Button "⋯" | 1322,42 64x33
+AccessText "⋯" | 1347,49 14x19
+TextBlock "Each kind's browser also opens on its ow.." | 14,667 201x55
+ScrollViewer | 0,86 229x571
+StackPanel#Rail "PLACES" | 8,96 213x551
+TextBlock "PLACES" | 16,96 205x13
+TextBlock "✦" | 18,121 22x19
+TextBlock "Regions" | 40,122 173x17
+TextBlock | 213,124 0x13
+TextBlock "▦" | 18,155 22x17
+TextBlock "Workspaces" | 40,155 173x17
+TextBlock [2] | 213,157 0x13
+TextBlock "LOOKS" | 16,192 205x13
+TextBlock "◐" | 18,217 22x17
+TextBlock "Colour themes" | 40,217 154x17
+TextBlock "320" | 194,219 19x13
+TextBlock "☀" | 18,249 22x17
+TextBlock "Lighting & FX presets" | 40,249 173x17
+TextBlock [3] | 213,251 0x13
+TextBlock "✎" | 18,281 22x19
+TextBlock "Watermarks" | 40,282 173x17
+TextBlock [4] | 213,284 0x13
+TextBlock "MOTION" | 16,320 205x13
+TextBlock "↻" | 18,345 22x17
+TextBlock "Animations" | 40,345 173x17
+TextBlock [5] | 213,347 0x13
+TextBlock "▶" | 18,377 22x17
+TextBlock "Scenes" | 40,377 173x17
+TextBlock [6] | 213,379 0x13
+TextBlock "⧉" | 18,409 22x19
+TextBlock "Slideshows" | 40,410 168x17
+TextBlock "1" | 208,412 5x13
+TextBlock "CODE" | 16,448 205x13
+TextBlock "ƒ" | 18,473 22x17
+TextBlock "User equations" | 40,473 173x17
+TextBlock [7] | 213,475 0x13
+TextBlock "{}" | 18,505 22x17
+TextBlock "Sandbox equations" | 40,505 173x17
+TextBlock [8] | 213,507 0x13
+TextBlock "◆" | 18,537 22x17
+TextBlock "User bulbs" | 40,537 162x17
+TextBlock "18" | 202,539 11x13
+TextBlock "∿" | 18,569 22x19
+TextBlock "Systems" | 40,570 166x17
+TextBlock "9" | 206,572 7x13
+TextBlock "Systems" [2] | 246,96 72x21
+TextBlock "physics systems: built-in examples and y.." | 328,100 257x15
+TextBlock "9 items" | 595,100 42x15
+HelpButton "?" | 246,124 26x30
+AccessText "?" | 255,130 8x17
+ToggleButton "Mine" | 278,127 54x23
+AccessText "Mine" | 291,131 28x15
+ToggleButton "★" | 338,127 39x23
+AccessText "★" | 351,131 13x15
+ComboBox | 383,123 130x32
+TextBlock "Group" | 395,130 86x17
+Button#GridBtn "▦" | 522,128 30x23
+AccessText "▦" | 533,132 8x15
+Button#ListBtn "☰" | 552,127 33x24
+AccessText "☰" | 563,131 11x16
+Button "⧉ Panel" | 594,127 69x24
+AccessText "⧉ Panel" | 605,131 47x16
+TextBlock "Shift / Ctrl-click to select several:" | 244,701 189x15
+Button "Export selected…" | 441,693 142x31
+AccessText "Export selected…" | 454,700 116x17
+Button "★ Favourite" | 591,693 107x31
+AccessText "★ Favourite" | 604,700 81x17
+Button "Delete…" | 706,693 81x31
+AccessText "Delete…" | 719,700 55x17
+TextBlock "Double-click = the primary action" | 856,701 190x15
+ListTable#ListList "Name" | 242,176 806x498
+TableView | 242,176 806x498
+TableViewColumnHeader | 248,185 72x14
+TextBlock [9] | 254,185 0x14
+TableViewColumnHeader "Name" | 320,185 275x14
+Button "Name" | 326,185 31x14
+AccessText "Name" | 326,185 31x14
+TableViewColumnHeader "Group ▴" | 595,185 137x14
+Button "Group ▴" | 601,185 42x14
+AccessText "Group ▴" | 601,185 42x14
+TableViewColumnHeader "From" | 732,185 70x14
+Button "From" | 738,185 28x14
+AccessText "From" | 738,185 28x14
+TableViewColumnHeader "Updated" | 802,185 124x14
+Button "Updated" | 808,185 46x14
+AccessText "Updated" | 808,185 46x14
+TableViewColumnHeader "Size" | 926,185 70x14
+Button "Size" | 967,185 23x14
+AccessText "Size" | 967,185 23x14
+TableViewColumnHeader "★" | 996,185 46x14
+TextBlock "★" | 1002,185 12x14
+TableViewRow "∿" | 242,211 806x54
+TableViewCell "∿" | 248,221 72x32
+TextBlock "∿" [2] | 278,229 9x16
+TableViewCell "Damped pendulum wells" | 320,221 275x32
+TextBlock "Damped pendulum wells" | 326,229 143x15
+TableViewCell "Pendulums" | 595,221 137x32
+TextBlock "Pendulums" | 601,229 63x15
+TableViewCell "built-in" | 732,221 70x32
+TextBlock "built-in" | 738,229 40x15
+TableViewCell "—" | 802,221 124x32
+TextBlock "—" | 808,229 12x15
+TableViewCell "1.6 KB" | 926,221 70x32
+TextBlock "1.6 KB" | 955,229 35x15
+TableViewCell "☆" | 996,221 46x32
+Button "☆" | 1002,229 21x15
+AccessText "☆" | 1006,229 13x15
+TableViewRow "∿" [2] | 242,265 806x54
+TableViewCell "∿" [2] | 248,275 72x32
+TextBlock "∿" [3] | 278,283 9x16
+TableViewCell "Driven pendulum" | 320,275 275x32
+TextBlock "Driven pendulum" | 326,283 99x15
+TableViewCell "Pendulums" [2] | 595,275 137x32
+TextBlock "Pendulums" [2] | 601,283 63x15
+TableViewCell "built-in" [2] | 732,275 70x32
+TextBlock "built-in" [2] | 738,283 40x15
+TableViewCell "—" [2] | 802,275 124x32
+TextBlock "—" [2] | 808,283 12x15
+TableViewCell "1.7 KB" | 926,275 70x32
+TextBlock "1.7 KB" | 955,283 35x15
+TableViewCell "☆" [2] | 996,275 46x32
+Button "☆" [2] | 1002,283 21x15
+AccessText "☆" [2] | 1006,283 13x15
+TableViewRow "∿" [3] | 242,319 806x54
+TableViewCell "∿" [3] | 248,329 72x32
+TextBlock "∿" [4] | 278,337 9x16
+TableViewCell "Driven Duffing sections" | 320,329 275x32
+TextBlock "Driven Duffing sections" | 326,337 137x15
+TableViewCell "Oscillators" | 595,329 137x32
+TextBlock "Oscillators" | 601,337 60x15
+TableViewCell "built-in" [3] | 732,329 70x32
+TextBlock "built-in" [3] | 738,337 40x15
+TableViewCell "—" [3] | 802,329 124x32
+TextBlock "—" [3] | 808,337 12x15
+TableViewCell "2 KB" | 926,329 70x32
+TextBlock "2 KB" | 963,337 27x15
+TableViewCell "☆" [3] | 996,329 46x32
+Button "☆" [3] | 1002,337 21x15
+AccessText "☆" [3] | 1006,337 13x15
+TableViewRow "∿" [4] | 242,373 806x54
+TableViewCell "∿" [4] | 248,383 72x32
+TextBlock "∿" [5] | 278,391 9x16
+TableViewCell "Duffing over damping (volume)" | 320,383 275x32
+TextBlock "Duffing over damping (volume)" | 326,391 180x15
+TableViewCell "Oscillators" [2] | 595,383 137x32
+TextBlock "Oscillators" [2] | 601,391 60x15
+TableViewCell "built-in" [4] | 732,383 70x32
+TextBlock "built-in" [4] | 738,391 40x15
+TableViewCell "—" [4] | 802,383 124x32
+TextBlock "—" [4] | 808,391 12x15
+TableViewCell "1.6 KB" [2] | 926,383 70x32
+TextBlock "1.6 KB" [2] | 955,391 35x15
+TableViewCell "☆" [4] | 996,383 46x32
+Button "☆" [4] | 1002,391 21x15
+AccessText "☆" [4] | 1006,391 13x15
+TableViewRow "∿" [5] | 242,427 806x54
+TableViewCell "∿" [5] | 248,437 72x32
+TextBlock "∿" [6] | 278,445 9x16
+TableViewCell "Duffing tangle (path length)" | 320,437 275x32
+TextBlock "Duffing tangle (path length)" | 326,445 162x15
+TableViewCell "Oscillators" [3] | 595,437 137x32
+TextBlock "Oscillators" [3] | 601,445 60x15
+TableViewCell "built-in" [5] | 732,437 70x32
+TextBlock "built-in" [5] | 738,445 40x15
+TableViewCell "—" [5] | 802,437 124x32
+TextBlock "—" [5] | 808,445 12x15
+TableViewCell "1.5 KB" | 926,437 70x32
+TextBlock "1.5 KB" | 955,445 35x15
+TableViewCell "☆" [5] | 996,437 46x32
+Button "☆" [5] | 1002,445 21x15
+AccessText "☆" [5] | 1006,445 13x15
+TableViewRow "∿" [6] | 242,481 806x54
+TableViewCell "∿" [6] | 248,491 72x32
+TextBlock "∿" [7] | 278,499 9x16
+TableViewCell "Duffing wells" | 320,491 275x32
+TextBlock "Duffing wells" | 326,499 76x15
+TableViewCell "Oscillators" [4] | 595,491 137x32
+TextBlock "Oscillators" [4] | 601,499 60x15
+TableViewCell "built-in" [6] | 732,491 70x32
+TextBlock "built-in" [6] | 738,499 40x15
+TableViewCell "—" [6] | 802,491 124x32
+TextBlock "—" [6] | 808,499 12x15
+TableViewCell "1.5 KB" [2] | 926,491 70x32
+TextBlock "1.5 KB" [2] | 955,499 35x15
+TableViewCell "☆" [6] | 996,491 46x32
+Button "☆" [6] | 1002,499 21x15
+AccessText "☆" [6] | 1006,499 13x15
+TableViewRow "∿" [7] | 242,535 806x54
+TableViewCell "∿" [7] | 248,545 72x32
+TextBlock "∿" [8] | 278,553 9x16
+TableViewCell "Henon map" | 320,545 275x32
+TextBlock "Henon map" | 326,553 67x15
+TableViewCell "Maps" | 595,545 137x32
+TextBlock "Maps" | 601,553 32x15
+TableViewCell "built-in" [7] | 732,545 70x32
+TextBlock "built-in" [7] | 738,553 40x15
+TableViewCell "—" [7] | 802,545 124x32
+TextBlock "—" [7] | 808,553 12x15
+TableViewCell "1.5 KB" [3] | 926,545 70x32
+TextBlock "1.5 KB" [3] | 955,553 35x15
+TableViewCell "☆" [7] | 996,545 46x32
+Button "☆" [7] | 1002,553 21x15
+AccessText "☆" [7] | 1006,553 13x15
+TableViewRow "∿" [8] | 242,589 806x54
+TableViewCell "∿" [8] | 248,599 72x32
+TextBlock "∿" [9] | 278,607 9x16
+TableViewCell "Henon-Heiles" | 320,599 275x32
+TextBlock "Henon-Heiles" | 326,607 80x15
+TableViewCell "Celestial" | 595,599 137x32
+TextBlock "Celestial" | 601,607 49x15
+TableViewCell "built-in" [8] | 732,599 70x32
+TextBlock "built-in" [8] | 738,607 40x15
+TableViewCell "—" [8] | 802,599 124x32
+TextBlock "—" [8] | 808,607 12x15
+TableViewCell "1.7 KB" [2] | 926,599 70x32
+TextBlock "1.7 KB" [2] | 955,607 35x15
+TableViewCell "☆" [8] | 996,599 46x32
+Button "☆" [8] | 1002,607 21x15
+AccessText "☆" [8] | 1006,607 13x15
+TableViewRow "∿" [9] | 242,643 806x54
+TableViewCell "∿" [9] | 248,653 72x32
+TextBlock "∿" [10] | 278,661 9x16
+TableViewCell "Restricted three-body" | 320,653 275x32
+TextBlock "Restricted three-body" | 326,661 129x15
+TableViewCell "Celestial" [2] | 595,653 137x32
+TextBlock "Celestial" [2] | 601,661 49x15
+TableViewCell "built-in" [9] | 732,653 70x32
+TextBlock "built-in" [9] | 738,661 40x15
+TableViewCell "—" [9] | 802,653 124x32
+TextBlock "—" [9] | 808,661 12x15
+TableViewCell "2.3 KB" | 926,653 70x32
+TextBlock "2.3 KB" | 953,661 37x15
+TableViewCell "☆" [9] | 996,653 46x32
+Button "☆" [9] | 1002,661 21x15
+AccessText "☆" [9] | 1006,661 13x15
+ScrollViewer [2] | 1061,86 339x646
+TextBlock "Select something to see it here." | 1077,100 307x15
+Button "Import .json into Systems…" | 1077,125 307x31
+AccessText "Import .json into Systems…" | 1140,132 180x17
+TextBlock "library-list-1400" | 12,8 1228x15
+ToggleButton | 1248,0 38x31
+Button "F1" | 1286,0 38x31
+TextBlock "F1" | 1299,8 12x14
+Button | 1324,0 38x31
+Button [2] | 1362,0 38x31
 
 == poster
 PosterView | 0,32 1000x760

@@ -10,6 +10,9 @@
 //
 // Rows may be replaced, moved and changed while the table is open (a list that refreshes itself): the
 // chosen row and the scroll position stay.
+//
+// Two options (#2513): with OrderAsked the owner of the rows puts them in order, and the titles only show that
+// order (ShowOrder); with Several more than one row can be chosen, which the rows keep themselves (ISelectRow).
 
 using System;
 using System.Collections;
@@ -37,6 +40,12 @@ public interface IListRow
     IComparable? SortValue(string column);
 }
 
+/// <summary>A row that knows whether it is chosen, for a table with <see cref="ListTable.Several"/>.</summary>
+public interface ISelectRow
+{
+    bool IsSelected { get; set; }
+}
+
 /// <summary>A column of a <see cref="ListTable"/>.</summary>
 public sealed class ListColumn : TableViewColumn
 {
@@ -51,6 +60,9 @@ public sealed class ListColumn : TableViewColumn
 
     /// <summary>The table's width below which the column is left out. 0 = always shown.</summary>
     public double HideBelow { get; set; }
+
+    /// <summary>False for a column that says nothing about the rows there are now (<see cref="ListTable.Use"/>).</summary>
+    internal bool Used { get; set; } = true;
 }
 
 public sealed class ListTable : Panel
@@ -72,6 +84,17 @@ public sealed class ListTable : Panel
     public ListColumn? SortedBy { get; private set; }
     public bool Descending { get; private set; }
 
+    /// <summary>Set by an owner that puts <see cref="Rows"/> in order itself: called with the column a click asks
+    /// for and the direction. The table then shows the rows as they come.</summary>
+    public Action<string, bool>? OrderAsked { get; set; }
+
+    /// <summary>More than one row can be chosen (Ctrl, Shift, Ctrl+A). The rows are <see cref="ISelectRow"/>.</summary>
+    public bool Several
+    {
+        get => Table.SelectionMode.HasFlag(SelectionMode.Multiple);
+        set => Table.SelectionMode = value ? SelectionMode.Multiple : SelectionMode.Single;
+    }
+
     internal TableView Table { get; } = new() { Classes = { "list" }, CanUserResizeColumns = false };
     internal ObservableCollection<object> Shown { get; } = new();
 
@@ -87,7 +110,8 @@ public sealed class ListTable : Panel
         Children.Add(Table);
         Children.Add(_empty);
         Columns.CollectionChanged += (_, _) => BuildColumns();
-        Table.PropertyChanged += (_, e) => { if (e.Property == ListBox.SelectedItemProperty && !_busy) Chosen = Table.SelectedItem; };
+        Table.PropertyChanged += (_, e) => { if (e.Property == ListBox.SelectedItemProperty && !_busy && !Several) Chosen = Table.SelectedItem; };
+        Table.SelectionChanged += (_, e) => { if (Several && !_busy) TakeSeveral(e); };
         SizeChanged += (_, _) => FitColumns();
     }
 
@@ -131,7 +155,11 @@ public sealed class ListTable : Panel
     }
 
     private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Later();
-    private void OnRowChanged(object? sender, PropertyChangedEventArgs e) { if (SortedBy != null) Later(); }
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_busy) return;
+        if (SortedBy != null && OrderAsked == null || Several && e.PropertyName == nameof(ISelectRow.IsSelected)) Later();
+    }
 
     // A refresh changes many rows at once: put them in order once, afterwards.
     private void Later()
@@ -149,7 +177,7 @@ public sealed class ListTable : Panel
         _watched.Clear();
         foreach (var r in rows.OfType<INotifyPropertyChanged>()) { r.PropertyChanged += OnRowChanged; _watched.Add(r); }
 
-        if (SortedBy?.Sort is { } by)
+        if (OrderAsked == null && SortedBy?.Sort is { } by)
         {
             // Rows with nothing to sort by stay at the end either way round.
             var keyed = rows.Select(r => (Row: r, Key: (r as IListRow)?.SortValue(by))).ToList();
@@ -182,7 +210,32 @@ public sealed class ListTable : Panel
     {
         if (_busy) return;
         _busy = true;
+        if (Several)
+        {
+            try
+            {
+                var on = Shown.Where(r => r is ISelectRow { IsSelected: true }).ToList();
+                if (on.Count == Table.SelectedItems!.Count && on.All(Table.SelectedItems.Contains)) return;
+                Table.SelectedItems.Clear();
+                foreach (var r in on) Table.SelectedItems.Add(r);
+            }
+            finally { _busy = false; }
+            return;
+        }
         try { Table.SelectedItem = Chosen != null && Shown.Contains(Chosen) ? Chosen : null; }
+        finally { _busy = false; }
+    }
+
+    // The rows first, then Chosen: its listeners count the chosen rows.
+    private void TakeSeveral(SelectionChangedEventArgs e)
+    {
+        _busy = true;
+        try
+        {
+            var on = Table.SelectedItems!.Cast<object>().ToHashSet();
+            foreach (var r in Shown.OfType<ISelectRow>()) r.IsSelected = on.Contains(r);
+            Chosen = e.AddedItems.Count > 0 ? e.AddedItems[^1] : Chosen != null && on.Contains(Chosen) ? Chosen : Shown.FirstOrDefault(on.Contains);
+        }
         finally { _busy = false; }
     }
 
@@ -207,11 +260,27 @@ public sealed class ListTable : Panel
     /// <summary>What a click on a column's title does.</summary>
     internal void SortBy(ListColumn c)
     {
+        if (OrderAsked != null) { OrderAsked(c.Sort!, SortedBy == c ? !Descending : c.HighFirst); return; }
         if (SortedBy != c) { SortedBy = c; Descending = c.HighFirst; }
         else if (Descending == c.HighFirst) Descending = !Descending;
         else { SortedBy = null; Descending = false; }
         Titles();
         Refresh();
+    }
+
+    /// <summary>Marks the title of the order the owner has put the rows in.</summary>
+    public void ShowOrder(string? sort, bool descending)
+    {
+        SortedBy = Columns.FirstOrDefault(c => c.Sort != null && c.Sort == sort);
+        Descending = descending;
+        Titles();
+    }
+
+    /// <summary>Leaves the column named <paramref name="sort"/> out, or takes it back.</summary>
+    public void Use(string sort, bool on)
+    {
+        foreach (var c in Columns) if (c.Sort == sort) c.Used = on;
+        FitColumns();
     }
 
     private void Titles()
@@ -228,7 +297,6 @@ public sealed class ListTable : Panel
 
     private void FitColumns()
     {
-        if (Bounds.Width <= 0) return;
-        foreach (var c in Columns) c.IsVisible = Bounds.Width >= c.HideBelow;
+        foreach (var c in Columns) c.IsVisible = c.Used && (Bounds.Width <= 0 || Bounds.Width >= c.HideBelow);
     }
 }

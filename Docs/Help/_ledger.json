@@ -237,11 +237,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",
@@ -332,11 +332,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",
@@ -410,11 +410,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",
@@ -436,11 +436,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",

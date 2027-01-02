@@ -73,6 +73,8 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         foreach (FractalType t in new[] { FractalType.Mandelbrot, FractalType.Mandelbulb, FractalType.JulibrotPair, FractalType.UserSystemBasins })
             Panel($"params-{t}-narrow", () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), Narrow, 800);
 
+        Panel("params-JulibrotPair-wide", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.JulibrotPair, new FractalParameters()), 1100, 800);
+
         // Both sides of each width at which a panel changes its layout (#2460).
         void Border(string name, Func<Control> view, Func<object?> vm, params double[] widths)
         {
@@ -158,6 +160,14 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Panel("bigbuttons", () => new BigButtonsView(), () => new BigButtonsViewModel(shell));
         var assets = FracturingFog.Assets.AssetSourceRegistry.All();
         Panel("library", () => new LibraryView(), () => new LibraryViewModel(new AssetManagerViewModel(assets), assets));
+        foreach (double w in new[] { 960.0, 1400 })
+            Panel($"library-list-{w:0}", () => new LibraryView(), () =>
+            {
+                var l = new LibraryViewModel(new AssetManagerViewModel(assets), assets);
+                l.SelectedKind = l.Kinds.Single(k => k.Kind == FracturingFog.Abstractions.Assets.AssetKind.UserSystem);
+                l.Layout = LibraryLayout.List;
+                return l;
+            }, w, 700);
         Both("poster", () => new PosterView(), () => new PosterViewModel(new PosterFormServices { AvailableBytes = () => 16L << 30 }));
         Panel("animation-860", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()), 860, 760);
         Both("animation", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()));

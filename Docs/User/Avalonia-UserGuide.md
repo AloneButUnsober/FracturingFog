@@ -739,6 +739,8 @@ open their own editors instead.
     group, then click a tile to measure that field. Each tile is the field rendered small with
     the current view, seeds and theme. The tiles of the group on screen fill in one at a time,
     and they render again a moment after the seeds, map, slice or bailout change.
+    In a wide window (from about 920 px) the gallery is on the left and the colour mode, with the
+    chosen field's settings, on the right (#2513).
   - **How to colour it** lists the seven colour modes. The settings of the chosen mode (layer
     themes, Böttcher domain contours, the 2D palette, phase κ) follow it.
   - **Settings for *field*** shows only the settings the chosen field reads: for example
@@ -789,8 +791,13 @@ the system renders and the Lab opens on it), and **Duplicate** on an example mak
 - **Browsers.** Regions, themes and watermarks open as a grid of pictures, workspaces, presets,
   animations, scenes and slideshows as a list, and equations / bulbs as code cards showing the
   first lines of the source. **▦ / ☰** switch between pictures and list. **Mine** hides built-in
-  items, **★** shows only favourites, and **Sort** orders by name, last update or (approximate)
-  size.
+  items, **★** shows only favourites, and the box beside them sorts: by name, group, kind, your own
+  first, last update (newest first) or approximate size (largest first).
+- **List** (☰, #2513). A table with picture, name, group (Systems), *From* (built-in or mine), last
+  update, size and ★; a search through every kind adds the kind. Click a column's title to sort by it
+  and again to turn the order round; the sort box follows. Items without a date or size stay last. In a
+  narrow window the last columns go first; the detail pane has what they say. ↑ / ↓ choose, with Shift
+  or Ctrl+A several, and Enter does the main action.
 - **Search** at the top looks through every kind at once; clear it to go back to the kind you
   were on.
 - **Detail pane.** Click an item to see a large picture, its kind, where it is stored, Created /

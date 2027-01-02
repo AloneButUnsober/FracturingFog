@@ -22,6 +22,7 @@ using System.Text.Json.Nodes;
 
 using FracturingFog.Abstractions;
 using FracturingFog.Abstractions.Assets;
+using FracturingFog.UI.Avalonia.Controls;
 
 using ReactiveUI;
 
@@ -54,7 +55,7 @@ public sealed class LibraryKindItem : ViewModelBase
 }
 
 /// <summary>One saved asset in a browser.</summary>
-public sealed class LibraryItem : ViewModelBase
+public sealed class LibraryItem : ViewModelBase, IListRow, ISelectRow
 {
     public LibraryItem(AssetRowViewModel row, LibraryKindItem kind, bool favourite)
     {
@@ -77,6 +78,24 @@ public sealed class LibraryItem : ViewModelBase
     public string Subtitle => (Descriptor.Group is { } g ? g + " · " : "") + (IsBuiltIn ? "built-in" : "mine") + (Descriptor.UpdatedAt is { } u ? " · " + u.ToLocalTime().ToString("yyyy-MM-dd") : "");
     public global::Avalonia.Media.Imaging.Bitmap? Thumbnail => Row.Thumbnail;
     public bool HasThumbnail => Row.HasThumbnail;
+
+    // The columns of the list (#2513).
+    public string Group => Descriptor.Group ?? "";
+    public string Origin => IsBuiltIn ? "built-in" : "mine";
+    public string Updated => Descriptor.UpdatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";
+    public string Size => Row.SizeText;
+    /// <summary>Position of the group in the order its source lists them.</summary>
+    internal int GroupRank { get; set; }
+
+    public IComparable? SortValue(string column) => column switch
+    {
+        LibraryViewModel.ByGroup => Descriptor.Group == null ? null : GroupRank,
+        LibraryViewModel.ByKind => KindItem.Title,
+        LibraryViewModel.ByOrigin => IsBuiltIn ? 1 : 0,
+        LibraryViewModel.ByUpdated => Descriptor.UpdatedAt,
+        LibraryViewModel.BySize => Descriptor.SizeOnDisk > 0 ? Descriptor.SizeOnDisk : null,
+        _ => Name,
+    };
 
     private bool _isFavourite;
     public bool IsFavourite { get => _isFavourite; set { this.RaiseAndSetIfChanged(ref _isFavourite, value); this.RaisePropertyChanged(nameof(StarText)); this.RaisePropertyChanged(nameof(StarBrush)); } }
@@ -218,9 +237,49 @@ public sealed class LibraryViewModel : ViewModelBase
     public bool OnlyMine { get => _onlyMine; set { this.RaiseAndSetIfChanged(ref _onlyMine, value); Reload(); } }
     public bool OnlyFavourites { get => _onlyFavourites; set { this.RaiseAndSetIfChanged(ref _onlyFavourites, value); Reload(); } }
 
-    public static IReadOnlyList<string> SortNames { get; } = new[] { "Name", "Updated", "Size (approx.)" };
-    private string _sort = "Name";
-    public string Sort { get => _sort; set { this.RaiseAndSetIfChanged(ref _sort, value ?? "Name"); Reload(); } }
+    // ── Order (#2513): one for every layout. The box names it, the list's titles show it and turn it round. ──
+
+    public const string ByName = "name", ByGroup = "group", ByKind = "kind", ByOrigin = "origin", ByUpdated = "updated", BySize = "size";
+
+    private static readonly (string Key, string Title, bool HighFirst)[] Orders =
+    {
+        (ByName, "Name", false), (ByGroup, "Group", false), (ByKind, "Kind", false), (ByOrigin, "Mine first", false),
+        (ByUpdated, "Updated", true), (BySize, "Size (approx.)", true),
+    };
+
+    public static IReadOnlyList<string> SortNames { get; } = Orders.Select(o => o.Title).ToArray();
+
+    private string? _sortKey;   // null: nobody has chosen one
+    private bool _sortDown;
+
+    /// <summary>What the items are sorted by. Until the user chooses: by group where every item has one
+    /// (Systems, #2255), otherwise by name.</summary>
+    public string SortKey => _sortKey ?? (_all.Count > 0 && _all.All(i => i.Descriptor.Group != null) ? ByGroup : ByName);
+
+    /// <summary>From high to low, newest first.</summary>
+    public bool SortDescending => _sortKey != null && _sortDown;
+
+    public string Sort
+    {
+        get => Orders.First(o => o.Key == SortKey).Title;
+        set
+        {
+            if (value == null || value == Sort) return;   // the box also answers when the order was set by a title
+            var o = Orders.FirstOrDefault(x => x.Title == value);
+            if (o.Key != null) SortBy(o.Key, o.HighFirst);
+        }
+    }
+
+    public void SortBy(string key, bool descending)
+    {
+        (_sortKey, _sortDown) = (key, descending);
+        Arrange();
+    }
+
+    /// <summary>The list shows every kind, not one.</summary>
+    public bool ShowsEveryKind => _search.Trim().Length > 0 && OnlyKind == null;
+    /// <summary>At least one item is in a group.</summary>
+    public bool HasGroups => _all.Any(i => i.Descriptor.Group != null);
 
     /// <summary>Cards per grid row (the view sets it from its width).</summary>
     public int Columns
@@ -257,38 +316,34 @@ public sealed class LibraryViewModel : ViewModelBase
                 _all.Add(new LibraryItem(new AssetRowViewModel(d), k, fav));
             }
         }
-        _groupOrder = null;
-        IEnumerable<LibraryItem> sorted = _sort switch
+        foreach (var k in _all.Where(i => i.Descriptor.Group != null).GroupBy(i => i.KindItem))
         {
-            "Updated" => _all.OrderByDescending(i => i.Descriptor.UpdatedAt ?? DateTime.MinValue).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase),
-            "Size (approx.)" => _all.OrderByDescending(i => i.Descriptor.SizeOnDisk).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase),
-            // #2255 — a kind with groups (Systems) lists group by group, in the source's order.
-            _ => _all.OrderBy(i => GroupRank(i)).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase),
-        };
-        Items.Clear();
-        foreach (var i in sorted) Items.Add(i);
-        BuildRows();
+            var groups = k.Select(i => i.Descriptor.Group!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var i in k) i.GroupRank = groups.FindIndex(g => g.Equals(i.Descriptor.Group, StringComparison.OrdinalIgnoreCase));
+        }
+        Arrange();
         Selected = keep == null ? null : Items.FirstOrDefault(i => i.Name.Equals(keep, StringComparison.OrdinalIgnoreCase));
+        if (Selected != null) Selected.IsSelected = true;
         this.RaisePropertyChanged(nameof(IsEmpty));
         this.RaisePropertyChanged(nameof(CountText));
     }
 
-    /// <summary>#2255 — position of an item's group in the order its source lists groups (0 for
-    /// kinds without groups, so they sort by name alone).</summary>
-    private int GroupRank(LibraryItem i)
+    // The same items in the chosen order, so that what is selected stays. Items with nothing to sort by go last.
+    private void Arrange()
     {
-        if (i.Descriptor.Group is not { } g) return 0;
-        _groupOrder ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        if (!_groupOrder.TryGetValue(g, out int r))
-        {
-            r = _all.Where(x => x.Descriptor.Group != null).Select(x => x.Descriptor.Group!)
-                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
-                    .FindIndex(x => x.Equals(g, StringComparison.OrdinalIgnoreCase));
-            _groupOrder[g] = r;
-        }
-        return r;
+        string by = SortKey;
+        var known = _all.Where(i => i.SortValue(by) != null);
+        var sorted = by == ByName
+            ? (SortDescending ? _all.OrderByDescending(i => i.Name, StringComparer.OrdinalIgnoreCase) : _all.OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase))
+            : (SortDescending ? known.OrderByDescending(i => i.SortValue(by)) : known.OrderBy(i => i.SortValue(by)))
+                .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .Concat(_all.Where(i => i.SortValue(by) == null).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase));
+        var list = sorted.ToList();
+        Items.Clear();
+        foreach (var i in list) Items.Add(i);
+        BuildRows();
+        foreach (var n in new[] { nameof(SortKey), nameof(SortDescending), nameof(Sort), nameof(ShowsEveryKind), nameof(HasGroups) }) this.RaisePropertyChanged(n);
     }
-    private Dictionary<string, int>? _groupOrder;
 
     private void BuildRows()
     {
@@ -311,7 +366,7 @@ public sealed class LibraryViewModel : ViewModelBase
         {
             this.RaiseAndSetIfChanged(ref _selected, value);
             _usedBy = null;
-            foreach (var n in new[] { nameof(HasSelected), nameof(DetailKind), nameof(DetailStoredIn), nameof(DetailCreated), nameof(DetailUpdated),
+            foreach (var n in new[] { nameof(HasSelected), nameof(DetailKind), nameof(DetailSize), nameof(DetailStoredIn), nameof(DetailCreated), nameof(DetailUpdated),
                                       nameof(DetailUsedBy), nameof(PrimaryLabel), nameof(CanEdit), nameof(SelectionCount), nameof(HasMulti),
                                       nameof(ImportJsonText) })
                 this.RaisePropertyChanged(n);
@@ -353,7 +408,8 @@ public sealed class LibraryViewModel : ViewModelBase
 
     // ── Detail ──────────────────────────────────────────────────────────────
 
-    public string DetailKind => _selected == null ? "" : _selected.KindItem.Title;
+    public string DetailKind => _selected == null ? "" : _selected.KindItem.Title + (_selected.Descriptor.Group is { } g ? " · " + g : "");
+    public string DetailSize => _selected == null ? "" : _selected.Size + " (approximate)";
     public string DetailStoredIn => _selected == null ? "" : _selected.IsBuiltIn ? "Built into Fracturing Fog (read-only)" : StoreName(_selected.Descriptor.Kind);
     public string DetailCreated => _selected?.Descriptor.CreatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "— (saved before dates were kept)";
     public string DetailUpdated => _selected?.Descriptor.UpdatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";

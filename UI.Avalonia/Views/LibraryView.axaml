@@ -68,18 +68,19 @@
             <!-- Browser -->
             <DockPanel Grid.Column="1" LastChildFill="True">
                 <Border DockPanel.Dock="Top" Padding="16,10" BorderBrush="#2E2E2E" BorderThickness="0,0,0,1">
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <!-- #2513: the buttons go below the title where both do not fit, and wrap. -->
+                    <FlexPanel Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Center" ColumnSpacing="10" RowSpacing="6">
+                        <WrapPanel ItemSpacing="10">
                             <TextBlock Text="{Binding KindTitle}" FontSize="17" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding KindSubtitle}" Classes="lbl" VerticalAlignment="Bottom" Margin="0,0,0,2" />
                             <TextBlock Text="{Binding CountText}" Classes="lbl" VerticalAlignment="Bottom" Margin="0,0,0,2" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                        </WrapPanel>
+                        <WrapPanel ItemSpacing="6" LineSpacing="6">
                             <!-- #2093: help on the Library, in the drawer -->
                             <ctl:HelpButton VerticalAlignment="Center" />
                             <ToggleButton Classes="chip" Content="Mine" IsChecked="{Binding OnlyMine}" ToolTip.Tip="Hide built-in items" />
                             <ToggleButton Classes="chip" Content="★" IsChecked="{Binding OnlyFavourites}" ToolTip.Tip="Favourites only" />
-                            <ComboBox ItemsSource="{x:Static vm:LibraryViewModel.SortNames}" SelectedItem="{Binding Sort}" MinWidth="130" ToolTip.Tip="Sort (size is approximate: assets share files)" />
+                            <ComboBox ItemsSource="{x:Static vm:LibraryViewModel.SortNames}" SelectedItem="{Binding Sort}" MinWidth="130" ToolTip.Tip="Sort. In the list (☰) a click on a column's title does the same, and a second one turns the order round. Size is approximate: assets share files." />
                             <Border Classes="segbar">
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="GridBtn" Classes="pill" Content="▦" Click="OnGrid" ToolTip.Tip="Pictures" />
@@ -87,8 +88,8 @@
                                 </StackPanel>
                             </Border>
                             <Button Classes="pill" Content="⧉ Panel" Click="OnPopOut" ToolTip.Tip="Open this kind's browser as its own panel" IsVisible="{Binding OnlyKind, Converter={x:Static ObjectConverters.IsNull}}" />
-                        </StackPanel>
-                    </Grid>
+                        </WrapPanel>
+                    </FlexPanel>
                 </Border>
 
                 <!-- Undo bar -->
@@ -100,15 +101,15 @@
                 </Border>
                 <!-- Multi-select bar -->
                 <Border DockPanel.Dock="Bottom" Padding="14,8" BorderBrush="#2E2E2E" BorderThickness="0,1,0,0">
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FlexPanel Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Center" ColumnSpacing="10" RowSpacing="6">
+                        <WrapPanel ItemSpacing="8" LineSpacing="6">
                             <TextBlock Classes="lbl" Text="Shift / Ctrl-click to select several:" VerticalAlignment="Center" />
                             <Button Classes="action neutral" Content="Export selected…" Click="OnExportSelected" />
                             <Button Classes="action neutral" Content="★ Favourite" Click="OnFavourite" />
                             <Button Classes="action neutral" Content="Delete…" Click="OnDelete" />
-                        </StackPanel>
-                        <TextBlock Grid.Column="2" Classes="lbl" VerticalAlignment="Center" Text="Double-click = the primary action" />
-                    </Grid>
+                        </WrapPanel>
+                        <TextBlock Classes="lbl" VerticalAlignment="Center" Text="Double-click = the primary action" />
+                    </FlexPanel>
                 </Border>
 
                 <Panel>
@@ -146,27 +147,39 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <ListBox x:Name="ListList" Classes="plain" ItemsSource="{Binding Items}" IsVisible="{Binding IsList}" Padding="12,10">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate DataType="vm:LibraryItem">
-                                <Border Classes="card" Classes.sel="{Binding IsSelected}" Margin="0,0,0,4" Padding="10,6" Tag="{Binding}"
-                                        PointerPressed="OnCardPressed" DoubleTapped="OnCardDoubleTapped">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                                        <Panel Width="64" Height="36" Background="#101010">
-                                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
-                                            <TextBlock Text="{Binding KindItem.Glyph}" Foreground="#4A4A4A" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasThumbnail}" />
-                                        </Panel>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding KindItem.Title}" FontSize="10" Foreground="#8C8C8C" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="{Binding Subtitle}" Classes="lbl" VerticalAlignment="Center" />
-                                        <Button Grid.Column="3" Classes="pill" Content="{Binding StarText}" Tag="{Binding}" Click="OnStar" Foreground="{Binding StarBrush}" BorderThickness="0" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <!-- #2513: what a narrow table leaves out is in the detail pane. -->
+                    <ctl:ListTable x:Name="ListList" Rows="{Binding Items}" Chosen="{Binding Selected}" Several="True" IsVisible="{Binding IsList}" Margin="12,10"
+                                   DoubleTapped="OnRowDoubleTapped" AutomationProperties.Name="Saved items">
+                        <ctl:ListColumn Title="" Width="72" HideBelow="300">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem">
+                                <Panel Width="56" Height="32" Background="#101010" HorizontalAlignment="Left">
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                    <TextBlock Text="{Binding KindItem.Glyph}" Foreground="#4A4A4A" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasThumbnail}" />
+                                </Panel>
+                            </DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Name" Sort="name" Width="2*" MinWidth="120">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Kind" Sort="kind" Width="1*" MinWidth="90">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem"><TextBlock Text="{Binding KindItem.Title}" Foreground="#9B9B9B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Group" Sort="group" Width="1*" MinWidth="90" HideBelow="380">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem"><TextBlock Text="{Binding Group}" Foreground="#9B9B9B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="From" Sort="origin" Width="70" HideBelow="440">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem"><TextBlock Text="{Binding Origin}" Foreground="#9B9B9B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Updated" Sort="updated" Width="124" HighFirst="True" HideBelow="560">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem"><TextBlock Text="{Binding Updated}" Foreground="#9B9B9B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="Size" Sort="size" Width="70" HighFirst="True" HideBelow="660" HorizontalContentAlignment="Right">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem"><TextBlock Text="{Binding Size}" Foreground="#9B9B9B" VerticalAlignment="Center" ToolTip.Tip="Approximate: assets share files" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                        <ctl:ListColumn Title="★" Width="46">
+                            <ctl:ListColumn.CellTemplate><DataTemplate x:DataType="vm:LibraryItem"><Button Classes="pill" Content="{Binding StarText}" Tag="{Binding}" Click="OnStar" Foreground="{Binding StarBrush}" BorderThickness="0" Padding="4,0" VerticalAlignment="Center" ToolTip.Tip="Favourite" AutomationProperties.Name="Favourite" /></DataTemplate></ctl:ListColumn.CellTemplate>
+                        </ctl:ListColumn>
+                    </ctl:ListTable>
 
                     <ListBox x:Name="CodeList" Classes="plain" ItemsSource="{Binding Items}" IsVisible="{Binding IsCode}" Padding="12,10">
                         <ListBox.ItemTemplate>
@@ -212,7 +225,7 @@
                                 <Button Grid.Column="1" Classes="pill" Content="✎" Click="OnRenameStart" IsEnabled="{Binding CanEdit}" ToolTip.Tip="Rename" BorderThickness="0" />
                                 <Button Grid.Column="2" Classes="pill" Content="{Binding Selected.StarText}" Click="OnFavourite" Foreground="{Binding Selected.StarBrush}" BorderThickness="0" ToolTip.Tip="Favourite" />
                             </Grid>
-                            <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                            <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
                                 <TextBlock Classes="lbl" Text="Kind" />
                                 <TextBlock Grid.Column="1" Classes="val" Text="{Binding DetailKind}" />
                                 <TextBlock Grid.Row="1" Classes="lbl" Text="Stored in" />
@@ -223,6 +236,8 @@
                                 <TextBlock Grid.Row="3" Grid.Column="1" Classes="val" Text="{Binding DetailUpdated}" />
                                 <TextBlock Grid.Row="4" Classes="lbl" Text="Used by" />
                                 <TextBlock Grid.Row="4" Grid.Column="1" Classes="val" Text="{Binding DetailUsedBy}" />
+                                <TextBlock Grid.Row="5" Classes="lbl" Text="Size" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" Classes="val" Text="{Binding DetailSize}" />
                             </Grid>
                             <Button Classes="action go" Content="{Binding PrimaryLabel}" Click="OnPrimary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
                             <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6">
