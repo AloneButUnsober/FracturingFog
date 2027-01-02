@@ -468,6 +468,7 @@ at t, because a whole morph has no batch flag (#2495).
 | 3 | **U26** #2508 | TableView foundation (F-U) + Server and Cluster screens (was six windows): workers, jobs, tile map, config with diff | high | Board 50. TableView is read-only; config edits stay rows. Two parts of the Remote section beside the connections; tables are `ctl:ListTable`. Built 2026-12-30, with bug #2509 |
 | 4 | **U27** #2510 | Server mode `TrayIcon` (optional) and #71 custom file locations in System | medium | Includes #71. Built 2027-01-01; the icon is off by default |
 | 5 | **#2503** | Bug: the Library's *Apply to view* changes a theme's name but not the picture | low | Found 2026-12-30; built 2026-12-30 |
+| 6 | **#2512** | Bug: no server badge on the picture's status line; a click on it in the docked bar does nothing | medium | Found and built 2027-01-02, after the smoke test |
 
 Closes #2096 (its design part is done; this is its build).
 

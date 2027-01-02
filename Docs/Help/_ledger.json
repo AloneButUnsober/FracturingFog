@@ -156,10 +156,10 @@
    "blocks": [
     {
      "n": 79,
-     "h": "ee201682c31d6b2c"
+     "h": "7e03de0f756362fe"
     }
    ],
-   "note": ""
+   "note": "#2512: the server badge is clicked itself; its colours are blue and grey, as in the program"
   },
   {
    "constant": "FeaturesText",
@@ -548,11 +548,11 @@
    "target": "Help/guide/toolbar.md#status-bar-bottom",
    "blocks": [
     {
-     "n": 43,
-     "h": "7ade402b25f34437"
+     "n": 78,
+     "h": "4600afe410250a24"
     }
    ],
-   "note": ""
+   "note": "#2512: the server badge is clicked itself; its colours are blue and grey, as in the program"
   },
   {
    "constant": "ToolbarText",
@@ -2301,11 +2301,11 @@
      "h": "57b802f79846b17a"
     },
     {
-     "n": 48,
-     "h": "b81ad6a5f3ae2149"
+     "n": 49,
+     "h": "64e842c58dc7c884"
     }
    ],
-   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed."
+   "note": "#2226: merged into the Client / Server user guide (guide wording); the help page now points here. #2504: Control Center section Advanced is now Remote, Performance and System; the menu path and the section list in this paragraph follow. No other text changed. #2512: the server badge is clicked itself; its colours are blue and grey, as in the program"
   },
   {
    "constant": "ClientServerText",

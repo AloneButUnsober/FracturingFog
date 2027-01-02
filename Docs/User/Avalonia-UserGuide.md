@@ -92,7 +92,7 @@ Double-click `FracturingFog.exe`. The Avalonia shell opens at 1280×800 centered
 
 On first run, `%APPDATA%\FracturingFog\` is created and populated with seed JSON files (built-in regions, default themes, an empty audio settings file). Nothing is written outside that directory.
 
-If `--server` has already been launched once on this machine, the status bar shows a green `● Server` indicator on the right edge.
+The right edge of the status bar says whether a render server runs on this computer: `● Server: running` with its port (blue), or `● Server: off` (grey).
 
 ---
 
@@ -117,7 +117,7 @@ If `--server` has already been launched once on this machine, the status bar sho
 - **Toolbar (top)** — Render / Terminal / Split mode switch, the fractal **Type picker**, quality preset, region / theme lists, record / warp / pulse toggles, modeless-dialog launchers. See [The toolbar](#the-toolbar) below.
 - **Render surface (center)** — the picture. On Windows with Direct3D 11 the user interface draws it itself, so panels and menus can lie over it; otherwise it is a native window (`NativeControlHost`) of its own. See [Who shows the picture](#who-shows-the-picture-2439). An invisible `Border` ("InputSponge") above it captures pointer / key events for the Avalonia input adapter.
 - **Slideshow VCR row** — only visible while a slideshow is running; never covered by the picture, also when it is a native window.
-- **Status bar (bottom)** — live fractal type, Zoom / Iter / CX / CY, the **badges** (#2272) and a colored `● Server` pill. The badges say how the last frame was drawn and how far to trust it: Route (GPU or CPU), Precision (`SP` = plain double; at depth the perturbation tier `DD-PT` to 1e25, `QD-PT` to 1e50, `OD-PT` beyond — other families show their own path labels), Frame (time and size), and per type the undecided launches, the energy drift, the pixels at the iteration cap, or what the type measured. Click one for the reason. Yellow with ⚠ is a warning. In a narrow window they fold behind the **…** button, whose list also chooses which badges the bar shows. The [Toolbar help page](../Help/guide/toolbar.md#badges-2272) describes each one.
+- **Status bar (bottom)** — live fractal type, Zoom / Iter / CX / CY, the **badges** (#2272) and, at the right edge, `● Server`: whether the render server of this computer runs. Click it to open Control Center → Remote → *This computer as server*. An offline render (an export, a poster) also shows there, with **Cancel**. The status line on the picture has the same parts. The badges say how the last frame was drawn and how far to trust it: Route (GPU or CPU), Precision (`SP` = plain double; at depth the perturbation tier `DD-PT` to 1e25, `QD-PT` to 1e50, `OD-PT` beyond — other families show their own path labels), Frame (time and size), and per type the undecided launches, the energy drift, the pixels at the iteration cap, or what the type measured. Click one for the reason. Yellow with ⚠ is a warning. In a narrow window they fold behind the **…** button, whose list also chooses which badges the bar shows. The [Toolbar help page](../Help/guide/toolbar.md#badges-2272) describes each one.
 
 Both the toolbar and status bar can be hidden via the Floating Menu (`Status` checkbox). Span mode hides them automatically.
 

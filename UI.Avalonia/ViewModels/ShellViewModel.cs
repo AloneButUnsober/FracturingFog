@@ -1758,7 +1758,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         set => this.RaiseAndSetIfChanged(ref _localServerIndicator, value);
     }
 
-    private string _localServerBrush = "#666666";
+    private string _localServerBrush = "#9B9B9B";
     public string LocalServerBrush
     {
         get => _localServerBrush;
@@ -1775,20 +1775,21 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         _serverPingTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, async (_, _) =>
         {
             bool up = await FracturingFog.Server.ServerInstanceProbe.IsListeningAsync("127.0.0.1", defaultPort).ConfigureAwait(true);
-            LocalServerIndicator = up ? $"● Server: running ({defaultPort})" : "● Server: off";
-            LocalServerBrush = up ? "#5B93FF" : "#666666";
+            ShowLocalServer(up, defaultPort);
         });
         _serverPingTimer.Start();
         // Fire one immediate probe so the indicator isn't grey for 5 s on launch.
         _ = Task.Run(async () =>
         {
             bool up0 = await FracturingFog.Server.ServerInstanceProbe.IsListeningAsync("127.0.0.1", defaultPort).ConfigureAwait(false);
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                LocalServerIndicator = up0 ? $"● Server: running ({defaultPort})" : "● Server: off";
-                LocalServerBrush = up0 ? "#5B93FF" : "#666666";
-            });
+            await Dispatcher.UIThread.InvokeAsync(() => ShowLocalServer(up0, defaultPort));
         });
+    }
+
+    internal void ShowLocalServer(bool up, int port)
+    {
+        LocalServerIndicator = up ? $"● Server: running ({port})" : "● Server: off";
+        LocalServerBrush = up ? "#5B93FF" : "#9B9B9B";
     }
 
     // ── Render-busy indicator (status bar dot) ───────────────────────────

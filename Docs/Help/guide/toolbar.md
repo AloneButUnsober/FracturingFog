@@ -146,7 +146,9 @@ is in the native window, a picker is always a window of its own.
 ## Status bar (bottom)
 
 - Live: CX, CY, Zoom, Iter, active precision (SP / DD / QD), render-time / progress hint.
-- Right edge: ● Server indicator (green = local server up, grey = down, red = error). Click via Floating Menu → Server… to open the admin dialog.
+- Right edge: ● Server, the render server of this computer: running with its port (blue) or off (grey). Click it to open Control Center → Remote → This computer as server.
+- Also there while it applies: *Diagnostics on* (yellow), and an offline render such as an export or a poster, with **Cancel**.
+- The status line on the picture has the same parts.
 - Precision, render time and size, the GPU route and the trust numbers are badges beside the text (below).
 
 ### Badges (#2272)

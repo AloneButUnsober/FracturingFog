@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 
 using FracturingFog.Client;
@@ -528,20 +529,66 @@ public class RemoteServerClusterTests
         Assert.Equal(RemotePart.Connections, shell.EnsureControlCenter().RemotePart);
     });
 
-    [Fact]
-    public void A_click_on_the_status_bars_server_opens_it() => Ui.Run(() =>
+    /// <summary>#2512: in the bar, which is a drag handle, and on the picture. The bar starts a window move on a
+    /// press it gets to see, and then no click comes; so the press must not reach it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_click_on_the_server_in_a_status_line_opens_it(bool onPicture) => Ui.Run(() =>
     {
         var (shell, _) = LibraryApplyThemeTests.Make();
-        var w = new Window { Width = 1000, Height = 40, Content = new StatusBarView { DataContext = shell } };
+        int drags = 0;
+        var bar = new Border { Background = Brushes.Black, Child = onPicture ? new StatusPill() : new StatusBarView() };
+        bar.PointerPressed += (_, _) => drags++;
+        var w = new Window { Width = 1000, Height = 50, Content = bar, DataContext = shell };
         w.Show(); Ui.Pump();
         try
         {
-            var pill = w.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == shell.LocalServerIndicator);
-            var at = pill.TranslatePoint(new(pill.Bounds.Width / 2, pill.Bounds.Height / 2), w)!.Value;
-            w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
-            Ui.Pump();
-            Assert.True(shell.IsControlCenterVisible);
-            Assert.Equal(RemotePart.Server, shell.EnsureControlCenter().RemotePart);
+            var server = bar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ServerButton");
+            string Words() => server.GetVisualDescendants().OfType<TextBlock>().Single().Text!;
+            foreach (var (up, words) in new[] { (false, "● Server: off"), (true, "● Server: running (5555)") })
+            {
+                shell.ShowLocalServer(up, 5555); Ui.Pump();
+                Assert.True(server.IsEffectivelyVisible);
+                Assert.Equal(words, Words());
+                shell.IsControlCenterVisible = false;
+                var at = server.TranslatePoint(new(server.Bounds.Width / 2, server.Bounds.Height / 2), w)!.Value;
+                Assert.InRange(at.X + server.Bounds.Width / 2, 0, 1000);
+                w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
+                Ui.Pump();
+                Assert.Equal(0, drags);
+                Assert.True(shell.IsControlCenterVisible);
+                Assert.Equal(RemotePart.Server, shell.EnsureControlCenter().RemotePart);
+            }
+        }
+        finally { w.Close(); }
+    });
+
+    /// <summary>#2512: an offline render shows in both status lines, and can be cancelled there.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_offline_render_can_be_cancelled_in_a_status_line(bool onPicture) => Ui.Run(() =>
+    {
+        var (shell, _) = LibraryApplyThemeTests.Make();
+        var w = new Window { Width = 1000, Height = 50, Content = onPicture ? new StatusPill() : new StatusBarView(), DataContext = shell };
+        w.Show(); Ui.Pump();
+        try
+        {
+            var cancel = w.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "RenderBusyCancel");
+            Assert.False(cancel.IsEffectivelyVisible);
+            int asked = 0;
+            using (shell.BeginRenderBusy("Exporting", () => asked++))
+            {
+                Ui.Pump(); Ui.Pump();
+                Assert.Contains(w.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "● Exporting");
+                var at = cancel.TranslatePoint(new(cancel.Bounds.Width / 2, cancel.Bounds.Height / 2), w)!.Value;
+                w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left);
+                Ui.Pump();
+                Assert.Equal(1, asked);
+            }
+            Ui.Pump(); Ui.Pump();
+            Assert.False(cancel.IsEffectivelyVisible);
         }
         finally { w.Close(); }
     });

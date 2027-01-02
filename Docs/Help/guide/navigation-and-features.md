@@ -107,7 +107,7 @@ Brightness, Contrast and Adaptive, the per-slider Lock and the Adaptive Sweep:
   Watermark   Region + theme + program label, CPU-composited into
               the BGRA buffer so it survives screenshots.
   Status bar  CX / CY / Zoom / Iter / active precision (SP/DD/QD)
-              / render time / last operation + a green / grey ●
+              / render time / last operation + a blue / grey ●
               Server indicator for the local render server.
 ```
 

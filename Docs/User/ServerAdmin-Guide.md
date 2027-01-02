@@ -423,14 +423,14 @@ For a production deployment, tail the log into your log-aggregation pipeline (El
 
 ## 14. Status Bar Indicator
 
-The Avalonia MainWindow status bar shows a colored ● Server pill on the right edge:
+The right edge of the status bar shows a colored ● Server pill, and so does the status line on the picture:
 
 | Color | Meaning |
 |---|---|
 | Blue | A server listens on the configured port of this computer |
 | Grey | None does |
 
-Click the pill to open [This computer as server](#3-this-computer-as-server), which also shows errors.
+The pill also says it in words. Click it to open [This computer as server](#3-this-computer-as-server), which also shows errors.
 
 Only the **local** server is reflected — remote server health must be checked on its own host.
 

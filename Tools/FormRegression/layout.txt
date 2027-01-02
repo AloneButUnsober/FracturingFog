@@ -19639,12 +19639,27 @@ Button [2] | 662,0 38x31
 
 == statusbar
 StatusBarView | 0,32 1200x60
-TextBlock "● Server: off" | 1099,54 101x17
+Button#ServerButton "● Server: off" | 1100,52 100x19
+TextBlock "● Server: off" | 1107,54 86x15
 TextBlock | 0,54 0x17
-FrameBadgeStrip | 1043,32 44x60
-Button "…" | 1049,53 38x18
-AccessText "…" | 1063,55 10x14
+FrameBadgeStrip | 1044,32 44x60
+Button "…" | 1050,53 38x18
+AccessText "…" | 1064,55 10x14
 TextBlock "statusbar" | 12,8 1028x15
+ToggleButton | 1048,0 38x31
+Button "F1" | 1086,0 38x31
+TextBlock "F1" | 1099,8 12x14
+Button | 1124,0 38x31
+Button [2] | 1162,0 38x31
+
+== statuspill
+Button#ServerButton "● Server: off" | 1080,47 100x19
+TextBlock "● Server: off" | 1087,49 86x15
+TextBlock | 20,49 0x15
+FrameBadgeStrip | 1024,37 44x40
+Button "…" | 1030,48 38x18
+AccessText "…" | 1044,50 10x14
+TextBlock "statuspill" | 12,8 1028x15
 ToggleButton | 1048,0 38x31
 Button "F1" | 1086,0 38x31
 TextBlock "F1" | 1099,8 12x14
@@ -21996,11 +22011,12 @@ CheckBox [4] | 215,279 28x32
 == statuspanel
 Border#DragRoot "● Server: off" | 6,6 408x26
 StatusBarView | 15,11 390x16
-TextBlock "● Server: off" | 304,11 101x16
+Button#ServerButton "● Server: off" | 305,11 100x16
+TextBlock "● Server: off" | 312,13 86x12
 TextBlock | 15,11 0x17
-FrameBadgeStrip | 248,9 44x21
-Button "…" | 254,11 38x18
-AccessText "…" | 268,13 10x14
+FrameBadgeStrip | 249,9 44x21
+Button "…" | 255,11 38x18
+AccessText "…" | 269,13 10x14
 Border#ResizeGrip | 404,22 16x16
 
 == toolbarpanel

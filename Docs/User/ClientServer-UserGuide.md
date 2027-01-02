@@ -139,8 +139,8 @@ the **Server…** admin dialog in the UI edits the same file.
 ### 1.3 Server status from the UI
 
 When `FracturingFog.exe` starts in UI mode and detects the server already
-running on the configured port, the status bar shows a green `● Server`
-indicator (grey = down, red = error — hover for the last error string).
+running on the configured port, the status bar shows a blue `● Server: running`
+(grey `● Server: off` when none does). Click it to open the server's page.
 Control Center → Remote → **Server…** opens the admin dialog:
 
 * uptime / in-flight count / completed count / last error

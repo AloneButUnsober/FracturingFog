@@ -154,6 +154,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Panel("toolbar", () => new ToolbarView(), () => shell, 1500, 120);
         Panel("toolbar-narrow", () => new ToolbarView(), () => shell, 700, 120);
         Panel("statusbar", () => new StatusBarView(), () => shell, 1200, 60);
+        Panel("statuspill", () => new StatusPill(), () => shell, 1200, 60);
         Panel("bigbuttons", () => new BigButtonsView(), () => new BigButtonsViewModel(shell));
         var assets = FracturingFog.Assets.AssetSourceRegistry.All();
         Panel("library", () => new LibraryView(), () => new LibraryViewModel(new AssetManagerViewModel(assets), assets));
