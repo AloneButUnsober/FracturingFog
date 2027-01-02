@@ -61,7 +61,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
     public PhysicsLabView()
     {
         RedesignTheme.Apply(this);
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "form.physics-lab");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "form.physics-lab"); FracturingFog.UI.Avalonia.Controls.Help.SetLabel(this, "Physics Lab");
         _sections.Bind(DataContextProperty, new AvBinding(nameof(PhysicsLabViewModel.Sections)));
         _inspector = new SectionScroll(new StackPanel { Children = { _noSections, _sections } }, _sections);
         _shell = new CodeEditorShell("PhysicsLab", "the Physics Lab", DslLanguage.System, BuildHeader(), _inspector)
@@ -79,7 +79,7 @@ public sealed class PhysicsLabView : UserControl, IDockedRenderClient
         _shell.Drawer.Add("derived", "Derived", derived, "What FF will integrate: the equations written out, and the Jacobian");
         _shell.Drawer.Add("basins", "Basins", basins, "Where the launches of the last frame ended, and how far to trust it");
         // #2168 — Help.Topic per pane: the code box opens the language reference, the rest their Lab sections.
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_shell.Editor, "physics.language");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(_shell.Editor, "physics.language"); FracturingFog.UI.Avalonia.Controls.Help.SetLabel(_shell.Editor, "System");
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(symbols, "physics.symbols");
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(derived, "physics.derived");
         FracturingFog.UI.Avalonia.Controls.Help.SetTopic(basins, "physics.basins");

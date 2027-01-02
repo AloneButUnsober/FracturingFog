@@ -402,6 +402,8 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
 
         var prev = new Button { Content = "‹", Classes = { "pill" } };
         var next = new Button { Content = "›", Classes = { "pill" } };
+        ToolTip.SetTip(prev, "Previous section");
+        ToolTip.SetTip(next, "Next section");
         prev.Click += (_, _) => ShowCompactSection((_compactIndex + _compactSections.Count - 1) % _compactSections.Count);
         next.Click += (_, _) => ShowCompactSection((_compactIndex + 1) % _compactSections.Count);
         var stepper = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 6, Margin = new Thickness(10, 4, 10, 6) };

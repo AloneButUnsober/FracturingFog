@@ -40,7 +40,7 @@ public sealed class UserEquationView : UserControl, IDockedRenderClient
     public UserEquationView()
     {
         RedesignTheme.Apply(this);
-        FfHelp.SetTopic(this, "form.calcgen");
+        FfHelp.SetTopic(this, "form.calcgen"); FfHelp.SetLabel(this, "User Equation");
         var sections = new EquationSectionsView { Margin = new Thickness(10, 8) };
         var inspector = new SectionScroll(sections, sections);
         _shell = new CodeEditorShell("UserEquation", "the Equation Studio", DslLanguage.Equation, BuildHeader(), inspector)
@@ -55,7 +55,7 @@ public sealed class UserEquationView : UserControl, IDockedRenderClient
         _shell.Editor.Bind(DslCodeEditor.TextProperty, new AvBinding(nameof(UserEquationViewModel.Source)) { Mode = AvBindingMode.TwoWay });
         var derived = BuildDerived();
         _shell.Drawer.Add("derived", "Derived", derived, "What FF works out from the equation: derivatives, deep zoom, normals, LaTeX");
-        FfHelp.SetTopic(_shell.Editor, "equation.grammar");
+        FfHelp.SetTopic(_shell.Editor, "equation.grammar"); FfHelp.SetLabel(_shell.Editor, "Equation");
         FfHelp.SetTopic(_shell.ProblemsPane, "equation.problems");
         FfHelp.SetTopic(derived, "equation.derived");
         FfHelp.SetTopic(inspector, "type.UserEquation");

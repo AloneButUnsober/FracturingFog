@@ -46,7 +46,7 @@ internal static class Ui
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
 
     /// <summary>Runs <paramref name="test"/> on the UI thread in the given culture.</summary>
-    public static void Run(Action test, string culture = "")
+    public static void Run(Action test, string culture = "", int seconds = 30)
     {
         ExceptionDispatchInfo? error = null;
         using var done = new ManualResetEventSlim();
@@ -58,7 +58,7 @@ internal static class Ui
             catch (Exception ex) { error = ExceptionDispatchInfo.Capture(ex); }
             finally { CultureInfo.CurrentCulture = before; done.Set(); }
         });
-        if (!done.Wait(TimeSpan.FromSeconds(30))) throw new TimeoutException("The UI thread did not answer for 30 seconds.");
+        if (!done.Wait(TimeSpan.FromSeconds(seconds))) throw new TimeoutException($"The UI thread did not answer for {seconds} seconds.");
         error?.Throw();
     }
 

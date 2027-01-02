@@ -263,6 +263,8 @@ public sealed partial class UserBulbView : UserControl, IDockedRenderClient
         var root = new DockPanel { LastChildFill = true };
         var prev = new Button { Content = "‹", Classes = { "pill" } };
         var next = new Button { Content = "›", Classes = { "pill" } };
+        ToolTip.SetTip(prev, "Previous section");
+        ToolTip.SetTip(next, "Next section");
         prev.Click += (_, _) => ShowSection((_sectionIndex + _sections.Count - 1) % _sections.Count);
         next.Click += (_, _) => ShowSection((_sectionIndex + 1) % _sections.Count);
         var apply = new Button { Classes = { "action", "go" }, Content = "▶" };

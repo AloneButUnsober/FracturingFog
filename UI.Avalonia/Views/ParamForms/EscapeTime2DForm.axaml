@@ -309,15 +309,15 @@
                                ToolTip.Tip="Distance to the domain's boundary, in pixels, over which the shade goes from the edge colour to the centre colour (default 24)." />
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Centre colour:" VerticalAlignment="Center" />
                 <TextBox Grid.Row="4" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                         Text="{Binding RotationDomainColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
+                         Text="{Binding RotationDomainColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" c:InvalidInput.Color="True" Margin="0,2"
                          ToolTip.Tip="Rotation-domain colour away from the boundary, AARRGGBB hex." />
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Edge colour:" VerticalAlignment="Center" />
                 <TextBox Grid.Row="5" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                         Text="{Binding RotationDomainEdgeColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
+                         Text="{Binding RotationDomainEdgeColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" c:InvalidInput.Color="True" Margin="0,2"
                          ToolTip.Tip="Rotation-domain colour at the boundary, AARRGGBB hex." />
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Chaos colour:" VerticalAlignment="Center" />
                 <TextBox Grid.Row="6" Grid.Column="1" IsEnabled="{Binding RotationDomainColoring}"
-                         Text="{Binding RotationDomainChaosColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Margin="0,2"
+                         Text="{Binding RotationDomainChaosColorHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" c:InvalidInput.Color="True" Margin="0,2"
                          ToolTip.Tip="Colour of chaotic non-converged orbits, AARRGGBB hex (default yellow)." />
             </Grid>
         </StackPanel>

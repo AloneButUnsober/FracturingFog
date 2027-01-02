@@ -30,7 +30,7 @@ public sealed class SandboxView : UserControl, IDockedRenderClient
     public SandboxView()
     {
         RedesignTheme.Apply(this);
-        FfHelp.SetTopic(this, "form.sandbox");
+        FfHelp.SetTopic(this, "form.sandbox"); FfHelp.SetLabel(this, "Sandbox");
         var sections = new SandboxSectionsView { Margin = new Thickness(10, 8) };
         _shell = new CodeEditorShell("Sandbox", "the Sandbox editor", DslLanguage.Sandbox, BuildHeader(), new SectionScroll(sections, sections))
         {
@@ -43,7 +43,7 @@ public sealed class SandboxView : UserControl, IDockedRenderClient
         _shell.Editor.PlaceholderText = "z*z + c";
         _shell.Editor.Bind(DslCodeEditor.TextProperty, new AvBinding(nameof(SandboxViewModel.Source)) { Mode = AvBindingMode.TwoWay });
         _shell.Drawer.Add("language", "Language", BuildLanguage(), "Variables, functions and operators at a glance");
-        FfHelp.SetTopic(_shell.Editor, "equation.grammar");
+        FfHelp.SetTopic(_shell.Editor, "equation.grammar"); FfHelp.SetLabel(_shell.Editor, "Equation");
         FfHelp.SetTopic(_shell.ProblemsPane, "type.Sandbox");
         Content = _shell;
 

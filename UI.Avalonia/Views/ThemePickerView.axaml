@@ -212,7 +212,8 @@
                         <!-- Without cards: how many fit in a row. -->
                         <ctl:CardPanel x:Name="Ruler" Height="0" />
                         <!-- Only the rows in view exist: a panel that changes its window builds all of its controls again. -->
-                        <ItemsControl x:Name="CardsHost">
+                        <!-- The cards have keys of their own (arrows, Enter, 1-4, Ctrl+F): Tab does not stop at each of some hundred (#2516). -->
+                        <ItemsControl x:Name="CardsHost" KeyboardNavigation.TabNavigation="None">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>

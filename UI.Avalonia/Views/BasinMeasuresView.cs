@@ -66,7 +66,7 @@ public sealed class BasinMeasuresView : UserControl
         };
         _open.Bind(IsVisibleProperty, new AvBinding(nameof(BasinMeasuresViewModel.Applies)));
         Content = _open;
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "params.basins");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "params.basins"); FracturingFog.UI.Avalonia.Controls.Help.SetLabel(this, "Basin boundaries");
 
         _open.PropertyChanged += (_, e) => { if (e.Property == Expander.IsExpandedProperty) Follow(); };
         AttachedToVisualTree += (_, _) => { _shown = true; Follow(); };

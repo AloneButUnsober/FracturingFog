@@ -84,6 +84,16 @@ The main window's own shortcuts (`M`, `G`, `F9`, …) work over the docked pictu
 
 ---
 
+## Accessibility — keyboard and screen readers
+
+- `Tab` and `Shift` + `Tab` go through a form in the order you read it. In a picker the buttons of its header come last.
+- In Quick Switch (`Ctrl` + `K`) `Tab` steps through the chips instead.
+- The toolbox's buttons do not take the keyboard, which stays with the picture. Quick Switch runs the same commands.
+- Buttons that show only a symbol (`⋯`, `↺`, `✕`) have a name for screen readers: their label, or the first sentence of their
+  tooltip.
+
+---
+
 ## Accessibility — UI Scale
 
 Resize the whole interface — every dialog, menu, and companion window — up or

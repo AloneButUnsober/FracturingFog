@@ -37,7 +37,7 @@ public sealed class ColorGenEditorView : UserControl, IDockedRenderClient
     public ColorGenEditorView()
     {
         RedesignTheme.Apply(this);
-        FfHelp.SetTopic(this, "form.colorgen");
+        FfHelp.SetTopic(this, "form.colorgen"); FfHelp.SetLabel(this, "ColorGen Editor");
         var sections = new ColorGenSectionsView { Margin = new Thickness(10, 8) };
         _shell = new CodeEditorShell("ColorGen", "the ColorGen Editor", DslLanguage.ColorGen, BuildHeader(),
             new ScrollViewer { Content = sections, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled })

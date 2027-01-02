@@ -46,7 +46,7 @@ public sealed class ReliabilityView : UserControl
         };
         _open.Bind(IsVisibleProperty, new AvBinding(nameof(ReliabilityViewModel.Applies)));
         Content = _open;
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "params.reliability");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "params.reliability"); FracturingFog.UI.Avalonia.Controls.Help.SetLabel(this, "Reliability");
 
         AttachedToVisualTree += (_, _) => { _shown = true; _vm?.Hook(); };
         DetachedFromVisualTree += (_, _) => { _shown = false; _vm?.Unhook(); };

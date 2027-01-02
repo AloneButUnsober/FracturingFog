@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:vm="using:FracturingFog.UI.Avalonia.ViewModels"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.InteriorAlphaPanel"
              x:DataType="vm:FractalParamsViewModel">
@@ -38,12 +39,12 @@
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Bg top / solid (hex):" VerticalAlignment="Center"
                            ToolTip.Tip="AARRGGBB. Top colour for Gradient, fill colour for Solid." />
                 <TextBox Grid.Row="0" Grid.Column="1"
-                         Text="{Binding Interior2DBgTopHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                         Text="{Binding Interior2DBgTopHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" c:InvalidInput.Color="True"
                          Margin="0,2" />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Bg bottom (hex):" VerticalAlignment="Center"
                            ToolTip.Tip="AARRGGBB. Bottom (horizon) colour for the Gradient background." />
                 <TextBox Grid.Row="1" Grid.Column="1"
-                         Text="{Binding Interior2DBgBottomHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                         Text="{Binding Interior2DBgBottomHex, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" c:InvalidInput.Color="True"
                          Margin="0,2" />
             </Grid>
 

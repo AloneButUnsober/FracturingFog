@@ -1299,13 +1299,13 @@
                         TickFrequency="0.1" />
                 <Button Grid.Column="2" Content="↺" Padding="6,2" Margin="4,0,0,0"
                         Click="OnResetTemperature"
-                        ToolTip.Tip="Reset temperature" />
+                        ToolTip.Tip="Reset temperature" AutomationProperties.Name="Reset temperature" />
                 <TextBlock Grid.Column="3" Classes="label" Text="Tint:" Margin="12,0,6,0" />
                 <Slider Grid.Column="4" Minimum="-1" Maximum="1" Value="{Binding Tint}"
                         TickFrequency="0.1" />
                 <Button Grid.Column="5" Content="↺" Padding="6,2" Margin="4,0,0,0"
                         Click="OnResetTint"
-                        ToolTip.Tip="Reset tint" />
+                        ToolTip.Tip="Reset tint" AutomationProperties.Name="Reset tint" />
             </Grid>
 
             <Grid Grid.Row="5" Margin="0,3,0,0" ColumnDefinitions="*,Auto">
@@ -1316,13 +1316,13 @@
                 TickFrequency="0.1" />
                 <Button Grid.Column="2" Content="↺" Padding="6,2" Margin="4,0,0,0"
                 Click="OnResetTemperature"
-                ToolTip.Tip="Reset temperature" />
+                ToolTip.Tip="Reset temperature" AutomationProperties.Name="Reset temperature" />
                 <TextBlock Grid.Column="3" Classes="label" Text="Tint:" Margin="12,0,6,0" />
                 <Slider Grid.Column="4" Minimum="-1" Maximum="1" Value="{Binding Tint}"
                 TickFrequency="0.1" />
                 <Button Grid.Column="5" Content="↺" Padding="6,2" Margin="4,0,0,0"
                 Click="OnResetTint"
-                ToolTip.Tip="Reset tint" />
+                ToolTip.Tip="Reset tint" AutomationProperties.Name="Reset tint" />
                 </Grid>-->
 
                 <StackPanel Grid.Column="0"

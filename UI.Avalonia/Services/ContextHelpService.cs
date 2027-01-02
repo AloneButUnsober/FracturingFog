@@ -258,7 +258,8 @@ internal static class ContextHelpService
                 TextBlock tb => tb.Text,
                 _ => null,
             };
-        if (string.IsNullOrWhiteSpace(s)) s = AutomationProperties.GetName(c);
+        // Not one made for screen readers (#2516): the page's title says more than half a tooltip.
+        if (string.IsNullOrWhiteSpace(s) && !Controls.SpokenName.IsGiven(c)) s = AutomationProperties.GetName(c);
         if (string.IsNullOrWhiteSpace(s)) return null;
         s = s.Replace("_", "").Replace("…", "").Replace("...", "").Trim().TrimEnd(':').Trim();
         return s.Length == 0 ? null : s;

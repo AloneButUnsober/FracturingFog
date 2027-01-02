@@ -25603,3 +25603,64 @@ TabItem#ContrastTab "WCAG Contrast" | 111,8 200x48
 AccessText "WCAG Contrast" | 123,17 176x30
 TabItem#CvdTab "Color Blindness" | 311,8 199x48
 AccessText "Color Blindness" | 323,17 175x30
+
+== palettebuilder-contrast
+TabControl#InspectorTabs | 8,8 884x624
+TabItem#NamesTab "Names" | 8,8 103x48
+AccessText "Names" | 20,17 79x30
+TabItem#ContrastTab "WCAG Contrast" | 111,8 200x48
+AccessText "WCAG Contrast" | 123,17 176x30
+TabItem#CvdTab "Color Blindness" | 311,8 199x48
+AccessText "Color Blindness" | 323,17 175x30
+ScrollViewer | 20,58 860x574
+TextBlock "1.00:1" | 110,105 41x17
+TextBlock "▲ fail" | 117,122 27x13
+TextBlock "2.72:1" | 182,105 41x17
+TextBlock "▲ fail" [2] | 189,122 27x13
+TextBlock "5.32:1" | 255,105 42x17
+TextBlock "✓ AA" | 263,122 26x13
+TextBlock "13.89:1" | 323,105 50x17
+TextBlock "✓✓ AAA" | 327,122 41x13
+TextBlock "21.00:1" | 397,105 50x17
+TextBlock "✓✓ AAA" [2] | 401,122 41x13
+TextBlock "2.72:1" [2] | 110,141 41x17
+TextBlock "▲ fail" [3] | 117,158 27x13
+TextBlock "1.00:1" [2] | 182,141 41x17
+TextBlock "▲ fail" [4] | 189,158 27x13
+TextBlock "1.96:1" | 256,141 40x17
+TextBlock "▲ fail" [5] | 262,158 27x13
+TextBlock "5.11:1" | 330,141 37x17
+TextBlock "✓ AA" [2] | 336,158 26x13
+TextBlock "7.73:1" | 403,141 39x17
+TextBlock "✓✓ AAA" [3] | 402,158 41x13
+TextBlock "5.32:1" [2] | 109,177 42x17
+TextBlock "✓ AA" [3] | 117,194 26x13
+TextBlock "1.96:1" [2] | 182,177 40x17
+TextBlock "▲ fail" [6] | 188,194 27x13
+TextBlock "1.00:1" [3] | 256,177 41x17
+TextBlock "▲ fail" [7] | 263,194 27x13
+TextBlock "2.61:1" | 328,177 40x17
+TextBlock "▲ fail" [8] | 334,194 27x13
+TextBlock "3.95:1" | 400,177 43x17
+TextBlock "◐ large" | 405,194 33x13
+TextBlock "13.89:1" [2] | 105,213 50x17
+TextBlock "✓✓ AAA" [4] | 109,230 41x13
+TextBlock "5.11:1" [2] | 184,213 37x17
+TextBlock "✓ AA" [4] | 190,230 26x13
+TextBlock "2.61:1" [2] | 256,213 40x17
+TextBlock "▲ fail" [9] | 262,230 27x13
+TextBlock "1.00:1" [4] | 328,213 41x17
+TextBlock "▲ fail" [10] | 335,230 27x13
+TextBlock "1.51:1" | 403,213 38x17
+TextBlock "▲ fail" [11] | 409,230 27x13
+TextBlock "21.00:1" [2] | 105,249 50x17
+TextBlock "✓✓ AAA" [5] | 109,266 41x13
+TextBlock "7.73:1" [2] | 183,249 39x17
+TextBlock "✓✓ AAA" [6] | 182,266 41x13
+TextBlock "3.95:1" [2] | 254,249 43x17
+TextBlock "◐ large" [2] | 259,266 33x13
+TextBlock "1.51:1" [2] | 329,249 38x17
+TextBlock "▲ fail" [12] | 335,266 27x13
+TextBlock "1.00:1" [5] | 402,249 41x17
+TextBlock "▲ fail" [13] | 409,266 27x13
+TextBlock "✓✓ AAA from 7:1 ✓ AA from 4.5:1 ◐ large:.." | 28,290 844x14

@@ -280,11 +280,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 813,
-     "h": "b68236a5e30d29ae"
+     "n": 836,
+     "h": "e27ef8efdf7fcdb2"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel"
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel number fields, pickers and keyboard: names, Tab order, invalid texts (#2516)"
   },
   {
    "constant": "FeaturesText",
@@ -319,11 +319,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 813,
-     "h": "b68236a5e30d29ae"
+     "n": 836,
+     "h": "e27ef8efdf7fcdb2"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel"
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel number fields, pickers and keyboard: names, Tab order, invalid texts (#2516)"
   },
   {
    "constant": "FeaturesText",
@@ -371,11 +371,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 813,
-     "h": "b68236a5e30d29ae"
+     "n": 836,
+     "h": "e27ef8efdf7fcdb2"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel"
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel number fields, pickers and keyboard: names, Tab order, invalid texts (#2516)"
   },
   {
    "constant": "FeaturesText",

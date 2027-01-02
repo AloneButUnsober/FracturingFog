@@ -47,6 +47,7 @@ public sealed class ThemePreviews : Panel
                 HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
                 CornerRadius = new CornerRadius(4), ClipToBounds = true, BorderThickness = new Thickness(1),
                 BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), Cursor = new Cursor(StandardCursorType.Hand) };
+            ToolTip.SetTip(Button, "A saved region with this theme");
             Button.Click += (_, _) => { if (Region != null) go(Region); };
         }
     }

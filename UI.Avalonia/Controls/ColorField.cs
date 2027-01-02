@@ -47,6 +47,7 @@ public sealed class ColorField : UserControl
             picker.ColorChanged += (_, e) => Color = e.NewColor;
             new Flyout { Content = picker }.ShowAt(swatch);
         };
+        InvalidInput.Hold(_hex, () => TryParse(_hex.Text, _alpha, out _) ? null : InvalidInput.NotAColor, Show);
         _hex.LostFocus += (_, _) => Take();
         _hex.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Take(); _hex.SelectAll(); e.Handled = true; } };
         Content = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal, Children = { swatch, _hex } };

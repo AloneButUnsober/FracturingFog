@@ -7,6 +7,7 @@
 //   dotnet run -c Release --project Tools/FormRegression -- verify [--out FOLDER] [--only TEXT]
 //   dotnet run -c Release --project Tools/FormRegression -- record [--out FOLDER]
 //   dotnet run -c Release --project Tools/FormRegression -- list
+//   dotnet run -c Release --project Tools/FormRegression -- names   (buttons and help targets without a name, #2516)
 //
 // Two baselines:
 //   layout.txt (in the repository): place and size of every control. Fails `verify` on a change.
@@ -36,7 +37,7 @@ internal static class Program
     {
         string verb = args.Length > 0 ? args[0] : "";
         string? outDir = null, only = null;
-        bool bad = verb is not ("record" or "verify" or "list");
+        bool bad = verb is not ("record" or "verify" or "list" or "names");
         for (int i = 1; i < args.Length; i++)
         {
             if (args[i] == "--out" && i + 1 < args.Length) outDir = Path.GetFullPath(args[++i]);
@@ -45,7 +46,7 @@ internal static class Program
         }
         if (bad)
         {
-            Console.WriteLine("Usage: FormRegression record [--out FOLDER] | verify [--out FOLDER] [--only TEXT] | list");
+            Console.WriteLine("Usage: FormRegression record [--out FOLDER] | verify [--out FOLDER] [--only TEXT] | list | names");
             return 2;
         }
 
@@ -91,6 +92,12 @@ internal static class Program
         foreach (string f in shot.Failures) Console.WriteLine("FAIL  " + f);
         Console.WriteLine($"{shot.Forms.Count} forms, {shot.Forms.Values.Sum(b => b.Count)} controls, {shot.Failures.Count} failed to open.");
 
+        if (verb == "names")
+        {
+            foreach (string u in shot.Unnamed) Console.WriteLine(u);
+            Console.WriteLine($"{shot.Unnamed.Count} buttons and help targets without a name.");
+            return shot.Unnamed.Count + shot.Failures.Count == 0 ? 0 : 1;
+        }
         if (verb == "list")
         {
             foreach (var (name, boxes) in shot.Forms) Console.WriteLine($"{name,-34} {boxes.Count} controls");
