@@ -40,13 +40,15 @@ namespace FracturingFog.Assets
 
         /// <summary>#2058 — the same sampling as <see cref="RenderPng"/>, as
         /// 0xAARRGGBB colours (toolbar Theme gallery swatches). Null on failure.</summary>
-        public static uint[]? SampleArgb(IColorMap? map, int samples)
+        /// <param name="turns">#2514 — coloured as Warp does at this phase. 0 also while Warp is running.</param>
+        public static uint[]? SampleArgb(IColorMap? map, int samples, float turns = 0f)
         {
             if (map == null || samples < 2) return null;
             // The map may be the one the renderer is using right now: put its
             // MaxIterations back afterwards, and leave PixelScale alone (it is
             // write-only and the renderer owns it).
             int prevIter = map.MaxIterations;
+            using var phase = Models.GradientColorMap.PreviewTurn(turns);
             try
             {
                 map.MaxIterations = SampleIterations;

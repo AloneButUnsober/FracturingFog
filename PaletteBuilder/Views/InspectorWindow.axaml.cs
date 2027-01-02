@@ -95,6 +95,15 @@ public sealed partial class InspectorWindow : Window
 
     // ── Contrast matrix ────────────────────────────────────────────────
 
+    // Pass is blue, fail yellow, large text only grey: told apart without red and green (#2516, board 77).
+    public static (string Back, string Text) ContrastColours(WcagPass p) => p switch
+    {
+        WcagPass.AAA => ("#1F4E7A", "#CFE6FF"),
+        WcagPass.AANormal => ("#1B3A57", "#CFE6FF"),
+        WcagPass.AALarge => ("#333333", "#DCDCDC"),
+        _ => ("#4D4000", "#FFCC00"),
+    };
+
     private static Control BuildContrastView(IReadOnlyList<(byte R, byte G, byte B)> swatches)
     {
         int n = swatches.Count;
@@ -107,7 +116,7 @@ public sealed partial class InspectorWindow : Window
 
         for (int i = 0; i < n; i++)
         {
-            var top = SwatchBox(swatches[i], 36);
+            var top = SwatchBox(swatches[i], 36, 72);
             Grid.SetRow(top, 0); Grid.SetColumn(top, i + 1);
             grid.Children.Add(top);
 
@@ -126,14 +135,8 @@ public sealed partial class InspectorWindow : Window
 
                 var cell = new Border
                 {
-                    Width = 64, Height = 36,
-                    Background = pass switch
-                    {
-                        WcagPass.AAA => Brush.Parse("#286440"),
-                        WcagPass.AANormal => Brush.Parse("#28503C"),
-                        WcagPass.AALarge => Brush.Parse("#4B4B28"),
-                        _ => Brush.Parse("#503028"),
-                    },
+                    Width = 72, Height = 36,
+                    Background = Brush.Parse(ContrastColours(pass).Back),
                     BorderBrush = Brush.Parse("#3C3C3C"),
                     BorderThickness = new Thickness(1),
                 };
@@ -147,8 +150,8 @@ public sealed partial class InspectorWindow : Window
                 });
                 inner.Children.Add(new TextBlock
                 {
-                    Text = WcagContrast.FormatBadge(pass),
-                    Foreground = Brushes.LightGray,
+                    Text = WcagContrast.Verdict(pass),
+                    Foreground = Brush.Parse(ContrastColours(pass).Text),
                     FontSize = 10,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
@@ -162,7 +165,19 @@ public sealed partial class InspectorWindow : Window
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = new Border { Padding = new Thickness(8), Child = grid },
+            Content = new StackPanel
+            {
+                Margin = new Thickness(8), Spacing = 8,
+                Children =
+                {
+                    grid,
+                    new TextBlock
+                    {
+                        Text = "✓✓ AAA from 7:1    ✓ AA from 4.5:1    ◐ large: enough for large text only, from 3:1    ▲ fail: under 3:1",
+                        Foreground = Brushes.LightGray, FontSize = 11,
+                    },
+                },
+            },
         };
     }
 
@@ -196,11 +211,11 @@ public sealed partial class InspectorWindow : Window
 
     // ── Tiny helpers ───────────────────────────────────────────────────
 
-    private static Border SwatchBox((byte R, byte G, byte B) c, double height)
+    private static Border SwatchBox((byte R, byte G, byte B) c, double height, double width = 64)
     {
         return new Border
         {
-            Width = 64,
+            Width = width,
             Height = height,
             Background = new SolidColorBrush(Color.FromArgb(255, c.R, c.G, c.B)),
             BorderBrush = Brushes.Black,

@@ -172,7 +172,7 @@ under the normal Phase 5 rules:
 - issues filed when the track comes up: the epic and P1, P2 first.
 
 **One exception, already in Phase 4U:** the WCAG contrast-matrix colours (problem 4) are fixed in **U31** of Phase 4U
-(accessibility pass), not as a separate Intake bug (user, 2026-12-25). P4 then only moves the fixed matrix into the
+(accessibility pass), not as a separate Intake bug (user, 2026-12-25). Done with #2516 on 2027-01-02. P4 then only moves the fixed matrix into the
 Analyse section.
 
 **Locks:** locked stops are kept on re-extract **by default** (user, 2026-12-25).
@@ -201,7 +201,7 @@ Analyse section.
 
 - When T-PAL comes up in the rotation, file the epic and P1, P2 only (CLAUDE.md → *Brainstorm and design sessions*);
   the rest stay "not filed yet" in the epic body.
-- The contrast-colour fix is part of Phase 4U's U31 and is filed with it.
+- The contrast-colour fix is part of Phase 4U's U31 (#2516, done 2027-01-02).
 
 ### Decisions (user, 2026-12-25)
 

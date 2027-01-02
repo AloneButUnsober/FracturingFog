@@ -5,8 +5,8 @@
 // section once as a named part; this code places the parts by the editor's
 // width (DockedRenderFrame decides the mode):
 //
-//   Docked   header / code pane | render (gestures pill, light compass,
-//            t timeline over it) | tabs: Params · Shape · Quality ·
+//   Docked   header / code pane | render (gestures pill, Julia c / Light /
+//            Stats buttons and what they show, t timeline over it) | tabs: Params · Shape · Quality ·
 //            Colour & light · Export
 //   Floating header / code pane | tabs: Params · View · Shape · Quality ·
 //            Colour & light · Export, with Animation (t) under them
@@ -64,6 +64,7 @@ public sealed partial class UserBulbView : UserControl, IDockedRenderClient
 
     // Docked overlays.
     private AngleCompass? _overlayCompass;
+    private PictureTools? _tools;
 
     public UserBulbView()
     {
@@ -195,14 +196,13 @@ public sealed partial class UserBulbView : UserControl, IDockedRenderClient
         {
             var m = _frame.Mirror;
             m.IsVisible = true;
-            m.TopOverlay = new Border
-            {
-                Classes = { "overlayPill" },
-                Child = new TextBlock { Text = "Orbit: drag · Zoom: wheel · Pan: right-drag", FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#DCDCDC")) },
-            };
             _overlayCompass ??= NewOverlayCompass();
-            m.CornerOverlay = new Border { Classes = { "overlayPill" }, CornerRadius = new CornerRadius(70), Padding = new Thickness(4), Child = _overlayCompass };
-            m.BottomOverlay = new Border { Classes = { "overlayPill" }, Padding = new Thickness(10, 6), Margin = new Thickness(0, 0, 150, 0), Child = _anim };
+            _tools ??= new PictureTools(_frame, _overlayCompass);
+            _tools.Panel.DataContext = DataContext;
+            m.TopOverlay = _tools.Top;
+            m.CornerOverlay = _tools.Panel;
+            _tools.Bottom.Child = _anim;   // it is elsewhere while the render floats
+            m.BottomOverlay = _tools.Bottom;
             Grid.SetColumn(m, 1);
             grid.Children.Add(m);
         }
@@ -263,6 +263,8 @@ public sealed partial class UserBulbView : UserControl, IDockedRenderClient
         var root = new DockPanel { LastChildFill = true };
         var prev = new Button { Content = "‹", Classes = { "pill" } };
         var next = new Button { Content = "›", Classes = { "pill" } };
+        ToolTip.SetTip(prev, "Previous section");
+        ToolTip.SetTip(next, "Next section");
         prev.Click += (_, _) => ShowSection((_sectionIndex + _sections.Count - 1) % _sections.Count);
         next.Click += (_, _) => ShowSection((_sectionIndex + 1) % _sections.Count);
         var apply = new Button { Classes = { "action", "go" }, Content = "▶" };
@@ -344,6 +346,7 @@ public sealed partial class UserBulbView : UserControl, IDockedRenderClient
             _vm.ErrorSpanChanged += OnErrorSpanChanged;
         }
         if (_overlayCompass != null) _overlayCompass.DataContext = DataContext;
+        if (_tools != null) _tools.Panel.DataContext = DataContext;
     }
 
     private void OnHelpRequested(object? sender, (string DocId, string? Anchor, string Title) args)

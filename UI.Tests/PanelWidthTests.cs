@@ -68,6 +68,9 @@ public class PanelWidthTests
             }),
             "chips" => (Themed(new Border { Child = new SegChoice { ItemsText = "Linear|Smoothstep|Cubic|Cosine|Step", SelectedIndex = 1 } }), new object(),
                 v => v.GetVisualDescendants().OfType<RadioButton>().Select(b => b.TranslatePoint(default, v)!.Value.Y).Distinct().Count()),
+            // #2513: the gallery of the fields and the settings beside it.
+            "julibrot fields" => (new ScrollViewer { Content = Themed(new FracturingFog.UI.Avalonia.Views.ParamForms.SpecialForm()) }, Params(FractalType.JulibrotPair),
+                v => (Grid.GetColumn(Part<StackPanel>(v, "FieldSettings")), Part<Grid>(v, "FieldGrid").ColumnDefinitions.Count)),
             _ => throw new ArgumentException(panel),
         };
     }
@@ -86,6 +89,7 @@ public class PanelWidthTests
     [InlineData("home tiles", 980)]
     [InlineData("command", 980)]
     [InlineData("rail", 720)]
+    [InlineData("julibrot fields", 890)]
     [InlineData("math plane", 560)]
     [InlineData("math plane 3d", 560)]
     [InlineData("inspector", InspectorView.CompactBelow)]

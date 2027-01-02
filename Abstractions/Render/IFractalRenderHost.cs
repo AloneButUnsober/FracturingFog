@@ -263,6 +263,9 @@ namespace FracturingFog.Render
             int columns, double cellAspect, bool color, bool invert, bool fineRamp,
             bool rampFromColor = false, FracturingFog.Imaging.AsciiFxSettings? fx = null);
 
+        /// <summary>#2514 — the effects on a small copy of the last frame. Null when the host has none.</summary>
+        IAsciiFxPreview? NewAsciiFxPreview() => null;
+
         /// <summary>Record the current frame's ASCII FX animation to a shareable
         /// text container (#230). Re-renders the same last frame <paramref name="frames"/>
         /// times, advancing the FX clock by 1/<paramref name="fps"/> each step so
@@ -427,6 +430,9 @@ namespace FracturingFog.Render
         TrustOverlaySettings TrustOverlay { get => new(); set { } }
         /// <summary>#2265 — what the overlay marked on the last frame it was drawn on, or null.</summary>
         TrustOverlayReport? LastTrustOverlay => null;
+
+        /// <summary>#2515 — how hard the last frame's rays had to work, for a type that counts it (User Bulb on the CPU), or null.</summary>
+        MarchStats? LastMarch => null;
 
         /// <summary>#2077 — the distance estimator of <paramref name="type"/>'s 3D
         /// raymarcher as of its last frame, for <see cref="FracturingFog.Render.CameraPathProbe"/>;

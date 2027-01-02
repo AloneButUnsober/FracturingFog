@@ -108,7 +108,7 @@
             <Setter Property="ctl:Adaptive.Columns" Value="*" />
             <Setter Property="ctl:Adaptive.Rows" Value="Auto,Auto" />
         </Style>
-        <Style Selector="ToggleButton.compat"><Setter Property="Grid.Row" Value="1" /></Style>
+        <Style Selector="WrapPanel.marks"><Setter Property="Grid.Row" Value="1" /></Style>
         <Style Selector="TextBlock.count"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="ctl|CardPanel"><Setter Property="CardMinWidth" Value="160" /></Style>
         <ContainerQuery Name="gallery" Query="min-width:640">
@@ -118,7 +118,7 @@
                 <Setter Property="ctl:Adaptive.Columns" Value="*,Auto" />
                 <Setter Property="ctl:Adaptive.Rows" Value="Auto" />
             </Style>
-            <Style Selector="ToggleButton.compat">
+            <Style Selector="WrapPanel.marks">
                 <Setter Property="Grid.Row" Value="0" />
                 <Setter Property="Grid.Column" Value="1" />
             </Style>
@@ -140,14 +140,24 @@
                              PlaceholderText="Search themes — name, category, kind" />
                     <TextBlock Classes="hint count" Text="{Binding CountLabel}" HorizontalAlignment="Right" Margin="0,0,12,0" />
                 </Panel>
-                <ToggleButton Classes="compat" HorizontalAlignment="Left"
-                              IsChecked="{Binding CompatibleOnly, Mode=TwoWay}"
-                              ToolTip.Tip="Only themes whose colour data the current fractal type supplies">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="✓" IsVisible="{Binding CompatibleOnly}" Foreground="#C8C864" />
-                        <TextBlock Text="{Binding CompatibleLabel}" />
-                    </StackPanel>
-                </ToggleButton>
+                <WrapPanel Classes="marks" ItemSpacing="8" LineSpacing="6">
+                    <ToggleButton Classes="compat"
+                                  IsChecked="{Binding CompatibleOnly, Mode=TwoWay}"
+                                  ToolTip.Tip="Only themes whose colour data the current fractal type supplies">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="✓" IsVisible="{Binding CompatibleOnly}" Foreground="#C8C864" />
+                            <TextBlock Text="{Binding CompatibleLabel}" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="ShowWarpButton" Classes="compat" IsVisible="{Binding HasShowWarp}" IsEnabled="{Binding CanShowWarp}"
+                                  IsChecked="{Binding ShowWarp, Mode=TwoWay}"
+                                  ToolTip.Tip="{Binding ShowWarpTip}" ToolTip.ShowOnDisabled="True">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="✓" IsVisible="{Binding ShowWarp}" Foreground="#C8C864" />
+                            <TextBlock Text="Show Warp" />
+                        </StackPanel>
+                    </ToggleButton>
+                </WrapPanel>
             </Grid>
 
             <!-- Kind chips + hint -->
@@ -202,7 +212,8 @@
                         <!-- Without cards: how many fit in a row. -->
                         <ctl:CardPanel x:Name="Ruler" Height="0" />
                         <!-- Only the rows in view exist: a panel that changes its window builds all of its controls again. -->
-                        <ItemsControl x:Name="CardsHost">
+                        <!-- The cards have keys of their own (arrows, Enter, 1-4, Ctrl+F): Tab does not stop at each of some hundred (#2516). -->
+                        <ItemsControl x:Name="CardsHost" KeyboardNavigation.TabNavigation="None">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -219,7 +230,7 @@
                                                     PointerEntered="OnCardPointerEntered"
                                                     Tapped="OnCardTapped">
                                                 <StackPanel>
-                                                    <Border Height="64" Background="{Binding Swatch}" />
+                                                    <Border Height="64" Background="{Binding Swatch}"><ctl:WarpStrip Frames="{Binding WarpFrames}" /></Border>
                                                     <StackPanel Spacing="6" Margin="12,10,12,12">
                                                         <Grid ColumnDefinitions="*,Auto">
                                                             <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"

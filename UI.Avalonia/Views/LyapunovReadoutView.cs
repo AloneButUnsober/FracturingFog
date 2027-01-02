@@ -32,6 +32,6 @@ public sealed class LyapunovReadoutView : UserControl
         };
         open.Bind(IsVisibleProperty, new AvBinding(nameof(LyapunovReadoutViewModel.Applies)));
         Content = open;
-        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "params.chaos");
+        FracturingFog.UI.Avalonia.Controls.Help.SetTopic(this, "params.chaos"); FracturingFog.UI.Avalonia.Controls.Help.SetLabel(this, "Chaos measures");
     }
 }

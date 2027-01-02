@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Bradley Brown
 
 // #2439 — the whole application with the picture drawn by Avalonia and with the native window:
-//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen|asciifx|scenetext]
+//   --rendersurfaceprobe [shots=folder] [only=docked|overlay|pickers|toolbox|studio|region|watermark|colorgen|asciifx|previews|scenetext]
 // Starts the real shell on settings of its own (nothing of the user's is written; only the saved calculators
 // in %LOCALAPPDATA% are read), drives it with window messages to itself (the mouse pointer is left alone) and compares, on both ways and while changing
 // over: the picture on the screen with the frame FF calculated, how far a drag moves the view, the frames
@@ -134,6 +134,7 @@ internal static class RenderSurfaceAppProbe
         if (Part("watermark")) Watermarks(screen);
         if (Part("colorgen")) ColorGen(screen);
         if (Part("asciifx")) AsciiFx(screen);
+        if (Part("previews")) Previews(screen, () => landed);
         if (Part("scenetext")) SceneText(screen);
         if (s_only != null) return;
         Ui(() => s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)));
@@ -966,6 +967,104 @@ internal static class RenderSurfaceAppProbe
             shell.IsTerminalMode = false;
         });
         Ok(Ui(() => Panel() == null && shell.AsciiFxPresetNames.Count == FracturingFog.Imaging.AsciiFxPresets.Names.Count), "closed, and the preset is gone");
+        Settle();
+    }
+
+    // #2514: what the moving swatches of an open gallery and the ASCII preview cost a drag of the picture.
+    private static void Previews(bool screen, Func<int> landed)
+    {
+        Say("\nMoving previews");
+        var shell = Ui(() => (ShellViewModel)s_win.DataContext!);
+        var life = (IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!;
+        if (Ui(() => MotionPreference.Reduced)) { Say("  the system asks for less motion: nothing to measure"); return; }
+        Ui(() => { s_view.Use(new RenderSurfacePolicy(RenderSurfaceChoice.Composition, true)); s_win.Activate(); shell.Main.SelectedFractalType = FractalType.Mandelbrot; });
+        Settle();
+
+        // Frames a second, and the longest time without one, while the picture is dragged beside the panel.
+        (double Fps, double Gap) Run()
+        {
+            var state = s_host.ViewState;
+            Ui(() => { state.CenterX = -0.5; state.CenterY = 0; state.Zoom = 1; s_host.Trigger(); });
+            Settle();
+            int x = s_view.PixelWidth - 200, y = s_view.PixelHeight / 2, n0 = landed(), last = n0;
+            double gap = 0, since = 0;
+            var t = Stopwatch.StartNew();
+            Send(true, 0x0201, 1, x, y);
+            for (int i = 1; i <= 110; i++)
+            {
+                Thread.Sleep(8);
+                Send(true, 0x0200, 1, x - 60 + (int)(60 * Math.Cos(i * 0.06)), y + (int)(60 * Math.Sin(i * 0.06)));
+                if (landed() is var n && n != last) { last = n; since = t.Elapsed.TotalMilliseconds; }
+                gap = Math.Max(gap, t.Elapsed.TotalMilliseconds - since);
+            }
+            double fps = (landed() - n0) / t.Elapsed.TotalSeconds;
+            Send(true, 0x0202, 0, x, y);
+            return (fps, gap);
+        }
+        void Compare(string what, Action<bool> move, Func<int> running)
+        {
+            var still = new List<(double Fps, double Gap)>();
+            var moving = new List<(double Fps, double Gap)>();
+            Run();   // warm
+            for (int i = 0; i < 12; i++)
+                foreach (bool on in i % 2 == 0 ? new[] { false, true } : new[] { true, false })
+                {
+                    Ui(() => move(on));
+                    WaitDrawn();
+                    int n = Ui(running);
+                    if (on ? n == 0 : n > 0) Ok(false, $"{what}: {n} move");
+                    (on ? moving : still).Add(Run());
+                }
+            static (double Mean, double Error) Of(List<(double Fps, double Gap)> r)
+            {
+                double mean = r.Average(v => v.Fps);
+                return (mean, Math.Sqrt(r.Sum(v => (v.Fps - mean) * (v.Fps - mean)) / (r.Count - 1) / r.Count));
+            }
+            var (a, ea) = Of(still);
+            var (b, eb) = Of(moving);
+            double noise = 2 * Math.Sqrt(ea * ea + eb * eb);
+            string said = $"{what}: still {a:0.0} \u00b1 {ea:0.0}, moving {b:0.0} \u00b1 {eb:0.0} frames a second; longest gap {still.Max(v => v.Gap):0} and {moving.Max(v => v.Gap):0} ms";
+            // Without a screen Avalonia draws a few times a second only, so the previews cost next to nothing.
+            if (screen) Ok(a - b <= Math.Max(noise, 0.05 * a), said);
+            else Say("  NOT JUDGED, no visible desktop: " + said);
+        }
+
+        var panels = Ui(() => PickerPanels.Current!);
+        Ui(() =>
+        {
+            PickerPlaces.Set("theme", new PickerPlace { Pinned = true, X = 0, Y = 0, Width = 620, Height = 686 });
+            panels.Theme.Open();
+        });
+        Ok(Until(() => Ui(() => panels.Theme.OnPicture), 3000), "the theme gallery is open on the picture, pinned");
+        Settle();
+        var took = Stopwatch.StartNew();
+        int cards = Ui(() => { took.Restart(); shell.ThemeGallery.ShowWarp = true; s_win.UpdateLayout(); took.Stop(); return s_win.GetVisualDescendants().OfType<WarpStrip>().Count(s => s.Runs); });
+        Ok(cards > 1, $"Show Warp: {cards} swatches move, made in {took.Elapsed.TotalMilliseconds:0.0} ms on the UI thread");
+        Compare("Theme gallery", on => shell.ThemeGallery.ShowWarp = on, () => s_win.GetVisualDescendants().OfType<WarpStrip>().Count(s => s.Runs));
+        if (screen)
+        {
+            Ui(() => shell.ThemeGallery.ShowWarp = false); WaitDrawn(); Shoot("gallery-still");
+            Ui(() => shell.ThemeGallery.ShowWarp = true); WaitDrawn(); Shoot("gallery-warp");
+        }
+        Ui(() => { shell.ThemeGallery.ShowWarp = false; panels.Theme.Close(); });
+        Settle();
+
+        Ui(() => ((System.Windows.Input.ICommand)shell.ShowAsciiFxPanelCommand).Execute(null));
+        PanelHostWindow? Panel() => life.Windows.OfType<PanelHostWindow>().FirstOrDefault(w => w.Panel is AsciiFxPanelView);
+        Ok(Until(() => Ui(() => Panel() is { IsVisible: true }), 8000), "the ASCII FX panel is open");
+        Ui(() => { var p = Panel()!; p.Position = s_win.Position + new PixelPoint(40, 120); s_win.Activate(); });
+        Settle();
+        Ui(() =>
+        {
+            var art = s_host.NewAsciiFxPreview()!;
+            took.Restart(); art.Take(48, 2, false); double take = took.Elapsed.TotalMilliseconds;
+            var fx = new FracturingFog.Imaging.AsciiFxSettings { HueCycle = true, Plasma = true, MatrixRain = true, Bloom = true };
+            took.Restart(); for (int i = 0; i < 200; i++) { fx.TimeSeconds = i * 0.066; art.Play(fx); }
+            Say($"  the ASCII preview takes a picture in {take:0.0} ms and a step of four effects in {took.Elapsed.TotalMilliseconds / 200:0.000} ms");
+        });
+        Compare("ASCII FX preview", on => { shell.FxPanel.HueCycle = on; shell.FxPanel.Plasma = on; }, () => Panel()!.GetVisualDescendants().OfType<AsciiFxPreview>().Count(p => p.Runs));
+        if (screen) { Ui(() => shell.FxPanel.HueCycle = true); Thread.Sleep(600); Shoot("ascii-preview"); }
+        Ui(() => { shell.FxPanel.Clear(); Panel()!.Close(); });
         Settle();
     }
 

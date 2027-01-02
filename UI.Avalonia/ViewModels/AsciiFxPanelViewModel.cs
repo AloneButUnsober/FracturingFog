@@ -33,6 +33,29 @@ public sealed partial class AsciiFxPanelViewModel : ReactiveObject
         BuildRows();
     }
 
+    // ── Preview (#2514) ───────────────────────────────────────────────────
+
+    /// <summary>Whose picture the preview shows.</summary>
+    public Func<FracturingFog.Render.IFractalRenderHost?>? PreviewHost { get; set; }
+
+    private bool _shownOnPicture, _wantsPreview = true;
+
+    /// <summary>The picture itself is ASCII and has the effects: no preview then.</summary>
+    public bool ShownOnPicture
+    {
+        get => _shownOnPicture;
+        set { this.RaiseAndSetIfChanged(ref _shownOnPicture, value); this.RaisePropertyChanged(nameof(ShowPreview)); }
+    }
+
+    /// <summary>The Preview button.</summary>
+    public bool WantsPreview
+    {
+        get => _wantsPreview;
+        set { this.RaiseAndSetIfChanged(ref _wantsPreview, value); this.RaisePropertyChanged(nameof(ShowPreview)); }
+    }
+
+    public bool ShowPreview => _wantsPreview && !_shownOnPicture;
+
     /// <summary>Turn every effect off (the "All off" button).</summary>
     public ReactiveCommand<Unit, Unit> ClearCommand { get; }
 

@@ -23,6 +23,7 @@ using FracturingFog.Models;
 using FracturingFog.Abstractions.Math;
 using FracturingFog.Batch;
 using FracturingFog.Cli;
+using FracturingFog.UI.Avalonia.Controls;
 using FracturingFog.ViewState;
 
 using ReactiveUI;
@@ -42,6 +43,17 @@ public sealed class RegionThemeRow(string group, ThemeInfo? theme) : ReactiveObj
     public string Text => Theme?.Name ?? Group;
     public IBrush? Swatch => _swatch ??= ThemeGalleryViewModel.BuildSwatch(Theme?.Swatch);
     private IBrush? _swatch;
+
+    /// <summary>#2514 — how the swatch moves while the region's Cycle is on; null while it stands still.</summary>
+    public WarpFrames? WarpFrames => _warp == null || Theme == null ? null : _frames ??= _warp(Theme.Name);
+    private Func<string, WarpFrames?>? _warp;
+    private WarpFrames? _frames;
+
+    internal void ShowWarp(Func<string, WarpFrames?>? frames)
+    {
+        _warp = frames;
+        this.RaisePropertyChanged(nameof(WarpFrames));
+    }
 
     public bool IsChosen { get => _isChosen; set => this.RaiseAndSetIfChanged(ref _isChosen, value); }
 
@@ -378,7 +390,7 @@ public sealed class RegionEditorViewModel : ViewModelBase
     public bool ShowCycleToggle => (_captured?.FractalType.ToString() ?? _model.FractalTypeName) == nameof(FractalType.AcidWarp);
 
     private bool _cycle;
-    public bool CycleEnabled { get => _cycle; set { this.RaiseAndSetIfChanged(ref _cycle, value); this.RaisePropertyChanged(nameof(Moves)); Touch(); } }
+    public bool CycleEnabled { get => _cycle; set { this.RaiseAndSetIfChanged(ref _cycle, value); this.RaisePropertyChanged(nameof(Moves)); ShowWarp(); Touch(); } }
 
     public bool HasLightingOverride => _model.HasLightingOverride;
     public IReadOnlyList<string> LightingChoices { get; private set; } = [LeaveLighting, StockLighting];
@@ -454,6 +466,13 @@ public sealed class RegionEditorViewModel : ViewModelBase
         }
     }
 
+    // #2514 — the themes of a region that cycles its palette are shown doing so.
+    private void ShowWarp()
+    {
+        Func<string, WarpFrames?>? frames = ShowCycleToggle && _cycle ? name => WarpFrames.Of(_service.SampleWarp, name) : null;
+        foreach (var r in _groups.Values.SelectMany(g => g)) r.ShowWarp(frames);
+    }
+
     public bool IsChosen(string name) => _chosen.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Put a theme into the chosen ones (last), or take it out.</summary>
@@ -486,7 +505,7 @@ public sealed class RegionEditorViewModel : ViewModelBase
         }
         this.RaisePropertyChanged(nameof(ChosenText));
         this.RaisePropertyChanged(nameof(ThemeNote));
-        if (fill) FillThemes();
+        if (fill) { ShowWarp(); FillThemes(); }
     }
 
     private void ToggleGroup(RegionThemeRow header)

@@ -132,8 +132,9 @@ public static class Num
                 if (e.NavigationMethod == NavigationMethod.Tab) _box.SelectAll();
             };
             _box.LostFocus += (_, _) => { Commit(); Refresh(); };
+            InvalidInput.Hold(_box, () => !Edited || NumText.TryParse(_box.Text ?? "", out _, GetUnit(_n)) ? null : "Not a number", Refresh);
             ToolTip.SetTip(_box, " ");
-            _box.AddHandler(ToolTip.ToolTipOpeningEvent, (_, _) => ToolTip.SetTip(_box, Tip()));
+            _box.AddHandler(ToolTip.ToolTipOpeningEvent, (_, _) => { if (!_box.Classes.Contains(InvalidInput.Class)) ToolTip.SetTip(_box, Tip()); });
             if (scope.Find<Button>("PART_NumUp") is { } up) up.Click += (_, _) => Step(_n, 1);
             if (scope.Find<Button>("PART_NumDown") is { } down) down.Click += (_, _) => Step(_n, -1);
             Refresh();

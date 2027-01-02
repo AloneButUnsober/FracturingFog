@@ -4,7 +4,20 @@
              xmlns:c="using:FracturingFog.UI.Avalonia.Controls"
              xmlns:pf="using:FracturingFog.UI.Avalonia.Views.ParamForms"
              x:Class="FracturingFog.UI.Avalonia.Views.ParamForms.SpecialForm"
+             Container.Name="special" Container.Sizing="Width"
              x:DataType="vm:FractalParamsViewModel">
+
+    <!-- #2513, board 20: the gallery of the fields beside the settings where there is room for three tiles. -->
+    <UserControl.Styles>
+        <Style Selector="Grid#FieldGrid"><Setter Property="c:Adaptive.Columns" Value="*" /><Setter Property="c:Adaptive.Rows" Value="Auto,Auto" /></Style>
+        <Style Selector="StackPanel#FieldSettings"><Setter Property="Grid.Row" Value="1" /><Setter Property="Margin" Value="0,6,0,0" /></Style>
+        <Style Selector="ListBox#FieldTileList"><Setter Property="MaxHeight" Value="400" /></Style>
+        <ContainerQuery Name="special" Query="min-width:890">
+            <Style Selector="Grid#FieldGrid"><Setter Property="c:Adaptive.Columns" Value="*,420" /><Setter Property="c:Adaptive.Rows" Value="Auto" /></Style>
+            <Style Selector="StackPanel#FieldSettings"><Setter Property="Grid.Row" Value="0" /><Setter Property="Grid.Column" Value="1" /><Setter Property="Margin" Value="0" /></Style>
+            <Style Selector="ListBox#FieldTileList"><Setter Property="MaxHeight" Value="640" /></Style>
+        </ContainerQuery>
+    </UserControl.Styles>
 
     <!--
       #2072 / #2076 - the Special template form. Chosen by ParamsFormRegistry
@@ -17,6 +30,7 @@
     -->
     <Panel>
         <StackPanel x:Name="FieldPage" Spacing="6">
+        <Grid x:Name="FieldGrid" ColumnSpacing="18" RowSpacing="6">
 
             <!-- What to measure: the 41 fields as tiles in six groups (#2076) -->
             <StackPanel IsVisible="{Binding IsDualOrbitEscape}" Spacing="6">
@@ -28,8 +42,8 @@
                          ToolTip.Tip="Field groups. Pick a group to see its fields as tiles below; the number is how many fields it holds.">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                 </ListBox>
-                <ListBox ItemsSource="{Binding FieldTiles}" SelectedItem="{Binding SelectedFieldTile, Mode=TwoWay}"
-                         Background="Transparent" MaxHeight="400"
+                <ListBox x:Name="FieldTileList" ItemsSource="{Binding FieldTiles}" SelectedItem="{Binding SelectedFieldTile, Mode=TwoWay}"
+                         Background="Transparent"
                          ToolTip.Tip="Click a tile to measure that field. Derived scalar. Intrinsic (same at any bailout): GreenRatio = log2 of the two orbits' escape-potential ratio; ExternalAngleDelta = difference of their external angles (ComplexPlane only). Bailout-dependent (artistic): EscapeSeparation |E_c−E_z|, MidpointResidual |M−s|, DualOrbitAngle. ΔN = n_c − n_z. Pair fields (read every step of both orbits): SecantLyapunov = mean ln|z+c| (defined everywhere, inside M_c too); DivergenceTime = steps until the pair separates by the divergence ratio; ClosestApproach / ClosestApproachIndex = how close the orbits get, and when; PairWinding = turns of the separation vector; MidpointPerturbation = how far the pair is from moving as one orbit; ItineraryAgreement = steps both orbits stay on the same side of the real axis. PairWinding and ItineraryAgreement are ComplexPlane only. Interior fields (live inside the set, where the orbits settle on a cycle): PhaseLag = how many steps ahead the c-orbit runs on the shared cycle (try the CxCy slice); PhaseLagFraction = the same, spread evenly across the palette; CyclePeriod = the cycle length. ComplexPlane only. Per-orbit colourings (ComplexPlane only, live inside the set too): TrapZ / TrapC / TrapDelta = closest approach of each orbit to a trap shape; StripeZ / StripeC / StripeInterference = stripe averages and their product; TiaZ / TiaC = triangle-inequality averages; OrbitThemeZ / OrbitThemeC = pick an orbit-trap / stripe / curvature theme and it colours from that one orbit. Distance (ComplexPlane only): DistanceZ / DistanceC = distance to each orbit's boundary; DualOutline = outlines of both boundaries in two colours; BinaryXor = the two orbits' binary decompositions combined; FinalAngleDelta = angle between the raw escape points.">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                     <ListBox.ItemTemplate>
@@ -46,8 +60,9 @@
                 </ListBox>
             </StackPanel>
 
+            <StackPanel x:Name="FieldSettings" Spacing="6">
             <!-- How to colour it: the seven colour modes (#979 / #1120 / #1122) -->
-            <StackPanel IsVisible="{Binding IsDualOrbitEscape}" Spacing="4" Margin="0,6,0,0">
+            <StackPanel IsVisible="{Binding IsDualOrbitEscape}" Spacing="4">
                 <TextBlock Text="How to colour it" FontWeight="SemiBold" />
                 <ListBox ItemsSource="{Binding DualOrbitColorModes}" SelectedItem="{Binding DualOrbitColorMode, Mode=TwoWay}"
                          Background="Transparent"
@@ -337,7 +352,8 @@
             <TextBlock IsVisible="{Binding HasDualOrbitFieldNote}"
                        Text="{Binding DualOrbitFieldNote}"
                        TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,4,0,0" />
-
+            </StackPanel>
+        </Grid>
         </StackPanel>
 
         <StackPanel x:Name="SeedsPage" Spacing="6">

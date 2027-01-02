@@ -86,7 +86,7 @@ How today's controls map to the new layout:
 - Look:
   - Animation ▾.
   - Themes: Any / Only chosen.
-  - Cycle (palette rotation).
+  - Cycle (palette rotation). Since #2514 the colour strips of the themes move while it is on.
   - Lighting as one 3-way choice: Ignore / Keep override / Authoritative. Confirm this
     matches today's two checkboxes before replacing them.
   - Keep embedded watermark, with Edit….
@@ -124,6 +124,7 @@ How today's controls map to the new layout:
 - Groups show "n on · total" even when collapsed.
 - Each effect row has a toggle and a label. Where the effect has a value, the row also
   has a slider, a typeable value field and the range (the range only in the wide layout).
+- Since #2514 a small preview with the effects, while the picture is not shown as ASCII (*Preview* turns it off).
 - "→ snap ANSI-16" is indented under Quantize and disabled while Quantize is off.
 - Presets are shared with the terminal FX panel (board 61). This needs a new preset store.
 

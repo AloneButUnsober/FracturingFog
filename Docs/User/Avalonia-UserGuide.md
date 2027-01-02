@@ -140,7 +140,7 @@ size on the screen.
   with the kind (Gradient, Cycling, …) as a small badge, the theme name, and its gradient as a thin
   strip underneath.
 - **Type picker** — the two-line button shows the category above the current type. Click it for a searchable, categorised list: type to search (name, category, keywords; the box shows how many types match, e.g. *70 of 77*), filter with the chips (**All**, **★ Favourites**, **2D**, **3D**, **Physics**), narrow to one category from the rail on the left (each with a colour dot and its count), star rows to favourite them, or pick from the **Recent** types at the right of the chip row. Each category heading has its colour and a one-line description, and each row is tagged **2D** or **3D**. The pane on the right shows the highlighted type's category, name, *2D · enum <name>* and description, with **Render <type>** (or Enter) to switch to it, **Regions for this type** (switches and opens the region list for that type) and **Compatible themes** (switches and opens the theme gallery with *Compatible with* on). Keys inside the picker: `↑` / `↓` move, `Enter` picks, `Ctrl + F` favourites, `Tab` reaches the category rail, `Esc` clears the search then closes. Saved equations promoted to the fractal list appear under **User code**.
-- **Theme gallery** — the Theme button shows the category, the kind badge, the theme name and its gradient. Click it for a gallery of palette **families** in three columns: a theme saved as several kinds (Gradient, Cycling, Phong 3D, PBR) is one card with a full-width gradient swatch, its name and star, its category, and a chip per kind. The search box shows how many families and themes are listed. Search, pick a category from the rail (with counts) or **★ Favourites** at the bottom of it, filter by **Kind**, or turn on **✓ Compatible with <current type>** to hide themes the current fractal type can't feed. The current theme's card has a yellow border. Hovering a card or chip previews it live on the render; clicking applies it; `Esc` (or clicking away) puts the previous theme back. Keys: arrows move across the grid, `Enter` applies, `1`–`4` switch the highlighted card's kind, `Ctrl + F` favourites.
+- **Theme gallery** — the Theme button shows the category, the kind badge, the theme name and its gradient. Click it for a gallery of palette **families** in three columns: a theme saved as several kinds (Gradient, Cycling, Phong 3D, PBR) is one card with a full-width gradient swatch, its name and star, its category, and a chip per kind. The search box shows how many families and themes are listed. Search, pick a category from the rail (with counts) or **★ Favourites** at the bottom of it, filter by **Kind**, or turn on **✓ Compatible with <current type>** to hide themes the current fractal type can't feed. **Show Warp** lets the swatches move as Warp moves each theme, at the same speed and in the same direction, while the picture stays as it is (#2514). The button is off when the system is set to show less motion. The current theme's card has a yellow border. Hovering a card or chip previews it live on the render; clicking applies it; `Esc` (or clicking away) puts the previous theme back. Keys: arrows move across the grid, `Enter` applies, `1`–`4` switch the highlighted card's kind, `Ctrl + F` favourites. `Tab` goes through the search box, the chips, the rail and the buttons of the header; it does not stop at the cards.
 - **Steppers** — `‹` / `›` beside the Type picker and the Theme gallery (and the mouse wheel over either) step to the previous / next entry of the *filtered* list. Keyboard: `Shift + [` / `Shift + ]` for types, `[` / `]` for themes.
 - **Find (`Ctrl + K`)** — Quick Switch: one search box over fractal types, colour themes, regions (labelled with their fractal type) and commands (Reset view, Record, Render / Terminal / Split, Warp, Pulse, Params, the region and theme editors, Control Center, Help, and the Explore tools: Zoom to minibrot, Snap to spiral, Detect period, Julia morph, Surprise me). It is one compact list: each group has a capitalised heading with its count, and each row a coloured mark and its kind (*type*, *theme*, *region*, *command*) at the right. Chips narrow the scope (`Tab` / `Shift + Tab` step through them), or type a prefix: `t:` types, `th:` themes, `r:` regions, `>` commands. Under **All** each group shows its top 8 hits. `↑` / `↓`, `Enter` runs the highlighted row, `Esc` closes. Each command runs exactly as its own button does.
 - **Region list** — follows the current fractal type: it lists that type's regions. Turn on the **All types** chip to list every region.
@@ -170,6 +170,9 @@ fractals and the billiards. The remaining forms get it later.
   system writes numbers that way; otherwise `1,234` is one thousand two hundred thirty-four.
 - **Enter** or leaving the field takes the number over; until then nothing renders. **Esc** brings the old value back. A number
   outside the range becomes the nearest one allowed.
+- **A text that is no number** (`1.5x`) keeps the cursor when you press `Tab`: the field gets a yellow frame and says what is
+  wrong. Correct it, or press **Esc** for the old value. A click somewhere else also brings the old value back. Colour fields
+  (`#RRGGBB`) do the same.
 - **Stepping.** With the cursor in a field, ↑ / ↓ and the mouse wheel step it: **Shift** ten times as far, **Ctrl** a tenth.
   You can also drag the label left or right. A slider beside the field works as before.
 - **Short display.** Values below 0.001 and from a million on show as `1e-8` or `3.2e7`; whole numbers from 10 000 on show in
@@ -739,6 +742,8 @@ open their own editors instead.
     group, then click a tile to measure that field. Each tile is the field rendered small with
     the current view, seeds and theme. The tiles of the group on screen fill in one at a time,
     and they render again a moment after the seeds, map, slice or bailout change.
+    In a wide window (from about 920 px) the gallery is on the left and the colour mode, with the
+    chosen field's settings, on the right (#2513).
   - **How to colour it** lists the seven colour modes. The settings of the chosen mode (layer
     themes, Böttcher domain contours, the 2D palette, phase κ) follow it.
   - **Settings for *field*** shows only the settings the chosen field reads: for example
@@ -789,8 +794,13 @@ the system renders and the Lab opens on it), and **Duplicate** on an example mak
 - **Browsers.** Regions, themes and watermarks open as a grid of pictures, workspaces, presets,
   animations, scenes and slideshows as a list, and equations / bulbs as code cards showing the
   first lines of the source. **▦ / ☰** switch between pictures and list. **Mine** hides built-in
-  items, **★** shows only favourites, and **Sort** orders by name, last update or (approximate)
-  size.
+  items, **★** shows only favourites, and the box beside them sorts: by name, group, kind, your own
+  first, last update (newest first) or approximate size (largest first).
+- **List** (☰, #2513). A table with picture, name, group (Systems), *From* (built-in or mine), last
+  update, size and ★; a search through every kind adds the kind. Click a column's title to sort by it
+  and again to turn the order round; the sort box follows. Items without a date or size stay last. In a
+  narrow window the last columns go first; the detail pane has what they say. ↑ / ↓ choose, with Shift
+  or Ctrl+A several, and Enter does the main action.
 - **Search** at the top looks through every kind at once; clear it to go back to the kind you
   were on.
 - **Detail pane.** Click an item to see a large picture, its kind, where it is stored, Created /

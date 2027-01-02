@@ -1573,7 +1573,11 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     public double PaletteCycleRate
     {
         get => _paletteCycleRate;
-        set => this.RaiseAndSetIfChanged(ref _paletteCycleRate, Math.Clamp(value, 0.01, 5.0));
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _paletteCycleRate, Math.Clamp(value, 0.01, 5.0));
+            Controls.WarpClock.Rate = _paletteCycleRate;   // #2514 — the swatches move as fast
+        }
     }
 
     private void StartPaletteCycle()

@@ -19,6 +19,7 @@ public sealed class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        Controls.SpokenName.Install();   // #2516
     }
 
     public override void OnFrameworkInitializationCompleted()

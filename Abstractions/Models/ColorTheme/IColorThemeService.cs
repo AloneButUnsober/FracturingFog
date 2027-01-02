@@ -112,6 +112,10 @@ namespace FracturingFog.Models
         /// ordinal-alphabetical. Default: none (hosts without a library).</summary>
         IReadOnlyList<ThemeInfo> EnumerateThemeInfos(FractalType? compatFor) => System.Array.Empty<ThemeInfo>();
 
+        /// <summary>#2514 — what Warp does to a theme's swatch: <paramref name="phases"/> strips of
+        /// <paramref name="samples"/> colours (0xAARRGGBB), one after the other, over one turn. Null when it cannot be told.</summary>
+        uint[]? SampleWarp(string theme, int samples, int phases) => null;
+
         /// <summary>#2068 — <paramref name="samples"/> ARGB colours along the
         /// theme's palette (0 → 1), built from <paramref name="def"/> the same
         /// way the renderer builds it (space, curve, transfer, gamma). Drives
@@ -146,6 +150,15 @@ namespace FracturingFog.Models
         /// edited or re-saved region gets a new picture. Null when the region cannot be rendered on its own (the
         /// types compiled from your source text) or takes too long.</summary>
         byte[]? GetRegionThumbnailPng(string regionName) => null;
+
+        /// <summary>#2515 — regions a small picture of <paramref name="def"/> can be made of: types its colours suit
+        /// and that render on their own, not too deep. Those of the type on show come first.</summary>
+        IReadOnlyList<string> ThemePreviewRegions(ColorThemeDef def) => System.Array.Empty<string>();
+
+        /// <summary>#2515 — the named region in the colours of <paramref name="def"/>, its brightness and contrast
+        /// included, without touching the live view. Call it off the UI thread. Null when it cannot be rendered, or when
+        /// <paramref name="ct"/> ends it.</summary>
+        uint[]? RenderThemePreview(string regionName, ColorThemeDef def, int width, int height, System.Threading.CancellationToken ct) => null;
 
         /// <summary>
         /// Load a theme by name and return its UI-neutral definition.

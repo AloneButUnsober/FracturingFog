@@ -70,7 +70,7 @@ Status: ● built as designed or close · ◐ built with recorded gaps · ○ no
 | 5–7 | Lighting & FX, Relief 3D inspectors | ● | Container-query width classes, Num.Kind (U7, U8) |
 | 8–9 | Control Center | ● | Container queries, FlexPanel, focus order (U8, U31) |
 | 10 | Workspaces, compact panels | ● | Code-behind breakpoints → container queries (U8) |
-| 11–15 | Color Theme Editor, User Bulb | ◐ | #2118 rest, Bulb viewport toggles, composition-brush previews (U29, U30) |
+| 11–15 | Color Theme Editor, User Bulb | ● | Built with U29 and U30; *Fit* is not needed since #2467 |
 | 16–20 | Library, Params | ◐ | Julibrot two columns, TableView list mode (U8, U28) |
 | 21–24 | Scene, camera path, animation | ◐ | Not in this phase (T-3D: #1279, #1280, #1281, #2193 done) |
 | 25–28 | Slideshow, Video Zoom, Output profile, audio | ● | Container queries only |
@@ -476,10 +476,10 @@ Closes #2096 (its design part is done; this is its build).
 
 | Order | ID | Issue | Effort | Notes |
 |---|---|---|---|---|
-| 1 | **U28** | Library list mode (TableView) + Julibrot two-column field gallery when wide | medium | Board 71 gaps for boards 16–20 |
-| 2 | **U29** | Composition-brush animated previews: palette cycle (Region, Theme gallery), hue cycle and ASCII FX previews | medium | Board 74 |
-| 3 | **U30** | Color Theme Editor and User Bulb leftovers: #2118 rest (favourites, Fit, Delete; thumbnails need offscreen renders), Bulb Julia c / Light / Stats viewport toggles; #525 | high | Moved from 3O / 3P |
-| 4 | **U31** | Accessibility: focus traversal order (pickers, toolbox, Quick Switch); cancel focus on invalid field values; `AutomationProperties.Name` on every F1 target and icon button; **Palette Builder WCAG contrast matrix: replace the green / dark-green / olive / red-brown pass brushes in `PaletteBuilder/Views/InspectorWindow.axaml.cs` with symbol + word + ratio, pass blue, fail yellow** (user, 2026-12-25; board 77); guard tests | medium | AutomationProperties is in one file today |
+| 1 | **U28** #2513 | Library list mode (TableView) + Julibrot two-column field gallery when wide | medium | Board 71 gaps for boards 16–20. Built 2027-01-02 |
+| 2 | **U29** #2514 | Composition-brush animated previews: palette cycle (Region, Theme gallery), hue cycle and ASCII FX previews | medium | Board 74. Built 2027-01-02. Before: the gallery's and the Region Editor's swatches stood still, the ASCII FX panel had no preview. Now `WarpStrip` draws a turn of the theme on the render thread (a custom visual: no brush of Avalonia's can hold the mix of two rows), and `AsciiFxPreview` steps the effects on a timer, as they have to be calculated. `--rendersurfaceprobe only=previews` with a visible desktop on an RTX 5080: no difference (63.9 and 64.0 frames a second). Open: the same on the GT 710 |
+| 3 | **U30** #2515 | Color Theme Editor and User Bulb leftovers: #2118 rest (favourites, Fit, Delete; thumbnails need offscreen renders), Bulb Julia c / Light / Stats viewport toggles; #525 | high | Moved from 3O / 3P. Built 2027-01-02. Before: from 580 to 900 px the settings of the theme editor were squeezed between two fixed columns (30 px wide at 580). Now the previews go under them and the columns can be dragged. *Fit* was dropped: the docked render has the view's own size since #2467 |
+| 4 | **U31** #2516 | Accessibility: focus traversal order (pickers, toolbox, Quick Switch); cancel focus on invalid field values; `AutomationProperties.Name` on every F1 target and icon button; **Palette Builder WCAG contrast matrix: replace the green / dark-green / olive / red-brown pass brushes in `PaletteBuilder/Views/InspectorWindow.axaml.cs` with symbol + word + ratio, pass blue, fail yellow** (user, 2026-12-25; board 77); guard tests | medium | Built 2027-01-02. Before: 384 buttons and F1 targets in 228 forms had no name. `SpokenName` gives them one from their text, the label beside them or their tooltip; a test opens every form and fails for a new one without. `InvalidInput` keeps the focus on Tab only, never for the mouse. Tab stopped at every card of the theme gallery (two stops each); it skips them now. Left as designed: Tab in Quick Switch changes the scope (board 4), the toolbox leaves the keyboard to the picture (#2480) |
 | 5 | **U-S2 result** | **Declined 2026-12-28 (#2434):** FF stays on the Fluent theme | — | [Fluent2-Theme-Spike.md](Fluent2-Theme-Spike.md). No follow-up issue |
 
 ### Character UI (#72) — not in this phase

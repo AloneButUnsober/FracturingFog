@@ -52,12 +52,13 @@ namespace PaletteBuilder.Services
             return WcagPass.Fail;
         }
 
-        public static string FormatBadge(WcagPass p) => p switch
+        /// <summary>A symbol and a word, so that the colour is not needed (#2516).</summary>
+        public static string Verdict(WcagPass p) => p switch
         {
-            WcagPass.AAA => "AAA",
-            WcagPass.AANormal => "AA",
-            WcagPass.AALarge => "AA·L",
-            _ => "—",
+            WcagPass.AAA => "✓✓ AAA",
+            WcagPass.AANormal => "✓ AA",
+            WcagPass.AALarge => "◐ large",
+            _ => "▲ fail",
         };
     }
 }

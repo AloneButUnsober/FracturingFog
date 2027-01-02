@@ -53,8 +53,11 @@ using GpuRoute = FracturingFog.Render.GpuRoute;
 
 namespace FracturingFog;
 
-public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource
+public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, IDepthAovSource, FracturingFog.Rendering.ILowResPreviewCalculator, FracturingFog.Rendering.IAdaptiveAaCalculator, FracturingFog.Render.IGpuRouteSource, FracturingFog.Rendering.IRaymarch3DCameraSource, FracturingFog.Render.IDistanceProbeSource, FracturingFog.Render.IMarchStatsSource
 {
+    /// <summary>#2515 — how hard the last frame's rays had to work; null when they were not counted (GPU).</summary>
+    public FracturingFog.Render.MarchStats? LastMarch { get; private set; }
+
     /// <summary>#1733 — the camera of the last frame (B3: overlays draw with it).</summary>
     public FracturingFog.Rendering.Raymarch3DCamera? LastCamera { get; private set; }
     /// <summary>#2077 — the distance estimator of the last frame (CameraPathProbe).</summary>
@@ -762,6 +765,7 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
     public void Calculate(CancellationToken ct = default)
     {
         DepthBuffer = null;   // #1009 — never describe an older frame
+        if (PixelMask is null) LastMarch = null;   // #2515: an anti-aliasing pass over some pixels keeps the frame's own
         // Lazy compile / recompile when source, chain, or axis mode changes.
         string chainKey = FractalParameters.UserBulbChain == null || FractalParameters.UserBulbChain.Count == 0
             ? string.Empty
@@ -1355,11 +1359,14 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
         // #1382 — adaptive AA: only the marked pixels (a full-size, full-detail frame).
         byte[]? mask = !lowRes && width == fullW && height == fullH
             && PixelMask is { } pmask && pmask.Length == width * height ? pmask : null;
+        long marchRays = 0, marchSteps = 0, marchStuck = 0;   // #2515
         Parallel.For(0, height, new ParallelOptions { CancellationToken = ct }, y =>
         {
             if (ct.IsCancellationRequested) return;
             double v = (1.0 - 2.0 * (y + 0.5) / height) * fovScale;
             int rowBase = y * width;
+            int rowRays = 0, rowStuck = 0;
+            long rowSteps = 0;
             for (int x = 0; x < width; x++)
             {
                 if (mask != null && mask[rowBase + x] == 0) continue;   // #1382
@@ -1414,7 +1421,8 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                 int hitStep = 0;
                 double hitDist = 0.0;
 
-                for (int step = 0; step < maxSteps; step++)
+                int step = 0;
+                for (; step < maxSteps; step++)
                 {
                     if (ct.IsCancellationRequested) return;
                     double dist = field is not null ? field.Sample(px, py, pz)
@@ -1438,6 +1446,9 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                     px += rdx * dist; py += rdy * dist; pz += rdz * dist;
                     tTotal += dist;
                 }
+                rowRays++;
+                rowSteps += Math.Min(step + 1, maxSteps);
+                if (step == maxSteps) rowStuck++;
 
                 if (!hit)
                 {
@@ -1498,7 +1509,11 @@ public sealed class UserBulbCalculator : IFractalCalculator, IStereoEyeCamera, I
                     in inputs, baseColor, in fx, deDelegate,
                     idx, depthBuf, normalBuf, hdrBuf);
             }
+            Interlocked.Add(ref marchRays, rowRays);
+            Interlocked.Add(ref marchSteps, rowSteps);
+            Interlocked.Add(ref marchStuck, rowStuck);
         });
+        if (mask is null) LastMarch = new FracturingFog.Render.MarchStats(marchRays, marchSteps, marchStuck);
 
         // Phase 4 — SSAO post-pass on the render-resolution buffer (before
         // downsample/upscale composites it into ColorBuffer). Never in low-res

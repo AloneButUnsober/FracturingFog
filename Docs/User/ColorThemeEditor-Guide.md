@@ -121,7 +121,7 @@ Docked studio (≥ 1500 px, or "Dock render here")
 ┌ Name · edited · Category · Kind ─────────────── Live  Revert  Apply  Save  ⋯ ┐
 │ Library        │ Preview on [Current view ▾]   A | B compare  ⧉ Float │ Kind  (7 buttons)│
 │ ⌕ search       │                                                      │ kind sections    │
-│ All Mine Kind  │              live render (drag / scroll here)        │ 3D lighting:     │
+│ All ★ Mine Kind│              live render (drag / scroll here)        │ 3D lighting:     │
 │ CATEGORY       │                                                      │  compass K F R   │
 │ ▬ theme  kind  │ Gradient  ▁▂▅▇▅▂▁ (histogram)                        │  Key Fill Rim    │
 │ ▬ theme  kind  │ ███████████████████ ◆ stops                          │ Highlights / PBR │
@@ -130,8 +130,9 @@ Docked studio (≥ 1500 px, or "Dock render here")
 │                │                                                      │ ▸ Post-FX ▸ Id.  │
 └────────────────┴──────────────────────────────────────────────────────┴──────────────────┘
 
-Floating (560–1500 px): header · gradient bar · [ library | settings | live preview,
+Floating (900–1500 px): header · gradient bar · [ library | settings | previews,
   Snap render window beside me, Dock render here, Random theme ]
+Floating (560–900 px): the same, with the previews and Random theme under the settings
 Compact (< 560 px, a workspace panel): header · gradient bar · ‹ [Section · n / N ▾] › ·
   one section at a time (Blend, Kind, Lighting (3D), In-set & background, Cycle, Post-FX,
   Random, Identity, Library)
@@ -140,15 +141,26 @@ Compact (< 560 px, a workspace panel): header · gradient bar · ‹ [Section ·
 - **Header** — the theme's name, a yellow **● edited** marker once you change something, its
   category and kind; **Live** (preview every edit), **Revert**, **Apply**, **Save** and **⋯**
   (*New theme*, *Copy current*, *Stops from image…*, *Import / Export palette…*,
-  *Export JSON…*, *Export C#…*, *Help*). Opening a theme does not mark it edited.
+  *Export JSON…*, *Export C#…*, *Delete from library…*, *Help*). Opening a theme does not mark it edited.
 - **Library** — every theme with its swatch, grouped by category; type to search, **Mine**
   shows your saved themes (category *User*), **This kind** the themes of the kind you are
-  editing. Click a theme to open it (you are asked first if you have unsaved changes).
+  editing, **★** your favourites; the filters can be combined. Click the **☆** on a row to make a
+  theme a favourite (**★**), and again to remove it. Favourites are the same as in the toolbar's
+  theme gallery, and count for every kind of a palette (2D, Phong, PBR). Click a theme to open it (you are asked first if you have unsaved changes).
 - **Render** — docked: the live render inside the editor with **Preview on** (jump to a saved
   region), **A | B compare** (drag the divider: A = the theme as loaded or last saved, B = your
-  edit; A follows pans and zooms until your first edit) and **⧉ Float**. Floating: a small live
-  copy of the render, **Snap render window beside me** and **Dock render here**.
-- **Kind inspector** — the seven kinds as buttons; only the sections the kind uses are shown.
+  edit; A follows pans and zooms until your first edit) and **⧉ Float**. Floating: the
+  previews, **Snap render window beside me** and **Dock render here**.
+- **Previews** (floating) — four pictures: a live copy of the render, and three saved regions with
+  the theme as you have edited it. They follow your edits after a moment. Click one to go to that
+  region. **Other regions** shows the next three; regions with a star come first, then those of the
+  fractal you are looking at. Left out are regions the theme cannot colour (a gate-colour theme
+  shows billiards and other types with outcomes), regions deeper than 10¹², your own equations,
+  Sandbox and User Bulb regions, and any region that takes too long. The theme's brightness and
+  contrast are in the pictures, *Adaptive* is not.
+- **Columns** — drag the bar between two columns to change their widths; double-click it for the
+  usual width. The editor remembers them.
+- **Kind inspector** — the eight kinds as buttons; only the sections the kind uses are shown.
 
 **Render inside the editor (#2067).** The docked view shows the one live render, calculated at the
 docked view's own size (#2467); it does not render a second time, and the main window shows the same
@@ -172,6 +184,10 @@ docks only after **Dock render here**.
 | Max zoom | Optional metadata — UI does not enforce; future-proofing for adaptive theme switching |
 
 **Save behavior:** if the typed Name already exists in the library, the editor prompts to confirm overwrite. Cancel returns to the editor with the existing entry untouched.
+
+**Delete.** **⋯ ▸ Delete from library…** removes the theme from the library, after a question. It
+works for your own themes only; a built-in theme cannot be deleted. The colours stay in the editor
+as a new theme, so **Save** puts it back.
 
 ---
 

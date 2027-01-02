@@ -18,7 +18,9 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 
+using FracturingFog.UI.Avalonia.Controls;
 using FracturingFog.UI.Avalonia.Themes;
 using FracturingFog.UI.Avalonia.ViewModels;
 
@@ -38,9 +40,17 @@ public sealed partial class LibraryView : UserControl
         RedesignTheme.Apply(this);
         DataContextChanged += (_, _) =>
         {
+            if (_vm != null) _vm.PropertyChanged -= OnVm;
             _vm = DataContext as LibraryViewModel;
+            if (_vm != null) _vm.PropertyChanged += OnVm;
             BuildRail();
+            ShowOrder();
         };
+        var table = this.FindControl<ListTable>("ListList")!;
+        table.Table.MaxHeight = double.PositiveInfinity;   // it fills the browser, where others stand in a page
+        table.OrderAsked = (key, down) => _vm?.SortBy(key, down);
+        table.Table.SelectionChanged += (_, _) => DisarmDelete();
+        table.AddHandler(KeyDownEvent, OnRowKey, RoutingStrategies.Tunnel);   // the list takes Enter for itself
         var grid = this.FindControl<ListBox>("GridList")!;
         grid.SizeChanged += (_, e) => { if (_vm != null) _vm.Columns = Math.Max(1, (int)((e.NewSize.Width - 24) / 210)); };
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
@@ -105,6 +115,35 @@ public sealed partial class LibraryView : UserControl
     private void OnCardDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (_vm != null && (sender as Control)?.Tag is LibraryItem item) _vm.Primary(item);
+    }
+
+    // ── List (#2513) ────────────────────────────────────────────────────────
+
+    private void OnVm(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryViewModel.HasGroups)) ShowOrder();   // the last one of a new order
+    }
+
+    private void ShowOrder()
+    {
+        if (_vm == null) return;
+        var table = this.FindControl<ListTable>("ListList")!;
+        table.ShowOrder(_vm.SortKey, _vm.SortDescending);
+        table.Use(LibraryViewModel.ByKind, _vm.ShowsEveryKind);
+        table.Use(LibraryViewModel.ByGroup, _vm.HasGroups);
+    }
+
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is not Visual v || v.FindAncestorOfType<Button>(includeSelf: true) != null) return;   // the star, a title
+        if (v.FindAncestorOfType<TableViewRow>(includeSelf: true)?.DataContext is LibraryItem item) _vm?.Primary(item);
+    }
+
+    private void OnRowKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.Source is Button || _vm?.Selected == null) return;
+        _vm.Primary();
+        e.Handled = true;
     }
 
     private void OnStar(object? sender, RoutedEventArgs e)

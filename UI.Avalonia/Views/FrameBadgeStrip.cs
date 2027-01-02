@@ -37,7 +37,7 @@ public sealed class FrameBadgeStrip : UserControl, IFoldingStrip
 
     public FrameBadgeStrip()
     {
-        Controls.Help.SetTopic(this, FrameBadges.HelpTopic);
+        Controls.Help.SetTopic(this, FrameBadges.HelpTopic); Controls.Help.SetLabel(this, "About the picture");
         foreach (var k in FrameBadges.Kinds)
         {
             var chip = new BadgeChip { IsVisible = false };

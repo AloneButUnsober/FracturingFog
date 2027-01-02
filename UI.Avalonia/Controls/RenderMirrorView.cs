@@ -70,7 +70,7 @@ public sealed class RenderMirrorView : UserControl
     private readonly ContentControl _corner = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 10, 10) };
     private readonly TextBlock _empty = new()
     {
-        Text = "Waiting for the first frame…", Foreground = new SolidColorBrush(Color.Parse("#9B9B9B")),
+        Text = "Waiting for the first frame…", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#9B9B9B")),
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
     };
 

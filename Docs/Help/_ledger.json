@@ -237,11 +237,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",
@@ -280,11 +280,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 772,
-     "h": "85ea7e9d88178fe8"
+     "n": 836,
+     "h": "e27ef8efdf7fcdb2"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel number fields, pickers and keyboard: names, Tab order, invalid texts (#2516)"
   },
   {
    "constant": "FeaturesText",
@@ -319,11 +319,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 772,
-     "h": "85ea7e9d88178fe8"
+     "n": 836,
+     "h": "e27ef8efdf7fcdb2"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel number fields, pickers and keyboard: names, Tab order, invalid texts (#2516)"
   },
   {
    "constant": "FeaturesText",
@@ -332,11 +332,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",
@@ -371,11 +371,11 @@
    "target": "User/Avalonia-UserGuide.md#the-toolbar",
    "blocks": [
     {
-     "n": 772,
-     "h": "85ea7e9d88178fe8"
+     "n": 836,
+     "h": "e27ef8efdf7fcdb2"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #2514: moving previews in the theme gallery, the Region Editor and the ASCII FX panel number fields, pickers and keyboard: names, Tab order, invalid texts (#2516)"
   },
   {
    "constant": "FeaturesText",
@@ -410,11 +410,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",
@@ -436,11 +436,11 @@
    "target": "User/Avalonia-UserGuide.md#params",
    "blocks": [
     {
-     "n": 1784,
-     "h": "5f7d395aeeaeebd1"
+     "n": 1811,
+     "h": "d839ca28b23e9af9"
     }
    ],
-   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed."
+   "note": "#2226: merged into the Avalonia user guide / Keyboard Shortcuts (their wording); the help section now points there. #1811, #1814: re-hashed, the adaptive anti-aliasing and solid-region rows of more types; nothing removed. #2513: the Library's list is a table; the Field tab has two columns when wide"
   },
   {
    "constant": "FeaturesText",
@@ -1283,11 +1283,11 @@
    "target": "User/ColorThemeEditor-Guide.md#2-layout",
    "blocks": [
     {
-     "n": 178,
-     "h": "fd9190a22bcd0b59"
+     "n": 352,
+     "h": "07c8866416bc62e8"
     }
    ],
-   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here. theme editor and User Bulb: previews, favourites, picture tools (#2515)"
   },
   {
    "constant": "EditorText",
@@ -1469,11 +1469,11 @@
    "target": "User/ColorThemeEditor-Guide.md#2-layout",
    "blocks": [
     {
-     "n": 211,
-     "h": "bcf55a4791dd214d"
+     "n": 224,
+     "h": "927b7c6cfab50a53"
     }
    ],
-   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here. theme editor and User Bulb: previews, favourites, picture tools (#2515)"
   },
   {
    "constant": "EditorText",
@@ -1495,11 +1495,11 @@
    "target": "User/ColorThemeEditor-Guide.md#2-layout",
    "blocks": [
     {
-     "n": 178,
-     "h": "fd9190a22bcd0b59"
+     "n": 352,
+     "h": "07c8866416bc62e8"
     }
    ],
-   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here."
+   "note": "#2226: merged into the Color Theme Editor guide (guide wording; entry points updated to the Control Center); the help page now points here. theme editor and User Bulb: previews, favourites, picture tools (#2515)"
   },
   {
    "constant": "EditorText",

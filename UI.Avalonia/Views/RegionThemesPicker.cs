@@ -21,7 +21,7 @@ internal static class RegionThemesPicker
         {
             // Nothing is previewed or set on the render: it is the region's list that changes.
             gallery ??= new ThemeGalleryViewModel(themes.EnumerateThemeInfos, type, () => null, _ => { },
-                name => (view.DataContext as RegionEditorViewModel)?.Choose(name, true), PickerStateStore.Shared);
+                name => (view.DataContext as RegionEditorViewModel)?.Choose(name, true), PickerStateStore.Shared) { WarpSource = themes.SampleWarp };
             PickerPanels.Current?.Away(PickerKind.RegionThemes, () => gallery).Toggle(button);
         };
         return view;

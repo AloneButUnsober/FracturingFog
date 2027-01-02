@@ -74,6 +74,7 @@ opens this panel: every text-art effect with its own switch. The title says how 
 | Save preset… | Saves all effects and their values under a name. The name of a preset of yours replaces it. |
 | Delete… | Deletes the chosen preset. It is there for your own ones only; the effects stay as they are. |
 | Only on (n) | Leaves out the effects that are off. |
+| Preview | The effects on a small copy of the picture, while the picture itself is not shown as ASCII. In the Terminal and Split views you see them on the picture, and the preview is hidden. |
 | All off | Turns every effect off and sets the values back. |
 
 A row has the switch and the name of an effect. Where the effect has a value, there is a slider and a field to

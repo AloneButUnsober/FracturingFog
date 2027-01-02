@@ -6,7 +6,8 @@
 // by the editor's width (DockedRenderFrame decides the mode):
 //
 //   Docked   header / [library + random] | [render + gradient + blend] | [kind inspector]
-//   Floating header / gradient / [library] | [settings] | [live preview, snap, random]
+//   Floating header / gradient / [library] | [settings] | [previews, snap, random]; under 900 px wide
+//            the third column goes under the settings (#2515)
 //   Compact  header / gradient / ‹ section ▾ › / one section
 //
 // It also feeds the gradient bar's histogram from the render (throttled,
@@ -59,6 +60,11 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
     // Docked render toolbar + floating preview.
     private readonly ToggleButton _compareToggle = new() { Classes = { "chip" }, Content = "A | B compare" };
     private RenderMirrorView? _preview;
+    private readonly ThemePreviews _previews = new();
+    private bool _narrow;
+
+    /// <summary>#2515 — from here on the floating layout has a third column.</summary>
+    internal const double ThreeColumnsFrom = 900;
 
     // Compact stepper.
     private readonly ComboBox _sectionCombo = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -109,6 +115,15 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
             if (_sectionCombo.SelectedIndex >= 0 && _sectionCombo.SelectedIndex != _compactIndex) ShowCompactSection(_sectionCombo.SelectedIndex);
         };
 
+        // #2515 — asks the library when it is needed: a theme may have been saved or deleted elsewhere.
+        if (this.FindControl<Button>("MoreButton")?.Flyout is PopupFlyoutBase more) more.Opening += (_, _) => _boundVm?.RefreshCanDelete();
+        SizeChanged += (_, e) =>
+        {
+            bool narrow = e.NewSize.Width < ThreeColumnsFrom;
+            if (narrow == _narrow) return;
+            _narrow = narrow;
+            if (_mode == DockedRenderMode.Floating) { _mode = (DockedRenderMode)(-1); ApplyRenderMode(DockedRenderMode.Floating); }
+        };
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) =>
         {
@@ -151,6 +166,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
             Detach(c);
         if (_frame != null) Detach(_frame.Mirror);
         if (_preview != null) Detach(_preview);
+        Detach(_previews);
         Detach(_compareToggle);
         Detach(_sectionCombo);
         Detach(_compactBody);
@@ -212,7 +228,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         DockPanel.SetDock(_header, Dock.Top);
         root.Children.Add(_header);
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("280,*,410") };
+        var grid = StudioColumns.BuildThree(new("ThemeEditor.Library", 280, 200), new("ThemeEditor.Inspector", 410, 350), 360);
 
         // Left: library + random.
         var left = new DockPanel { LastChildFill = true, Margin = new Thickness(12, 12, 8, 12) };
@@ -220,7 +236,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         _random.Margin = new Thickness(0, 10, 0, 0);
         left.Children.Add(_random);
         left.Children.Add(_library);
-        grid.Children.Add(new Border { Child = left, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(0, 0, 1, 0) });
+        grid.Children.Add(left);
 
         // Centre: render toolbar, render, gradient + blend.
         var centre = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
@@ -248,14 +264,13 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         var underBorder = new Border { Child = under, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(0, 1, 0, 0) };
         Grid.SetRow(underBorder, 2);
         centre.Children.Add(underBorder);
-        Grid.SetColumn(centre, 1);
+        Grid.SetColumn(centre, 2);
         grid.Children.Add(centre);
 
         // Right: kind inspector.
         var insp = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = Pane(KindInspector(foldMost: true)) };
-        var rb = new Border { Child = insp, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(1, 0, 0, 0) };
-        Grid.SetColumn(rb, 2);
-        grid.Children.Add(rb);
+        Grid.SetColumn(insp, 4);
+        grid.Children.Add(insp);
 
         root.Children.Add(grid);
         return root;
@@ -274,9 +289,9 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         DockPanel.SetDock(grad, Dock.Top);
         root.Children.Add(grad);
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,*,300") };
-        var lib = new Border { Child = _library, Padding = new Thickness(12, 12, 8, 12), BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(0, 0, 1, 0) };
-        grid.Children.Add(lib);
+        StudioColumns.Side library = new("ThemeEditor.LibraryFloating", 250, 170), previews = new("ThemeEditor.Previews", 300, 250);
+        var grid = _narrow ? StudioColumns.BuildTwo(library, 344) : StudioColumns.BuildThree(library, previews, 344);
+        grid.Children.Add(new Border { Child = _library, Padding = new Thickness(12, 12, 8, 12) });
 
         var settings = new StackPanel { Spacing = 12 };
         settings.Children.Add(_kind);
@@ -291,24 +306,56 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         settings.Children.Add(Titled("Cycle", _cycle).Also(t => t.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(nameof(ColorThemeEditorViewModel.ShowCycle)))));
         settings.Children.Add(Fold("Post-FX defaults", "brightness, contrast, adaptive", _postFx));
         settings.Children.Add(Fold("Identity", "name, category, description, max zoom", _identity));
+        var top = PreviewPart();
+        if (_narrow)
+        {
+            settings.Children.Add(top);
+            _random.Margin = new Thickness(0);
+            settings.Children.Add(_random);
+        }
         var mid = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = Pane(settings, 16) };
-        Grid.SetColumn(mid, 1);
+        Grid.SetColumn(mid, 2);
         grid.Children.Add(mid);
+        if (!_narrow)
+        {
+            var right = new DockPanel { LastChildFill = false, Margin = new Thickness(10, 12, 12, 12) };
+            DockPanel.SetDock(top, Dock.Top);
+            right.Children.Add(top);
+            DockPanel.SetDock(_random, Dock.Bottom);
+            _random.Margin = new Thickness(0, 10, 0, 0);
+            right.Children.Add(_random);
+            grid.Children.Add(new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = right }.Also(c => Grid.SetColumn(c, 4)));
+        }
 
-        // Right: live preview (a small mirror of the render), snap / dock, random.
-        var right = new DockPanel { LastChildFill = false, Margin = new Thickness(10, 12, 12, 12) };
+        root.Children.Add(grid);
+        return root;
+    }
+
+    // The live copy of the render and three regions with the theme (#2515), snap / dock.
+    private StackPanel PreviewPart()
+    {
         var top = new StackPanel { Spacing = 8 };
-        top.Children.Add(new TextBlock { Text = "Preview", FontWeight = FontWeight.SemiBold, FontSize = 13 });
+        var others = new Button { Classes = { "pill" }, Content = "Other regions" };
+        ToolTip.SetTip(others, "Show the next three saved regions. Starred regions come first.");
+        others.Click += (_, _) => _previews.OtherRegions();
+        DockPanel.SetDock(others, Dock.Right);
+        top.Children.Add(new DockPanel
+        {
+            LastChildFill = false,
+            Children = { others, new TextBlock { Text = "Preview", FontWeight = FontWeight.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center } },
+        });
         if (_frame != null)
         {
             _preview ??= _frame.CreateMirror();
-            _preview.Height = 200;
-            top.Children.Add(new Border { Child = _preview, CornerRadius = new CornerRadius(4), ClipToBounds = true, BorderBrush = new SolidColorBrush(Color.Parse("#3A3A3A")), BorderThickness = new Thickness(1) });
+            var live = new Border { Child = _preview, CornerRadius = new CornerRadius(4), ClipToBounds = true, BorderBrush = SelBorder, BorderThickness = new Thickness(1) };
+            ToolTip.SetTip(live, "The render as it is now");
+            _previews.Live = live;
         }
+        top.Children.Add(_previews);
         top.Children.Add(new TextBlock
         {
-            Text = "A live copy of the render, so you can judge the theme even when the render window is on another screen.",
-            Foreground = new SolidColorBrush(Color.Parse("#8C8C8C")), FontSize = 11, TextWrapping = TextWrapping.Wrap,
+            Text = "The render as it is now, and saved regions with this theme. Click one to go there.",
+            Foreground = CapsBrush, FontSize = 11, TextWrapping = TextWrapping.Wrap,
         });
         top.Children.Add(_previewOn);
         var snap = new Button { Classes = { "action", "neutral" }, Content = "Snap render window beside me", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
@@ -319,17 +366,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         dock.Click += (_, _) => _frame?.Dock();
         top.Children.Add(snap);
         top.Children.Add(dock);
-        DockPanel.SetDock(top, Dock.Top);
-        right.Children.Add(top);
-        DockPanel.SetDock(_random, Dock.Bottom);
-        _random.Margin = new Thickness(0);
-        right.Children.Add(_random);
-        var rb = new Border { Child = right, BorderBrush = new SolidColorBrush(Color.Parse("#2E2E2E")), BorderThickness = new Thickness(1, 0, 0, 0) };
-        Grid.SetColumn(rb, 2);
-        grid.Children.Add(rb);
-
-        root.Children.Add(grid);
-        return root;
+        return top;
     }
 
     private static Control Titled(string title, Control body)
@@ -365,6 +402,8 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
 
         var prev = new Button { Content = "‹", Classes = { "pill" } };
         var next = new Button { Content = "›", Classes = { "pill" } };
+        ToolTip.SetTip(prev, "Previous section");
+        ToolTip.SetTip(next, "Next section");
         prev.Click += (_, _) => ShowCompactSection((_compactIndex + _compactSections.Count - 1) % _compactSections.Count);
         next.Click += (_, _) => ShowCompactSection((_compactIndex + 1) % _compactSections.Count);
         var stepper = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 6, Margin = new Thickness(10, 4, 10, 6) };
@@ -446,16 +485,16 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
     {
         var search = this.FindControl<TextBox>("LibrarySearch")!;
         var all = this.FindControl<ToggleButton>("FilterAll")!;
-        var mine = this.FindControl<ToggleButton>("FilterMine")!;
-        var kind = this.FindControl<ToggleButton>("FilterKind")!;
+        ToggleButton[] narrow = [.. new[] { "FilterStar", "FilterMine", "FilterKind" }.Select(n => this.FindControl<ToggleButton>(n)!)];
         search.TextChanged += (_, _) => BuildLibrary();
-        all.Click += (_, _) => { all.IsChecked = true; mine.IsChecked = false; kind.IsChecked = false; BuildLibrary(); };
-        mine.Click += (_, _) => { all.IsChecked = mine.IsChecked != true && kind.IsChecked != true; BuildLibrary(); };
-        kind.Click += (_, _) => { all.IsChecked = mine.IsChecked != true && kind.IsChecked != true; BuildLibrary(); };
+        all.Click += (_, _) => { all.IsChecked = true; foreach (var t in narrow) t.IsChecked = false; BuildLibrary(); };
+        foreach (var t in narrow)
+            t.Click += (_, _) => { all.IsChecked = narrow.All(x => x.IsChecked != true); BuildLibrary(); };
     }
 
     private static readonly IBrush CapsBrush = new SolidColorBrush(Color.Parse("#8C8C8C"));
     private static readonly IBrush SelBorder = new SolidColorBrush(Color.Parse("#C8C864"));
+    private static readonly IBrush StarBrush = new SolidColorBrush(Color.Parse("#FFCC00"));
 
     private void BuildLibrary()
     {
@@ -466,17 +505,20 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
         string q = this.FindControl<TextBox>("LibrarySearch")?.Text?.Trim() ?? "";
         bool mine = this.FindControl<ToggleButton>("FilterMine")?.IsChecked == true;
         bool sameKind = this.FindControl<ToggleButton>("FilterKind")?.IsChecked == true;
+        bool starred = this.FindControl<ToggleButton>("FilterStar")?.IsChecked == true;
+        var isStar = ColorThemeEditorViewModel.Favourites();
         string kindName = vm.Kind.ToString();
 
         var themes = vm.LibraryThemes.Where(t =>
             (q.Length == 0 || t.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || t.Category.Contains(q, StringComparison.OrdinalIgnoreCase))
             && (!mine || string.Equals(t.Category, "User", StringComparison.OrdinalIgnoreCase))
+            && (!starred || isStar(t.Name))
             && (!sameKind || KindMatches(t.Kind, kindName)));
 
         string current = vm.LoadedThemeName ?? "";
         foreach (var g in themes.GroupBy(t => string.IsNullOrWhiteSpace(t.Category) ? "Other" : t.Category).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
         {
-            list.Children.Add(new TextBlock { Text = g.Key.ToUpperInvariant(), Classes = { "caps" }, Foreground = CapsBrush, FontSize = 10, Margin = new Thickness(4, 10, 0, 4) });
+            list.Children.Add(new TextBlock { Text = g.Key.ToUpperInvariant(), Classes = { "caps" }, Foreground = CapsBrush, FontSize = 10, Margin = new Thickness(4, 10, 0, 4), TextTrimming = TextTrimming.CharacterEllipsis });
             foreach (var t in g)
             {
                 var swatch = new Border
@@ -487,10 +529,21 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
                 var text = new StackPanel { Spacing = 0, VerticalAlignment = VerticalAlignment.Center };
                 text.Children.Add(new TextBlock { Text = t.Name, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
                 text.Children.Add(new TextBlock { Text = t.Kind, FontSize = 10, Foreground = CapsBrush, TextTrimming = TextTrimming.CharacterEllipsis });
-                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 8 };
+                bool fav = isStar(t.Name);
+                var name = t.Name;
+                var star = new TextBlock
+                {
+                    Text = fav ? "★" : "☆", Foreground = fav ? StarBrush : CapsBrush, FontSize = 14, Padding = new Thickness(4, 2),
+                    Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center,
+                };
+                ToolTip.SetTip(star, (fav ? "Remove from" : "Add to") + " your favourites (every kind of this palette, as in the toolbar's theme gallery)");
+                star.PointerPressed += (_, e) => { e.Handled = true; ColorThemeEditorViewModel.ToggleFavourite(name); BuildLibrary(); };
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 8 };
                 row.Children.Add(swatch);
                 Grid.SetColumn(text, 1);
                 row.Children.Add(text);
+                Grid.SetColumn(star, 2);
+                row.Children.Add(star);
                 bool sel = string.Equals(t.Name, current, StringComparison.Ordinal);
                 var item = new Border
                 {
@@ -499,13 +552,12 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
                     Background = sel ? new SolidColorBrush(Color.Parse("#26261A")) : Brushes.Transparent,
                 };
                 ToolTip.SetTip(item, string.IsNullOrWhiteSpace(t.Description) ? t.Name : t.Name + "\n" + t.Description);
-                var name = t.Name;
                 item.PointerPressed += (_, e) => { vm.OpenTheme(name); e.Handled = true; };
                 list.Children.Add(item);
             }
         }
         if (list.Children.Count == 0)
-            list.Children.Add(new TextBlock { Text = "No theme matches.", Foreground = CapsBrush, Margin = new Thickness(6, 12) });
+            list.Children.Add(new TextBlock { Text = starred && q.Length == 0 && !mine && !sameKind ? "No favourite yet. Click ☆ on a theme to add one." : "No theme matches.", TextWrapping = TextWrapping.Wrap, Foreground = CapsBrush, Margin = new Thickness(6, 12) });
     }
 
     private static bool KindMatches(string themeKind, string editorKind)
@@ -570,6 +622,7 @@ public sealed partial class ColorThemeEditorView : UserControl, IDockedRenderCli
             _boundVm.ThemeLoaded -= OnThemeLoaded;
         }
         _boundVm = DataContext as ColorThemeEditorViewModel;
+        _previews.Editor = _boundVm;
         if (_boundVm != null)
         {
             _boundVm.FocusNameRequested += OnFocusNameRequested;

@@ -29,7 +29,7 @@ namespace FracturingFog.Tools.FormRegression;
 /// <summary>Opens each form in a window that is never shown on a screen, saves a picture and notes
 /// where its controls are. Paths in <paramref name="hide"/> and figures about the machine's memory are
 /// replaced in the forms before that, because they differ from machine to machine and change how text wraps.</summary>
-internal sealed partial class FormShots(string folder, (string Path, string Label)[] hide, string? only)
+internal sealed partial class FormShots(string? folder, (string Path, string Label)[] hide, string? only)
 {
     public Dictionary<string, List<ControlBox>> Forms { get; } = [];
     public List<string> Failures { get; } = [];
@@ -72,6 +72,8 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
             Panel("params-" + t, () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), 900, 800);
         foreach (FractalType t in new[] { FractalType.Mandelbrot, FractalType.Mandelbulb, FractalType.JulibrotPair, FractalType.UserSystemBasins })
             Panel($"params-{t}-narrow", () => new FractalParamsView(), () => new FractalParamsViewModel(t, new FractalParameters()), Narrow, 800);
+
+        Panel("params-JulibrotPair-wide", () => new FractalParamsView(), () => new FractalParamsViewModel(FractalType.JulibrotPair, new FractalParameters()), 1100, 800);
 
         // Both sides of each width at which a panel changes its layout (#2460).
         void Border(string name, Func<Control> view, Func<object?> vm, params double[] widths)
@@ -118,6 +120,7 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Both("mathstudio", () => new MathStudioView(), () => shell.MathPlane);
         Both("mathstudio3d", () => new MathStudio3DView(), () => shell.MathPlane3D);
         Both("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null));
+        Border("themeeditor", () => new ColorThemeEditorView(), () => new ColorThemeEditorViewModel(themes, null, null), 900);   // the previews go under the settings (#2515)
         Both("scene", () => new SceneEditorView(), () => new SceneEditorViewModel(themes));
         // Where three columns had no room for the timeline (#2462).
         foreach (int w in new[] { 560, 640, 900 })
@@ -158,6 +161,14 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Panel("bigbuttons", () => new BigButtonsView(), () => new BigButtonsViewModel(shell));
         var assets = FracturingFog.Assets.AssetSourceRegistry.All();
         Panel("library", () => new LibraryView(), () => new LibraryViewModel(new AssetManagerViewModel(assets), assets));
+        foreach (double w in new[] { 960.0, 1400 })
+            Panel($"library-list-{w:0}", () => new LibraryView(), () =>
+            {
+                var l = new LibraryViewModel(new AssetManagerViewModel(assets), assets);
+                l.SelectedKind = l.Kinds.Single(k => k.Kind == FracturingFog.Abstractions.Assets.AssetKind.UserSystem);
+                l.Layout = LibraryLayout.List;
+                return l;
+            }, w, 700);
         Both("poster", () => new PosterView(), () => new PosterViewModel(new PosterFormServices { AvailableBytes = () => 16L << 30 }));
         Panel("animation-860", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()), 860, 760);
         Both("animation", () => new AnimationEditorView(), () => new AnimationEditorViewModel(themes, new FractalParameters()));
@@ -193,6 +204,13 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
         Shoot("asciifx-wide", () => { var w = AsciiFxPanelView.CreateWindow(shell.FxPanel); w.Width = 760; return w; });
         Shoot("palettebuilder", () => new global::PaletteBuilder.Views.MainWindow());
         Shoot("palettebuilder-inspector", () => new global::PaletteBuilder.Views.InspectorWindow());
+        Shoot("palettebuilder-contrast", () =>
+        {
+            var w = new global::PaletteBuilder.Views.InspectorWindow();
+            w.Populate([(0, 0, 0), (0x20, 0x50, 0xA0), (0x80, 0x80, 0x80), (0xFF, 0xCC, 0), (0xFF, 0xFF, 0xFF)]);
+            w.FindControl<TabItem>("ContrastTab")!.IsSelected = true;
+            return w;
+        });
     }
 
     private static Control Themed(Control c) { FracturingFog.UI.Avalonia.Themes.RedesignTheme.Apply(c); return c; }
@@ -256,8 +274,9 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
             // section turns: both take real time, so wait for the end.
             if (w.GetVisualDescendants().Any(v => v is Expander or SplitView { IsPaneOpen: false })) { Thread.Sleep(400); Pump(3); }
             if (HideMachine(w)) Pump(3);
-            w.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+            if (folder != null) w.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
             Forms[name] = Measure(w);
+            FindUnnamed(name, w);
             foreach (var v in w.GetVisualDescendants()) _seen.Add(v.GetType());
             _seen.Add(w.GetType());
         }
@@ -288,6 +307,25 @@ internal sealed partial class FormShots(string folder, (string Path, string Labe
             if (v is TextBox { Text: { } u } box && Clean(u) is var d && d != u) { box.SetCurrentValue(TextBox.TextProperty, d); any = true; }
         }
         return any;
+    }
+
+    /// <summary>Buttons and help targets that a screen reader has no words for, with the form they are in (#2516).</summary>
+    public List<string> Unnamed { get; } = [];
+    private readonly HashSet<string> _unnamed = [];
+
+    private void FindUnnamed(string form, Window w)
+    {
+        foreach (var c in w.GetVisualDescendants().OfType<Control>())
+        {
+            bool help = !string.IsNullOrWhiteSpace(UI.Avalonia.Controls.Help.GetTopic(c));
+            if (!c.IsEffectivelyVisible || !(c is Button or global::Avalonia.Controls.Primitives.ToggleButton && c.TemplatedParent == null || help)) continue;
+            string name = global::Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(c).GetName() ?? "";
+            if (name.Any(char.IsLetterOrDigit)) continue;
+            string text = string.Join(' ', c.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)).Take(4));
+            string tip = (ToolTip.GetTip(c) as string ?? "").Split('\n')[0];
+            string line = $"{c.GetType().Name}#{c.Name} topic={UI.Avalonia.Controls.Help.GetTopic(c)} says=\"{name}\" text=\"{text}\" tip=\"{tip}\"";
+            if (_unnamed.Add(line)) Unnamed.Add(form + "  " + line);
+        }
     }
 
     /// <summary>Every visible control the views themselves made. Parts of a control's template are left
